@@ -1,0 +1,88 @@
+/* Biến môi trường của backend: đọc một lần lúc khởi động, kiểm tra bằng Zod. Thiếu hoặc sai thì dừng ngay.
+   Thêm biến mới (Google, SMTP…) ở bước cần tới, như Cổng xử lí đơn. */
+import { Injectable } from '@nestjs/common';
+import { z } from 'zod';
+import { DEMO_APIS, usesDemoApi, type DemoApi } from './demo-apis';
+
+/**
+ * Biến chứa một địa chỉ URL, không có hoặc để trống thì dùng giá trị mặc định.
+ * @param fallbackUrl  địa chỉ dùng khi bỏ trống, vd 'https://localhost'
+ * @returns            schema Zod trả về địa chỉ đã kiểm tra
+ */
+function urlOrDefault(fallbackUrl: string) {
+  return z
+    .union([z.literal(''), z.url()])
+    .default('')
+    .transform((configuredUrl) => configuredUrl || fallbackUrl);
+}
+
+/** Thư mục tệp tải lên khi không đặt biến (tương đối với thư mục chạy api). */
+export const DEFAULT_UPLOAD_DIR = 'uploads';
+
+/** Các biến backend cần. */
+const AppEnvSchema = z.object({
+  // Môi trường: dev (Swagger, WEB_BASE_URL_DEV, cookie không secure) · bỏ trống: bản thật
+  APP_ENV: z.enum(['dev', '']).default(''),
+  // Bản giả của API: true: API nào có bản giả thì dùng bản giả, trừ các API trong ALWAYS_REAL_APIS · false / bỏ trống: bản thật
+  ENABLE_DEMO_APIS: z.enum(['true', 'false', '']).default(''),
+  // Khi bật bản giả: các API vẫn dùng bản thật, cách nhau bằng dấu phẩy · tên phải có trong DEMO_APIS (config/demo-apis.ts)
+  ALWAYS_REAL_APIS: z
+    .string()
+    .default('')
+    .transform((value) => value.split(',').map((name) => name.trim()).filter(Boolean))
+    .pipe(z.array(z.enum(DEMO_APIS, `chỉ nhận tên trong DEMO_APIS: ${DEMO_APIS.join(', ')}`))),
+  API_PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  DATABASE_URL: z.string().startsWith('postgresql://'),
+  // Thư mục lưu tệp tải lên trên ổ đĩa máy chủ (tương đối với thư mục chạy backend, hoặc đường dẫn tuyệt đối)
+  UPLOAD_DIR: z.string().min(1).default(DEFAULT_UPLOAD_DIR),
+  // Địa chỉ gốc của app (giao diện): APP_ENV=dev dùng bản dev, còn lại dùng bản production
+  WEB_BASE_URL_DEV: urlOrDefault('https://localhost:5174'),
+  WEB_BASE_URL_PRODUCTION: urlOrDefault('https://localhost'),
+});
+
+/** Cấu hình của backend, tiêm vào nơi cần dùng. */
+@Injectable()
+export class AppConfig {
+  /** true khi APP_ENV = "dev": môi trường phát triển (Swagger, WEB_BASE_URL_DEV, cookie không secure). */
+  readonly isDev: boolean;
+  /** true khi ENABLE_DEMO_APIS = "true". Hỏi từng API bằng usesDemoApi(). */
+  readonly demoApisEnabled: boolean;
+  /** ALWAYS_REAL_APIS: các API luôn dùng bản thật, kể cả khi bật bản giả. */
+  readonly alwaysRealApis: ReadonlySet<DemoApi>;
+  /** Cổng backend nghe, vd 3000. */
+  readonly port: number;
+  /** Chuỗi kết nối PostgreSQL bằng user của dự án. */
+  readonly databaseUrl: string;
+  /** Thư mục lưu tệp tải lên, vd 'uploads'. */
+  readonly uploadDir: string;
+  /** Địa chỉ gốc của app theo môi trường. */
+  readonly webBaseUrl: string;
+
+  /**
+   * Đọc và kiểm tra biến môi trường.
+   * Sai thì báo lỗi kèm tên biến, để ứng dụng không chạy với cấu hình hỏng.
+   */
+  constructor() {
+    const parsed = AppEnvSchema.safeParse(process.env);
+    if (!parsed.success) {
+      const problems = parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ');
+      throw new Error(`Biến môi trường không hợp lệ (xem .env.dev.example, .env.prod.example): ${problems}`);
+    }
+    this.isDev = parsed.data.APP_ENV === 'dev';
+    this.demoApisEnabled = parsed.data.ENABLE_DEMO_APIS === 'true';
+    this.alwaysRealApis = new Set(parsed.data.ALWAYS_REAL_APIS);
+    this.port = parsed.data.API_PORT;
+    this.databaseUrl = parsed.data.DATABASE_URL;
+    this.uploadDir = parsed.data.UPLOAD_DIR;
+    this.webBaseUrl = this.isDev ? parsed.data.WEB_BASE_URL_DEV : parsed.data.WEB_BASE_URL_PRODUCTION;
+  }
+
+  /**
+   * Một API dùng bản giả hay bản thật.
+   * @param api  tên API giả trong DEMO_APIS, vd 'dev-login'
+   * @returns    true: bản giả · false: bản thật
+   */
+  usesDemoApi(api: DemoApi): boolean {
+    return usesDemoApi(this.demoApisEnabled, api, this.alwaysRealApis);
+  }
+}

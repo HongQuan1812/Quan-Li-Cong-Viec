@@ -1,0 +1,12 @@
+// Cấu trúc database. Thời điểm lưu dạng timestamptz (UTC); API đổi sang giờ Việt Nam 'YYYY-MM-DDTHH:mm' khi trả về.
+// Chưa có bảng nào: các bảng thêm dần theo từng bước của .claude/plan.md (bước Bảng, dữ liệu mẫu).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

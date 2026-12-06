@@ -1,0 +1,17 @@
+# Những thứ không gửi vào lúc build image (docker-compose.prod.yml build từ thư mục gốc).
+# Bỏ node_modules, dist: image tự cài, tự build. Bỏ .env: bí mật không được nằm trong image.
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+.git
+.claude
+artifact
+docs
+api/uploads
+# thư mục sao lưu khi chạy dev trên máy (BACKUP_DIR=backups): không cho vào image
+api/backups
+.github
+api/src/generated
+docker/nginx/certs

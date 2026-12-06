@@ -2,36 +2,148 @@
 
 Ứng dụng giao việc và theo dõi việc trong các nhóm (vd Phòng Đào tạo). Mỗi việc truy được về **nguồn** đã sinh ra nó: kết luận, biên bản, ghi âm cuộc họp, văn bản. Nhờ vậy luôn trả lời được câu hỏi "việc này từ đâu ra?".
 
-Hiện có **bản mẫu chạy trong trình duyệt** (artifact): https://claude.ai/artifact/VSFawsvx6HBMzvhyNjczYf
+- **Bản mẫu** chạy trong trình duyệt (artifact): https://claude.ai/artifact/P8M1p4mN9FMpfRwjQ8vMNq
+- **Nghiệp vụ**: thư mục `docs/`, mô tả đúng những gì bản mẫu đang làm.
+- **Bản thật**: repo này, khung lấy từ Cổng xử lí đơn (cùng công nghệ, cùng cách triển khai). Kế hoạch làm: `.claude/plan.md`.
 
-Thư mục này mô tả bản mẫu đó, để làm bản thật. Mô tả theo **đúng những gì bản mẫu đang làm** (ngày 06/12/2026).
-
-## Đọc theo thứ tự
+## Tài liệu nghiệp vụ
 
 | # | Tệp | Nội dung |
 |---|---|---|
 | 1 | [docs/01-tong-quan.md](docs/01-tong-quan.md) | Khái niệm, các trang, ai làm gì |
 | 2 | [docs/02-mo-hinh-du-lieu.md](docs/02-mo-hinh-du-lieu.md) | Các đối tượng và trường dữ liệu, gợi ý bảng cho database |
 | 3 | [docs/03-quyen.md](docs/03-quyen.md) | Admin, chủ nhóm, vai trò, 14 quyền; ai thấy việc nào |
-| 4 | [docs/04-cong-viec.md](docs/04-cong-viec.md) | Vòng đời việc, thêm / duyệt / giao / tiếp nhận / hoàn thành, giao lại, việc lặp |
+| 4 | [docs/04-cong-viec.md](docs/04-cong-viec.md) | Vòng đời việc, thêm / duyệt / giao / tiếp nhận / hoàn thành, giao lại, việc lặp, nhóm công việc |
 | 5 | [docs/05-dang-ki-ca-va-lich.md](docs/05-dang-ki-ca-va-lich.md) | Việc cho thành viên tự đăng kí, Chốt người, Lịch |
 | 6 | [docs/06-nguon.md](docs/06-nguon.md) | Nguồn, tổ hợp, chia sẻ, đoạn trích, transcript, xóa |
 | 7 | [docs/07-ai.md](docs/07-ai.md) | AI tóm tắt, AI tạo transcript, AI trích việc (2 cách) |
-| 8 | [docs/08-nhom-va-thanh-vien.md](docs/08-nhom-va-thanh-vien.md) | Nhóm, vào / ra nhóm, vai trò, thông tin thành viên, hồ sơ Tôi, xuất Excel |
-| 9 | [docs/09-quy-uoc-giao-dien.md](docs/09-quy-uoc-giao-dien.md) | Hoàn tác 10 giây, ẩn / khóa nút, chữ trên giao diện, thông báo AI |
-| 10 | [docs/10-ban-mau-va-ban-that.md](docs/10-ban-mau-va-ban-that.md) | Phần nào chỉ có ở bản mẫu, bản thật thay bằng gì; máy chủ phải kiểm lại gì |
-| 11 | [docs/11-tin-tuc.md](docs/11-tin-tuc.md) | Thẻ Tin tức: viết tin, tệp hiện ngay trên tin, thả cảm xúc |
+| 8 | [docs/08-nhom-va-thanh-vien.md](docs/08-nhom-va-thanh-vien.md) | Nhóm, vào / ra nhóm, vai trò, thông tin thành viên, hồ sơ Tôi, xuất Excel, Quản lí tài khoản |
+| 9 | [docs/09-quy-uoc-giao-dien.md](docs/09-quy-uoc-giao-dien.md) | Hoàn tác 10 giây, ẩn / khóa nút, chữ trên giao diện, điện thoại |
+| 10 | [docs/10-ban-mau-va-ban-that.md](docs/10-ban-mau-va-ban-that.md) | Bản mẫu và bản thật; máy chủ phải kiểm lại gì; Bảo mật |
+| 11 | [docs/11-tin-tuc.md](docs/11-tin-tuc.md) | Tin tức: viết tin, chia sẻ tin, tệp hiện ngay trên tin, thả cảm xúc |
 | 12 | [docs/12-thong-bao.md](docs/12-thong-bao.md) | Cài đặt thông báo: thiết bị, Google Calendar, loại tin × kênh, giờ yên lặng |
 
-## Nguyên tắc chung
+Nguyên tắc chung:
 
-- **Máy chủ là nơi quyết định.** Giao diện ẩn / khóa nút theo quyền, nhưng mọi quyền, mọi bước chuyển trạng thái phải kiểm lại ở API (như Cổng xử lí đơn).
-- **Việc không xem được thì coi như không có**: không hiện, không đếm, không báo tên.
-- **Nhóm tự quyết** việc trong nhóm (vai trò, quyền). Admin của ứng dụng chỉ quản lí người dùng.
+- **Máy chủ là nơi quyết định.** Giao diện ẩn / khóa nút theo quyền, nhưng mọi quyền, mọi bước chuyển trạng thái phải kiểm lại ở API.
+- **Việc không xem được thì coi như không có**: không hiện, không đếm, không báo tên. Nhóm riêng tư: người ngoài không thấy.
+- **Nhóm tự quyết** việc trong nhóm (vai trò, quyền). Admin của ứng dụng chỉ quản lí tài khoản.
 - **Mọi thao tác thay đổi dữ liệu chờ 10 giây** rồi mới có hiệu lực, bấm Hoàn tác được.
 
-## Bản mẫu
+## Cài đặt
 
-- HTML + CSS + JavaScript thường, không build, dữ liệu ở `localStorage`.
-- Cấu trúc mã: `README.md` trong artifact (thư mục `js/domain/` là luật nghiệp vụ, không vẽ giao diện).
-- Code luật nghiệp vụ chính: `js/domain/permissions.js`, `task-status.js`, `tasks.js`, `sources.js`, `signup.js`, `member-info.js`, `membership.js`, `news.js`.
+Cần Node.js, pnpm, Docker.
+
+```bash
+pnpm install
+cp .env.dev.example .env.dev
+```
+
+| Môi trường | Compose | Biến môi trường |
+|---|---|---|
+| Dev | `docker-compose.dev.yml` | `.env.dev` |
+| Bản thật | `docker-compose.prod.yml` | `.env.prod` |
+
+Tệp `.env.dev`, `.env.prod` mỗi máy tự tạo từ tệp `.example`, không lên git.
+
+**Cổng dev mặc định khác Cổng xử lí đơn**, để chạy dev cả hai dự án cùng lúc trên một máy (bản thật vẫn dùng 80 / 443: hai app nằm ở hai máy chủ khác nhau; thử bản thật của cả hai trên cùng một máy thì tắt một app):
+
+| | Cổng xử lí đơn | Quản lý công việc |
+|---|---|---|
+| PostgreSQL (dev) | 5432 | **5433** |
+| Backend (dev) | 3000 | **3001** |
+| Giao diện (dev) | 5173 | **5174** |
+
+## Chạy dev
+
+Cách 1, tất cả trong container:
+
+```bash
+pnpm dev:up
+```
+
+- Backend: http://localhost:3001/api/docs · giao diện: https://localhost:5174
+- Mỗi lần bật / restart `api`: tạo bảng, nạp dữ liệu mẫu (xóa sạch database). Sửa code thì tự chạy lại, không seed lại.
+
+| Việc | Lệnh |
+|---|---|
+| Bật / bật lại, đổi `.env.dev` | `pnpm dev:up` |
+| Về dữ liệu mẫu, khởi động lại `api` và `web` | `pnpm dev:reset` |
+| Chạy test | `pnpm dev:test` |
+| Xem log (chỉ một container thì thêm tên, vd `pnpm dev:logs api`) | `pnpm dev:logs` |
+| Tắt | `pnpm dev:down` |
+| Tắt và xóa luôn volume (database, tệp tải lên, thư viện đã cài của container) | `pnpm dev:wipe` |
+
+Cách 2, chạy thẳng trên máy (chỉ postgres trong container), backend và giao diện mỗi cái một terminal:
+
+```bash
+pnpm dev:up postgres
+pnpm --filter api exec prisma migrate dev                            # tạo bảng
+pnpm --filter api exec prisma db seed                                # dữ liệu mẫu (xóa sạch database)
+pnpm --filter api dev                                                # backend
+pnpm --filter web dev                                                # giao diện
+```
+
+Hai cách dùng chung cổng 3001, 5174: chạy cách này thì tắt cách kia.
+
+Kiểm thử (chạy theo từng gói; test của `api` cần postgres đang bật):
+
+```bash
+pnpm --filter shared test
+pnpm --filter api test
+pnpm --filter web test
+```
+
+## API giả của backend
+
+Không có backend giả ở giao diện: giao diện luôn gọi backend thật. Chỉ vài API cần thử khi chưa có điều kiện thật thì có **bản giả trong backend**, tên `dev-<tên>` (danh sách: `api/src/config/demo-apis.ts`), vd `dev-login` đăng nhập thử bằng người dùng mẫu thay cho Google.
+
+- `ENABLE_DEMO_APIS=true`: API nào có bản giả thì dùng bản giả, trừ các API trong `ALWAYS_REAL_APIS`.
+- `ENABLE_DEMO_APIS=false`: mọi API dùng bản thật. Bản thật chưa làm thì trả 501, backend vẫn chạy.
+- Code của bản giả bọc trong `JUST FOR DEMO: START … JUST FOR DEMO: END`.
+
+## Chạy bản thật
+
+```
+Trình duyệt ──HTTPS──▶ nginx (80/443) ──/api──▶ api (3000) ──▶ postgres
+```
+
+```bash
+cp .env.prod.example .env.prod          # điền giá trị thật, mật khẩu đặt mới
+sh docker/nginx/make-dev-cert.sh        # chỉ khi thử trên máy mình
+pnpm prod:up
+```
+
+Mở `https://localhost`. Mỗi lần bật / restart, container `api` tự chạy `prisma migrate deploy` → `seed:production` (chỉ thêm dữ liệu bắt buộc khi chưa có, không xóa gì) → backend.
+
+| Việc | Lệnh |
+|---|---|
+| Bật lại, đổi `.env.prod`, có mã mới | `pnpm prod:up` |
+| Xem log | `pnpm prod:logs` |
+| Tắt | `pnpm prod:down` |
+
+Không dùng `pnpm prod:wipe` (xóa volume) trên máy chủ thật.
+
+## CI/CD
+
+GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR vào `main` thì kiểm thử; push `main` thì kiểm thử → build image đẩy lên GHCR → deploy lên máy dev đang bật; **Run workflow** chọn máy (`dev-machine`, `prod-machine`…). Máy đích cài self-hosted runner, tệp `.env` của runner có `DEPLOY_DIR`. Cách cài: README của Cổng xử lí đơn, mục CI/CD. Image: `ghcr.io/<chủ repo>/ulaw-quan-li-cong-viec-api:<commit>`, `…-web:<commit>`.
+
+## Biến môi trường
+
+| Biến | Ý nghĩa |
+|---|---|
+| `POSTGRES_ADMIN_USER`, `POSTGRES_ADMIN_PASSWORD` | superuser của PostgreSQL, chỉ để quản trị |
+| `APP_DB_USER`, `APP_DB_PASSWORD`, `APP_DB_NAME` | user và database của dự án, ứng dụng dùng tài khoản này |
+| `POSTGRES_PORT` | cổng PostgreSQL mở ra máy (dev) |
+| `DATABASE_URL` | chuỗi kết nối khi chạy trên máy (dev), khớp `APP_DB_*`. Bản thật compose tự dựng |
+| `APP_ENV` | `dev`: Swagger, `WEB_BASE_URL_DEV`, cookie không `secure` · trống: bản thật |
+| `ENABLE_DEMO_APIS` | `true`: dùng bản giả của API (mục API giả của backend) · `false`: bản thật |
+| `ALWAYS_REAL_APIS` | khi bật bản giả, các API vẫn dùng bản thật, vd `dev-login` |
+| `API_PORT` | cổng backend (dev) |
+| `UPLOAD_DIR` | thư mục lưu tệp tải lên (dev). Bản thật compose đặt `/app/api/uploads` (volume `uploads`) |
+| `WEB_BASE_URL_DEV`, `WEB_BASE_URL_PRODUCTION` | địa chỉ app, dùng cho redirect URI của Google, đường dẫn trong thông báo · trống: `https://localhost:5174`, `https://localhost` |
+| `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
+| `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |
+| `WEB_PORT`, `API_PROXY_TARGET` | cổng Vite và địa chỉ backend Vite chuyển `/api` tới (dev) |
+
+Các bước sau thêm biến khi cần (Google, SMTP, AI…), ghi vào bảng này. Biến `VITE_*` của bản thật đặt cố định trong `web/Dockerfile`.
