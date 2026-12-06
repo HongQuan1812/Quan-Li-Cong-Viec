@@ -1,0 +1,13 @@
+/* Thông báo ngắn, hiện ở giữa phía trên màn hình. */
+/* left:50% làm trình duyệt chỉ cho toast rộng nửa màn hình; width:max-content để toast rộng theo chữ, tối đa max-width */
+.toast{position:fixed;left:50%;top:calc(24px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;width:max-content;max-width:min(520px,calc(100vw - 32px));display:flex;align-items:center;gap:10px;padding:12px 44px 12px 18px;border-radius:var(--r);font-weight:500;font-size:14px;box-shadow:0 8px 24px -10px rgba(16,24,40,.25);animation:toast .2s ease-out}
+.toast svg{flex:none}
+.message{min-width:0}
+/* nút × tắt ngay, ở góc phải trên; cùng màu chữ của kiểu thông báo */
+.close{position:absolute;top:6px;right:6px;display:inline-grid;place-items:center;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.7;cursor:pointer;transition:opacity .15s,background .15s}
+.close:hover{opacity:1;background:color-mix(in srgb,currentColor 12%,transparent)}
+/* nền rất nhạt, hơi trong suốt (92%) để thấy phía sau; viền mảnh; chữ và biểu tượng cùng màu */
+.success{background:color-mix(in srgb,var(--toast-success-bg) 92%,transparent);border:1.5px solid var(--toast-success-line);color:var(--toast-success-fg)}
+.error{background:color-mix(in srgb,var(--toast-error-bg) 92%,transparent);border:1.5px solid var(--toast-error-line);color:var(--toast-error-fg)}
+.info{background:color-mix(in srgb,var(--toast-info-bg) 92%,transparent);border:1.5px solid var(--toast-info-line);color:var(--toast-info-fg)}
+@keyframes toast{from{opacity:0;transform:translate(-50%,-8px)}}

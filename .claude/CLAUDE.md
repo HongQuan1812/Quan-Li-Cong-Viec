@@ -42,7 +42,7 @@ Monorepo pnpm, **TypeScript** cả hai phía: `web/` · `api/` · `shared/`.
 - **Chuyển trạng thái việc đi qua một chỗ duy nhất** (`api/src/tasks/workflow.service.ts`).
 - **Dữ liệu không được xem thì coi như không có**: API không trả, không đếm; nhóm riêng tư người ngoài nhận 404.
 - **Bảo mật**: `docs/10-ban-mau-va-ban-that.md`, mục Bảo mật (token Drive chỉ ở máy chủ, mã hóa; chỉ dùng tài khoản Drive của chính người gửi; tệp phục vụ an toàn…).
-- **Code dùng lại từ Cổng xử lí đơn** (`../CongXuLiDon`): đăng nhập, bảng, form, modal, toast, hoàn tác, xem tệp, Drive, Sao lưu, CI/CD. Chép rồi chỉnh, không viết lại từ đầu.
+- **Code dùng lại từ Cổng xử lí đơn** (`../CongXuLiDon`): đăng nhập, bảng, form, modal, toast, hoàn tác, xem tệp, Drive, Sao lưu, CI/CD. Chép rồi chỉnh, không viết lại từ đầu. Component nhìn giống Cổng nhưng khác cơ chế (danh sách: `.claude/component-khac-co-che.md`): hỏi người dùng chọn cơ chế trước khi chép.
 
 ## Cây thư mục
 

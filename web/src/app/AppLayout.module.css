@@ -1,0 +1,76 @@
+/* Khung ứng dụng. */
+.shell{min-height:100vh}
+.main{min-width:0}
+.error{padding:80px 16px;display:grid;justify-items:center;gap:14px}
+.appName{font-weight:600;font-size:15px;letter-spacing:-.01em;color:var(--side-strong);white-space:nowrap}
+.iconButton{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--side-fg);cursor:pointer;flex:none}
+.iconButton:hover{background:var(--side-2);color:var(--side-strong)}
+.iconButton:disabled{opacity:.35;cursor:not-allowed}
+
+/* ---------- màn hình rộng: menu nằm ngang trên cùng ---------- */
+.topbar{display:none}
+.drawer{position:sticky;top:0;z-index:40;height:var(--nav-h);display:flex;align-items:center;gap:6px;padding:0 20px 0 24px;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line);color:var(--side-fg)}
+/* nút ☰ ở đầu menu ngang: mở menu trượt (mục Cấu hình chỉ có ở đó); menu trượt thì ẩn, thanh trên cùng đã có nút riêng */
+.barMenuButton{flex:none;display:grid;place-items:center;width:40px;height:40px;margin:0 6px 0 -12px;border:0;border-radius:50%;background:transparent;color:var(--side-fg);cursor:pointer}
+.barMenuButton:hover{background:var(--side-2);color:var(--side-strong)}
+[data-menu="drawer"] .barMenuButton{display:none}
+.brand{display:flex;align-items:center;gap:10px;margin-right:18px;flex:none}
+
+.close{display:none;margin-left:auto}
+.nav{display:flex;gap:2px;align-items:center;min-width:0}
+.nav a{display:flex;align-items:center;gap:8px;height:38px;padding:0 14px;border-radius:999px;color:var(--side-fg);font-weight:500;font-size:14px;white-space:nowrap;text-decoration:none;transition:background .12s,color .12s}
+.nav a svg{display:none}
+.nav a:hover{background:var(--side-2);color:var(--side-strong)}
+.nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.spacer{flex:1;min-width:12px}
+.foot{display:flex;align-items:center;gap:10px;flex:none;padding-left:14px;margin-left:8px;border-left:1px solid var(--side-line)}
+.account{min-width:0;display:grid;line-height:1.25;max-width:180px}
+.account strong{color:var(--side-strong);font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account span{display:none}
+.logoutText{display:none}
+.backdrop{position:fixed;inset:0;background:rgba(14,22,19,.35);z-index:35}
+/* menu ngang thiếu chỗ (AppLayout gắn data-menu="compact"): ẩn tên tài khoản */
+[data-menu="compact"] .account{display:none}
+
+/* ---------- menu trượt: thanh trên cùng + menu trượt từ trái ----------
+   Bật khi các mục menu ngang không còn đủ chỗ, kể cả đã ẩn tên tài khoản (AppLayout gắn data-menu="drawer") */
+[data-menu="drawer"] .topbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:30;min-height:58px;padding:8px 16px 8px 10px;
+  background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);color:var(--fg)}
+
+/* tên ứng dụng co được (min-width:0) và giấu phần tràn, để AppLayout đo thấy thiếu chỗ */
+[data-menu="drawer"] .topbar .appName{color:var(--fg);min-width:0;overflow:hidden}
+/* icon các trang trên thanh trên cùng, nằm ngay sau tên ứng dụng (nav chiếm phần trống còn lại nên avatar vẫn ở mép phải);
+   trang đang mở tô màu như menu ngang. Nav co được (min-width:0) và giấu phần tràn, để AppLayout đo thấy thiếu chỗ
+   chứ không đẩy avatar ra ngoài; icon giữ nguyên cỡ */
+.iconNav{display:none}
+[data-menu="drawer"] .iconNav{display:flex;flex:1;min-width:0;overflow:hidden;align-items:center;gap:2px;margin-left:8px}
+[data-menu="drawer"] .iconNav a{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--side-fg);transition:background .12s,color .12s}
+[data-menu="drawer"] .iconNav a:hover{background:var(--side-2);color:var(--side-strong)}
+[data-menu="drawer"] .iconNav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+/* thanh trên cùng thiếu chỗ (AppLayout đo, gắn data-topbar): ẩn dải icon trước, vẫn thiếu thì ẩn cả tên ứng dụng.
+   Dải icon ẩn bằng visibility để vẫn chiếm phần trống, giữ avatar ở mép phải */
+[data-topbar="noIcons"] .iconNav,[data-topbar="minimal"] .iconNav{visibility:hidden}
+[data-topbar="minimal"] .topbar .appName{display:none}
+[data-menu="drawer"] .menuButton{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--fg);cursor:pointer}
+[data-menu="drawer"] .menuButton:hover{background:var(--hover)}
+
+[data-menu="drawer"] .drawer{position:fixed;inset:0 auto 0 0;height:auto;width:min(300px,86vw);flex-direction:column;align-items:stretch;gap:0;padding:0;
+  background:var(--surface);backdrop-filter:none;border-bottom:0;box-shadow:var(--shadow-lg);overflow-y:auto;transform:translateX(-102%);transition:transform .22s ease,visibility .22s;visibility:hidden}
+/* đóng thì ẩn hẳn (visibility), để bóng của menu không lộ ra mép trái */
+[data-menu="drawer"] .drawer.open{transform:none;visibility:visible}
+[data-menu="drawer"] .brand{margin:0;padding:20px 16px 16px}
+[data-menu="drawer"] .close{display:inline-grid}
+[data-menu="drawer"] .nav{flex-direction:column;align-items:stretch;padding:4px 12px;gap:2px}
+[data-menu="drawer"] .nav a{height:44px;border-radius:12px;gap:12px}
+[data-menu="drawer"] .nav a svg{display:block;flex:none;opacity:.8}
+[data-menu="drawer"] .spacer{min-height:20px}
+[data-menu="drawer"] .foot{margin:0;padding:14px 12px 18px 16px;border-left:0;border-top:1px solid var(--side-line);align-items:flex-start;flex-wrap:wrap}
+[data-menu="drawer"] .account{display:grid;flex:1;max-width:none}
+[data-menu="drawer"] .account span{display:block;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* nút đăng xuất bằng chữ nằm dưới email, bỏ biểu tượng bên phải */
+[data-menu="drawer"] .logoutIcon{display:none}
+/* cùng kiểu với nút Đăng xuất trong menu avatar (AccountMenu.module.css → .logout) */
+[data-menu="drawer"] .logoutText{display:block;flex:0 0 100%;min-height:40px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);color:var(--fg);font-weight:500;font-size:14px;cursor:pointer}
+[data-menu="drawer"] .logoutText:hover{background:var(--hover)}
+[data-menu="drawer"] .logoutText:disabled{opacity:.6;cursor:progress}

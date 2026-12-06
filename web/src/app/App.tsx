@@ -1,5 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router';
+import { ToastProvider } from '../components/Toast';
+import { UndoProvider } from '../features/undo/UndoProvider';
 import { router } from './router';
 
 /* Nơi TanStack Query lưu tạm kết quả gọi API.
@@ -11,13 +13,17 @@ const queryClient = new QueryClient({
 });
 
 /**
- * Gốc của ứng dụng: bọc TanStack Query (gọi API, lưu tạm) và Router (chuyển trang).
+ * Gốc của ứng dụng: TanStack Query (gọi API, lưu tạm), thông báo nhỏ (Toast), hoàn tác 10 giây, Router (chuyển trang).
  * @returns  toàn bộ ứng dụng
  */
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <ToastProvider>
+        <UndoProvider>
+          <RouterProvider router={router} />
+        </UndoProvider>
+      </ToastProvider>
     </QueryClientProvider>
   );
 }
