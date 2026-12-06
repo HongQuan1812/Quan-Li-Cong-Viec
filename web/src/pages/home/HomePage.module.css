@@ -1,0 +1,4 @@
+/* Trang tạm của bước Nền móng */
+.page{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center}
+.title{font-size:26px;font-weight:600;letter-spacing:-.02em}
+.status{color:var(--muted)}

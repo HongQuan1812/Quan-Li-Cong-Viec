@@ -1,0 +1,3 @@
+/* LUẬT NGHIỆP VỤ: ai được làm gì, trạng thái nào cho phép làm gì. Frontend và backend cùng dùng. */
+export * from './lists--display-text';
+export * from './lists--query';

@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Env
+.env
+.env.*
+!.env.dev.example
+!.env.prod.example
+
+# Uploads (ổ đĩa máy chủ)
+api/uploads/
+
+# Chứng chỉ HTTPS cho nginx (docker-compose.prod.yml): khóa riêng không lên git
+docker/nginx/certs/
+
+# Test
+playwright-report/
+test-results/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# Claude Code local settings
+.claude/settings.local.json
+
+# Prisma Client sinh từ api/prisma/schema.prisma (chạy prisma generate)
+api/src/generated/

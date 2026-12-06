@@ -1,0 +1,42 @@
+# Kế hoạch
+
+Bản mẫu (artifact) đã chốt nghiệp vụ, docs `01`–`12` mô tả đủ. Khác Cổng xử lí đơn: **không tách đợt frontend / backend, không có backend giả ở giao diện**. Mỗi bước làm trọn một tính năng: `shared/` → `api/` → `web/`, gọi API thật ngay.
+
+## Làm một bước
+
+1. Đọc docs của bước (cột **Docs**), đối chiếu bản mẫu artifact.
+2. `shared/`: hợp đồng API (`api-contract/<nhóm>.ts`: endpoint, schema Zod request / response, câu thông báo), luật (`business-rules/`), kiểm tra dữ liệu (`validators/`), dữ liệu mẫu (`seed/`). Test luật.
+3. `api/`: bảng trong `schema.prisma` + migration, seed dev; module NestJS (controller mỏng, service gọi Prisma, luật gọi `shared/`); kiểm quyền theo nhóm. Test e2e (Supertest): response khớp schema, quyền, mã lỗi.
+4. `web/`: hook TanStack Query trong `web/src/api/`, trang / form; dùng lại component của Cổng.
+5. Chạy test ba gói, cậu bấm thử, cậu cho phép thì commit, Pull Request vào `main`.
+
+Mỗi bước một nhánh. Dữ liệu mẫu (người dùng, nhóm, việc, nguồn, tin) lấy theo dữ liệu mẫu của artifact, đặt ở `shared/src/seed/`, seed dev nạp lại mỗi lần bật / restart `api`.
+
+## Giai đoạn 1: Làm app
+
+| # | Bước | Nhánh | Gồm | Docs | |
+|---|---|---|---|---|---|
+| 0 | Nền móng | `setup` | Chép khung Cổng xử lí đơn: monorepo pnpm, `web` (Vite + React, Router, TanStack Query), `api` (NestJS, Prisma, cấu hình, lọc lỗi, Swagger, nhóm `health`), `shared` (lỗi chung, bảng danh sách), Docker dev / prod, CI/CD · bỏ phần nghiệp vụ của Cổng và MSW · cổng dev 5433 / 3001 / 5174 để chạy dev cùng Cổng; bản thật nginx 80 / 443 · trang tạm gọi `/api/health` · bỏ logo trường (icon riêng `favicon.svg`) | — | ✓ |
+| 1 | Giao diện chung | `giao-dien-chung` | Chép từ Cổng: `tokens.css`, `global.css`, Button, Modal, Toast, Field, Switch, SelectPlaceholder, bộ bảng (DataTable, tìm, Sắp xếp, Lọc Và / Hoặc, phân trang), RefreshButton, **hoàn tác 10 giây** (UndoProvider) · khung trang: thanh menu (Tin của tôi · Việc của tôi · Lịch của tôi · Nhóm của tôi · Nguồn của tôi · Tôi), menu ☰, menu thu gọn theo bề ngang, đầu trang dính (thu gọn được), Giao diện sáng / tối | 01, 09 | |
+| 2 | Đăng nhập, tài khoản | `dang-nhap` | Bảng User, Session · đăng nhập Google (chép `auth/` của Cổng) + `dev-login` (chọn người dùng mẫu) · Admin / Người dùng · **Quản lí tài khoản** (Cấu hình, chỉ Admin) · hồ sơ **Tôi**: trường thông tin, nhiều giá trị mỗi trường, SĐT / CCCD (che CCCD) · Admin đầu tiên ở seed bản thật | 08 (Quản lí tài khoản, Tôi), 03, 10 | |
+| 3 | Nhóm, vai trò, quyền | `nhom` | Bảng Team, Role, Member, Request · 14 quyền + `can(user, quyền, nhóm)` trong `shared/`, guard theo nhóm · nhóm cá nhân · tên + mã `#` · Riêng tư / Công khai (người ngoài 404) · **Nhóm của tôi**: tìm nhóm công khai, tạo, mời, xin vào, duyệt, rời, chuyển chủ nhóm, xóa nhóm · thẻ **Thành viên** (bảng, xuất Excel), **Thiết lập** (vai trò, quyền, thông tin thành viên phải cung cấp, chặn trang nhóm khi thiếu) · luật giữ nhóm dùng được | 03, 08 | |
+| 4 | Công việc | `cong-viec` | Bảng Task (+ người thực hiện, tiếp nhận, báo cáo tiến độ, lịch sử) · `workflow.service.ts`: thêm, duyệt, giao, tiếp nhận, báo xong, hoàn thành, giao lại, đổi người, xóa · trạng thái tính ra · ô Thời gian (hạn chót, khung thời gian, lặp) · **Phân công**, **Việc của tôi**, trang việc · **nhóm công việc** (của nhóm, của tôi) · thống kê (Theo trạng thái, Theo nhóm công việc, nút Thống kê) · người rời nhóm → giao lại | 04, 03 | |
+| 5 | Đăng kí ca, Lịch | `lich` | Mở đăng kí, đăng kí / hủy, Chốt người (lí do xếp) · Lịch Năm / Tháng / Tuần (nhóm, Lịch của tôi ghi tên nhóm) | 05 | |
+| 6 | Nguồn, tổ hợp | `nguon` | Bảng Source, Group, File · tải tệp (ổ đĩa máy chủ, chép `files/` của Cổng) · Kho nguồn, Nguồn của tôi (cột Loại + đuôi tệp), trang nguồn, tổ hợp · **Thuộc nhóm + Chia sẻ cho** lúc thêm · chia sẻ sau, ẩn nhóm riêng tư · trình xem PDF / Word / Excel / ảnh / ghi âm (pdf.js, docx-preview, exceljs của Cổng) · đoạn trích gắn vào việc · Mất tệp, Tệp đã sửa (mã băm) · xóa nguồn / tổ hợp | 06, 04 | |
+| 7 | Google Drive | `google-drive` | Kết nối nhiều tài khoản Drive mỗi người (chép kết nối + mã hóa token của Sao lưu ở Cổng), Google Picker, đọc tệp qua máy chủ (export Docs / Sheets / Slides), Mở trên Drive, ngừng chia sẻ với nhóm, rời nhóm thì chép tệp lên máy chủ · **8 điểm Bảo mật** của docs 10 | 06, 10 | |
+| 8 | Tin tức | `tin-tuc` | Bảng Post, PostFile, PostReaction · thẻ Tin tức, **Tin của tôi** · hộp Đăng tin (Thuộc nhóm gồm Cá nhân, Chia sẻ cho) · tệp hiện ngay trên tin (màu theo loại tệp) · cảm xúc · Gỡ khỏi nhóm này | 11 | |
+| 9 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), đoạn trích kèm vị trí · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07 | |
+| 10 | Thông báo | `thong-bao` | Trang Cấu hình › Thông báo · Web Push (service worker, `web-push`) · Google Calendar (lịch Công việc riêng) · giờ yên lặng, gom tin · gửi khi giao việc, chờ duyệt, báo xong, sắp tới hạn / quá hạn (kiểm định kì như thư nhắc hạn của Cổng), hạn đăng kí, tin mới | 12 | |
+
+Chưa có trong bản mẫu, làm sau khi đủ các bước trên (hỏi lại trước khi làm): tin chưa đọc, tải thêm khi cuộn, ngày nghỉ khi tính hạn, AI trích việc qua MCP.
+
+## Giai đoạn 2: Triển khai
+
+Khung Docker, CI/CD đã có từ bước 0 (chép Cổng). Làm khi app đủ dùng.
+
+| # | Bước | Gồm | |
+|---|---|---|---|
+| 0 | Chạy thử bản thật trên máy mình | `pnpm prod:up` với chứng chỉ tự kí (đang chạy bản thật của Cổng trên cùng máy thì tắt bên kia) · đăng nhập Google · các luồng chính · restart giữ dữ liệu | |
+| 1 | Sao lưu | Chép trang Sao lưu của Cổng (database + `uploads/`, thư mục máy chủ, Google Drive, lịch, lịch sử) · `docker/deploy.sh` sao lưu trước khi cập nhật | |
+| 2 | Lên máy chủ riêng | Máy chủ riêng (khác máy của Cổng), nginx 80 / 443 · repo GitHub, runner `prod-machine` của repo này trên máy đó (`DEPLOY_DIR`) · OAuth client Google: thêm redirect URI của app này | |
+| 3 | Domain thật | Tên miền / subdomain, chứng chỉ thật, xin phép trường trước khi mở cho mọi người | |
