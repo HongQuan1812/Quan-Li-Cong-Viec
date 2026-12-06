@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { ApiErrorBodySchema, HealthResponseSchema } from '@ulaw/shared';
+import { ApiErrorBodySchema, HealthResponseSchema } from '@qlcv/shared';
 import { createTestApp } from './create-test-app';
 
 describe('health', () => {

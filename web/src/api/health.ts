@@ -1,6 +1,6 @@
 /* Hook gọi nhóm API health. */
 import { useQuery } from '@tanstack/react-query';
-import { ENDPOINTS, type HealthResponse } from '@ulaw/shared';
+import { ENDPOINTS, type HealthResponse } from '@qlcv/shared';
 import { apiFetch } from './client';
 
 /**

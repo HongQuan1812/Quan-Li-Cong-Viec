@@ -8,8 +8,8 @@
 # Biến cần có:
 #   DEPLOY_DIR  thư mục trên máy đích chứa .env.prod, chứng chỉ (TLS_CERT_DIR); không cần mã nguồn
 #               (thử trên máy mình: chính thư mục repo đang làm, nên trùng container với pnpm prod:up)
-#   API_IMAGE   vd ghcr.io/<chủ repo>/ulaw-quan-li-cong-viec-api:<commit>
-#   WEB_IMAGE   vd ghcr.io/<chủ repo>/ulaw-quan-li-cong-viec-web:<commit>
+#   API_IMAGE   vd ghcr.io/<chủ repo>/quan-li-cong-viec-api:<commit>
+#   WEB_IMAGE   vd ghcr.io/<chủ repo>/quan-li-cong-viec-web:<commit>
 # Tệp compose lấy từ mã nguồn của commit đang deploy (thư mục đang đứng); đường dẫn tương đối trong đó tính từ DEPLOY_DIR,
 # riêng tệp lấy từ mã nguồn (docker/postgres/init) thì compose đọc theo SOURCE_DIR do tệp này đặt.
 set -euo pipefail
@@ -32,7 +32,7 @@ SOURCE_DIR="$(native_path "$(pwd)")"
 export SOURCE_DIR
 COMPOSE_FILE_PATH="$SOURCE_DIR/docker-compose.prod.yml"
 ENV_FILE="$DEPLOY_DIR/.env.prod"
-API_CONTAINER=ulaw-quan-li-cong-viec-prod-api
+API_CONTAINER=quan-li-cong-viec-prod-api
 BACKUP_COMMAND=dist/backups/backup-before-update.mjs
 
 if [ ! -f "$ENV_FILE" ]; then

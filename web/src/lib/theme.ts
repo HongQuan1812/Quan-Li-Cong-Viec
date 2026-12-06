@@ -6,7 +6,7 @@ export const THEME_CHOICES = ['system', 'light', 'dark'] as const;
 export type ThemeChoice = (typeof THEME_CHOICES)[number];
 
 /** Khóa trong localStorage. */
-export const THEME_STORAGE_KEY = 'ulaw.theme';
+export const THEME_STORAGE_KEY = 'qlcv.theme';
 
 /**
  * Kiểm tra một giá trị có phải lựa chọn giao diện hợp lệ không.

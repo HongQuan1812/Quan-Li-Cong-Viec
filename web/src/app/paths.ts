@@ -1,0 +1,37 @@
+/* Các trang của ứng dụng: đường dẫn (vd #/viec-cua-toi), tên hiện trên menu, bước của plan.md làm trang đó. */
+
+/** Mã các trang. Thứ tự = thứ tự trên menu. */
+export const PAGES = ['myNews', 'myTasks', 'myCalendar', 'myTeams', 'mySources', 'me', 'settings', 'appearance'] as const;
+export type Page = (typeof PAGES)[number];
+
+/** Các trang trên thanh menu ngang và dải icon. Cấu hình chỉ nằm trong menu trượt. */
+export const BAR_PAGES: readonly Page[] = ['myNews', 'myTasks', 'myCalendar', 'myTeams', 'mySources', 'me'];
+
+/** Các trang mở từ trang Cấu hình (mỗi trang một thẻ), không có mục riêng trên menu. */
+export const SETTINGS_PAGES = ['appearance'] as const satisfies readonly Page[];
+
+export const PAGE_PATH: Record<Page, string> = {
+  myNews: '/tin-cua-toi',
+  myTasks: '/viec-cua-toi',
+  myCalendar: '/lich-cua-toi',
+  myTeams: '/nhom-cua-toi',
+  mySources: '/nguon-cua-toi',
+  me: '/toi',
+  // Các trang trong Cấu hình nằm dưới /cau-hinh, nên mục Cấu hình trên menu sáng khi đang ở các trang này
+  settings: '/cau-hinh',
+  appearance: '/cau-hinh/giao-dien',
+};
+
+export const PAGE_LABEL: Record<Page, string> = {
+  myNews: 'Tin của tôi',
+  myTasks: 'Việc của tôi',
+  myCalendar: 'Lịch của tôi',
+  myTeams: 'Nhóm của tôi',
+  mySources: 'Nguồn của tôi',
+  me: 'Tôi',
+  settings: 'Cấu hình',
+  appearance: 'Giao diện',
+};
+
+/** Trang mở ra khi vào app (như bản mẫu). */
+export const HOME_PATH = PAGE_PATH.myTasks;

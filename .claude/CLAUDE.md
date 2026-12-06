@@ -1,7 +1,9 @@
-# Quản lý công việc — Phòng Đào tạo Đại học, Trường ĐH Luật TP.HCM (ULAW)
+# Quản lý công việc
 
 Ứng dụng web **giao việc và theo dõi việc trong các nhóm**. Mỗi việc truy được về **nguồn** đã sinh ra nó (kết luận, biên bản, ghi âm, văn bản).
 Bản mẫu đã chốt nghiệp vụ là artifact "Quản lý công việc" (của tài khoản lehongquan202); repo này làm **bản thật**.
+
+**App cá nhân, không phải app của trường**: không dùng chữ `ulaw`, logo, tên trường; OAuth client Google (Google Cloud), repo GitHub, máy chủ, domain đều của tài khoản cá nhân. Chỉ chép **code** của Cổng xử lí đơn, không chép credential, cấu hình máy chủ của Cổng.
 
 ## Kế hoạch
 
@@ -40,7 +42,7 @@ Monorepo pnpm, **TypeScript** cả hai phía: `web/` · `api/` · `shared/`.
 - **Chuyển trạng thái việc đi qua một chỗ duy nhất** (`api/src/tasks/workflow.service.ts`).
 - **Dữ liệu không được xem thì coi như không có**: API không trả, không đếm; nhóm riêng tư người ngoài nhận 404.
 - **Bảo mật**: `docs/10-ban-mau-va-ban-that.md`, mục Bảo mật (token Drive chỉ ở máy chủ, mã hóa; chỉ dùng tài khoản Drive của chính người gửi; tệp phục vụ an toàn…).
-- **Code dùng lại từ Cổng xử lí đơn** (`../CongXuLiDon`): đăng nhập, bảng, form, modal, toast, hoàn tác, xem tệp, Drive, Sao lưu, CI/CD. Chép rồi chỉnh, không viết lại từ đầu.
+- **Code dùng lại từ Cổng xử lí đơn** (`../CongXuLiDon`): đăng nhập, bảng, form, modal, toast, hoàn tác, xem tệp, Drive, Sao lưu, CI/CD. Chép rồi chỉnh, không viết lại từ đầu. Component nhìn giống Cổng nhưng khác cơ chế (danh sách: `.claude/component-khac-co-che.md`): hỏi người dùng chọn cơ chế trước khi chép.
 
 ## Cây thư mục
 

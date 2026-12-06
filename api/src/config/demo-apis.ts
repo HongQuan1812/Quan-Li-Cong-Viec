@@ -3,7 +3,7 @@
    ENABLE_DEMO_APIS=true thì dùng bản giả, trừ các API trong ALWAYS_REAL_APIS; ENABLE_DEMO_APIS=false thì mọi API dùng bản thật
    (cả hai biến nằm trong .env.dev / .env.prod, mỗi máy đặt riêng).
    Bản thật chưa được phát triển thì request gọi tới báo lỗi 501 (realApiNotBuilt); backend vẫn chạy bình thường. */
-import { COMMON_MESSAGES } from '@ulaw/shared';
+import { COMMON_MESSAGES } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 
 /** Mọi API giả. Thêm API giả mới thì thêm tên vào đây. */

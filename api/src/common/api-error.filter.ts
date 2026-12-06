@@ -1,7 +1,7 @@
 /* Bắt mọi lỗi và trả về đúng dạng ApiErrorBody { message } như API giả, để giao diện báo lỗi giống nhau. */
 import { Catch, HttpException, Logger, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
 import type { Response } from 'express';
-import { COMMON_MESSAGES, type ApiErrorBody } from '@ulaw/shared';
+import { COMMON_MESSAGES, type ApiErrorBody } from '@qlcv/shared';
 import { ApiException } from './api-exception';
 
 /** Câu báo cho lỗi do NestJS / Express tự sinh (không phải ApiException), theo mã HTTP. */

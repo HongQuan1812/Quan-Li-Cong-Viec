@@ -1,6 +1,6 @@
 #!/bin/sh
 # Tạo chứng chỉ HTTPS tự kí cho localhost, để chạy thử docker-compose.prod.yml trên máy mình.
-# Trình duyệt sẽ cảnh báo "không an toàn": bấm tiếp tục. Máy chủ thật dùng chứng chỉ của trường, không dùng tệp này.
+# Trình duyệt sẽ cảnh báo "không an toàn": bấm tiếp tục. Máy chủ thật dùng chứng chỉ thật (vd Let's Encrypt), không dùng tệp này.
 # Chạy từ thư mục gốc repo: sh docker/nginx/make-dev-cert.sh
 set -e
 
