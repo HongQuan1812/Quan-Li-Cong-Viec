@@ -1,7 +1,9 @@
-# Quản lý công việc — Phòng Đào tạo Đại học, Trường ĐH Luật TP.HCM (ULAW)
+# Quản lý công việc
 
 Ứng dụng web **giao việc và theo dõi việc trong các nhóm**. Mỗi việc truy được về **nguồn** đã sinh ra nó (kết luận, biên bản, ghi âm, văn bản).
 Bản mẫu đã chốt nghiệp vụ là artifact "Quản lý công việc" (của tài khoản lehongquan202); repo này làm **bản thật**.
+
+**App cá nhân, không phải app của trường**: không dùng chữ `ulaw`, logo, tên trường; OAuth client Google (Google Cloud), repo GitHub, máy chủ, domain đều của tài khoản cá nhân. Chỉ chép **code** của Cổng xử lí đơn, không chép credential, cấu hình máy chủ của Cổng.
 
 ## Kế hoạch
 

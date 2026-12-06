@@ -2,7 +2,7 @@
 #   Pull Request vào main: chỉ chạy kiểm thử (máy của GitHub).
 #   Push / merge vào main:  kiểm thử → build → tự deploy lên một máy dev đang bật (runner nhãn dev-machine nào rảnh thì nhận).
 #   Actions → CI/CD → Run workflow (nhánh main), chọn máy: chỉ deploy image đã build của commit mới nhất trên main (không kiểm thử, build lại).
-#     dev-machine = máy dev nào đang bật · dev-machine-1, dev-machine-2 = đúng máy đó · prod-machine = máy chủ trường
+#     dev-machine = máy dev nào đang bật · dev-machine-1, dev-machine-2 = đúng máy đó · prod-machine = máy chủ thật
 # Mỗi máy dev cài một self-hosted runner gắn 2 nhãn: dev-machine (chung) và dev-machine-<số> (riêng); máy chủ: prod-machine.
 # DEPLOY_DIR đặt trong tệp .env ở thư mục cài runner của từng máy (GitHub chọn máy lúc chạy, nên mỗi máy tự giữ thư mục của mình): README, mục CI/CD.
 name: CI/CD
@@ -27,8 +27,8 @@ permissions:
 env:
   NODE_VERSION: 24.16.0
   PNPM_VERSION: 12.18.0
-  # Tên image, cùng tên với image build tại máy (docker-compose.prod.yml): ghcr.io/<chủ repo>/ulaw-quan-li-cong-viec-api:<commit>, …-web:<commit>
-  IMAGE_NAME: ulaw-quan-li-cong-viec
+  # Tên image, cùng tên với image build tại máy (docker-compose.prod.yml): ghcr.io/<chủ repo>/quan-li-cong-viec-api:<commit>, …-web:<commit>
+  IMAGE_NAME: quan-li-cong-viec
 
 jobs:
   # ==================== ① Kiểm thử trên máy sạch của GitHub ====================
@@ -84,13 +84,13 @@ jobs:
       # --- Kiểm tra kiểu ---
       - name: Kiểm tra kiểu
         run: |
-          pnpm --filter @ulaw/shared typecheck
+          pnpm --filter @qlcv/shared typecheck
           pnpm --filter web typecheck
           pnpm --filter api typecheck
 
       # --- Test shared, web (không cần database) ---
       - name: Test shared
-        run: pnpm --filter @ulaw/shared test
+        run: pnpm --filter @qlcv/shared test
 
       - name: Test web
         run: pnpm --filter web test

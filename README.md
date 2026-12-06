@@ -126,7 +126,7 @@ Không dùng `pnpm prod:wipe` (xóa volume) trên máy chủ thật.
 
 ## CI/CD
 
-GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR vào `main` thì kiểm thử; push `main` thì kiểm thử → build image đẩy lên GHCR → deploy lên máy dev đang bật; **Run workflow** chọn máy (`dev-machine`, `prod-machine`…). Máy đích cài self-hosted runner, tệp `.env` của runner có `DEPLOY_DIR`. Cách cài: README của Cổng xử lí đơn, mục CI/CD. Image: `ghcr.io/<chủ repo>/ulaw-quan-li-cong-viec-api:<commit>`, `…-web:<commit>`.
+GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR vào `main` thì kiểm thử; push `main` thì kiểm thử → build image đẩy lên GHCR → deploy lên máy dev đang bật; **Run workflow** chọn máy (`dev-machine`, `prod-machine`…). Máy đích cài self-hosted runner, tệp `.env` của runner có `DEPLOY_DIR`. Cách cài: README của Cổng xử lí đơn, mục CI/CD. Image: `ghcr.io/<chủ repo>/quan-li-cong-viec-api:<commit>`, `…-web:<commit>`.
 
 ## Biến môi trường
 

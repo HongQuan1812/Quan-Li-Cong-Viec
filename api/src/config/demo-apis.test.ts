@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COMMON_MESSAGES } from '@ulaw/shared';
+import { COMMON_MESSAGES } from '@qlcv/shared';
 import { DEMO_APIS, realApiNotBuilt, usesDemoApi } from './demo-apis';
 
 describe('usesDemoApi', () => {

@@ -1,7 +1,7 @@
 /* Nhóm API health: máy chủ có đang trả lời không, có nối được database không. */
 import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { HEALTH_ENDPOINTS, HealthResponseSchema, type HealthResponse } from '@ulaw/shared';
+import { HEALTH_ENDPOINTS, HealthResponseSchema, type HealthResponse } from '@qlcv/shared';
 import { PrismaService } from '../common/prisma.service';
 import { openApiSchemaOf } from '../common/swagger';
 
