@@ -1,0 +1,179 @@
+# 8. Nhóm và thành viên
+
+## Tạo, sửa nhóm
+
+| Ô | Luật |
+|---|---|
+| Tên nhóm | Bắt buộc, đặt tùy ý (trùng tên nhóm khác được) |
+| Mã | Bắt buộc, đứng cạnh tên, sau dấu `#`: 3–10 chữ cái (có dấu được) hoặc số, không có khoảng trắng, kí hiệu. Tạo nhóm thì gợi ý sẵn 4 số ngẫu nhiên. **Tên + mã** không trùng nhóm khác (không phân biệt hoa thường), trùng thì báo "Đã có nhóm <tên>#<mã>." |
+| Hiển thị | **Riêng tư**: chỉ vào khi được mời; **chỉ thành viên thấy nhóm** (người ngoài tìm không ra, không thấy tên ở bất kì danh sách nào, trừ khi được mời) · **Công khai**: ai cũng tìm thấy, vào hoặc xin vào được |
+| Duyệt | Chọn nhiều: **Lúc vào**, **Lúc ra**; không chọn là vào, ra tự do |
+
+- **Mã nhóm**: phần sau dấu `#`, như `Phòng Đào tạo#2611`, `CLB Pháp luật cộng đồng#CLB`, `Phòng Đào tạo#HồChíMinh`. Để phân biệt các nhóm trùng tên. Sửa nhóm (`manage`) đổi được cả tên lẫn mã. Nhóm cá nhân không có mã.
+
+  ```
+  Tên nhóm *                         Mã *
+  [Phòng Đào tạo                ]    [# VN2 ]
+                                     3–10 chữ cái hoặc số, có dấu được.
+
+  Phòng Đào tạo #2611      ← mã chữ mờ, sau tên
+  Phòng Đào tạo #VN2       ← nhóm khác, cùng tên
+  ```
+
+  Hiện ở: đầu trang nhóm, thẻ nhóm ở Nhóm của tôi (nhóm của bạn, lời mời, chờ duyệt, kết quả tìm), hộp Sửa nhóm (dòng gợi ý), câu báo Đã tạo nhóm. Chỗ khác (ô chọn nhóm, menu, tên nhóm trên tin) chỉ ghi tên.
+- Ai cũng tạo được nhóm. Người tạo là chủ nhóm, vai trò Trưởng nhóm (đủ quyền).
+- Sửa nhóm: `manage`. Xóa nhóm: chủ nhóm ([06](06-nguon.md), mục Xóa).
+- **Chuyển chủ nhóm**: chủ nhóm chọn thành viên khác. Vai trò giữ nguyên; chủ nhóm mới được xóa nhóm, chuyển tiếp.
+
+## Vào nhóm
+
+```
+Được mời ──(Nhận lời)──┐
+                       ├──▶ nhóm yêu cầu thông tin? ──có──▶ điền (đóng hộp = không vào)
+Nhóm công khai         │                                         │
+ ──(Tham gia)──────────┘                                         ▼
+                                    nhóm Duyệt lúc vào? ──có──▶ yêu cầu chờ duyệt (kèm thông tin đã điền)
+                                            │                    (trừ khi người mời có quyền Duyệt thành viên)
+                                            └──không──▶ vào luôn, mở trang nhóm
+```
+
+| Bước | Luật |
+|---|---|
+| Mời | `invite` hoặc `manage`, không ở nhóm cá nhân. Gõ địa chỉ **Gmail**: đúng dạng, có tài khoản, chưa ở nhóm / chưa được mời / chưa xin vào. Người có `manage` chọn luôn vai trò |
+| Nhóm của tôi | Hiện lời mời (Nhận lời · Từ chối), yêu cầu đang chờ duyệt. Nhóm công khai chỉ hiện khi **tìm** (từ 2 kí tự) theo tên, `tên#mã` hoặc `#mã` (mã khớp phần đầu) |
+| Vai trò người mới | Vai trò người mời chọn; không có thì vai trò chưa có quyền nào; không có nữa thì vai trò cuối |
+| Hủy lời mời | Người mời (lời mời của mình), người duyệt (mọi lời mời) |
+| Duyệt / Từ chối | `approveMembers` hoặc `manage`. Người duyệt xem được thông tin người xin vào đã điền |
+
+**Chặn trang nhóm**: thành viên còn thiếu thông tin **bắt buộc** (vd nhóm vừa thêm trường mới) thì vào trang nhóm sẽ bị hộp "Nhóm cần thông tin của bạn" chặn, điền xong mới dùng tiếp. **Chỉ chặn trang nhóm**: các trang "của tôi" (Tin của tôi, Việc của tôi, Lịch của tôi) vẫn hiện tin, việc của nhóm đó; đăng tin vào nhóm đó từ Tin của tôi vẫn được (để không bỏ lỡ tin, việc).
+
+## Rời nhóm, bỏ khỏi nhóm
+
+| Thao tác | Luật |
+|---|---|
+| Rời nhóm | Mọi thành viên (trừ nhóm cá nhân). Nhóm duyệt lúc ra thì gửi yêu cầu (dải nhắc có **Hủy yêu cầu**); không thì hỏi lại rồi rời |
+| Bỏ khỏi nhóm | `manage`, có hoàn tác |
+| Chặn | Chủ nhóm, người quản lí cuối cùng không rời / bị bỏ được ([03](03-quyen.md)) |
+| Hệ quả | Việc đã giao, chưa xong của người đó về Chờ duyệt để giao lại ([04](04-cong-viec.md)) |
+| Nguồn đọc tệp Drive của người rời / bị bỏ | App chép tệp lên máy chủ của nhóm (nhóm duyệt khi rời: lúc được duyệt; bị bỏ: hết 10 giây hoàn tác). Hộp Rời nhóm báo trước ([06](06-nguon.md), mục Trang Tôi, rời nhóm) |
+
+## Thẻ Thành viên
+
+**Danh sách thành viên** (`viewMembers` hoặc `manage`):
+
+| Cột | Ghi chú |
+|---|---|
+| Họ tên | Kèm nhãn Bạn, Chủ nhóm |
+| Vai trò | |
+| Việc chưa xong | Số việc người đó thực hiện hoặc theo dõi, chưa xong |
+| Thông tin | Chỉ khi có `viewInfo`: **Đủ** / **Thiếu N** (nhóm không yêu cầu gì: —) |
+
+- Ô thao tác: link **Xem thông tin** (`viewInfo`) / **Điền thông tin** (dòng của mình, không cần quyền); nút **⋯** gồm Đổi vai trò (`manage`), Chuyển chủ nhóm (chủ nhóm), Bỏ khỏi nhóm (`manage`).
+- Tìm, lọc, sắp xếp, phân trang. Nút **Mời thành viên**.
+- **Xuất Excel**: đúng các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang. Không có dòng nào khớp thì nút khóa.
+  - Đầu sheet: Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi.
+  - Cột: STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong.
+  - Có `viewInfo`: thêm cột Thông tin và mỗi trường thông tin một cột (ngày dd/mm/yyyy, tệp ghi tên tệp, nhãn trong ngoặc).
+  - Tên tệp `thanh-vien-<tên nhóm>.xlsx`.
+
+**Chờ xử lí** (chỉ hiện khi có việc chờ): xin vào, xin rời (Duyệt / Từ chối), lời mời chưa nhận (Hủy lời mời). Người chỉ mời / duyệt được mà không xem được danh sách thì thẻ chỉ có khung này.
+
+**Công việc theo thành viên** (`viewMembers`): lưới nhiệt người × thời gian.
+- Kì: Năm (cột tháng) · Tháng (cột tuần, hoặc theo ngày) · Tuần (cột ngày).
+- Đếm vai trò: Thực hiện · Theo dõi · Cả hai (vừa làm vừa theo dõi một việc tính 1).
+- Trạng thái: Tất cả · Chưa xong · Đã xong. Chọn được từng tên việc.
+- Việc tính theo ngày kết thúc (hạn chót, hoặc lúc kết thúc của khung thời gian). Việc lặp mỗi lần tính một, nên "một việc cả đợt" hay "mỗi buổi một việc" ra cùng số.
+- Đếm thêm lượt đăng kí khi đếm Thực hiện / Cả hai.
+- Chỉ là số liệu, đếm mọi việc của nhóm. Mở được việc nào vẫn theo quyền xem việc.
+- Bấm tên một người: sang Phân công, lọc việc của người đó.
+- Xuất Excel: sheet đầu là tổng, mỗi việc đang chọn một sheet; ô tô màu như lưới nhiệt.
+
+## Thẻ Thiết lập
+
+Mọi thành viên xem được; sửa cần `settings`.
+
+**Vai trò**: mỗi vai trò một dòng, các quyền, số người. Form vai trò: tên, chọn quyền theo ba mục Nhóm / Công việc / Nguồn, mỗi quyền có mô tả. Xóa: chỉ vai trò không còn ai, nhóm còn ít nhất một vai trò.
+
+**Thông tin thành viên phải cung cấp**: Họ tên, Email luôn có; rồi các trường của nhóm. Thêm / sửa trường như soạn câu hỏi:
+
+| Ô | Luật |
+|---|---|
+| Tên trường | Bắt buộc |
+| Kiểu | 10 kiểu ([02](02-mo-hinh-du-lieu.md)) |
+| Mô tả ngắn | Không bắt buộc |
+| Chữ gợi ý | Kiểu gõ chữ |
+| Các lựa chọn | Chọn một / Chọn nhiều: ít nhất 2. Enter thêm dòng, dán nhiều dòng = nhiều lựa chọn |
+| Tệp | Định dạng cho phép, dung lượng tối đa (MB) |
+| Bắt buộc | Công tắc |
+
+Bỏ trường: giá trị trong hồ sơ của thành viên giữ nguyên, chỉ bỏ liên kết với nhóm.
+
+## Hồ sơ Tôi và điền thông tin cho nhóm
+
+**Trang Tôi**:
+- Họ tên, Email lấy từ tài khoản.
+- Các trường, mỗi trường nhiều giá trị (vd 2 số điện thoại), có **nhãn** (Cá nhân, Công việc). ★ chọn **giá trị chính**.
+- Mỗi giá trị ghi nhóm nào đang dùng.
+- Xóa giá trị / trường đang được nhóm dùng thì báo trường nào ở nhóm nào sẽ thiếu.
+- Khung bên phải, mục **Cung cấp cho nhóm**: mỗi nhóm một mục, các mục cách nhau bằng đường kẻ ngang, **không viền khung**; không có thanh tiến độ, không ghi số x/y.
+
+```
+Phòng Đào tạo                 Xem / đổi
+● Đủ 1 trường bắt buộc                      chấm xanh
+───────────────────────────────────────
+Cộng tác viên                 Điền ngay
+● Thiếu Số tài khoản nhận thù lao           chấm đỏ, kể tên trường thiếu
+Chưa điền 3 trường không bắt buộc           chỉ khi có
+```
+  Nhóm không có trường nào: "Nhóm không yêu cầu thông tin", không có nút.
+- Mục **Google Drive** (luôn có, nút **+ Thêm tài khoản**): mỗi tài khoản một mục, cùng kiểu với mục nhóm (email, "N nguồn · M nhóm", nút rút phích cắm = Ngắt kết nối); mở ra thì danh sách nhóm thụt vào, có vạch dọc bên trái, mỗi nhóm một dòng có **Ngừng chia sẻ** ([06](06-nguon.md)).
+
+```
+▲ leminhanh@gmail.com
+1 nguồn, 1 tổ hợp · 1 nhóm ⌃          🔌
+│ Phòng Đào tạo         Ngừng chia sẻ
+│ 1 nguồn, 1 tổ hợp
+```
+
+**Điền thông tin cho nhóm**: mỗi trường chọn nguồn giá trị:
+
+| Nguồn | Lưu | Khi sửa ở trang Tôi |
+|---|---|---|
+| **Từ trang Tôi** | Liên kết tới một giá trị trong hồ sơ | Nhóm thấy giá trị mới; xóa thì nhóm thành thiếu |
+| **Tự điền** | Chỉ cho nhóm này, không vào trang Tôi | Không ảnh hưởng |
+| **+ Thêm giá trị mới** / **+ Tạo trường mới** | Thêm vào trang Tôi rồi liên kết | |
+
+Câu Chọn một / Chọn nhiều: giá trị trong hồ sơ chỉ dùng được khi chữ trùng lựa chọn của nhóm.
+
+**Gợi ý giá trị** lần đầu điền (`suggestInfo`):
+1. Trường cùng tên, cùng kiểu ở nhóm khác đã liên kết giá trị nào thì lấy giá trị đó.
+2. Trường cùng kiểu, tên gần giống trong hồ sơ (bỏ dấu; SĐT ~ Số điện thoại, Căn cước ~ CCCD, Năm sinh ~ Ngày sinh) → giá trị đầu tiên dùng được.
+3. Hồ sơ chỉ có một trường cùng kiểu, và kiểu đó là Số điện thoại / Email → lấy giá trị đầu tiên dùng được. Kiểu khác phải trùng tên (tránh gợi ý CCCD cho Số tài khoản).
+
+**Xem thông tin một thành viên**: như xem lá đơn. Câu trả lời trong khung xám; câu chọn hiện các lựa chọn (khóa). Thông tin của mình ghi nguồn giá trị và có nút Sửa. Thông tin người khác **không ai sửa được**.
+
+## Quản lí tài khoản
+
+Trang **Cấu hình › Quản lí tài khoản** (`#cauhinh/tai-khoan`; đường dẫn cũ `#cauhinh/nguoi-dung` vẫn mở được), chỉ Admin. Giống trang Quản lí tài khoản của Cổng xử lí đơn.
+
+```
+‹ Quay lại Cấu hình
+┌ Quản lí tài khoản ↻ ─────────────────────────────── [+ Tạo tài khoản] ┐
+│ [🔍 Tìm theo họ tên, email, vai trò, số điện thoại, CCCD] [Sắp xếp] [Lọc] [Hiện CCCD] │
+│ HỌ TÊN           EMAIL                 VAI TRÒ      SỐ ĐIỆN THOẠI  CCCD           │
+│ Lê Minh Anh Bạn  leminhanh@gmail.com   (Admin)      0911234567     ••••••••0137 [Sửa] │
+│ Bùi Gia Bảo      buigiabao@gmail.com   (Người dùng) 0918641969     ••••••••0959 [Sửa] │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+| Phần | Luật |
+|---|---|
+| Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, CCCD; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo họ tên A → Z |
+| SĐT, CCCD | Giá trị đầu tiên của trường Số điện thoại, CCCD ở hồ sơ Tôi |
+| **Hiện CCCD** | CCCD mặc định che, chỉ hiện 4 số cuối; bấm để hiện đủ (tìm được theo CCCD khi đang hiện), bấm lại **Ẩn CCCD** |
+| **+ Tạo tài khoản** | Hộp **Tạo tài khoản mới**: Họ và tên (bắt buộc, "Ghi đầy đủ, có dấu, đúng như trên CCCD"), Email (bắt buộc, không trùng tài khoản khác, không đổi được sau khi tạo), Số CCCD (12 chữ số), Số điện thoại (không bắt buộc), Vai trò (mặc định Người dùng) |
+| Nút **Sửa** cuối dòng | Hộp **Sửa thông tin tài khoản**: như trên; email khóa ("Lấy từ tài khoản Google, không sửa được"). Vai trò khóa khi là tài khoản của mình, hoặc là Admin cuối cùng (ghi lí do dưới ô) |
+| Lưu | 10 giây hoàn tác. Xóa SĐT / CCCD: bỏ giá trị đầu ở hồ sơ, trừ khi giá trị đó đang cung cấp cho nhóm |
+| Không phải Admin | Không thấy thẻ ở Cấu hình; mở thẳng đường dẫn thì báo "Chỉ Admin xem được trang này." |
+
+Khác Cổng: không bấm dòng để mở trang thông tin người đó (app chưa có trang thông tin người khác); vai trò chỉ có Admin / Người dùng. Tài khoản không xóa được (như Cổng).

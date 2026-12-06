@@ -1,0 +1,164 @@
+# 4. Công việc
+
+## Trạng thái
+
+Trạng thái **lưu** (`status`) có 5 giá trị. Trạng thái **hiện** có 8, tính từ trạng thái lưu và thời gian (`stOf` trong `js/domain/task-status.js`):
+
+| Hiện | Khi nào |
+|---|---|
+| Chờ duyệt | `status = proposed` |
+| Đang mở đăng kí | `status = signup` |
+| Đã giao | `status = assigned`, chưa tới hạn |
+| Đang làm | `status = doing`, chưa tới hạn |
+| Sắp tới hạn | Chưa xong, còn ≤ 3 ngày tới hạn chót (`SOON_DAYS`) |
+| Quá hạn | Chưa xong, đã qua hạn chót |
+| Hoàn thành đúng hạn | `status = done`, `doneAt ≤ due` (hoặc không có hạn) |
+| Hoàn thành trễ hạn | `status = done`, `doneAt > due` |
+
+Thứ tự ưu tiên khi tính: Chờ duyệt / Đang mở đăng kí → Hoàn thành → Quá hạn → Sắp tới hạn → trạng thái lưu.
+
+## Vòng đời
+
+```
+                 có quyền Duyệt và giao ─────────────┐
+                                                     ▼
+ Thêm việc ──▶ Chờ duyệt ──(Duyệt và giao)──▶ Đã giao ──(mọi người tiếp nhận)──▶ Đang làm
+ (chỉ Thêm việc)                               │                                   │
+                                               │                (người thực hiện báo xong phần mình,
+ Mở đăng kí ──▶ Đang mở đăng kí ──(Chốt người)─┘                 người theo dõi Xác nhận hoàn thành)
+                                                                                   ▼
+                                                                              Hoàn thành
+```
+
+### Thêm việc
+
+| Người thêm có | Kết quả |
+|---|---|
+| Chỉ `create` | Việc vào **Chờ duyệt**; form không có ô người, hạn bắt buộc. Nút "Thêm, chờ duyệt". |
+| `create` + `approve` | Chọn người theo dõi, người thực hiện, giao ngay. Nút "Thêm và giao". Hoặc chọn **Cho thành viên tự đăng kí** ([05](05-dang-ki-ca-va-lich.md)). |
+| Nhóm cá nhân | Mình làm, mình theo dõi; vào thẳng **Đang làm**. |
+
+Người tạo tự nhận phần của mình: là người thực hiện thì đã tiếp nhận; là người theo dõi thì đã tiếp nhận theo dõi. Ai cũng đã tiếp nhận thì vào thẳng Đang làm.
+
+Ô bắt buộc: **Tên công việc**, **Nội dung** (soạn có định dạng), **Thời gian**. Khi có ô người: **Theo dõi** (một người), **Thực hiện** (ít nhất một người).
+
+### Ô Thời gian
+
+Chọn một trong hai:
+
+| Kiểu | Nghĩa |
+|---|---|
+| **Hạn chót** | Làm xong trước một thời điểm. Không hiện trên Lịch. |
+
+Cột **Thời hạn** của bảng việc: việc có hạn chót tính theo hạn chót, việc có khung thời gian tính theo lúc kết thúc; lọc theo ngày (bỏ giờ), sắp xếp theo cả giờ.
+
+| **Khung thời gian** | Từ – Đến, như sự kiện của lịch, hiện trên Lịch. Hạn chót = lúc kết thúc. Có **Cả ngày** (bỏ giờ), **Lặp lại** (hằng ngày, các thứ trong tuần, hằng tháng, hằng năm). |
+
+Lặp lại:
+- Không lặp: liên tục từ lúc bắt đầu tới lúc kết thúc.
+- Lặp: mỗi ngày lặp, từ giờ bắt đầu tới giờ kết thúc, trong khoảng ngày đã chọn. Phải có ít nhất một ngày lặp trong khoảng. Hạn chót là lúc kết thúc của lần cuối.
+- Kiểu lặp, mốc là ngày bắt đầu (vd Thứ Bảy 05/12):
+
+  | Kiểu | Lựa chọn | Ví dụ |
+  |---|---|---|
+  | Hằng ngày | | |
+  | Các thứ trong tuần | chọn thứ | Thứ Hai, Thứ Tư hằng tuần |
+  | Hằng tháng | Vào: cùng ngày · cùng thứ, cùng tuần thứ mấy · cùng thứ, tuần cuối (chỉ khi ngày bắt đầu ở 7 ngày cuối tháng) | Ngày 5 · Thứ Bảy đầu tiên · Thứ Hai cuối cùng |
+  | Hằng năm | | Ngày 05/12 hằng năm |
+
+  Tháng không có ngày đó (vd ngày 31) thì bỏ qua tháng đó; 29/02 chỉ lặp năm nhuận. Đổi ngày bắt đầu thì các lựa chọn đổi theo.
+- Việc mới lặp lại hỏi **Tạo thành**: *một việc cho cả đợt*, hoặc *mỗi buổi một việc riêng* (tách thành nhiều việc, cùng đầu việc = tên việc).
+
+### Ô Nguồn
+
+Hiện khi có quyền xem nguồn. Chọn **nguồn riêng lẻ** (nhiều nguồn) hoặc **một tổ hợp** (việc lấy mọi nguồn của tổ hợp). Mỗi nguồn có nút **+ Thêm đoạn trích**. Có quyền Thêm, sửa nguồn thì tạo được nguồn / tổ hợp mới ngay trong form. Chi tiết: [06](06-nguon.md).
+
+### Duyệt và giao
+
+Người có `approve` mở việc Chờ duyệt, chọn người theo dõi, người thực hiện, thời gian rồi bấm **Duyệt và giao** → Đã giao. Ghi `approvedBy`, `approvedAt`, `assignedAt`.
+
+### Tiếp nhận
+
+Ở Đã giao, mỗi người bấm nút của mình ở đầu trang việc:
+- **Tiếp nhận (theo dõi)**: người theo dõi.
+- **Tiếp nhận (thực hiện)**: từng người thực hiện.
+
+Đủ người theo dõi và mọi người thực hiện đã tiếp nhận thì chuyển **Đang làm**.
+
+### Làm và hoàn thành
+
+- Người thực hiện: **Báo xong phần việc của tôi** (ghi `fin[người]`).
+- Người theo dõi: **Xác nhận hoàn thành**, chỉ mở khi mọi người thực hiện đã báo xong. → Hoàn thành, ghi `doneAt`.
+- Ô tích ở danh sách làm cùng việc này (xem [01](01-tong-quan.md), mục Danh sách việc).
+- **Báo cáo tiến độ**: người thực hiện, người theo dõi, khi Đã giao / Đang làm. Có nội dung (định dạng), tệp đính kèm, hoặc cả hai.
+
+### Sửa, đổi người, xóa
+
+| Thao tác | Ai | Ghi chú |
+|---|---|---|
+| Sửa (cả form) | `canEditCites`: việc chưa xong; người duyệt, hoặc người theo dõi / người thêm | Người duyệt sửa được cả người làm |
+| Đổi người | `approve`, việc đã giao chưa xong | Người còn giữ thì giữ mốc tiếp nhận, xong phần việc. Người mới phải tiếp nhận; chưa đủ thì về Đã giao. Đổi người theo dõi thì người mới phải tiếp nhận lại |
+| Xóa | `approve`, hoặc người thêm (không phải việc AI) | Có 10 giây hoàn tác |
+
+## Nhóm công việc
+
+Gom các việc cùng một mảng (VD: Khảo thí, Tốt nghiệp, Đăng ký học phần) để lọc cho dễ. Mỗi việc thuộc **tối đa một** nhóm công việc; bỏ trống được.
+
+| Loại | Danh sách nằm ở | Ai thấy | Ai tạo, đổi tên, xóa |
+|---|---|---|---|
+| Nhóm công việc của nhóm | Nhóm (`workGroups`) | Mọi người thấy việc | Người có quyền **Thêm việc** (`create`) |
+| Nhóm công việc của tôi | Nhóm cá nhân của mình | Chỉ mình | Chính mình |
+
+```
+Theo nhóm công việc                         3 nhóm
+ ◆ Khảo thí                5   42%   ✎ 🗑
+ ◆ Tốt nghiệp              3   25%   ✎ 🗑
+ ◆ Đăng ký học phần        3   25%   ✎ 🗑
+ ◆ Chưa có nhóm công việc  1    8%
+ [+ Tạo nhóm công việc]
+```
+
+| Chỗ | Luật |
+|---|---|
+| Khung **Theo nhóm công việc** | Ở thẻ Phân công (nhóm công việc của nhóm) và Việc của tôi (nhóm công việc của tôi). Mỗi nhóm một dòng: số việc, tỉ lệ, màu chấm theo thứ tự; dòng cuối **Chưa có nhóm công việc**. Bấm một dòng để lọc danh sách việc, bấm lại thì bỏ. Nút ✎ đổi tên, 🗑 xóa, **+ Tạo nhóm công việc** chỉ hiện với người sửa được |
+| Form việc | Ô **Nhóm công việc** trong vùng Công việc (sau Nội dung): chọn trong danh sách, dòng đầu "Không thuộc nhóm công việc nào", dòng cuối **+ Tạo nhóm công việc mới** (gõ tên ngay trong form; gõ trùng tên nhóm đã có thì chọn nhóm đó). Nhóm mới chỉ lưu khi bấm Lưu / Thêm và việc được xếp vào nhóm đó |
+| Trang việc, khung Thông tin chung | Dòng **Nhóm công việc** (nhóm công việc của nhóm, nếu có) và ô chọn **Nhóm công việc của tôi** (chỉ mình thấy; gắn cho việc nào mình xem được cũng được; có dòng tạo nhóm mới) |
+| Danh sách việc | Tên nhóm công việc hiện cạnh tên việc. Các trang "của tôi" hiện nhóm công việc của tôi, trang nhóm hiện nhóm công việc của nhóm |
+| Bảng, lọc | Cột **Nhóm công việc** (lọc, sắp xếp; "Chưa có nhóm công việc" xếp cuối). Trang "của tôi": lọc theo nhóm công việc của tôi |
+| Tên | Bắt buộc, tối đa 60 kí tự, không trùng tên nhóm công việc khác trong cùng danh sách (không phân biệt hoa thường) |
+| Đổi tên | Mọi việc của nhóm đó hiện tên mới |
+| Xóa | Việc không bị xóa, chỉ về **Chưa có nhóm công việc**; hoàn tác được. Đang lọc theo nhóm đó thì bỏ lọc. Xóa nhóm công việc của tôi thì bỏ luôn ở các việc của nhóm khác mình đã gắn |
+
+Việc cá nhân lưu nhóm công việc của tôi ở `wg` (như việc của nhóm); việc của nhóm lưu ở `myWg[<người>]`, không đụng nhóm công việc của nhóm.
+
+## Người rời nhóm: giao lại
+
+Khi một người rời nhóm (tự rời hoặc bị bỏ), mọi việc **đã giao, chưa xong** có người đó (theo dõi hoặc thực hiện) **về Chờ duyệt** (`sendBackToPending`):
+
+```
+Việc Đang làm: theo dõi An · thực hiện Bình, Chi
+An rời nhóm
+  → Chờ duyệt, ghi lần giao lại {at, doers: [], fol: An, from: 'doing'}
+  → Bình, Chi giữ nguyên (cả mốc tiếp nhận, xong phần việc)
+  → người duyệt chọn người theo dõi mới rồi Duyệt và giao
+  → đủ người tiếp nhận thì Đang làm, không thì Đã giao
+```
+
+- Nhiều người rời liên tiếp thì gộp vào cùng lần giao lại đang chờ.
+- Thông báo ở trang việc ghi rõ ai đã rời.
+- Người duyệt thấy việc ở nhóm **Cần giao lại** của danh sách.
+- Đang chờ giao lại thì người theo dõi / người thêm không sửa được việc (chỉ người duyệt).
+
+## Thông báo ở đầu trang việc
+
+| Trạng thái | Câu |
+|---|---|
+| Đang mở đăng kí | N/cần người đã đăng kí, hạn đăng kí …. Hết hạn, người duyệt bấm Chốt người ở trang Lịch |
+| Chờ duyệt | AI đề xuất từ nguồn / X thêm việc này. Người có quyền duyệt chọn người, hạn rồi Duyệt và giao |
+| Đã giao | Người theo dõi đã / chưa tiếp nhận; N/M người thực hiện đã tiếp nhận |
+| Đang làm, Sắp tới hạn, Quá hạn | N/M người đã báo xong; còn / trễ bao lâu |
+| Hoàn thành | Lúc nào, đúng hạn hay trễ bao lâu |
+
+## Lịch sử việc
+
+Bản mẫu dựng lịch sử từ các mốc: tạo, duyệt, giao, tiếp nhận, báo xong, báo cáo, giao lại, hoàn thành. Bản thật nên ghi bảng sự kiện riêng.

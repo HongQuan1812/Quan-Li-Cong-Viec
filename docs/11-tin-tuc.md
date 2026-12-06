@@ -1,0 +1,147 @@
+# 11. Tin tức
+
+Thẻ **Tin tức** trong trang nhóm (`#nhom/<mã>/tintuc`), đứng đầu (trước Phân công); mở nhóm vẫn vào Phân công. Nhóm cá nhân không có thẻ này. Bảng tin rộng tối đa 960 px (lấp cột trái khi khung Thông tin nhóm đang mở).
+
+Giống bảng tin Facebook nhưng gọn hơn: viết tin, đính kèm tệp, thả cảm xúc, chia sẻ tin cho nhóm khác lúc đăng. **Không bình luận.**
+
+```
+Tin tức · Phân công · Lịch · Thành viên · Kho nguồn · Thiết lập
+┌──────────────────────────────────────────────┐
+│ [🔍 Tìm theo nội dung, người đăng…] [Lọc] [+ Đăng tin] │   Đăng tin: chỉ người có quyền
+└──────────────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│ (H) Trần Thị Hạnh                       ✎ 🗑 │
+│     08:05 · 06/12/2026 · đã sửa              │
+│ Nội dung tin… (dài quá 6 dòng: Xem thêm)     │
+│ ┌──────────────────────────────────────────┐ │
+│ │ DOCX Biên bản họp….docx   47 KB  ⤢  ⤓   │ │   thanh tên: Phóng to, Tải về
+│ │ ░░ trang Word xem ngay, cuộn được ░░░░░░ │ │   khung cao cố định
+│ └──────────────────────────────────────────┘ │
+│ [👍 Thích 3] [❤ Yêu thích 1] [😆 Haha]        │
+└──────────────────────────────────────────────┘
+```
+
+## Quyền
+
+| Việc | Ai |
+|---|---|
+| Đọc tin, thả cảm xúc | Mọi thành viên của nhóm sở hữu hoặc nhóm được chia sẻ, không cần quyền |
+| Viết tin, sửa / xóa tin của mình | `postNews` (Đăng tin) ở nhóm sở hữu. Tin **Cá nhân**: ai cũng đăng được |
+| Chia sẻ tin cho nhóm khác | `postNews` ở **từng nhóm được chia sẻ** |
+| Xóa tin của người khác | `manageNews` (Quản lí tin). Không sửa được tin của người khác |
+
+- Không quyền thì **ẩn** nút Đăng tin, nút ✎ 🗑.
+- Mất quyền Đăng tin: tin cũ của mình vẫn còn, nhưng không sửa / xóa được nữa (người có Quản lí tin vẫn xóa được).
+- Sửa, xóa tin được chia sẻ theo quyền ở **nhóm sở hữu**; nhóm được chia sẻ đọc, thả cảm xúc.
+- **Gỡ khỏi nhóm này**: ở thẻ Tin tức của nhóm nhận, tin do nhóm khác / cá nhân chia sẻ vào có nút gỡ (cạnh ✎ 🗑), cho người có `manageNews` ở **nhóm nhận**. Tin chỉ rời nhóm này, vẫn còn ở nhóm sở hữu và các nhóm khác. 10 giây hoàn tác, trong lúc chờ tin mờ, ghi "Đang chờ gỡ". Không có ở Tin của tôi.
+- Người rời / bị bỏ khỏi nhóm: tin của họ vẫn giữ. Xóa nhóm thì xóa luôn tin của nhóm, và bỏ nhóm đó khỏi danh sách chia sẻ của tin nhóm khác.
+
+## Viết tin
+
+Hộp **Đăng tin** / **Sửa tin**, **giống nhau ở mọi chỗ** (thẻ Tin tức của nhóm, Tin của tôi). Hai ô đầu dùng chung với form Thêm nguồn ([06](06-nguon.md)):
+
+```
+Thuộc nhóm *  [ Phòng Đào tạo ▾ ]        ← Cá nhân · các nhóm mình được thêm / đăng
+              Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy.
+Chia sẻ cho   ☐ Cộng tác viên            ← đổi Thuộc nhóm thì danh sách đổi theo (bỏ chính nhóm đó)
+              ☐ CLB Pháp luật cộng đồng
+```
+
+| Ô | Luật |
+|---|---|
+| Thuộc nhóm | Bắt buộc. **Cá nhân** và các nhóm mình có quyền Đăng tin. Chọn sẵn theo chỗ đang đăng: thẻ Tin tức → nhóm đó; Tin của tôi → **Cá nhân** (như Nguồn của tôi). **Sửa tin: khóa**, không đổi được |
+| Chia sẻ cho | Không bắt buộc. Các nhóm khác mình có quyền Đăng tin (trừ nhóm đã chọn ở Thuộc nhóm). Tin hiện thêm ở Tin tức của các nhóm này. Sửa tin đổi được; nhóm mình đã mất quyền Đăng tin thì không hiện trong ô và vẫn giữ chia sẻ |
+| Nội dung | Chữ thường, giữ xuống dòng; đường dẫn `http(s)://` bấm được |
+| Tệp đính kèm | Khung chọn tệp dùng chung (kéo thả / bấm chọn), nhiều tệp; PDF, Word, Excel, ghi âm, ảnh như tệp gốc của nguồn |
+| Kiểm | Phải có nội dung **hoặc** ít nhất một tệp: "Viết nội dung hoặc chọn tệp." |
+
+- Nút **+ Đăng tin** ở thanh trên cùng, sau nút Lọc. Thẻ Tin tức: hiện khi có quyền Đăng tin ở nhóm đó. Tin của tôi: luôn hiện (đăng được ít nhất tin Cá nhân).
+
+**Tin được chia sẻ, tin cá nhân hiện ở đâu:**
+
+| Tin | Hiện ở | Dòng dưới tên người đăng |
+|---|---|---|
+| Của nhóm A, chia sẻ cho B | Tin tức của A và B; Tin của tôi của thành viên A, B | Ở A: "chia sẻ cho B" · Ở B: "Từ A · chia sẻ cho B" · Tin của tôi: "A · chia sẻ cho B" |
+| Cá nhân, không chia sẻ | Chỉ Tin của tôi của người đăng | "Cá nhân" |
+| Cá nhân, chia sẻ cho B | Tin của tôi của người đăng; Tin tức của B | Ở B: "Từ Cá nhân của <người đăng> · chia sẻ cho B" |
+
+Chia sẻ từ hai nhóm trở lên ghi "chia sẻ cho N nhóm" (di chuột thấy đủ tên). Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm đó.
+- Lấy tệp **Từ máy** (tải lên máy chủ của nhóm) hoặc **Google Drive** (như form nguồn: kết nối tài khoản, Chọn tệp). Chọn trên Drive thì **thêm** vào danh sách, một tin trộn được cả hai.
+- Tệp Drive theo đúng luật Drive của nguồn ([06](06-nguon.md)): người đăng ngắt kết nối / ngừng chia sẻ với nhóm → **Mất tệp**; sửa trên Drive → **Tệp đã sửa**; người đăng rời / bị bỏ khỏi nhóm → chép lên máy chủ, nhãn **Bản sao từ Drive**. Trang Tôi đếm cả tin ("2 nguồn, 3 tin · 1 nhóm").
+- Đăng, sửa, xóa chờ **10 giây hoàn tác** ([09](09-quy-uoc-giao-dien.md)). Trong lúc chờ: tin mới hiện mờ ở đầu bảng tin, ghi "Đang chờ đăng"; tin đang xóa mờ đi, ghi "Đang chờ xóa".
+- Sửa tin: ghi "đã sửa" sau giờ đăng (di chuột thấy giờ sửa).
+
+## Tệp hiện ngay trên tin
+
+| Loại | Cách hiện |
+|---|---|
+| Ảnh | Một ảnh: to, giữ tỉ lệ · Hai ảnh: hai cột · Ba ảnh trở lên: ảnh đầu trọn hàng, còn lại hai cột. Bấm để xem toàn màn hình |
+| PDF, Word | Thanh tên (nhãn đuôi, tên, cỡ, **Phóng to**, **Tải về**) + khung cao cố định hiện các trang, cuộn được |
+| Excel | Như trên, hiện sheet đầu; nhiều sheet thì ghi "còn N sheet khác, bấm Phóng to để xem" |
+| Ghi âm | Thanh tên + trình phát |
+| `.doc`, `.xls` cũ | "Chưa xem trước được loại tệp này. Tải về để mở." |
+| Mất tệp | Nhãn Mất tệp, khung báo lí do, không có Tải về ([06](06-nguon.md), mục Mất tệp) |
+| Tệp Drive | Thanh tên thêm nhãn **Drive** và nút ↗ Mở trên Drive; ảnh có nhãn ở góc. Bản sao: nhãn **Bản sao từ Drive** |
+
+**Phóng to** mở trình xem tệp toàn màn hình, như tệp gốc của nguồn.
+
+Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ. Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác (ghi âm…) giữ màu thường.
+
+## Cảm xúc
+
+- Ba cảm xúc: **Thích**, **Yêu thích**, **Haha**. Mỗi người **một** cảm xúc cho một tin: bấm cảm xúc khác là đổi, bấm lại cảm xúc đang chọn là bỏ.
+- Mỗi nút ghi số người; nút mình đang chọn tô màu. Di chuột thấy tên người đã thả ("Bạn" cho mình).
+- **Lưu ngay**, không chờ 10 giây.
+
+## Tìm, lọc
+
+Thanh trên cùng dùng lại thanh công cụ của bảng ([09](09-quy-uoc-giao-dien.md)), **không có Sắp xếp** (luôn mới nhất ở trên).
+
+| Phần | Luật |
+|---|---|
+| Tìm | Nội dung, tên người đăng, tên tệp; chữ khớp tô vàng (lúc đang tìm, đường dẫn trong tin không bấm được) |
+| Lọc | **Người đăng** (thành viên nhóm) · **Ngày đăng** (= hoặc Trong khoảng) · **Đính kèm** (Có ảnh / Có tệp / Không đính kèm) · **Cảm xúc của bạn** (Thích / Yêu thích / Haha / Chưa thả); nối Và / Hoặc, nhóm con như bảng |
+| Không tin nào khớp | "Không có tin nào khớp tìm kiếm hoặc bộ lọc." |
+| Đổi nhóm | Tìm, lọc về ban đầu |
+
+Tin đang chờ đăng luôn hiện ở đầu, không theo tìm / lọc.
+
+## Tin của tôi
+
+Trang `#tintoi`, mục đầu tiên trên thanh menu: gom tin của **mọi nhóm mình đang ở** (cả tin nhóm khác chia sẻ cho) và **tin cá nhân** của mình. Giống thẻ Tin tức, khác ở:
+
+```
+Tin của tôi
+Tin của các nhóm bạn đang ở và tin cá nhân.
+┌──────────────────────────────────────────────────────────────┐
+│ [🔍 Tìm theo nội dung, người đăng, nhóm, tên tệp] [Lọc] [+ Đăng tin] │
+└──────────────────────────────────────────────────────────────┘
+ H  Trần Thị Hạnh
+    Phòng Đào tạo · 08:05 · 06/12/2026        ← tên nhóm bấm được, mở thẻ Tin tức của nhóm
+```
+
+| Phần | Luật |
+|---|---|
+| Tin | Của mọi nhóm mình ở và tin cá nhân, mới nhất ở trên; dòng dưới tên người đăng ghi **nhóm sở hữu** (bấm để vào thẻ Tin tức của nhóm; tin cá nhân ghi "Cá nhân") và "chia sẻ cho …" |
+| Tìm | Theo nội dung, người đăng, nhóm (sở hữu và được chia sẻ), tên tệp. Thẻ Tin tức của nhóm cũng tìm theo nhóm |
+| Lọc | Thêm **Nhóm** (cột lọc chọn sẵn): các nhóm mình ở và **Cá nhân**; khớp cả nhóm sở hữu lẫn nhóm được chia sẻ |
+| Đăng tin | Hộp như ở thẻ Tin tức (mục Viết tin) |
+| Sửa, xóa, cảm xúc | Như ở thẻ Tin tức, theo quyền ở nhóm của tin |
+| Nhóm còn thiếu thông tin bắt buộc của mình | Không chặn: vẫn hiện tin, vẫn đăng tin vào nhóm đó. Chỉ trang nhóm bị chặn ([08](08-nhom-va-thanh-vien.md)) |
+| Chưa ở nhóm nào | "Bạn chưa ở nhóm nào." |
+
+## Thứ tự
+
+Mới nhất ở trên. Chưa có phân trang, ghim tin, thông báo tin mới (bản thật nên có: tải thêm khi cuộn, số tin chưa đọc trên thẻ).
+
+## Dữ liệu (`db.posts`)
+
+| Trường | Ghi chú |
+|---|---|
+| `id`, `team`, `by`, `at` | Người đăng, lúc đăng |
+| `text` | Chữ thường |
+| `files` | `[{id, name, size, img?, drive?, fromDrive?}]`; `img`: ảnh thu nhỏ (bản mẫu); `drive`, `fromDrive` như tệp gốc của nguồn |
+| `reacts` | `{người: 'like' \| 'love' \| 'haha'}` |
+| `editedAt` | Lúc sửa gần nhất |
+
+Code: `js/domain/news.js` (quyền), `js/pages/news.js` (thẻ), `js/forms/post-form.js` (hộp Đăng tin), `js/data/seed-news.js` (tin mẫu).

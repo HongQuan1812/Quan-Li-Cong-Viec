@@ -1,0 +1,188 @@
+# 2. Mô hình dữ liệu
+
+Bản mẫu giữ mọi thứ trong một đối tượng `db` (lưu ở `localStorage`). Dưới đây là từng đối tượng, đúng tên trường của bản mẫu, kèm gợi ý bảng cho PostgreSQL.
+
+```
+User ─┬─< Member >── Team ──< Role
+      │                │
+      │                ├──< Task >──< Cite (đoạn trích)
+      │                │      └──< Report, Regive, Registration, Read
+      │                ├──< Source >──< File
+      │                ├──< Group >──< File (tệp riêng)
+      │                ├──< TeamInfoField
+      │                └──< Request (mời / xin vào / xin rời)
+      └── Profile ──< ProfileField ──< ProfileValue
+```
+
+Thời gian ghi dạng `YYYY-MM-DDTHH:mm`, giờ Việt Nam. Bản thật nên lưu UTC, hiện theo giờ Việt Nam.
+
+## Người dùng
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | chuỗi | |
+| `name` | chuỗi | Họ tên |
+| email | | Bản mẫu ghép từ họ tên (`userEmail`); bản thật lấy email Google |
+
+`db.admins`: danh sách mã người dùng là **Admin** của ứng dụng. Luôn còn ít nhất một Admin.
+
+## Nhóm (`db.teams`)
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `id`, `name` | chuỗi | |
+| `tag` | chuỗi | Mã nhóm sau `#`: 3–10 chữ cái (có dấu được) hoặc số ([08](08-nhom-va-thanh-vien.md)); `name` + `tag` không trùng nhóm khác (không phân biệt hoa thường); nhóm cá nhân không có. Dữ liệu cũ thiếu mã thì tự cấp 4 số lúc mở |
+| `by` | người dùng | Người tạo |
+| `owner` | người dùng | Chủ nhóm; không có thì là `by` |
+| `createdAt` | thời gian | |
+| `personal` | bool | Nhóm cá nhân (mã `p-<người dùng>`) |
+| `visibility` | `'public' \| 'private'` | Công khai: ai cũng thấy khi tìm, vào / xin vào được. Riêng tư: chỉ vào khi được mời |
+| `approveIn`, `approveOut` | bool | Vào / rời nhóm phải được duyệt |
+| `roles` | `[{id, name, perms: [mã quyền]}]` | Ít nhất một vai trò |
+| `members` | `[{user, role, info}]` | `info`: thông tin đã cung cấp cho nhóm (mục Thông tin thành viên) |
+| `requests` | `[{id, type, user, by, role, info, at}]` | `type`: `invite` (chờ người được mời nhận) · `join` (chờ duyệt vào) · `leave` (chờ duyệt rời) |
+| `infoFields` | `[TeamInfoField]` | Thông tin thành viên phải cung cấp |
+| `workGroups` | `[{id, name}]` | Nhóm công việc của nhóm ([04](04-cong-viec.md), mục Nhóm công việc); tên không trùng trong nhóm. Ở nhóm cá nhân: nhóm công việc riêng của người đó |
+
+Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (Mời thành viên, Xem thành viên, Thêm việc); người tạo là Trưởng nhóm.
+
+## Việc (`db.tasks`)
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `id` | số | Tăng dần (`db.next`) |
+| `team` | nhóm | |
+| `title` | chuỗi | Bắt buộc |
+| `desc` | HTML | Nội dung (soạn có định dạng). Việc AI tạo chưa có `desc` thì nội dung là các đoạn trích nối lại |
+| `status` | `proposed \| signup \| assigned \| doing \| done` | Trạng thái lưu. Trạng thái hiện (Sắp tới hạn, Quá hạn, Hoàn thành đúng / trễ hạn) **tính ra**, không lưu (xem [04](04-cong-viec.md)) |
+| `ai` | bool | AI tạo |
+| `by` | người dùng | Người thêm (việc AI: người bấm trích) |
+| `createdAt` | thời gian | |
+| `fol` | người dùng | Người theo dõi (một người) |
+| `folOk` | thời gian \| false | Lúc người theo dõi tiếp nhận |
+| `doers` | [người dùng] | Người thực hiện |
+| `acc` | `{người: thời gian}` | Lúc từng người thực hiện tiếp nhận |
+| `fin` | `{người: thời gian}` | Lúc từng người báo xong phần việc |
+| `due` | thời gian | Hạn chót. Việc có khung thời gian: hạn chót là giờ kết thúc |
+| `start`, `end` | thời gian | Khung thời gian (hiện trên Lịch) |
+| `allDay` | bool | Cả ngày |
+| `repeat` | `{days: [0..6]}` · `{month: 'date'\|'nth'\|'last'}` · `{year: true}` | Lặp theo thứ (0 = Thứ Hai) · hằng tháng · hằng năm. Mốc của tháng, năm là ngày bắt đầu |
+| `series` | chuỗi | Đầu việc (tên chuỗi ca) |
+| `need` | số | Số người cần (việc tự đăng kí), 1–30 |
+| `closeAt` | thời gian | Hạn đăng kí |
+| `regs` | `[{user, at}]` | Lượt đăng kí |
+| `reads` | `[{user, at}]` | Ai đã bấm Đã đọc |
+| `arranged` | `{người: lí do}` | Lí do được xếp khi Chốt người, vd "2 buổi trong tháng · đăng kí 01/12 08:10" |
+| `wg` | chuỗi | Nhóm công việc (mã trong `workGroups` của nhóm của việc); `''` là chưa có. Việc cá nhân: nhóm công việc riêng |
+| `myWg` | `{người: mã}` | Nhóm công việc riêng của từng người gắn cho việc của nhóm (mã trong `workGroups` của nhóm cá nhân người đó); chỉ người đó thấy |
+| `srcs` | [nguồn] | Nguồn gắn với việc |
+| `grp` | tổ hợp | Việc thuộc tổ hợp (khi đó `srcs` = các nguồn của tổ hợp) |
+| `cites` | `[Cite]` | Đoạn trích |
+| `reports` | `[{by, at, html, files}]` | Báo cáo tiến độ |
+| `regives` | `[{at, doers, fol, from, by, doneAt}]` | Các lần về Chờ duyệt vì có người rời nhóm (xem [04](04-cong-viec.md)) |
+| `approvedBy`, `approvedAt`, `assignedAt`, `doneAt` | | Mốc lịch sử |
+
+### Đoạn trích (`Cite`)
+
+| Trường | Ghi chú |
+|---|---|
+| `file` | Tệp chứa đoạn trích (tệp của nguồn, hoặc tệp riêng của tổ hợp) |
+| vị trí | Một trong: `page` (PDF, Word; có thể `pageEnd`) · `sheet` + `range` (Excel, vd `B2:D2`) · `start` + `end` (ghi âm, `HH:mm:ss`) · `box` `[x, y, rộng, cao]` theo % (ảnh) |
+| `text` | Nguyên văn đoạn trích (sửa được nếu máy đọc sai) |
+| `by` | Người thêm |
+
+## Nguồn (`db.sources`)
+
+| Trường | Ghi chú |
+|---|---|
+| `id`, `team` | Nhóm sở hữu |
+| `shared` | [nhóm] được chia sẻ |
+| `type` | `Văn bản` (PDF, Word, Excel) · `Ghi âm` (mp3, m4a, wav) · `Hình ảnh` (png, jpg); **tính theo tệp gốc**, người dùng không chọn |
+| `title`, `issuer` (chủ thể ban hành), `date` (ngày ban hành) | Bắt buộc |
+| `files` | `[{id, name, size, missing?, changedAt?, drive?, fromDrive?}]`, **mỗi nguồn một tệp**. `fromDrive: {account, fileId, by, at}`: tệp Drive đã chép lên máy chủ khi người thêm rời / bị bỏ khỏi nhóm ([06](06-nguon.md)). `missing`: tệp tải lên không còn trên máy chủ (bản mẫu đặt sẵn; Mất tệp, [06](06-nguon.md)). `changedAt`: tệp tải lên đã sửa trên máy chủ sau khi thêm (lúc sửa; Tệp đã sửa). Tệp từ Google Drive có `drive: {account, fileId, by, modifiedAt, stopped?}` (email tài khoản, id tệp trên Drive, người chọn tệp, lần sửa cuối trên Drive lúc chọn hoặc lúc bấm Đã kiểm tra, đã ngừng chia sẻ với nhóm), không lưu ở máy chủ |
+| `html`, `text` | Nội dung tóm tắt (HTML và chữ thường) |
+| `transcript` | Transcript người dùng tạo / dán (ghi âm) |
+| `noTranscript` | Đã xóa transcript mẫu |
+| `by`, `createdAt` | |
+
+## Tổ hợp (`db.groups`)
+
+| Trường | Ghi chú |
+|---|---|
+| `id`, `team`, `shared`, `by`, `createdAt` | Như nguồn |
+| `title` | Bắt buộc |
+| `desc` | HTML |
+| `srcs` | [nguồn]; một nguồn nằm được trong nhiều tổ hợp |
+| `files` | Tệp riêng: chỉ thuộc tổ hợp, không vào Kho nguồn, xóa tổ hợp là xóa luôn. Cùng dạng tệp như nguồn (`missing?`, `changedAt?`, `drive?`, `fromDrive?`) |
+
+## Tin tức (`db.posts`)
+
+| Trường | Ghi chú |
+|---|---|
+| `id`, `team`, `by`, `at` | Nhóm sở hữu (nhóm cá nhân `p-<người>` là tin Cá nhân), người đăng, lúc đăng |
+| `shared` | [nhóm], nhóm được chia sẻ: tin hiện thêm ở Tin tức của các nhóm này |
+| `text` | Chữ thường, giữ xuống dòng |
+| `files` | `[{id, name, size, img?}]`, nhiều tệp. `img`: ảnh thu nhỏ lưu kèm (chỉ bản mẫu) |
+| `reacts` | `{người: 'like' \| 'love' \| 'haha'}`, mỗi người một cảm xúc |
+| `editedAt` | Lúc sửa gần nhất |
+
+## Thông tin thành viên
+
+**Trường của nhóm** (`TeamInfoField`): `{id, label, kind, req, help, placeholder, options, accept, maxMB}`.
+
+| `kind` | Tên | Kiểm |
+|---|---|---|
+| `text` | Trả lời ngắn | |
+| `long` | Trả lời dài | |
+| `amount` | Số | vd 21 hoặc 52,5; có số âm |
+| `number` | Chuỗi số | chỉ chữ số, giữ số 0 đầu (CCCD, MSSV) |
+| `date` | Ngày | |
+| `phone` | Số điện thoại | 10–11 chữ số, bắt đầu bằng 0 |
+| `email` | Email | |
+| `file` | Tệp | `accept`: PDF / Ảnh / Word / Excel / Ghi âm; `maxMB` mặc định 10, tối đa 50 |
+| `choice` | Chọn một | `options`, chỉ ở trường của nhóm |
+| `multi` | Chọn nhiều | `options`, lưu nối bằng dấu phẩy |
+
+**Hồ sơ Tôi** (`db.profiles[người]`): `{fields: [{id, label, kind, fixed, values: [{id, v, file, note}]}]}`.
+- Luôn có hai trường cố định Số điện thoại, CCCD (không xóa được, giá trị không bắt buộc).
+- Mỗi trường nhiều giá trị; **giá trị đầu tiên là giá trị chính** (★).
+- Kiểu của hồ sơ không có Chọn một / Chọn nhiều (lưu vào hồ sơ thì thành Trả lời ngắn).
+
+**Giá trị đã cung cấp cho nhóm** (`member.info[trường của nhóm]`), một trong hai:
+- `{f, v}`: nối tới giá trị trong hồ sơ. Sửa ở hồ sơ thì nhóm thấy giá trị mới; xóa ở hồ sơ thì nhóm thành thiếu.
+- `{own: {v, file}}`: tự điền, chỉ lưu cho nhóm này.
+
+## Gợi ý bảng cho database
+
+| Bảng | Từ | Ghi chú |
+|---|---|---|
+| `User`, `AppAdmin` | người dùng, `db.admins` | |
+| `Team`, `Role` (perms: mảng mã quyền), `Member` (user, team, role) | nhóm | Nhóm cá nhân: một dòng `Team` có `personal = true` |
+| `TeamRequest` | `requests` | |
+| `TeamInfoField`, `MemberInfo` (member, field, profileValue \| ownValue, ownFile) | | |
+| `ProfileField`, `ProfileValue` (thứ tự để biết giá trị chính) | `profiles` | |
+| `Task` | việc | `doers`, `acc`, `fin` → bảng `TaskDoer` (task, user, acceptedAt, finishedAt) |
+| `TaskCite` (task, file, vị trí JSONB, text, by) | `cites` | |
+| `TaskReport`, `TaskRegistration`, `TaskRead`, `TaskRegive` | | |
+| `TaskSource` (task, source) | `srcs` | |
+| `Source`, `SourceShare` (source, team) | nguồn | |
+| `SourceGroup`, `SourceGroupItem`, `SourceGroupShare` | tổ hợp | |
+| `Post`, `PostFile` (post, file), `PostReaction` (post, user, kind; khóa post + user) | `posts` | Xóa nhóm thì xóa tin |
+| `FileObject` | mọi tệp | Như Cổng xử lí đơn: lưu ở ổ đĩa máy chủ. Mất tệp không lưu cột riêng: máy chủ biết khi đọc tệp. Tệp Drive: thêm `driveFileId`, `driveAccount`, `driveUserId`, `driveModifiedAt`, `driveStopped`, không có tệp trên ổ. Chép lên máy chủ khi người thêm rời nhóm: có tệp trên ổ, giữ `copiedFromDrive*` (tài khoản, người, lúc) để hiện Bản sao từ Drive |
+| `DriveConnection` (user, email, refresh token mã hóa) | `db.drive` (`{userId: [email]}`) | Mỗi người **nhiều** tài khoản Google đã kết nối, mỗi tài khoản một dòng |
+| `ActivityLog` | | Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật nên ghi sự kiện |
+
+## Cấu hình thông báo (`db.notify`)
+
+Mỗi người một mục `db.notify[<người dùng>]`, tạo theo mặc định khi mở trang Thông báo lần đầu ([12](12-thong-bao.md)).
+
+| Trường | Kiểu | Ghi chú |
+|---|---|---|
+| `cal` | `{on, remind}` | Google Calendar: đã kết nối chưa; nhắc trước `15m` · `1h` · `1d` · `1d1h` (mặc định) |
+| `types` | `{loại tin: {cal, push}}` | Loại tin nào đi kênh nào |
+| `quiet` | `{on, from, to, weekend}` | Giờ yên lặng; mặc định bật, 18:00–07:30, cả thứ Bảy, Chủ nhật |
+| `batch` | bool | Gom tin trong 10 phút; mặc định bật |
+
+## Tài khoản (`db.accounts`)
+
+Tài khoản Admin đã tạo / sửa ở Quản lí tài khoản: `{<mã người dùng>: {name, email}}`, nạp vào danh sách người dùng khi mở app (tài khoản mẫu: sửa họ tên; tài khoản mới: thêm vào, kèm nhóm cá nhân). Email không đổi sau khi tạo; tài khoản mẫu giữ email ghép từ họ tên ban đầu. SĐT, CCCD của tài khoản là giá trị đầu tiên của trường Số điện thoại, CCCD ở hồ sơ Tôi (`db.profiles`).

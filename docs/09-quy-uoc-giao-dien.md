@@ -1,0 +1,98 @@
+# 9. Quy ước giao diện
+
+Các luật dưới đây áp dụng cho mọi trang. Bản thật giữ nguyên.
+
+## Hoàn tác 10 giây
+
+Mọi thao tác thay đổi dữ liệu (thêm, sửa, xóa, giao, tiếp nhận, duyệt…) **chờ 10 giây rồi mới có hiệu lực** (`change()` trong `js/core/undo.js`, theo Cổng xử lí đơn).
+
+```
+┌───────────────────────────────────────┐
+│ Xóa công việc                         │
+│ Sẽ có hiệu lực sau 8 giây.            │
+│ Bấm Hoàn tác nếu bấm nhầm.            │
+│          [Ngay và luôn →] [Hoàn tác]  │
+└───────────────────────────────────────┘   góc trái dưới, thanh đếm ngược
+```
+
+- **Ngay và luôn**: làm ngay. **Hoàn tác**: bỏ, chưa có gì thay đổi.
+- Một đối tượng chỉ có một thao tác chờ cùng lúc. Bấm thêm thì báo "Việc này đang chờ một thao tác khác…".
+- Đang chờ xóa: dòng mờ đi. Xóa xong thật mới rời trang chi tiết.
+- Tích ô ở danh sách việc: gạch tên ngay; bấm lại ô = hoàn tác; hết giờ thì dòng thu lại, chuyển nhóm.
+- Còn thao tác chờ mà đóng trang thì trình duyệt hỏi lại.
+- **Bản thật**: giao diện giữ thao tác 10 giây rồi mới gọi API (giống cổng).
+
+Các chỗ **lưu ngay**, không chờ:
+- Kết quả AI: có hiệu lực ngay, hộp kết quả có Hoàn tác ([07](07-ai.md)).
+- Nhận lời, xin vào, rời nhóm; sửa hồ sơ Tôi; điền thông tin cho nhóm; thêm / sửa / xóa đoạn trích trong trình xem; transcript; kết nối, ngắt kết nối Google Drive; ngừng chia sẻ Drive với nhóm; Đã kiểm tra tệp đã sửa; thả cảm xúc ở Tin tức.
+
+## Ẩn nút hay khóa nút
+
+| Trường hợp | Cách hiện |
+|---|---|
+| **Không có quyền** | **Ẩn** nút |
+| **Có quyền** nhưng đang bị chặn vì điều kiện | **Hiện nút khóa**, lí do trong `title` (vd Xóa vai trò khi còn người giữ: "Còn 2 người giữ vai trò này") |
+| Trạng thái đã kết thúc, việc đã làm rồi (đã tiếp nhận, đã gửi yêu cầu) | Ẩn |
+
+- Không dùng nút bấm vào chỉ để báo lỗi bằng toast: phải khóa sẵn kèm lí do.
+- Luôn kiểm lại ở chỗ xử lí bấm (và ở API).
+- Lí do chặn viết ở các hàm `*Block` trong `js/domain/permissions.js`.
+
+## Nút xóa, bỏ, từ chối
+
+Thao tác xóa, bỏ, từ chối, hủy, rời, ngắt **màu đỏ**:
+
+| Loại nút | Cách hiện | Ví dụ |
+|---|---|---|
+| Nút biểu tượng | Biểu tượng đỏ, di chuột nền đỏ nhạt | 🗑 xóa giá trị / trường, 🗑 xóa tin, 🔌 ngắt kết nối Drive |
+| Nút chữ | Chữ đỏ | Xóa vai trò, Ngừng chia sẻ, Bỏ Admin, Bỏ khỏi nhóm (menu ⋯) |
+| Nút viền / không viền | Chữ đỏ, di chuột nền đỏ nhạt | Xóa (đầu trang chi tiết), Rời nhóm, Từ chối, Hủy lời mời, Hủy yêu cầu, Hủy đăng kí |
+| Nút xác nhận trong hộp hỏi lại | Nền đỏ, chữ trắng | Xóa nhóm, Rời nhóm, Ngắt kết nối, Ngừng chia sẻ |
+| Nút thùng rác trên dòng bảng / thẻ | Xám, di chuột thành đỏ (đỡ rối khi nhiều dòng) | Xóa nguồn, xóa tổ hợp |
+
+Không tô đỏ: × bỏ điều kiện lọc / sắp xếp, × gỡ tệp đang chọn trong form, Hủy (đóng hộp thoại), Xóa tất cả (bộ lọc). Các nút này không xóa dữ liệu.
+
+## Chữ trên giao diện
+
+- Ngắn, trung tính, kiểu nhãn: "Không bắt buộc.", "Ít nhất 2 lựa chọn.", "Chỉ xem. Cần quyền Sửa thiết lập để sửa."
+- Không giọng trò chuyện, không khuyên người dùng.
+- Tiếng Việt có dấu; viết "xử lí", "quản lí".
+- Câu báo sau thao tác bắt đầu bằng "Đã …" (tiêu đề hộp chờ lấy từ câu này: "Đã xóa công việc." → "Xóa công việc").
+
+## Form
+
+- Lỗi hiện **dưới ô** (chữ đỏ, viền đỏ), con trỏ tới ô sai đầu tiên. Không dùng bong bóng báo lỗi của trình duyệt.
+- Dấu `*` đỏ ở ô bắt buộc.
+- Hàng nút cuối: Hủy · nút chính (chữ theo việc: "Thêm và giao", "Thêm, chờ duyệt", "Mở đăng kí", "Lưu nguồn"…).
+- Nội dung dài dùng ô soạn có định dạng: đậm, nghiêng, gạch chân, H1–H3, danh sách; gõ tắt kiểu Notion (`- `, `1. `, `# `).
+
+## Bố cục dùng lại
+
+- Trang chi tiết (việc, nguồn, tổ hợp, nhóm, Tôi): nội dung bên trái, khung **Thông tin** bên phải gồm các mục thu / mở được, ẩn / hiện cả khung được. Đầu trang (nhãn, tên, nút) dính dưới thanh menu khi cuộn; trang nhóm dính luôn hàng thẻ.
+- Danh sách: bảng có tìm, sắp xếp, lọc dạng cây Và / Hoặc, phân trang (8 dòng / trang).
+- Thống kê: vành khuyên, lưới nhiệt, thẻ số; di chuột thì phần biểu đồ và dòng chú thích làm nổi nhau; bấm để lọc.
+- Hàng thống kê đầu trang (Phân công: Theo trạng thái, Theo nhóm công việc; Việc của tôi: thêm Theo nhóm) nằm cùng một hàng khi đủ chỗ. Màn hình hẹp (dưới 1100 px; Việc của tôi ba khung: dưới 1300 px) thì hàng ẩn đi, thay bằng nút **Thống kê** ở đầu Danh sách công việc, mở các khung trong khung trượt từ phải; đang lọc theo một ô thống kê thì nút có chấm xanh. Khung Theo nhóm công việc vẫn nằm ở trang. Màn hình rộng ra thì khung trượt tự đóng.
+- **Thu gọn đầu trang** (máy tính): khi đã cuộn xuống, đầu trang dính có nút ⇕; bấm thì chỉ còn một dòng tên + nút (ẩn nhãn loại trang, hàng thẻ của trang nhóm), bấm lại để mở đủ. Chọn một lần áp dụng mọi trang, nhớ trên trình duyệt. Màn hình hẹp (dưới 760 px) hoặc thấp không có nút này.
+- Trang trông sơ sài thì làm lại bằng khuôn có sẵn (danh sách có ô biểu tượng theo kiểu, nút biểu tượng ✎ 🗑, nhãn tròn, thanh tiến độ), không tự vẽ kiểu mới.
+
+## Giao diện, menu
+
+- **Giao diện**: Theo máy / Nền sáng / Nền tối, áp dụng ngay, nhớ trên trình duyệt.
+- Menu thu gọn theo bề ngang: đủ chữ → chỉ biểu tượng → menu trượt (☰).
+- Menu tài khoản: tên, số nhóm, vai trò trong từng nhóm.
+- Trình xem tệp toàn màn hình: PDF, Word, Excel, ảnh, ghi âm (phát, tua, lời thoại chạy theo); nút Tải về.
+- Menu tài khoản có lối tắt **Cài đặt thông báo ›** ([12](12-thong-bao.md)).
+
+## Điện thoại
+
+Nội dung co theo màn hình, không tràn ngang:
+
+| Chỗ | Màn hình hẹp |
+|---|---|
+| Form | Một cột co theo hộp thoại; ô ngày, giờ hẹp lại để ngày dd/mm/yyyy hiện đủ; dòng Từ / Đến quá hẹp thì giờ xuống dưới ngày; ô Lặp lại co theo bề ngang |
+| Tên nhóm + Mã | Mỗi ô một dòng (dưới 480 px) |
+| Dòng tệp | Khung dưới 520 px: tách hai hàng (loại + tên ở trên; dung lượng, nơi lưu, nhãn, nút ở dưới) |
+| Chọn nguồn trong form việc | Thêm đoạn trích / số đoạn trích xuống dưới tên nguồn (dưới 480 px) |
+| Trình xem tệp | Dưới 620 px: hàng trên tên tệp + Đóng, hàng dưới Xem / Thêm đoạn trích + Tải về; nền đặc |
+| Tin tức | Tin co theo màn hình, khung xem tệp rộng thì cuộn trong khung |
+| Nút chọn kiểu (segmented) | Dưới 360 px: bớt lề, chữ dài xuống dòng |
