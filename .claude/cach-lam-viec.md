@@ -34,6 +34,6 @@ Rút ra từ những lần người dùng nhắc. Áp dụng cho mọi phiên, m
 ## Riêng Quản lý công việc
 
 - **Theo bản mẫu artifact** (đọc bằng Artifact read, vd `js/pages/<trang>.js`): vị trí nút, chữ, bố cục lấy từ bản mẫu; cơ chế đã chọn của Cổng ghi ở `component-khac-co-che.md`.
-- **Bản mẫu người dùng đã ưng, làm y hệt, không hỏi.** Giao diện, kích thước, biểu tượng, chữ… thấy app khác bản mẫu thì tự sửa cho giống, báo ngắn đã sửa gì; không hỏi "bản mẫu thế này, app thế kia, có thêm không". Người dùng muốn khác bản mẫu thì tự báo. Kể cả component: bản mẫu tự vẽ (vd ô chọn `groupSelect`) thì app làm component tự vẽ giống vậy, không thay bằng thẻ có sẵn của trình duyệt (`<select>`) cho nhanh; từng dùng `<select>` cho ô Kiểu và ô chọn giá trị từ trang Tôi, người dùng phải nhắc lại.
+- **Làm theo bản mẫu; chỗ nào muốn khác thì người dùng tự báo.** Kể cả component: bản mẫu tự vẽ (vd ô chọn `groupSelect`) thì không thay bằng `<select>` của trình duyệt cho nhanh.
 - **Mọi giao diện phải chạy tốt trên điện thoại** như bản mẫu. Làm xong một màn hình (trang, khung, hộp thoại) thì tự kiểm ở khổ điện thoại (vd 390px): không tràn ngang, đầu khung / nút xuống hàng như bản mẫu; so với bản mẫu chạy ở cùng khổ. Từng làm xong 3a–3d mà bỏ qua điện thoại, trang nhóm tràn ngang ~566px.
 - Mọi trang chính có **đầu trang** `PageHead` (tên trang lớn, dòng giới thiệu, nút bên phải), như `pageHead` của bản mẫu.
