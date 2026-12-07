@@ -111,7 +111,7 @@ Bỏ trường: giá trị trong hồ sơ của thành viên giữ nguyên, ch�
 ## Hồ sơ Tôi và điền thông tin cho nhóm
 
 **Trang Tôi**:
-- Họ tên, Email lấy từ tài khoản.
+- Họ tên sửa được (ít nhất 2 chữ, như Cổng xử lí đơn); Email lấy từ tài khoản Google, không sửa được.
 - Các trường, mỗi trường nhiều giá trị (vd 2 số điện thoại), có **nhãn** (Cá nhân, Công việc). ★ chọn **giá trị chính**.
 - Mỗi giá trị ghi nhóm nào đang dùng.
 - Xóa giá trị / trường đang được nhóm dùng thì báo trường nào ở nhóm nào sẽ thiếu.

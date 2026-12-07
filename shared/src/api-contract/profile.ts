@@ -1,0 +1,142 @@
+/* HỢP ĐỒNG nhóm API hồ sơ Tôi (của chính mình): đường dẫn, dữ liệu gửi / nhận, câu thông báo. Frontend và backend cùng theo file này.
+   Hồ sơ gồm các trường, mỗi trường nhiều giá trị (giá trị đầu là giá trị chính ★). Họ tên, Email lấy từ tài khoản (phiên đăng nhập). */
+import { z } from 'zod';
+import { FIXED_PROFILE_FIELD_KEYS, PROFILE_FIELD_KINDS } from '../aux-schema/profile--fields';
+import { AVAILABLE_PROFILE_FIELD_KINDS, PROFILE_FIELD_MESSAGES } from '../business-rules/profile--fields';
+import { VALIDATION_MESSAGES, isFullName } from '../validators/profile';
+
+/* ---------- Đường dẫn (phần sau /api) ---------- */
+
+export const PROFILE_ENDPOINTS = {
+  /** GET → MyProfile: các trường, giá trị của mình (CCCD che) */
+  me: '/profile/me',
+  /** PUT UpdateNameRequest → Session: đổi họ tên của mình */
+  name: '/profile/me/name',
+  /** GET → ProfileCccdsResponse: CCCD đầy đủ của mình (bấm "Hiện", hoặc mở hộp Sửa giá trị CCCD) */
+  cccds: '/profile/me/cccds',
+  /** POST CreateProfileFieldRequest → MyProfile: thêm trường (kèm giá trị đầu tiên nếu có) */
+  fields: '/profile/me/fields',
+  /** PUT UpdateProfileFieldRequest → MyProfile: đổi tên, kiểu (chưa có giá trị mới đổi kiểu được) · DELETE → MyProfile: xóa trường */
+  field: '/profile/me/fields/:fieldId',
+  /** POST ProfileValueRequest → MyProfile: thêm giá trị vào một trường */
+  fieldValues: '/profile/me/fields/:fieldId/values',
+  /** PUT ProfileValueRequest → MyProfile: sửa giá trị, nhãn · DELETE → MyProfile: xóa giá trị */
+  value: '/profile/me/values/:valueId',
+  /** POST → MyProfile: đặt làm giá trị chính ★ (đưa lên đầu trường) */
+  mainValue: '/profile/me/values/:valueId/main',
+} as const;
+
+/**
+ * Đường dẫn API của một trường trong hồ sơ.
+ * @param fieldId  id trường
+ * @returns        vd '/profile/me/fields/f-u1-dob'
+ */
+export function profileFieldPath(fieldId: string): string {
+  return PROFILE_ENDPOINTS.field.replace(':fieldId', encodeURIComponent(fieldId));
+}
+
+/**
+ * Đường dẫn API thêm giá trị vào một trường.
+ * @param fieldId  id trường
+ * @returns        vd '/profile/me/fields/f-u1-dob/values'
+ */
+export function profileFieldValuesPath(fieldId: string): string {
+  return PROFILE_ENDPOINTS.fieldValues.replace(':fieldId', encodeURIComponent(fieldId));
+}
+
+/**
+ * Đường dẫn API của một giá trị trong hồ sơ.
+ * @param valueId  id giá trị
+ * @returns        vd '/profile/me/values/v-u1-d'
+ */
+export function profileValuePath(valueId: string): string {
+  return PROFILE_ENDPOINTS.value.replace(':valueId', encodeURIComponent(valueId));
+}
+
+/**
+ * Đường dẫn API đặt giá trị chính.
+ * @param valueId  id giá trị
+ * @returns        vd '/profile/me/values/v-u1-p2/main'
+ */
+export function profileMainValuePath(valueId: string): string {
+  return PROFILE_ENDPOINTS.mainValue.replace(':valueId', encodeURIComponent(valueId));
+}
+
+/* ---------- Dữ liệu gửi / nhận ---------- */
+
+/** Một giá trị của trường. */
+export const ProfileValueSchema = z.object({
+  id: z.string(),
+  /** Giá trị dạng chữ (SĐT, chuỗi số chỉ chữ số; ngày 'YYYY-MM-DD'); CCCD thì đã che, vd "••••••••0137" */
+  value: z.string(),
+  /** Nhãn, vd 'Cá nhân'; '' = không có */
+  note: z.string(),
+  /** true: value là CCCD đã che (xem số đầy đủ qua PROFILE_ENDPOINTS.cccds) */
+  masked: z.boolean(),
+});
+export type ProfileValue = z.infer<typeof ProfileValueSchema>;
+
+/** Một trường của hồ sơ, giá trị theo thứ tự (đầu tiên là giá trị chính ★). */
+export const ProfileFieldSchema = z.object({
+  id: z.string(),
+  /** 'phone' | 'cccd': trường cố định, không đổi tên / kiểu, không xóa được; null = trường tự thêm */
+  fixedKey: z.enum(FIXED_PROFILE_FIELD_KEYS).nullable(),
+  label: z.string(),
+  kind: z.enum(PROFILE_FIELD_KINDS),
+  values: z.array(ProfileValueSchema),
+});
+export type ProfileField = z.infer<typeof ProfileFieldSchema>;
+
+/** Hồ sơ của mình: các trường theo thứ tự (hai trường cố định đứng đầu). */
+export const MyProfileSchema = z.object({ fields: z.array(ProfileFieldSchema) });
+export type MyProfile = z.infer<typeof MyProfileSchema>;
+
+/** Trả về từ GET /profile/me/cccds: CCCD đầy đủ theo id giá trị. */
+export const ProfileCccdsResponseSchema = z.object({ values: z.record(z.string(), z.string()) });
+export type ProfileCccdsResponse = z.infer<typeof ProfileCccdsResponseSchema>;
+
+/** Body của PUT /profile/me/name: họ tên ít nhất 2 chữ, gộp khoảng trắng thừa. */
+export const UpdateNameRequestSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .transform((name) => name.replace(/\s+/g, ' '))
+    .refine(isFullName, VALIDATION_MESSAGES.fullName),
+});
+export type UpdateNameRequest = z.input<typeof UpdateNameRequestSchema>;
+
+/** Tên trường: bắt buộc, cắt khoảng trắng. */
+const fieldLabel = z.string().trim().min(1, PROFILE_FIELD_MESSAGES.emptyLabel);
+/** Kiểu trường: chỉ các kiểu đang dùng được (Tệp mở ở bước Nguồn). */
+const fieldKind = z.enum(PROFILE_FIELD_KINDS).refine((kind) => AVAILABLE_PROFILE_FIELD_KINDS.includes(kind), PROFILE_FIELD_MESSAGES.kindUnavailable);
+/** Nhãn của giá trị: không bắt buộc. */
+const valueNote = z.string().trim().default('');
+
+/** Body của POST /profile/me/values, PUT /profile/me/values/:valueId: giá trị (máy chủ kiểm theo kiểu của trường), nhãn. */
+export const ProfileValueRequestSchema = z.object({ value: z.string(), note: valueNote });
+export type ProfileValueRequest = z.input<typeof ProfileValueRequestSchema>;
+
+/** Body của POST /profile/me/fields: tên, kiểu, giá trị đầu tiên ('' = chưa có; có thì kiểm theo kiểu). */
+export const CreateProfileFieldRequestSchema = z.object({ label: fieldLabel, kind: fieldKind, firstValue: z.string().default('') });
+export type CreateProfileFieldRequest = z.input<typeof CreateProfileFieldRequestSchema>;
+
+/** Body của PUT /profile/me/fields/:fieldId: tên, kiểu. */
+export const UpdateProfileFieldRequestSchema = z.object({ label: fieldLabel, kind: fieldKind });
+export type UpdateProfileFieldRequest = z.input<typeof UpdateProfileFieldRequestSchema>;
+
+/* ---------- Câu thông báo ---------- */
+
+export const PROFILE_MESSAGES = {
+  nameSaved: 'Đã lưu họ tên.',
+  fieldAdded: (label: string) => `Đã thêm trường “${label}” vào trang Tôi.`,
+  fieldSaved: 'Đã lưu trường.',
+  fieldDeleted: (label: string) => `Đã xóa trường “${label}”.`,
+  valueAdded: 'Đã thêm giá trị.',
+  valueSaved: 'Đã lưu giá trị.',
+  valueDeleted: 'Đã xóa giá trị.',
+  mainValueSet: 'Đã đặt làm giá trị chính.',
+  /** Không có trường / giá trị này trong hồ sơ của mình (404) */
+  404: 'Không có mục này trong hồ sơ của bạn.',
+  /** Body sai (422) */
+  422: 'Thông tin hồ sơ chưa hợp lệ.',
+} as const;

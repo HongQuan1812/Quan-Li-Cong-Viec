@@ -1,0 +1,73 @@
+/* Trang Tôi (theo member-info.css của bản mẫu). */
+
+/* nội dung + khung Tóm tắt bên phải (như trang Sao lưu của Cổng) */
+.columns{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.withSide{grid-template-columns:minmax(0,1fr) 340px}
+
+/* khung Hồ sơ: không đệm, danh sách sát lề trong */
+.profileCard{padding:0}
+.sectionHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 24px 0}
+.sectionHead h1{font-size:17px;font-weight:600;min-width:0}
+.titleGroup{display:flex;align-items:center;gap:10px;flex:0 1 auto;max-width:100%;min-width:0}
+.headActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.note{margin:6px 24px 12px;font-size:13px;color:var(--muted)}
+.message{margin:16px 24px 24px;color:var(--muted)}
+
+/* các trường: khung viền, mỗi trường một dòng; dòng lấy từ tài khoản nền xám */
+.fieldList{list-style:none;margin:0 24px 24px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.fieldItem{border-top:1px solid var(--line)}
+.fieldItem:first-child{border-top:0}
+.locked{background:var(--surface-2)}
+.locked+.fieldItem:not(.locked){border-top-color:var(--line-2)}
+.fieldRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 12px 12px 16px}
+.kindTile{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:700;letter-spacing:-.02em;flex:none}
+.locked .kindTile{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.fieldMain{min-width:0;display:grid;gap:3px}
+.fieldMain strong{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.fieldSub{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted)}
+.accountValue{color:var(--fg);font-size:13.5px;overflow-wrap:anywhere}
+.fieldSide{display:flex;align-items:center;gap:6px}
+.smallButton{min-height:32px;padding:0 12px;font-size:13px}
+.lockBadge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;padding:3px 0 3px 10px;color:var(--muted);white-space:nowrap}
+
+/* các giá trị của một trường: khung xám thụt vào dưới tên trường */
+.valueList{list-style:none;margin:-4px 16px 12px 66px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
+.valueRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:6px 8px 6px 14px;border-top:1px solid var(--line)}
+.valueRow:first-child{border-top:0}
+.withStar{grid-template-columns:auto minmax(0,1fr) auto}
+.valueMain{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.valueText{font-weight:500;white-space:pre-wrap;font-variant-numeric:tabular-nums;overflow-wrap:break-word;min-width:0}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+/* ★ giá trị chính: vàng; giá trị khác xám, rê chuột thì vàng */
+.star{border:0;background:none;padding:0 2px;font-size:16px;line-height:1;color:var(--line-2);cursor:pointer}
+.star:hover:not(:disabled),.starOn{color:#E8A400}
+.star:disabled{cursor:default}
+.valueRow .actions{opacity:.55;transition:opacity .15s}
+.valueRow:hover .actions,.valueRow:focus-within .actions{opacity:1}
+
+/* nút biểu tượng sửa / xóa */
+.actions{display:inline-flex;gap:2px}
+.iconButton{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;flex:none}
+.iconButton:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+.danger:hover:not(:disabled){color:var(--danger)}
+.iconButton:disabled{opacity:.35;cursor:not-allowed}
+
+/* đang chờ xóa (hoàn tác được): mờ đi, kèm chữ đỏ */
+.pending{opacity:.5}
+.pendingLabel{color:var(--danger);font-weight:500;font-size:12.5px;white-space:nowrap}
+
+/* khung Tóm tắt: avatar, tên, email */
+.accountCard{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.accountCard>div{display:grid;gap:2px;min-width:0}
+.accountCard>div strong{font-size:15px}
+.accountCard>div span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+
+@media (prefers-reduced-motion:reduce){.valueRow .actions{transition:none}}
+@media (max-width:640px){
+  .sectionHead{padding:20px 16px 0}
+  .note{margin:6px 16px 12px}
+  .fieldList{margin:0 16px 20px}
+  .fieldRow{grid-template-columns:auto minmax(0,1fr)}
+  .fieldSide{grid-column:2;justify-content:flex-end;flex-wrap:wrap;row-gap:6px;min-width:0}
+  .valueList{margin-left:16px}
+}

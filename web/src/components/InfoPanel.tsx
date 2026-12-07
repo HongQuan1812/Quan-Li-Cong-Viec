@@ -1,0 +1,319 @@
+/* Khung thông tin bên phải trang (chép FormInfoPanel của Cổng xử lí đơn): trang Tôi (khung Tóm tắt), sau này trang nhóm, việc, nguồn.
+     - màn hình rộng: nằm bên phải nội dung; bấm › để ẩn, nút cùng tên ở đầu trang để hiện lại
+       (mỗi trang một khóa nhớ lựa chọn trong trình duyệt này)
+     - màn hình hẹp (≤ 1100px): ẩn sẵn, bấm nút ở đầu trang để trượt ra từ bên phải; bấm ra ngoài, × hoặc Esc để đóng
+   Mỗi mục (PanelSection) thu gọn được, mỗi mục một khóa nhớ. */
+import { useCallback, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useMediaQuery } from '../lib/useMediaQuery';
+import { useWheelPassThrough } from '../lib/useWheelPassThrough';
+import { Button } from './Button';
+import { Sheet } from './Sheet';
+import styles from './InfoPanel.module.css';
+
+/** Điều kiện màn hình hẹp: khung chuyển sang dạng trượt ra. */
+const NARROW_SCREEN_QUERY = '(max-width: 1100px)';
+
+/** Trạng thái ẩn / hiện của khung, dùng cho cả nút ở đầu trang và khung. */
+export interface InfoPanelState {
+  /** true: màn hình hẹp (khung trượt ra) */
+  isNarrow: boolean;
+  /** Khung đang hiện hay không (rộng: nằm bên phải · hẹp: đang trượt ra) */
+  isOpen: boolean;
+  /** Hiện khung */
+  openPanel: () => void;
+  /** Ẩn khung */
+  closePanel: () => void;
+}
+
+/**
+ * Đọc lựa chọn "đã ẩn khung" đã nhớ; trình duyệt chặn localStorage thì coi như chưa ẩn.
+ * @param storageKey  khóa localStorage của khung
+ * @returns           true nếu lần trước người dùng đã ẩn khung ở màn hình rộng
+ */
+function readWideHidden(storageKey: string): boolean {
+  try {
+    return localStorage.getItem(storageKey) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Nhớ lựa chọn ẩn / hiện khung ở màn hình rộng; trình duyệt chặn localStorage thì bỏ qua.
+ * @param storageKey  khóa localStorage của khung
+ * @param hidden      true: đã ẩn khung
+ */
+function saveWideHidden(storageKey: string, hidden: boolean): void {
+  try {
+    localStorage.setItem(storageKey, hidden ? '1' : '0');
+  } catch {
+    // không lưu được thì lần sau khung hiện như mặc định
+  }
+}
+
+/**
+ * Quản lí ẩn / hiện khung theo cỡ màn hình.
+ * @param storageKey  khóa localStorage nhớ lựa chọn ẩn khung ở màn hình rộng; mỗi trang một khóa, vd 'mePanel.hiddenOnWideScreen'
+ * @returns           trạng thái và lệnh ẩn / hiện khung
+ */
+export function useInfoPanel(storageKey: string): InfoPanelState {
+  const isNarrow = useMediaQuery(NARROW_SCREEN_QUERY);
+  const [hiddenOnWideScreen, setHiddenOnWideScreen] = useState(() => readWideHidden(storageKey));
+  const [openOnNarrowScreen, setOpenOnNarrowScreen] = useState(false);
+
+  // Màn hình rộng: nhớ lựa chọn; màn hình hẹp: chỉ mở / đóng khung trượt
+  const setPanelOpen = useCallback(
+    (open: boolean) => {
+      if (isNarrow) {
+        setOpenOnNarrowScreen(open);
+        return;
+      }
+      setHiddenOnWideScreen(!open);
+      saveWideHidden(storageKey, !open);
+    },
+    [isNarrow, storageKey],
+  );
+  const openPanel = useCallback(() => setPanelOpen(true), [setPanelOpen]);
+  const closePanel = useCallback(() => setPanelOpen(false), [setPanelOpen]);
+
+  return {
+    isNarrow,
+    isOpen: isNarrow ? openOnNarrowScreen : !hiddenOnWideScreen,
+    openPanel,
+    closePanel,
+  };
+}
+
+/**
+ * Nút mở khung ở đầu trang: hiện khi khung đang ẩn (màn hình rộng) hoặc luôn hiện (màn hình hẹp).
+ * @param panel  trạng thái khung (useInfoPanel)
+ * @param label  chữ trên nút, trùng tiêu đề khung, vd "Tóm tắt"
+ * @returns      nút, hoặc không gì khi khung đang nằm bên phải
+ */
+export function InfoPanelToggle({ panel, label }: { panel: InfoPanelState; label: string }) {
+  if (!panel.isNarrow && panel.isOpen) return null;
+  return (
+    <Button className={styles.toggle} aria-haspopup={panel.isNarrow ? 'dialog' : undefined} onClick={panel.openPanel}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3" y="4" width="18" height="16" rx="2" />
+        <path d="M15 4v16" />
+      </svg>
+      {label}
+    </Button>
+  );
+}
+
+/**
+ * Khung thông tin: màn hình rộng là thẻ bên phải (có nút › để ẩn); màn hình hẹp là khung trượt (Sheet).
+ * Thẻ cao bằng tiêu đề cộng các mục: vừa màn hình thì dính ở trên khi cuộn trang; dài hơn thì không dính, cuộn theo trang.
+ * @param panel     trạng thái khung (useInfoPanel)
+ * @param title     tiêu đề khung, vd "Tóm tắt"
+ * @param children  các mục (PanelSection)
+ * @returns         khung, hoặc không gì khi đang ẩn ở màn hình rộng
+ */
+export function InfoPanel({ panel, title, children }: { panel: InfoPanelState; title: string; children: ReactNode }) {
+  const titleId = useId();
+  const sideRef = useRef<HTMLElement>(null);
+  // Màn hình rộng: mục cuộn riêng (vd Lịch sử) cuộn tới đáy / đỉnh thì lăn tiếp cuộn luôn trang, không phải rê chuột
+  useWheelPassThrough(sideRef, !panel.isNarrow && panel.isOpen);
+
+  // Màn hình rộng: thẻ dài hơn phần màn hình dưới chỗ dính thì đặt data-tall (CSS bỏ dính, thẻ cuộn theo trang)
+  useLayoutEffect(() => {
+    const side = sideRef.current;
+    if (panel.isNarrow || !panel.isOpen || !side) return;
+    // khoảng đẩy thẻ xuống khi dài (margin-top), để thẻ đứng yên chỗ đang thấy thay vì bay lên đầu trang
+    let tallOffset = 0;
+    const setTallOffset = (offset: number) => {
+      tallOffset = offset;
+      side.style.setProperty('--tall-offset', `${offset}px`);
+    };
+
+    // Đo khi thẻ đổi cỡ (mở / thu gọn mục) hoặc cửa sổ đổi cỡ:
+    // vừa chuyển sang dài thì giữ thẻ đúng chỗ đang thấy; vừa màn hình lại thì dính như cũ
+    const measure = () => {
+      const stickyTop = parseFloat(getComputedStyle(side).top) || 0;
+      const isTall = side.offsetHeight > window.innerHeight - stickyTop - 24;
+      const wasTall = side.dataset.tall === 'true';
+      if (isTall && !wasTall) {
+        const shownTop = side.getBoundingClientRect().top;
+        side.dataset.tall = 'true';
+        setTallOffset(0);
+        setTallOffset(Math.max(0, shownTop - side.getBoundingClientRect().top));
+      } else if (!isTall && wasTall) {
+        side.dataset.tall = 'false';
+        setTallOffset(0);
+      } else {
+        side.dataset.tall = String(isTall);
+      }
+    };
+
+    // Thẻ dài, cuộn ngược lên mà phía trên thẻ hở ra: kéo thẻ lên theo (bớt khoảng đẩy), không bao giờ đẩy xuống lại
+    const followScrollUp = () => {
+      if (side.dataset.tall !== 'true' || tallOffset === 0) return;
+      const stickyTop = parseFloat(getComputedStyle(side).top) || 0;
+      const gap = side.getBoundingClientRect().top - stickyTop;
+      if (gap > 0) setTallOffset(Math.max(0, tallOffset - gap));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(side);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', followScrollUp, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', followScrollUp);
+    };
+  }, [panel.isNarrow, panel.isOpen]);
+
+  if (panel.isNarrow) {
+    return (
+      <Sheet open={panel.isOpen} onClose={panel.closePanel} title={title}>
+        <div className={`${styles.sections} ${styles.sheetSections}`}>{children}</div>
+      </Sheet>
+    );
+  }
+  if (!panel.isOpen) return null;
+  return (
+    <aside ref={sideRef} className={styles.side} aria-labelledby={titleId}>
+      <section className={styles.card}>
+        <div className={styles.head}>
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className={styles.hide} aria-label={`Ẩn khung ${title.toLowerCase()}`} title="Ẩn" onClick={panel.closePanel}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+        <div className={styles.sections}>{children}</div>
+      </section>
+    </aside>
+  );
+}
+
+/**
+ * Đọc lựa chọn thu gọn mục đã nhớ; trình duyệt chặn localStorage thì coi như đang mở.
+ * @param storageKey  khóa localStorage của mục
+ * @returns           true khi lần trước người dùng đã thu gọn
+ */
+function readCollapsed(storageKey: string): boolean {
+  try {
+    return localStorage.getItem(storageKey) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Nhớ lựa chọn thu gọn mục; trình duyệt chặn localStorage thì bỏ qua.
+ * @param storageKey  khóa localStorage của mục
+ * @param collapsed   true: đang thu gọn
+ */
+function saveCollapsed(storageKey: string, collapsed: boolean): void {
+  try {
+    localStorage.setItem(storageKey, collapsed ? '1' : '0');
+  } catch {
+    // không lưu được thì lần sau mục mở như mặc định
+  }
+}
+
+interface PanelSectionProps {
+  /** Tên mục, vd "Tài khoản", "Lịch sử" (hiện chữ hoa) */
+  title: string;
+  /** Số mục con, hiện cạnh tên (không có thì không hiện) */
+  count?: number;
+  /** Nút hoặc liên kết chữ bên phải hàng tiêu đề, vd "Xem hồ sơ ›", "Chuyển giao" */
+  action?: ReactNode;
+  /** Nút + bên phải hàng tiêu đề: chữ cho trình đọc màn hình và khi rê chuột (vd "Thêm lịch"), lệnh khi bấm */
+  add?: { label: string; onClick: () => void };
+  /** Khóa localStorage nhớ việc thu gọn */
+  storageKey: string;
+  /** true: lề nội dung hẹp hơn, cho danh sách có viền từng mục (vd lịch, nơi lưu) */
+  tightBody?: boolean;
+  /** true: nội dung cao tối đa một khoảng cố định, dài hơn thì chỉ cuộn trong mục này (vd Lịch sử, có thể rất dài); mặc định hiện đủ nội dung */
+  limitHeight?: boolean;
+  children: ReactNode;
+}
+
+/**
+ * Mục thu gọn được trong khung, kiểu các mục OUTLINE / TIMELINE của VS Code:
+ * hàng tiêu đề nền xám, chữ hoa nhỏ, mũi tên ▸ / ▾ (bấm để thu gọn / mở), số mục, nút bên phải. Trình duyệt nhớ mục nào đang thu gọn.
+ * @param props  xem PanelSectionProps
+ * @returns      khối mục: hàng tiêu đề, nội dung (ẩn khi thu gọn)
+ */
+export function PanelSection({ title, count, action, add, storageKey, tightBody = false, limitHeight = false, children }: PanelSectionProps) {
+  const bodyId = useId();
+  const [collapsed, setCollapsed] = useState(() => readCollapsed(storageKey));
+
+  /** Bấm hàng tiêu đề: thu gọn / mở, nhớ lại. */
+  const toggle = () => {
+    setCollapsed(!collapsed);
+    saveCollapsed(storageKey, !collapsed);
+  };
+
+  return (
+    <section
+      className={`${styles.panelSection} ${limitHeight ? styles.panelSectionLimited : ''}`}
+      data-collapsed={collapsed}
+    >
+      <div className={styles.panelSectionHead}>
+        <button type="button" className={styles.panelSectionToggle} aria-expanded={!collapsed} aria-controls={bodyId} onClick={toggle}>
+          <svg className={styles.chevron} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+          <h3>{title}</h3>
+          {count !== undefined && <span className={styles.panelSectionCount}>{count}</span>}
+        </button>
+        {action && <span className={styles.panelSectionAction}>{action}</span>}
+        {add && (
+          <button type="button" className={styles.panelSectionAdd} aria-label={add.label} title={add.label} onClick={add.onClick}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+        )}
+      </div>
+      <div id={bodyId} className={`${styles.panelSectionBody} ${tightBody ? styles.panelSectionBodyTight : ''}`} hidden={collapsed}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** Các dòng [nhãn, giá trị] của một mục thông tin. */
+export type InfoRows = readonly (readonly [label: string, content: ReactNode])[];
+
+/**
+ * Các dòng nhãn – giá trị.
+ * @param rows  các dòng [nhãn, giá trị]
+ * @returns     danh sách <dl>
+ */
+export function InfoRowList({ rows }: { rows: InfoRows }) {
+  return (
+    <dl className={styles.meta}>
+      {rows.map(([label, content]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{content}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/**
+ * Một mục thông tin thu gọn được, vd "Tài khoản": tiêu đề, nút / liên kết bên phải (nếu có), các dòng nhãn – giá trị.
+ * @param title       tiêu đề mục
+ * @param action      nút hoặc liên kết bên phải tiêu đề, vd "Xem hồ sơ ›"
+ * @param storageKey  khóa localStorage nhớ việc thu gọn
+ * @param rows        các dòng [nhãn, giá trị]
+ * @returns           khối mục, luôn hiện đủ dòng, không cuộn riêng
+ */
+export function InfoSection({ title, action, storageKey, rows }: { title: string; action?: ReactNode; storageKey: string; rows: InfoRows }) {
+  return (
+    <PanelSection title={title} action={action} storageKey={storageKey}>
+      <InfoRowList rows={rows} />
+    </PanelSection>
+  );
+}

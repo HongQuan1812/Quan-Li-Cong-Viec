@@ -1,0 +1,6 @@
+/* Các hộp thoại của trang Tôi: thêm / sửa trường, giá trị, họ tên. */
+.form{display:grid;gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}
+.muted{color:var(--muted)}
+@media (max-width:620px){.grid2{grid-template-columns:minmax(0,1fr)}}

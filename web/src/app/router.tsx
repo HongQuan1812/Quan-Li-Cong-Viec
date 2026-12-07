@@ -5,6 +5,7 @@ import { ComingSoon } from '../components/ComingSoon';
 import { AccountsPage } from '../pages/accounts/AccountsPage';
 import { AppearancePage } from '../pages/appearance/AppearancePage';
 import { LoginPage } from '../pages/login/LoginPage';
+import { MePage } from '../pages/me/MePage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
 import { AppLayout } from './AppLayout';
 import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH } from './paths';
@@ -21,7 +22,7 @@ export const router = createHashRouter([
       { path: PAGE_PATH.myCalendar, element: <ComingSoon title={PAGE_LABEL.myCalendar} step={5} /> },
       { path: PAGE_PATH.myTeams, element: <ComingSoon title={PAGE_LABEL.myTeams} step={3} /> },
       { path: PAGE_PATH.mySources, element: <ComingSoon title={PAGE_LABEL.mySources} step={6} /> },
-      { path: PAGE_PATH.me, element: <ComingSoon title={PAGE_LABEL.me} step={2} /> },
+      { path: PAGE_PATH.me, element: <MePage /> },
       // Cấu hình: thẻ dẫn tới các trang bên dưới
       { path: PAGE_PATH.settings, element: <SettingsPage /> },
       // Quản lí tài khoản: chỉ Admin
