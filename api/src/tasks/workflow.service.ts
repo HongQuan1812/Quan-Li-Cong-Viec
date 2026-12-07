@@ -1,4 +1,5 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
+   Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
    Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao.
    Tiếp nhận, báo xong, hoàn thành (4b); sửa, đổi người, xóa (4c); giao lại khi người rời nhóm (4g). */
 import { Injectable } from '@nestjs/common';
@@ -16,6 +17,7 @@ import {
   type CreateTaskRequest,
   type CreateTaskResponse,
   type TaskDetail,
+  type TaskEventKind,
   type TaskPlan,
   type TaskStoredStatus,
   type TeamAccess,
@@ -25,10 +27,17 @@ import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
-import { TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskRow } from './task-rows';
+import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 import { TasksService } from './tasks.service';
 
 /** Cột của việc lấy từ phân công, thời gian (người thực hiện ghi riêng ở bảng TaskDoer). */
+/** Một sự kiện sắp ghi vào Lịch sử. */
+interface TaskEventInput {
+  kind: TaskEventKind;
+  byId: string;
+  at: Date;
+}
+
 interface PlanColumns {
   followerId: string | null;
   doerIds: string[];
@@ -109,6 +118,14 @@ export class WorkflowService {
     });
     const status: TaskStoredStatus = mode === 'propose' ? 'proposed' : plan.assignMode === 'signup' ? 'signup' : accepted ? 'doing' : 'assigned';
 
+    // Lịch sử: thêm việc (chờ duyệt / tạo và giao / mở đăng kí), rồi người thêm tự tiếp nhận phần của mình
+    const event = (kind: TaskEventKind): TaskEventInput => ({ kind, byId: userId, at: now });
+    const events = [
+      event(mode === 'propose' ? 'propose' : plan.assignMode === 'signup' ? 'createSignup' : 'createAssign'),
+      ...(selfAccepts(columns.followerId) ? [event('acceptFollow')] : []),
+      ...(columns.doerIds.some(selfAccepts) ? [event('acceptDo')] : []),
+    ];
+
     // Các việc tạo thành: mỗi buổi một việc (khung thời gian của buổi, hạn chót là lúc kết thúc buổi), hoặc một việc
     const { doerIds, ...taskColumns } = columns;
     const title = taskInput.title.trim();
@@ -135,6 +152,7 @@ export class WorkflowService {
             assignedAt: status === 'assigned' || status === 'doing' ? now : null,
             followerAcceptedAt: selfAccepts(columns.followerId) ? now : null,
             doers: { create: doerIds.map((doerId, position) => ({ userId: doerId, acceptedAt: selfAccepts(doerId) ? now : null, position })) },
+            events: { create: events },
           },
           include: TASK_INCLUDE,
         }),
@@ -167,7 +185,7 @@ export class WorkflowService {
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (row.status !== 'proposed') throw new ApiException(409, TASK_MESSAGES.notProposed);
     if (!canEditTaskPlan(canApproveTask(access), toTaskSummary(row, access), userId)) throw new ApiException(403, TASK_MESSAGES.planForbidden);
-    return this.writePlan(row, access, plan, false, {});
+    return this.writePlan(row, access, plan, false, {}, { kind: 'savePlan', byId: userId, at: new Date() });
   }
 
   /**
@@ -184,20 +202,35 @@ export class WorkflowService {
     if (!canApproveTask(access)) throw new ApiException(403, TASK_MESSAGES.approveForbidden);
     const now = new Date();
     const signup = plan.assignMode === 'signup';
-    return this.writePlan(row, access, plan, true, { status: signup ? 'signup' : 'assigned', approvedById: userId, approvedAt: now, assignedAt: signup ? null : now });
+    return this.writePlan(
+      row,
+      access,
+      plan,
+      true,
+      { status: signup ? 'signup' : 'assigned', approvedById: userId, approvedAt: now, assignedAt: signup ? null : now },
+      { kind: signup ? 'approveSignup' : 'approveAssign', byId: userId, at: now },
+    );
   }
 
   /**
-   * Kiểm rồi ghi phân công, thời gian của việc Chờ duyệt (người thực hiện ghi lại từ đầu, chưa ai tiếp nhận), kèm các cột đổi thêm.
+   * Kiểm rồi ghi phân công, thời gian của việc Chờ duyệt (người thực hiện ghi lại từ đầu, chưa ai tiếp nhận), kèm các cột đổi thêm và sự kiện vào Lịch sử.
    * @param row             việc đang Chờ duyệt
    * @param access          quyền của người lưu ở nhóm
    * @param plan            phân công, thời gian
    * @param peopleRequired  phải đủ người (Duyệt và giao)
    * @param extra           cột đổi thêm (trạng thái, người duyệt…)
+   * @param event           sự kiện ghi vào Lịch sử
    * @returns               việc sau khi ghi
    * @throws                ApiException 422 ô sai, người không ở nhóm
    */
-  private async writePlan(row: TaskRow, access: TeamAccess, plan: TaskPlan, peopleRequired: boolean, extra: Prisma.TaskUncheckedUpdateInput): Promise<TaskDetail> {
+  private async writePlan(
+    row: TaskDetailRow,
+    access: TeamAccess,
+    plan: TaskPlan,
+    peopleRequired: boolean,
+    extra: Prisma.TaskUncheckedUpdateInput,
+    event: TaskEventInput,
+  ): Promise<TaskDetail> {
     const firstError = Object.values(taskPlanErrors(plan, peopleRequired, toVietnamTime(new Date())))[0];
     if (firstError) throw new ApiException(422, firstError);
     const { doerIds, ...taskColumns } = planColumns(plan);
@@ -211,8 +244,9 @@ export class WorkflowService {
         ...extra,
         followerAcceptedAt: null,
         doers: { deleteMany: {}, create: doerIds.map((doerId, position) => ({ userId: doerId, position })) },
+        events: { create: event },
       },
-      include: TASK_INCLUDE,
+      include: TASK_DETAIL_INCLUDE,
     });
     return toTaskDetail(updated, access);
   }

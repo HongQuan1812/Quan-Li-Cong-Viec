@@ -4,6 +4,7 @@
    Máy chủ chỉ trả việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
+import { TASK_EVENT_KINDS } from '../aux-schema/tasks--events';
 import { TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
 import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
 import { PersonSchema } from './common';
@@ -168,6 +169,16 @@ export const TaskSummarySchema = z.object({
 export type TaskSummary = z.infer<typeof TaskSummarySchema>;
 
 /** Trang việc: thêm nội dung, người duyệt. */
+/** Một dòng Lịch sử của việc (docs 04, mục Lịch sử việc). */
+export const TaskEventSchema = z.object({
+  kind: z.enum(TASK_EVENT_KINDS),
+  /** người làm; AI đề xuất hoặc tài khoản đã xóa: null */
+  by: PersonSchema.nullable(),
+  /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
+  at: z.string(),
+});
+export type TaskEvent = z.infer<typeof TaskEventSchema>;
+
 export const TaskDetailSchema = TaskSummarySchema.extend({
   content: RichTextDocSchema,
   /** người bấm Duyệt và giao; việc thêm và giao ngay: null */
@@ -175,6 +186,8 @@ export const TaskDetailSchema = TaskSummarySchema.extend({
   approvedAt: z.string().nullable(),
   /** lúc giao việc; chưa giao: null */
   assignedAt: z.string().nullable(),
+  /** Lịch sử, cũ nhất trước */
+  history: z.array(TaskEventSchema),
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 

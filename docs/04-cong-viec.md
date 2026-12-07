@@ -163,4 +163,21 @@ An rời nhóm
 
 ## Lịch sử việc
 
-Bản mẫu dựng lịch sử từ các mốc: tạo, duyệt, giao, tiếp nhận, báo xong, báo cáo, giao lại, hoàn thành. Bản thật nên ghi bảng sự kiện riêng.
+Mục **Lịch sử** ở khung Thông tin công việc: mỗi mốc một dòng (việc gì, ai, lúc nào), cũ nhất ở trên, chấm màu theo trạng thái việc chuyển sang. Mọi người xem được việc đều thấy.
+
+Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật ghi bảng sự kiện riêng (`TaskEvent`), mỗi thao tác ghi một dòng lúc làm:
+
+| Sự kiện | Chữ | Chấm |
+|---|---|---|
+| Thêm việc, chỉ `create` | Thêm việc, chờ duyệt | Chờ duyệt |
+| AI đề xuất (bước 9) | AI đề xuất | Chờ duyệt |
+| Thêm và giao (cả nhóm cá nhân) | Tạo và giao | Đã giao |
+| Thêm và mở đăng kí | Mở đăng kí | Đang mở đăng kí |
+| Lưu khung Dự kiến giao việc | Lưu dự kiến giao việc (khác bản mẫu: bản mẫu không ghi) | — |
+| Duyệt và giao | Duyệt và giao | Đã giao |
+| Duyệt và mở đăng kí | Duyệt và mở đăng kí | Đang mở đăng kí |
+| Tiếp nhận (cả người thêm tự nhận lúc thêm) | Tiếp nhận (theo dõi) / Tiếp nhận (thực hiện) | Đang làm |
+| Báo xong phần việc | Báo xong phần việc | — |
+| Xác nhận hoàn thành | Xác nhận hoàn thành | Hoàn thành đúng / trễ hạn |
+
+Các mốc sau ghi thêm ở bước làm ra chúng: đăng kí, đã đọc, chốt người (bước 5), giao lại khi người rời nhóm (4g). Báo cáo tiến độ có mục riêng, không vào Lịch sử.

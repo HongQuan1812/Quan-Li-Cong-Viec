@@ -7,3 +7,4 @@ export * from './teams--requests';
 export * from './teams--info-fields';
 export * from './rich-text';
 export * from './tasks--status';
+export * from './tasks--events';

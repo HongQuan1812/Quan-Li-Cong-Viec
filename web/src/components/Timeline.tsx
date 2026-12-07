@@ -2,12 +2,14 @@
 import { formatDateTime } from '../lib/format';
 import styles from './Timeline.module.css';
 
-/** Một mốc: việc gì, ai làm, lúc nào. */
+/** Một mốc: việc gì, ai làm, lúc nào, màu chấm. */
 export interface TimelineEvent {
   what: string;
   who: string;
   /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
   at: string;
+  /** màu chấm (giá trị CSS, vd 'var(--s-xet-fg)'); không có: màu nhấn */
+  color?: string;
 }
 
 /**
@@ -20,7 +22,7 @@ export function Timeline({ events }: { events: readonly TimelineEvent[] }) {
     <ol className={styles.timeline}>
       {events.map((event, i) => (
         <li key={i} className={styles.event}>
-          <span className={styles.dot} aria-hidden="true" />
+          <span className={styles.dot} style={event.color ? { background: event.color } : undefined} aria-hidden="true" />
           <div className={styles.text}>
             <span className={styles.what}>{event.what}</span>
             <span className={styles.who}>

@@ -238,6 +238,19 @@ describe('tasks', () => {
     expect(second.status).toBe('proposed');
     const opened = TaskDetailSchema.parse((await call(owner.cookie, 'post', approveTaskPath(second.id)).send(signupPlan()).expect(200)).body);
     expect([opened.status, opened.assignedAt]).toEqual(['signup', null]);
+
+    // Lịch sử: thêm việc, mỗi lần lưu, duyệt; ai làm; cũ nhất trước
+    const history = (task: { history: { kind: string; by: { id: string } | null }[] }) => task.history.map((event) => [event.kind, event.by?.id]);
+    expect(history(approved)).toEqual([
+      ['propose', creator.userId],
+      ['savePlan', creator.userId],
+      ['savePlan', creator.userId],
+      ['approveAssign', owner.userId],
+    ]);
+    expect(history(opened)).toEqual([
+      ['propose', creator.userId],
+      ['approveSignup', owner.userId],
+    ]);
   });
 
   it('thêm việc cá nhân: mình làm, mình theo dõi, vào thẳng Đang làm; chỉ mình thấy', async () => {
@@ -245,6 +258,13 @@ describe('tasks', () => {
     const task = createdTask((await call(me.cookie, 'post', '/tasks/personal').send(filledTask()).expect(201)).body);
     expect([task.status, task.team.personal, task.follower?.id, task.doers.map((doer) => doer.user.id)]).toEqual(['doing', true, me.userId, [me.userId]]);
     expect((await call(me.cookie, 'get', '/tasks/mine').expect(200)).body.map((mine: { id: number }) => mine.id)).toEqual([task.id]);
+    // Lịch sử: tạo và giao, rồi tự tiếp nhận cả theo dõi lẫn thực hiện
+    const detail = TaskDetailSchema.parse((await call(me.cookie, 'get', taskPath(task.id)).expect(200)).body);
+    expect(detail.history.map((event) => [event.kind, event.by?.id])).toEqual([
+      ['createAssign', me.userId],
+      ['acceptFollow', me.userId],
+      ['acceptDo', me.userId],
+    ]);
     await call(await loginAs(app, 'u1'), 'get', taskPath(task.id)).expect(404);
   });
 });

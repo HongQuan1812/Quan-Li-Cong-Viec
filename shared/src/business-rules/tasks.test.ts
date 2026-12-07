@@ -4,7 +4,7 @@ import { TASK_MESSAGES, taskCreateErrors, taskPlanErrors, type TaskPlan } from '
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
 import { canEditTaskPlan, canSeeTask, isMyTask, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
-import { allTaskPeopleAccepted, allTaskDoersFinished, taskStatusOf, type TaskRuleInput } from './tasks--status';
+import { allTaskPeopleAccepted, allTaskDoersFinished, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
 
 const NOW = '2026-12-07T10:00';
@@ -52,6 +52,20 @@ describe('trạng thái hiện của việc', () => {
     expect(allTaskPeopleAccepted({ ...doing, doers: [] })).toBe(false);
     expect(allTaskDoersFinished(doing)).toBe(false);
     expect(allTaskDoersFinished({ ...doing, doers: doing.doers.map((doer) => ({ ...doer, finishedAt: NOW })) })).toBe(true);
+  });
+});
+
+describe('màu chấm ở Lịch sử', () => {
+  it('theo trạng thái việc chuyển sang; báo xong, lưu dự kiến không đổi trạng thái thì không màu', () => {
+    const task = { due: '2026-12-05T17:00', doneAt: '2026-12-06T08:00' };
+    expect(taskEventTone('propose', task)).toBe('proposed');
+    expect(taskEventTone('approveAssign', task)).toBe('assigned');
+    expect(taskEventTone('createSignup', task)).toBe('signup');
+    expect(taskEventTone('acceptDo', task)).toBe('doing');
+    expect(taskEventTone('savePlan', task)).toBeNull();
+    expect(taskEventTone('finish', task)).toBeNull();
+    expect(taskEventTone('complete', task)).toBe('overdone');
+    expect(taskEventTone('complete', { ...task, doneAt: '2026-12-05T16:00' })).toBe('ontime');
   });
 });
 

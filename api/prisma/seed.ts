@@ -94,6 +94,21 @@ try {
   // Hạn chót: khung thời gian lặp lại thì là lúc kết thúc của lần lặp cuối, tính theo ngày seed
   const dueOf = ({ due, start, end, repeat }: SeedTask) =>
     repeat && start && end ? fromVietnamTime(taskSpanDue({ start: seedMomentToVietnamTime(start, today), end: seedMomentToVietnamTime(end, today), repeat })) : moment(due);
+  // Lịch sử việc mẫu: dựng từ các mốc thời gian (như bản mẫu, như migration cong_viec_lich_su)
+  const eventsOf = (seedTask: SeedTask): Prisma.TaskEventCreateWithoutTaskInput[] => {
+    const event = (kind: Prisma.TaskEventCreateWithoutTaskInput['kind'], byId: string | null | undefined, at: SeedMoment | null | undefined) =>
+      at ? [{ kind, at: moment(at)!, ...(byId ? { by: { connect: { id: byId } } } : {}) }] : [];
+    const doers = seedTask.doers ?? [];
+    const firstKind = seedTask.ai ? 'aiPropose' : seedTask.approvedAt || seedTask.status === 'proposed' ? 'propose' : seedTask.status === 'signup' ? 'createSignup' : 'createAssign';
+    return [
+      ...event(firstKind, seedTask.createdBy, seedTask.createdAt),
+      ...event(seedTask.status === 'signup' ? 'approveSignup' : 'approveAssign', seedTask.approvedBy, seedTask.approvedAt),
+      ...event('acceptFollow', seedTask.follower, seedTask.followerAcceptedAt),
+      ...doers.flatMap(([userId, acceptedAt]) => event('acceptDo', userId, acceptedAt)),
+      ...doers.flatMap(([userId, , finishedAt]) => event('finish', userId, finishedAt)),
+      ...event('complete', seedTask.follower, seedTask.doneAt),
+    ];
+  };
   for (const seedTask of SEED_TASKS) {
     await prisma.task.create({
       data: {
@@ -122,6 +137,7 @@ try {
         doers: {
           create: (seedTask.doers ?? []).map(([userId, acceptedAt, finishedAt], position) => ({ userId, acceptedAt: moment(acceptedAt), finishedAt: moment(finishedAt), position })),
         },
+        events: { create: eventsOf(seedTask) },
       },
     });
   }

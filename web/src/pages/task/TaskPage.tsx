@@ -1,6 +1,7 @@
 /* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc) · thông báo theo trạng thái ·
-   Nội dung · khung Phân công (việc Chờ duyệt: đổi phân công, Duyệt và giao) · khung Thông tin công việc (Thông tin chung, Người liên quan).
-   Thêm ở các phần sau: nút Tiếp nhận, Báo xong, Xác nhận hoàn thành, Lịch sử, đầu trang dính (4b) · Sửa, Xóa, Đổi người, Báo cáo tiến độ (4c) ·
+   Nội dung · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · khung Thông tin công việc (Thông tin chung, Người liên quan,
+   Lịch sử).
+   Thêm ở các phần sau: nút Tiếp nhận, Báo xong, Xác nhận hoàn thành, đầu trang dính (4b) · Sửa, Xóa, Đổi người, Báo cáo tiến độ (4c) ·
    Nhóm công việc (4e) · Nguồn (bước Nguồn). */
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
@@ -12,9 +13,11 @@ import { DetailHead } from '../../components/DetailHead';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
+import { Timeline } from '../../components/Timeline';
 import { useAuth } from '../../features/auth/useAuth';
 import { StatusPill } from '../../features/tasks/StatusPill';
 import { useTaskBackTarget } from '../../features/tasks/taskBack';
+import { taskHistoryEvents } from '../../features/tasks/taskHistory';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TaskPlanSection } from './TaskPlanSection';
@@ -25,7 +28,7 @@ const SIDE_PANEL_TITLE = 'Thông tin công việc';
 
 /** Khóa nhớ ẩn khung, nhớ thu gọn từng mục (dùng chung mọi việc). */
 const SIDE_PANEL_STORAGE_KEY = 'taskPanel.hidden';
-const SECTION_STORAGE_KEY = { general: 'taskPanel.general.collapsed', people: 'taskPanel.people.collapsed' };
+const SECTION_STORAGE_KEY = { general: 'taskPanel.general.collapsed', people: 'taskPanel.people.collapsed', history: 'taskPanel.history.collapsed' };
 
 /**
  * Trang việc: tải việc, vẽ trang.
@@ -232,6 +235,9 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
               )}
             </PanelSection>
           )}
+          <PanelSection title="Lịch sử" count={task.history.length} storageKey={SECTION_STORAGE_KEY.history}>
+            <Timeline events={taskHistoryEvents(task)} />
+          </PanelSection>
         </InfoPanel>
       </InfoPanelColumns>
     </div>

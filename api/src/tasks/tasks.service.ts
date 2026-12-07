@@ -4,7 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { TASK_MESSAGES, canSeeTask, isMyTask, type TaskAssigneesResponse, type TaskDetail, type TaskSummary, type TeamAccess } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
-import { TASK_INCLUDE, TASK_ORDER_BY, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskRow } from './task-rows';
+import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, TASK_ORDER_BY, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 
 @Injectable()
 export class TasksService {
@@ -57,14 +57,14 @@ export class TasksService {
   }
 
   /**
-   * Đọc một việc mình thấy được, kèm quyền của mình ở nhóm của việc (trang việc, lưu phân công, Duyệt và giao).
+   * Đọc một việc mình thấy được (kèm lịch sử), kèm quyền của mình ở nhóm của việc (trang việc, lưu phân công, Duyệt và giao).
    * @param taskId  id việc
    * @param userId  id người đang xem
    * @returns       dòng việc, quyền ở nhóm
    * @throws        ApiException 404 việc không có, mình không ở nhóm của việc, hoặc không thấy được
    */
-  async findVisibleTask(taskId: number, userId: string): Promise<{ row: TaskRow; access: TeamAccess }> {
-    const row = await this.prisma.task.findUnique({ where: { id: taskId }, include: TASK_INCLUDE });
+  async findVisibleTask(taskId: number, userId: string): Promise<{ row: TaskDetailRow; access: TeamAccess }> {
+    const row = await this.prisma.task.findUnique({ where: { id: taskId }, include: TASK_DETAIL_INCLUDE });
     const member = row && (await this.prisma.member.findUnique({ where: { teamId_userId: { teamId: row.teamId, userId } }, include: { team: true, role: true } }));
     if (!row || !member) throw new ApiException(404, TASK_MESSAGES[404]);
     const access = teamAccessOfMember(member, userId);

@@ -39,6 +39,7 @@ model User {
   approvedTasks      Task[]              @relation("TaskApprovedBy")
   followedTasks      Task[]              @relation("TaskFollower")
   taskDoers          TaskDoer[]
+  taskEvents         TaskEvent[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -330,7 +331,8 @@ model Task {
   // Lúc người theo dõi Xác nhận hoàn thành
   doneAt             DateTime?  @db.Timestamptz(3)
 
-  doers TaskDoer[]
+  doers  TaskDoer[]
+  events TaskEvent[]
 
   @@index([teamId])
   @@index([followerId])
@@ -349,4 +351,33 @@ model TaskDoer {
 
   @@id([taskId, userId])
   @@index([userId])
+}
+
+// Loại sự kiện của việc (TASK_EVENT_KINDS của shared)
+enum TaskEventKind {
+  propose
+  aiPropose
+  createAssign
+  createSignup
+  savePlan
+  approveAssign
+  approveSignup
+  acceptFollow
+  acceptDo
+  finish
+  complete
+}
+
+// Lịch sử việc (docs 04, mục Lịch sử việc): mỗi thao tác một dòng, ghi lúc làm trong workflow.service.ts
+model TaskEvent {
+  id     Int           @id @default(autoincrement())
+  taskId Int
+  task   Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  kind   TaskEventKind
+  // Người làm; AI đề xuất hoặc tài khoản đã xóa: null
+  byId   String?
+  by     User?         @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at     DateTime      @db.Timestamptz(3)
+
+  @@index([taskId])
 }

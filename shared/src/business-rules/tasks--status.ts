@@ -1,6 +1,7 @@
 /* Luật trạng thái công việc (docs 04, task-status.js của bản mẫu): trạng thái hiện tính từ trạng thái lưu và thời gian,
    ai đã tiếp nhận / báo xong. Máy chủ tính khi trả việc; giao diện tính lại khi cần (còn bao lâu). */
 import type { TaskStatus, TaskStoredStatus } from '../aux-schema/tasks--status';
+import type { TaskEventKind } from '../aux-schema/tasks--events';
 
 /** Còn từ ngần này ngày trở xuống tới hạn chót thì Sắp tới hạn (SOON_DAYS của bản mẫu). */
 export const SOON_DAYS = 3;
@@ -103,3 +104,32 @@ export const isTaskFollower = (task: Pick<TaskRuleInput, 'follower'>, userId: st
  * @returns       true nếu có
  */
 export const isTaskCreator = (task: Pick<TaskRuleInput, 'ai' | 'createdBy'>, userId: string) => !task.ai && task.createdBy?.id === userId;
+
+/**
+ * Màu chấm của một sự kiện ở mục Lịch sử: trạng thái việc chuyển sang (statusColor của bản mẫu); không đổi trạng thái thì null (chấm xám nhạt).
+ * Xác nhận hoàn thành: đúng hạn hay trễ hạn theo việc.
+ * @param kind  loại sự kiện
+ * @param task  việc (hạn chót, lúc hoàn thành)
+ * @returns     trạng thái hiện để lấy màu, hoặc null
+ */
+export function taskEventTone(kind: TaskEventKind, task: Pick<TaskRuleInput, 'due' | 'doneAt'>): TaskStatus | null {
+  switch (kind) {
+    case 'propose':
+    case 'aiPropose':
+      return 'proposed';
+    case 'createAssign':
+    case 'approveAssign':
+      return 'assigned';
+    case 'createSignup':
+    case 'approveSignup':
+      return 'signup';
+    case 'acceptFollow':
+    case 'acceptDo':
+      return 'doing';
+    case 'complete':
+      return taskStatusOf({ ...task, status: 'done' }, '');
+    case 'savePlan':
+    case 'finish':
+      return null;
+  }
+}
