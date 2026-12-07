@@ -1,5 +1,6 @@
 /* Danh sách việc dạng to-do (todo-list.js của bản mẫu): việc chia nhóm theo trạng thái, ô đánh dấu ở đầu dòng.
    Hai phần: Trạng thái việc (theo trạng thái của việc) · Riêng bạn (tình trạng riêng của người đang xem). */
+import { canCompleteTask, canFinishAndCompleteTask } from './tasks--access';
 import { taskStatusOf, isTaskDoer, isTaskFollower, type TaskRuleInput } from './tasks--status';
 
 /** Các nhóm của danh sách, theo thứ tự hiện. */
@@ -51,7 +52,7 @@ export interface TaskTick {
   tip: string;
   /** bấm ô làm gì (bước 4b): báo xong phần mình · xác nhận hoàn thành · cả hai; không có thì bấm là mở trang việc */
   action?: 'finish' | 'done' | 'both';
-  /** mình là người làm và đã xong phần mình (gạch tên việc) */
+  /** mình là người làm và đã xong phần mình (ô có dấu tích, chữ nhạt) */
   mineDone?: boolean;
 }
 
@@ -80,9 +81,9 @@ export function taskTickOf(task: TaskRuleInput, userId: string, canApprove: bool
   const iFollower = isTaskFollower(task, userId);
   const iFinished = task.doers.some((doer) => doer.user.id === userId && doer.finishedAt);
   if (iDoer && !iFinished) {
-    return iFollower && left === 1 ? { kind: 'both', tip: 'Đánh dấu hoàn thành', action: 'both' } : { kind: 'finish', tip: 'Báo xong phần của bạn', action: 'finish' };
+    return canFinishAndCompleteTask(task, userId) ? { kind: 'both', tip: 'Đánh dấu hoàn thành', action: 'both' } : { kind: 'finish', tip: 'Báo xong phần của bạn', action: 'finish' };
   }
-  if (iFollower && !left) return { kind: 'done', tip: 'Mọi người đã xong, xác nhận hoàn thành', action: 'done' };
+  if (canCompleteTask(task, userId)) return { kind: 'done', tip: 'Mọi người đã xong, xác nhận hoàn thành', action: 'done' };
   if (iDoer || iFollower) {
     const remaining = `òn ${left}/${task.doers.length} người chưa xong`;
     return iDoer ? { kind: 'mine', tip: `Bạn đã xong phần mình · c${remaining}`, mineDone: true } : { kind: 'half', tip: `C${remaining}` };

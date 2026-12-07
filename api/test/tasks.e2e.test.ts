@@ -348,6 +348,15 @@ describe('tasks', () => {
 
     // Người ngoài: không thấy việc
     await finish(await loginAs(app, 'u1'), task.id).expect(404);
+
+    // Người thực hiện cuối cùng kiêm người theo dõi (việc cá nhân): xác nhận là báo xong luôn
+    const personal = createdTask((await call(owner.cookie, 'post', '/tasks/personal').send(filledTask()).expect(201)).body);
+    const marked = TaskDetailSchema.parse((await complete(owner.cookie, personal.id).expect(200)).body);
+    expect([marked.status, marked.doers.map((doer) => !!doer.finishedAt)]).toEqual(['done', [true]]);
+    expect(marked.history.map((event) => [event.kind, event.by?.id]).slice(-2)).toEqual([
+      ['finish', owner.userId],
+      ['complete', owner.userId],
+    ]);
   });
 
   it('thêm việc cá nhân: mình làm, mình theo dõi, vào thẳng Đang làm; chỉ mình thấy', async () => {

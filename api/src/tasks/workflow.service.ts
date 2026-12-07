@@ -11,6 +11,7 @@ import {
   canAcceptTask,
   canApproveTask,
   canCompleteTask,
+  canFinishAndCompleteTask,
   canEditTaskPlan,
   canFinishTask,
   taskCreateErrors,
@@ -264,6 +265,7 @@ export class WorkflowService {
 
   /**
    * Xác nhận hoàn thành (docs 04, mục Làm và hoàn thành): người theo dõi, khi mọi người thực hiện đã báo xong → Hoàn thành, ghi doneAt, sự kiện vào Lịch sử.
+   * Người theo dõi là người thực hiện cuối cùng chưa báo xong (ô tích "Đánh dấu hoàn thành" ở danh sách) thì báo xong phần mình luôn.
    * @param taskId  id việc
    * @param userId  người theo dõi
    * @returns       việc sau khi hoàn thành
@@ -271,8 +273,15 @@ export class WorkflowService {
    */
   completeTask(taskId: number, userId: string): Promise<TaskDetail> {
     return this.changeLockedTask(taskId, userId, (task, now) => {
-      if (!canCompleteTask(task, userId)) throw new ApiException(409, allTaskDoersFinished(task) ? TASK_MESSAGES.cannotComplete : TASK_MESSAGES.doersNotFinished);
-      return { status: 'done', doneAt: now, events: { create: { kind: 'complete', byId: userId, at: now } } };
+      const finishToo = canFinishAndCompleteTask(task, userId);
+      if (!finishToo && !canCompleteTask(task, userId)) throw new ApiException(409, allTaskDoersFinished(task) ? TASK_MESSAGES.cannotComplete : TASK_MESSAGES.doersNotFinished);
+      const complete = { kind: 'complete', byId: userId, at: now } as const;
+      return {
+        status: 'done',
+        doneAt: now,
+        ...(finishToo ? { doers: { update: { where: { taskId_userId: { taskId, userId } }, data: { finishedAt: now } } } } : {}),
+        events: { create: finishToo ? [{ kind: 'finish', byId: userId, at: now }, complete] : complete },
+      };
     });
   }
 

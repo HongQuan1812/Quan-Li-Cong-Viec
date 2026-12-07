@@ -20,7 +20,7 @@ import { useAuth } from '../../features/auth/useAuth';
 import { StatusPill } from '../../features/tasks/StatusPill';
 import { useTaskBackTarget } from '../../features/tasks/taskBack';
 import { taskHistoryEvents } from '../../features/tasks/taskHistory';
-import { taskKey } from '../../features/tasks/TaskRow';
+import { taskKey } from '../../features/tasks/taskKey';
 import { useTaskActions } from '../../features/tasks/useTaskActions';
 import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';

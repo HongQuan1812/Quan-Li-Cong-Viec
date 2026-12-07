@@ -1,7 +1,7 @@
 /* Cho mọi thao tác đổi dữ liệu (docs/09) chờ 10 giây rồi mới gửi lên máy chủ.
    Trong lúc chờ hiện một thanh nhỏ ở góc trái dưới với nút Hoàn tác. Đặt một lần ở gốc để việc đang chờ vẫn chạy khi người dùng sang trang khác;
    đóng hẳn trang trong lúc chờ thì trình duyệt hỏi lại, vì việc chưa được gửi. */
-import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { UNDO_WINDOW_MS, createUndoScheduler, type PendingTask, type UndoScheduler, type UndoableTask } from '../../lib/undoScheduler';
 import { useToast } from '../../components/Toast';
 import styles from './UndoProvider.module.css';
@@ -17,6 +17,8 @@ interface UndoContextValue {
   run: (task: UndoableTask) => void;
   /** Khóa (vd mã việc) đang có việc chờ không. */
   isPending: (key: string) => boolean;
+  /** Hoàn tác việc đang chờ của khóa (vd bấm lại ô tích ở danh sách việc). */
+  undo: (key: string) => void;
 }
 
 const UndoContext = createContext<UndoContextValue | null>(null);
@@ -38,15 +40,31 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [pending.length]);
 
+  /**
+   * Hoàn tác một việc đang chờ rồi báo.
+   * @param id  mã việc chờ
+   */
+  const undoTask = useCallback(
+    (id: number) => {
+      scheduler.undo(id);
+      toast(UNDONE_TEXT, 'info');
+    },
+    [scheduler, toast],
+  );
+
   const value = useMemo<UndoContextValue>(
     () => ({
       run: (task) => {
         if (scheduler.schedule(task) === null) toast(BUSY_TEXT, 'error');
       },
       isPending: scheduler.isPending,
+      undo: (key) => {
+        const task = pending.find((waiting) => waiting.key === key);
+        if (task) undoTask(task.id);
+      },
     }),
     // pending có trong danh sách phụ thuộc để mọi nơi dùng isPending vẽ lại khi việc chờ thay đổi
-    [scheduler, toast, pending],
+    [scheduler, toast, pending, undoTask],
   );
 
   return (
@@ -59,10 +77,7 @@ export function UndoProvider({ children }: { children: ReactNode }) {
               key={task.id}
               task={task}
               onSendNow={() => scheduler.performNow(task.id)}
-              onUndo={() => {
-                scheduler.undo(task.id);
-                toast(UNDONE_TEXT, 'info');
-              }}
+              onUndo={() => undoTask(task.id)}
             />
           ))}
         </div>
@@ -111,7 +126,7 @@ function PendingRow({ task, onUndo, onSendNow }: { task: PendingTask; onUndo: ()
 
 /**
  * Lấy hàm hẹn giờ.
- * @returns  run(task) hẹn giờ · isPending(key) hỏi mục đó đang chờ không
+ * @returns  run(task) hẹn giờ · isPending(key) hỏi mục đó đang chờ không · undo(key) hoàn tác việc chờ của mục đó
  */
 export function useUndoable(): UndoContextValue {
   const context = useContext(UndoContext);

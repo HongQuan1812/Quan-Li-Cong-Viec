@@ -104,3 +104,14 @@ export function showsCompleteTask(task: Pick<TaskRuleInput, 'status' | 'follower
 export function canCompleteTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 'doers'>, userId: string): boolean {
   return showsCompleteTask(task, userId) && allTaskDoersFinished(task);
 }
+
+/**
+ * Người này vừa báo xong vừa xác nhận hoàn thành trong một lần được không (ô tích "Đánh dấu hoàn thành" ở danh sách):
+ * báo xong được (canFinishTask), là người theo dõi, và là người thực hiện duy nhất chưa báo xong.
+ * @param task    việc
+ * @param userId  id người đó
+ * @returns       true nếu được
+ */
+export function canFinishAndCompleteTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 'doers'>, userId: string): boolean {
+  return canFinishTask(task, userId) && isTaskFollower(task, userId) && task.doers.filter((doer) => !doer.finishedAt).length === 1;
+}

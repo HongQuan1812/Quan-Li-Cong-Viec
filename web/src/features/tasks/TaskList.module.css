@@ -32,18 +32,28 @@
 .link:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
 .check{--tick:#17836b;width:22px;height:22px;padding:0;border:2px solid var(--line-2);border-radius:6px;flex:none;margin-top:1px;display:grid;place-items:center;background:var(--surface);text-decoration:none;transition:border-color .18s,background .18s,transform .18s}
 .check svg{width:16px;height:16px;fill:none;stroke:white;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .28s ease .08s,stroke .15s}
-.done{border-color:var(--tick)}
+/* viền xanh: bấm là việc Hoàn thành luôn (xác nhận hoàn thành, đánh dấu hoàn thành); viền thường: báo xong phần mình, việc chưa hoàn thành */
+.done,.both{border-color:var(--tick)}
 .go{border-color:transparent;background:transparent;position:relative}
 .go .dash{position:absolute;inset:-2px;width:22px;height:22px;fill:none;stroke:var(--line-2);stroke-width:1.6;stroke-dasharray:2 2;stroke-linecap:round;transition:stroke .15s}
 .item:hover .go .dash{stroke:var(--faint)}
 .mine{border-color:var(--tick);background:color-mix(in srgb,var(--tick) 14%,var(--surface))}
 .mine svg{stroke:var(--tick);stroke-dashoffset:0}
 .half{opacity:.75;background:linear-gradient(90deg,var(--line-2) 50%,transparent 50%)}
-.completed .check,.checked{background:var(--tick);border-color:var(--tick)}
-.completed .check svg,.checked svg{stroke:white;stroke-dashoffset:0;opacity:1}
+button.check{cursor:pointer}
+/* ô bấm được: rê chuột thì viền, nền xanh nhạt, hiện trước dấu tích; bấm thì lún xuống */
+.item:not(.ticking) button.check:hover{border-color:var(--tick);background:color-mix(in srgb,var(--tick) 12%,var(--surface));transform:scale(1.08)}
+.item:not(.ticking) button.check:hover svg{stroke:var(--tick);stroke-dashoffset:0;opacity:.55}
+button.check:active{transform:scale(.92)}
+button.check:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.completed .check,.checked,.ticking .check{background:var(--tick);border-color:var(--tick)}
+.completed .check svg,.checked svg,.ticking .check svg{stroke:white;stroke-dashoffset:0;opacity:1}
+.ticking button.check:hover{filter:brightness(1.1)}
 .titleText{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .35s ease,color .35s}
-/* gạch ngang tên chỉ chạy lúc tích ở danh sách (4b4); dòng đã xong phần mình / hoàn thành thì chữ nhạt, không gạch */
+/* gạch ngang tên chỉ chạy lúc tích ở danh sách; dòng đã xong phần mình / hoàn thành thì chữ nhạt, không gạch */
 .struck .titleText{background-size:100% 1.5px;color:var(--muted)}
+/* hết 10 giây: dòng thu lại rồi mới gửi (rowLeave.ts đặt max-height bằng chiều cao thật trước) */
+.leaving{overflow:hidden;opacity:0;transform:scale(.97);max-height:0 !important;padding-top:0;padding-bottom:0;border-width:0;margin-bottom:-8px;transition:opacity .2s,transform .2s,max-height .36s ease,padding .36s ease,margin .36s ease,border-width .36s}
 .main{flex:1;min-width:0}
 .titleRow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
 .title{display:block;font-weight:650;font-size:14px;line-height:1.5;overflow-wrap:anywhere}

@@ -365,6 +365,8 @@ export const TASK_MESSAGES = {
   finished: 'Đã báo xong phần việc của bạn',
   /** POST xác nhận hoàn thành (như bản mẫu) */
   completed: 'Đã xác nhận hoàn thành công việc',
+  /** POST xác nhận hoàn thành khi mình là người thực hiện cuối cùng kiêm người theo dõi: báo xong luôn (ô tích ở danh sách, như bản mẫu) */
+  markedDone: 'Đã đánh dấu hoàn thành công việc',
   titleRequired: 'Nhập tên công việc.',
   contentRequired: 'Nhập nội dung công việc.',
   dueRequired: 'Nhập hạn chót.',

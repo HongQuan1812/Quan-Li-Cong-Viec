@@ -15,7 +15,7 @@ import { flash } from '../../lib/flash';
 import { useAuth } from '../auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
-import { taskKey } from './TaskRow';
+import { taskKey } from './taskKey';
 import styles from './TaskFormDialog.module.css';
 
 /** Thêm việc vào đâu: nhóm (kèm cách thêm theo quyền) hoặc nhóm cá nhân (Việc của tôi). */

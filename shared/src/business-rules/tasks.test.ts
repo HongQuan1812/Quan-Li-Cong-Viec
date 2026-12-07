@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
 import { TASK_MESSAGES, taskCreateErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
-import { canAcceptTask, canCompleteTask, canEditTaskPlan, canFinishTask, canSeeTask, isMyTask, showsCompleteTask, taskCreateMode } from './tasks--access';
+import { canAcceptTask, canCompleteTask, canEditTaskPlan, canFinishAndCompleteTask, canFinishTask, canSeeTask, isMyTask, showsCompleteTask, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
 import { allTaskPeopleAccepted, allTaskDoersFinished, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
@@ -93,6 +93,15 @@ describe('báo xong, xác nhận hoàn thành', () => {
     expect(showsCompleteTask(allFinished, 'binh')).toBe(false);
     expect(canCompleteTask(allFinished, 'binh')).toBe(false);
     expect(showsCompleteTask({ ...allFinished, status: 'done' }, 'an')).toBe(false);
+  });
+
+  it('người thực hiện cuối cùng kiêm người theo dõi thì báo xong và hoàn thành một lần', () => {
+    /** An theo dõi, cùng làm với Bình; Bình đã báo xong. */
+    const followerDoes: TaskRuleInput = { ...halfFinished, doers: [halfFinished.doers[0]!, { ...halfFinished.doers[1]!, user: { id: 'an' } }] };
+    expect(canFinishAndCompleteTask(followerDoes, 'an')).toBe(true);
+    expect(taskTickOf(followerDoes, 'an', false).action).toBe('both');
+    expect(canFinishAndCompleteTask({ ...followerDoes, doers: followerDoes.doers.map((doer) => ({ ...doer, finishedAt: null })) }, 'an')).toBe(false);
+    expect(canFinishAndCompleteTask(halfFinished, 'chi')).toBe(false);
   });
 });
 

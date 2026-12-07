@@ -1,14 +1,19 @@
 /* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi), trạng thái, hạn chót, người tạo / theo dõi / thực hiện, Chi tiết ›.
-   Bấm dòng mở trang việc. Ô đánh dấu bấm được (báo xong, xác nhận hoàn thành) làm ở bước 4b; giờ bấm ô cũng mở trang việc.
+   Bấm dòng mở trang việc. Ô đánh dấu: bước tiếp theo của mình làm được bằng một cú bấm (báo xong, xác nhận hoàn thành) thì bấm là tích ô, gạch tên, chờ 10 giây
+   (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc.
    Dòng nguồn của việc (tên nguồn, loại nguồn) thêm ở bước Nguồn. */
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { formatTaskDue, formatTaskSpan, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
+import { useRowLeave } from '../../lib/rowLeave';
+import { useUndoable } from '../undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
 import { StatusPill } from './StatusPill';
 import type { BackTarget } from './taskBack';
+import { taskKey } from './taskKey';
+import { useTaskActions } from './useTaskActions';
 import styles from './TaskList.module.css';
 
 /** Dấu tích của ô đánh dấu. */
@@ -24,13 +29,6 @@ const DASH_ICON = (
     <rect x="1" y="1" width="20" height="20" rx="5.5" pathLength="48" />
   </svg>
 );
-
-/**
- * Khóa của một việc (khóa 't<mã>' của bản mẫu): chớp sáng dòng việc (vừa thêm, vừa đổi, vừa hoàn tác), mỗi việc chờ một thao tác một lúc.
- * @param taskId  id việc
- * @returns       vd 'viec:5'
- */
-export const taskKey = (taskId: number) => `viec:${taskId}`;
 
 interface TaskRowProps {
   task: TaskSummary;
@@ -57,14 +55,37 @@ export function TaskRow({ task, userId, now, showTeam, backTo }: TaskRowProps) {
   const when = task.start && task.end ? formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat }) : task.due ? formatTaskDue(task.due, task.allDay) : 'Chưa có hạn';
   const doers = task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
   const linkProps = { to: taskPagePath(task.id), state: { backTo } };
+  const key = taskKey(task.id);
   const rowRef = useRef<HTMLDivElement>(null);
-  const flashing = useFlashing(taskKey(task.id), rowRef);
+  const flashing = useFlashing(key, rowRef);
+  const undoable = useUndoable();
+  const { scheduleTick } = useTaskActions();
+  // Đang chờ 10 giây, hoặc đang thu dòng để gửi: ô vẫn tích, tên vẫn gạch
+  const leaving = useRowLeave(key, rowRef, styles.leaving);
+  const ticking = undoable.isPending(key) || leaving;
+  const action = tick.action;
+  const checkProps = { className: `${styles.check} ${styles[tick.kind]}`, 'aria-label': `${tick.tip}: ${task.title}` };
 
   return (
-    <div ref={rowRef} className={`${styles.item} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.mineDone : ''} ${flashing ? FLASH_CLASS : ''}`}>
-      <Link {...linkProps} className={`${styles.check} ${styles[tick.kind]}`} title={tick.tip} aria-label={`${tick.tip}: ${task.title}`} tabIndex={-1}>
-        {tick.kind === 'checked' || tick.mineDone ? TICK_ICON : tick.kind === 'go' ? DASH_ICON : null}
-      </Link>
+    <div ref={rowRef} className={`${styles.item} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.mineDone : ''} ${ticking ? `${styles.ticking} ${styles.struck}` : ''} ${flashing ? FLASH_CLASS : ''}`}>
+      {action ? (
+        <button
+          type="button"
+          {...checkProps}
+          title={ticking ? 'Bấm để hoàn tác' : tick.tip}
+          aria-pressed={ticking}
+          disabled={leaving}
+          // bấm nhanh vào ô không bôi chữ của dòng
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => (ticking ? undoable.undo(key) : scheduleTick(task, action))}
+        >
+          {TICK_ICON}
+        </button>
+      ) : (
+        <Link {...linkProps} {...checkProps} title={tick.tip} tabIndex={-1}>
+          {tick.kind === 'checked' || tick.mineDone ? TICK_ICON : tick.kind === 'go' ? DASH_ICON : null}
+        </Link>
+      )}
       <Link {...linkProps} className={styles.link} aria-label={`Mở chi tiết: ${task.title}`}>
         <span className={styles.main}>
           <span className={styles.titleRow}>
