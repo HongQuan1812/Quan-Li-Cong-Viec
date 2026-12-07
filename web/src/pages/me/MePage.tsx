@@ -36,7 +36,7 @@ import styles from './MePage.module.css';
 const SIDE_PANEL_TITLE = 'Tóm tắt';
 
 /** Khóa nhớ ẩn khung ở màn hình rộng, khóa nhớ thu gọn mục Tài khoản. */
-const SIDE_PANEL_STORAGE_KEY = 'mePanel.hiddenOnWideScreen';
+const SIDE_PANEL_STORAGE_KEY = 'mePanel.hidden';
 const ACCOUNT_SECTION_STORAGE_KEY = 'mePanel.account.collapsed';
 
 /** Khóa chờ xóa / chớp sáng của một trường, một giá trị. */
