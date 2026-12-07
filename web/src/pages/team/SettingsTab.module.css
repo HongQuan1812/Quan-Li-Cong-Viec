@@ -1,0 +1,26 @@
+/* Thẻ Thiết lập (theo teams.css, member-info.css của bản mẫu): nhãn quyền, nhãn Bắt buộc, dòng ghi chú. */
+.note{margin:6px 24px 12px;font-size:13px;color:var(--muted)}
+.empty{margin:-12px 24px 24px;padding:14px 16px;border:1px dashed var(--line-2);border-radius:12px;font-size:13px;color:var(--muted);text-align:center}
+.foot{margin:0;font-size:13px;color:var(--muted)}
+.muted{color:var(--muted)}
+/* đang chờ 10 giây hoàn tác: mờ đi */
+.pending{opacity:.45}
+
+/* nhãn: quyền của vai trò (xám), lựa chọn của trường (viền) */
+.chips{display:inline-flex;flex-wrap:wrap;gap:4px 6px}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.optionChip{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+
+/* nhãn Bắt buộc (đỏ) / Không bắt buộc (xám) */
+.badge{display:inline-flex;align-items:center;font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:999px;color:var(--muted);background:var(--surface-2);white-space:nowrap}
+.must{color:var(--danger);background:var(--danger-soft)}
+
+/* Sửa · Xóa cuối dòng vai trò */
+.rowActions{display:inline-flex;gap:10px;white-space:nowrap}
+.dangerLink{color:var(--danger)}
+.rowActions button:disabled{color:var(--faint);cursor:not-allowed;text-decoration:none}
+
+@media (max-width:640px){
+  .note{margin:6px 16px 12px}
+  .empty{margin:-8px 16px 20px}
+}

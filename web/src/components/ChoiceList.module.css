@@ -9,5 +9,10 @@
 .text{display:grid;gap:2px;min-width:0;flex:1}
 .text b{font-weight:500}
 .text small{font-size:12.5px;color:var(--muted)}
+/* mô tả nhiều dòng (vd mô tả quyền ở form vai trò): mỗi dòng một gạch đầu dòng, như .permDesc của bản mẫu */
+.text .bullet{position:relative;padding-left:14px;font-size:12px;line-height:1.5}
+.text .bullet::before{content:"•";position:absolute;left:3px}
 .hint{font-size:12.5px;color:var(--muted)}
 .error{color:var(--danger);font-size:12.5px;font-weight:500}
+.choice:has(.bullet){align-items:flex-start}
+.choice:has(.bullet) input{margin-top:1px}

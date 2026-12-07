@@ -5,6 +5,7 @@ import { HEALTH_ENDPOINTS } from './health';
 import { MEMBER_ENDPOINTS } from './members';
 import { MEMBERSHIP_ENDPOINTS } from './memberships';
 import { PROFILE_ENDPOINTS } from './profile';
+import { TEAM_SETTINGS_ENDPOINTS } from './team-settings';
 import { TEAM_ENDPOINTS } from './teams';
 
 export * from './accounts';
@@ -14,6 +15,7 @@ export * from './health';
 export * from './members';
 export * from './memberships';
 export * from './profile';
+export * from './team-settings';
 export * from './teams';
 
 /** Mọi đường dẫn API, theo nhóm. Vd ENDPOINTS.health.check */
@@ -24,5 +26,6 @@ export const ENDPOINTS = {
   members: MEMBER_ENDPOINTS,
   memberships: MEMBERSHIP_ENDPOINTS,
   profile: PROFILE_ENDPOINTS,
+  teamSettings: TEAM_SETTINGS_ENDPOINTS,
   teams: TEAM_ENDPOINTS,
 } as const;

@@ -1,6 +1,8 @@
 /* Dữ liệu mẫu: các nhóm (theo bản mẫu artifact, SEED_TEAMS). Seed dev nạp lại mỗi lần bật / restart api.
-   Có nhóm, vai trò, thành viên, việc chờ xử lí (lời mời, xin vào, xin rời); thông tin thành viên phải cung cấp (3d) thêm sau.
+   Có nhóm, vai trò, thành viên, việc chờ xử lí (lời mời, xin vào, xin rời), thông tin thành viên phải cung cấp.
+   Trường kiểu Tệp (Ảnh CCCD của Cộng tác viên ở bản mẫu) thêm ở bước Nguồn, khi có chỗ lưu tệp; giá trị thành viên đã điền: 3e.
    Nhóm cá nhân của từng người không nằm ở đây: tạo cùng tài khoản (api/src/teams/personal-team.ts). */
+import type { TeamInfoFieldKind } from '../aux-schema/teams--info-fields';
 import type { TeamPermission, TeamVisibility } from '../aux-schema/teams--permissions';
 import type { MembershipRequestKind } from '../aux-schema/teams--requests';
 import { ALL_TEAM_PERMISSIONS } from '../business-rules/teams--permissions';
@@ -23,6 +25,16 @@ export interface SeedMembershipRequest {
   at: string;
 }
 
+export interface SeedTeamInfoField {
+  /** id trong nhóm, vd 'tf1'; id thật trong database ghép thêm id nhóm */
+  key: string;
+  label: string;
+  kind: TeamInfoFieldKind;
+  required: boolean;
+  /** các lựa chọn (Chọn một / Chọn nhiều) */
+  options?: readonly string[];
+}
+
 export interface SeedTeam {
   id: string;
   name: string;
@@ -39,6 +51,8 @@ export interface SeedTeam {
   members: readonly (readonly [string, string])[];
   /** việc chờ xử lí */
   requests: readonly SeedMembershipRequest[];
+  /** thông tin thành viên phải cung cấp, theo thứ tự */
+  infoFields: readonly SeedTeamInfoField[];
 }
 
 /** Hai vai trò "Thành viên" của các nhóm mẫu có cùng quyền. */
@@ -80,6 +94,10 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       ['u16', 'r3'],
     ],
     requests: [{ id: 'q1', kind: 'leave', userId: 'u12', at: '2026-12-06T16:20' }],
+    infoFields: [
+      { key: 'tf1', label: 'Số điện thoại', kind: 'phone', required: true },
+      { key: 'tf2', label: 'Ngày sinh', kind: 'date', required: false },
+    ],
   },
   {
     id: 't2',
@@ -104,6 +122,15 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       { id: 'q2', kind: 'join', userId: 'u5', at: '2026-12-07T08:15' },
       { id: 'q3', kind: 'invite', userId: 'u9', invitedBy: 'u7', at: '2026-12-05T10:00' },
     ],
+    // Cùng ý với trường của Phòng Đào tạo nhưng đặt tên khác (SĐT / Số điện thoại, Năm sinh / Ngày sinh), như bản mẫu
+    infoFields: [
+      { key: 'tf1', label: 'SĐT', kind: 'phone', required: true },
+      { key: 'tf2', label: 'CCCD', kind: 'number', required: true },
+      { key: 'tf3', label: 'Năm sinh', kind: 'date', required: true },
+      { key: 'tf4', label: 'Số tài khoản nhận thù lao', kind: 'number', required: true },
+      { key: 'tf5', label: 'Cỡ áo đồng phục', kind: 'choice', required: false, options: ['S', 'M', 'L', 'XL'] },
+      { key: 'tf6', label: 'Buổi có thể làm', kind: 'multi', required: false, options: ['Sáng', 'Chiều', 'Tối'] },
+    ],
   },
   {
     id: 't3',
@@ -123,6 +150,7 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       ['u6', 'r2'],
     ],
     requests: [{ id: 'q4', kind: 'invite', userId: 'u1', invitedBy: 'u4', at: '2026-12-06T09:00' }],
+    infoFields: [],
   },
   {
     id: 't4',
@@ -142,5 +170,6 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       ['u14', 'r2'],
     ],
     requests: [],
+    infoFields: [],
   },
 ];

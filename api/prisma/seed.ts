@@ -36,7 +36,7 @@ try {
     await createPersonalTeam(prisma, seedUser.id);
   }
 
-  // Nhóm mẫu: người tạo là chủ nhóm; id vai trò ghép id nhóm, vd 't1-r2'; kèm việc chờ xử lí (lời mời, xin vào, xin rời)
+  // Nhóm mẫu: người tạo là chủ nhóm; id vai trò, trường thông tin ghép id nhóm, vd 't1-r2'; kèm việc chờ xử lí (lời mời, xin vào, xin rời)
   for (const seedTeam of SEED_TEAMS) {
     const roleId = (key: string) => `${seedTeam.id}-${key}`;
     await prisma.team.create({
@@ -53,6 +53,16 @@ try {
         createdAt: fromVietnamTime(seedTeam.createdAt),
         roles: {
           create: seedTeam.roles.map((role, position) => ({ id: roleId(role.key), name: role.name, permissions: [...role.permissions], position })),
+        },
+        infoFields: {
+          create: seedTeam.infoFields.map((field, position) => ({
+            id: `${seedTeam.id}-${field.key}`,
+            label: field.label,
+            kind: field.kind,
+            required: field.required,
+            options: [...(field.options ?? [])],
+            position,
+          })),
         },
       },
     });

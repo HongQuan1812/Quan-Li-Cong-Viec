@@ -29,17 +29,23 @@ export function ChoiceList({ label, hint, error, children }: { label: string; hi
 /**
  * Một lựa chọn: ô tích / nút tròn, tên đậm, dòng mô tả nhỏ.
  * @param title        tên lựa chọn, vd "Riêng tư"
- * @param description  dòng mô tả, vd "Chỉ vào được khi có lời mời."; bỏ trống = chỉ có tên
+ * @param description  dòng mô tả, vd "Chỉ vào được khi có lời mời."; nhiều dòng (vd mô tả quyền) thì mỗi dòng một gạch đầu dòng; bỏ trống = chỉ có tên
  * @param inputProps   thuộc tính của <input> (type 'radio' | 'checkbox', value, và register của React Hook Form)
  * @returns            <label>
  */
-export function ChoiceOption({ title, description, ...inputProps }: { title: string; description?: string } & ComponentProps<'input'>) {
+export function ChoiceOption({ title, description, ...inputProps }: { title: string; description?: string | readonly string[] } & ComponentProps<'input'>) {
   return (
     <label className={styles.choice}>
       <input {...inputProps} />
       <span className={styles.text}>
         <b>{title}</b>
-        {description && <small>{description}</small>}
+        {typeof description === 'string' && <small>{description}</small>}
+        {Array.isArray(description) &&
+          description.map((line) => (
+            <small key={line} className={styles.bullet}>
+              {line}
+            </small>
+          ))}
       </span>
     </label>
   );

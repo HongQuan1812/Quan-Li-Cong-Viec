@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { TEAM_PERMISSION_IDS, TEAM_VISIBILITIES } from '../aux-schema/teams--permissions';
 import type { MemberBlock } from '../aux-schema/teams--requests';
 import { memberBlock } from '../business-rules/teams--membership';
+import { TeamInfoFieldSchema, TeamRoleSchema } from './team-settings';
 import { canManageTeam, type TeamAccess } from '../business-rules/teams--permissions';
 import { TEAM_FIELD_MESSAGES, TEAM_TAG_PATTERN } from '../business-rules/teams--basics';
 
@@ -70,7 +71,9 @@ export const TeamSchema = PublicTeamSchema.extend({
   memberCount: z.number().int().min(0),
   owner: PersonSchema,
   /** các vai trò, theo thứ tự ở thẻ Thiết lập (mọi thành viên xem được): chọn vai trò ở hộp Mời vào nhóm, biết vai trò mặc định lúc vào */
-  roles: z.array(z.object({ id: z.string(), name: z.string(), permissions: z.array(z.enum(TEAM_PERMISSION_IDS)) })).min(1),
+  roles: z.array(TeamRoleSchema).min(1),
+  /** thông tin thành viên phải cung cấp (ngoài Họ tên, Email luôn có), theo thứ tự ở thẻ Thiết lập */
+  infoFields: z.array(TeamInfoFieldSchema),
   myRole: z.object({ id: z.string(), name: z.string() }),
   myPermissions: z.array(z.enum(TEAM_PERMISSION_IDS)),
   /** số thành viên có quyền Quản lí nhóm (biết mình có phải người quản lí cuối cùng không) */

@@ -138,9 +138,10 @@ model Team {
   owner       User           @relation("TeamOwner", fields: [ownerId], references: [id])
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
 
-  roles    Role[]
-  members  Member[]
-  requests MembershipRequest[]
+  roles      Role[]
+  members    Member[]
+  requests   MembershipRequest[]
+  infoFields TeamInfoField[]
 
   @@index([visibility])
 }
@@ -157,6 +158,40 @@ model Role {
 
   members  Member[]
   requests MembershipRequest[]
+
+  @@index([teamId])
+}
+
+// Kiểu của trường thông tin nhóm (TEAM_INFO_FIELD_KINDS của shared): các kiểu của hồ sơ + Chọn một, Chọn nhiều
+enum TeamInfoFieldKind {
+  text
+  long
+  amount
+  number
+  date
+  phone
+  email
+  file
+  choice
+  multi
+}
+
+// Thông tin thành viên phải cung cấp cho nhóm (thẻ Thiết lập), ngoài Họ tên, Email luôn có
+model TeamInfoField {
+  id          String            @id
+  teamId      String
+  team        Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  label       String
+  kind        TeamInfoFieldKind
+  required    Boolean           @default(true)
+  // Mô tả ngắn; '' = không có
+  help        String            @default("")
+  // Chữ gợi ý trong ô trả lời (kiểu gõ chữ); '' = không có
+  placeholder String            @default("")
+  // Các lựa chọn (Chọn một / Chọn nhiều); kiểu khác: rỗng
+  options     String[]
+  // Thứ tự hiện ở thẻ Thiết lập
+  position    Int
 
   @@index([teamId])
 }

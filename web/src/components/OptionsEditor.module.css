@@ -1,0 +1,24 @@
+/* Khối soạn các lựa chọn (theo FormTypeEditor.module.css của Cổng; khung nét đứt như .tfSettings của bản mẫu). */
+.group{display:grid;padding:14px 16px;border:1px dashed var(--line-2);border-radius:14px;background:var(--surface-2);min-width:0}
+.summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500}
+.summary::-webkit-details-marker{display:none}
+.summary::before{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .18s;flex:none}
+.group[open]>.summary::before{transform:rotate(45deg)}
+.summary:hover{color:var(--accent)}
+.group[open]>.summary{margin-bottom:10px}
+/* tổng số lựa chọn ở cuối hàng tiêu đề */
+.count{margin-left:auto;font-size:12.5px;font-weight:400;color:var(--muted);white-space:nowrap}
+.options{display:grid;gap:6px}
+.option{display:flex;align-items:center;gap:8px}
+.mark{width:16px;height:16px;border:1.5px solid var(--line-2);flex:none;border-radius:4px}
+.radio{border-radius:50%}
+/* ô chữ tự xuống hàng: trông như ô một dòng, chữ dài thì cao lên */
+.input{display:block;flex:1;min-height:38px;line-height:1.45;resize:none;overflow:hidden;overflow-wrap:anywhere;background:var(--surface)}
+.input[aria-invalid="true"]{border-color:var(--danger)}
+/* nút thêm lựa chọn và chú thích phím tắt */
+.foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.linkButton{border:0;background:none;color:var(--accent);font-weight:500;font-size:13px;cursor:pointer;padding:4px 2px;justify-self:start}
+.linkButton:hover{text-decoration:underline;text-underline-offset:3px}
+.keys{color:var(--faint);font-size:12px}
+.error{color:var(--danger);font-size:12.5px;font-weight:500}
+@media (prefers-reduced-motion:reduce){.summary::before{transition:none}}

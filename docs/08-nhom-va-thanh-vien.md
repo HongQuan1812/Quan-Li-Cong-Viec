@@ -96,7 +96,11 @@ Nhóm công khai         │                                         │
 
 Mọi thành viên xem được; sửa cần `settings`.
 
-**Vai trò**: mỗi vai trò một dòng, các quyền, số người. Form vai trò: tên, chọn quyền theo ba mục Nhóm / Công việc / Nguồn, mỗi quyền có mô tả. Xóa: chỉ vai trò không còn ai, nhóm còn ít nhất một vai trò.
+**Vai trò**: bảng Vai trò · Quyền · Số người (tìm theo tên vai trò, quyền; Sắp xếp, Lọc, phân trang; chưa sắp xếp thì theo thứ tự vai trò của nhóm). Vai trò không có quyền nào ghi "Chỉ việc của mình". Cuối dòng: Sửa · Xóa.
+Form vai trò: tên (không trùng vai trò khác của nhóm, không phân biệt hoa thường), chọn quyền theo bốn mục Nhóm / Công việc / Nguồn / Tin tức, mỗi quyền có mô tả; dưới cùng ghi việc ai trong nhóm cũng làm được.
+Bỏ Quản lí nhóm ở vai trò quản lí cuối cùng còn người thì báo "Nhóm phải còn ít nhất một vai trò có quyền Quản lí nhóm và có người."
+Xóa: chỉ vai trò không còn ai, nhóm còn ít nhất một vai trò (nút Xóa khóa kèm lí do). Lời mời đang chọn vai trò bị xóa thì dùng vai trò mặc định lúc vào.
+Thêm, sửa, xóa vai trò chờ 10 giây hoàn tác.
 
 **Thông tin thành viên phải cung cấp**: Họ tên, Email luôn có; rồi các trường của nhóm. Thêm / sửa trường như soạn câu hỏi:
 
@@ -109,6 +113,9 @@ Mọi thành viên xem được; sửa cần `settings`.
 | Các lựa chọn | Chọn một / Chọn nhiều: ít nhất 2. Enter thêm dòng, dán nhiều dòng = nhiều lựa chọn |
 | Tệp | Định dạng cho phép, dung lượng tối đa (MB) |
 | Bắt buộc | Công tắc |
+
+Kiểu Tệp chưa chọn được, mở ở bước Nguồn (như hồ sơ Tôi). Máy chủ chỉ giữ cài đặt hợp với kiểu: chữ gợi ý chỉ ở kiểu gõ chữ, các lựa chọn chỉ ở Chọn một / Chọn nhiều (cắt khoảng trắng, bỏ ô trống, bỏ trùng; không có dấu phẩy).
+Mỗi trường một dòng: ô kiểu, tên, kiểu, mô tả ngắn, các lựa chọn; nhãn Bắt buộc / Không bắt buộc; sửa, bỏ. Thêm, sửa trường lưu ngay; bỏ trường chờ 10 giây hoàn tác.
 
 Bỏ trường: giá trị trong hồ sơ của thành viên giữ nguyên, chỉ bỏ liên kết với nhóm.
 

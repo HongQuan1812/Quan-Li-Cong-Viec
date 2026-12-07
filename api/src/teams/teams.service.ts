@@ -18,6 +18,7 @@ import {
 import { ApiException } from '../common/api-exception';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
+import { TEAM_INFO_FIELD_SELECT } from './team-settings.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import type { Prisma } from '../generated/prisma/client';
 
@@ -28,10 +29,11 @@ export const PUBLIC_TEAM_INCLUDE = {
   _count: { select: { members: true } },
 } satisfies Prisma.TeamInclude;
 
-/** Đọc nhóm mình đang ở: thêm các vai trò (kèm số người giữ, để đếm người quản lí), yêu cầu vào / rời đang chờ. */
+/** Đọc nhóm mình đang ở: thêm các vai trò (kèm số người giữ, để đếm người quản lí), trường thông tin, yêu cầu vào / rời đang chờ. */
 const TEAM_INCLUDE = {
   ...PUBLIC_TEAM_INCLUDE,
   roles: { orderBy: { position: 'asc' }, select: { id: true, name: true, permissions: true, _count: { select: { members: true } } } },
+  infoFields: { orderBy: { position: 'asc' }, select: TEAM_INFO_FIELD_SELECT },
   requests: { where: { kind: { in: ['join', 'leave'] } }, select: { userId: true, kind: true, createdAt: true } },
 } satisfies Prisma.TeamInclude;
 
@@ -79,7 +81,8 @@ export class TeamsService {
       ...toPublicTeam(team),
       memberCount: team._count.members,
       owner: team.owner,
-      roles: team.roles.map(({ id, name, permissions }) => ({ id, name, permissions })),
+      roles: team.roles.map(({ id, name, permissions, _count }) => ({ id, name, permissions, memberCount: _count.members })),
+      infoFields: team.infoFields,
       myRole: { id: role.id, name: role.name },
       myPermissions: role.permissions,
       managerCount: team.roles.filter((teamRole) => teamRole.permissions.includes('manage')).reduce((sum, teamRole) => sum + teamRole._count.members, 0),

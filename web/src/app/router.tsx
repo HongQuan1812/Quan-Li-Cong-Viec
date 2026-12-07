@@ -8,6 +8,7 @@ import { LoginPage } from '../pages/login/LoginPage';
 import { MePage } from '../pages/me/MePage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
 import { MembersTab } from '../pages/team/MembersTab';
+import { SettingsTab } from '../pages/team/SettingsTab';
 import { TeamPage, TeamTabPlaceholder } from '../pages/team/TeamPage';
 import { TeamsPage } from '../pages/teams/TeamsPage';
 import { AppLayout } from './AppLayout';
@@ -29,7 +30,7 @@ export const router = createHashRouter([
         path: TEAM_ROUTE,
         element: <TeamPage />,
         children: TEAM_TABS.map((tab) => {
-          const element = tab === 'members' ? <MembersTab /> : <TeamTabPlaceholder tab={tab} />;
+          const element = tab === 'members' ? <MembersTab /> : tab === 'settings' ? <SettingsTab /> : <TeamTabPlaceholder tab={tab} />;
           return TEAM_TAB_SEGMENT[tab] ? { path: TEAM_TAB_SEGMENT[tab], element } : { index: true, element };
         }),
       },
