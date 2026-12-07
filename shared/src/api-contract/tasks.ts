@@ -1,5 +1,5 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
-   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa.
+   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
    Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…) là một bộ lọc cột group, tải từng trang khi cuộn;
    số việc của từng nhóm hỏi riêng (counts). Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask);
    trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
@@ -43,6 +43,8 @@ export const TASK_ENDPOINTS = {
   finishTask: '/tasks/:taskId/finish',
   /** POST → TaskDetail: xác nhận hoàn thành (người theo dõi, việc Đang làm, mọi người thực hiện đã báo xong) → Hoàn thành */
   completeTask: '/tasks/:taskId/complete',
+  /** POST AddTaskReportRequest → TaskDetail: thêm báo cáo tiến độ (người theo dõi, người thực hiện, việc Đã giao / Đang làm: canReportTask) */
+  taskReports: '/tasks/:taskId/reports',
 } as const;
 
 /**
@@ -133,6 +135,15 @@ export function finishTaskPath(taskId: number): string {
  */
 export function completeTaskPath(taskId: number): string {
   return TASK_ENDPOINTS.completeTask.replace(':taskId', String(taskId));
+}
+
+/**
+ * Đường dẫn API báo cáo tiến độ của một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/reports'
+ */
+export function taskReportsPath(taskId: number): string {
+  return TASK_ENDPOINTS.taskReports.replace(':taskId', String(taskId));
 }
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
@@ -241,6 +252,17 @@ export const TaskEventSchema = z.object({
 });
 export type TaskEvent = z.infer<typeof TaskEventSchema>;
 
+/** Một báo cáo tiến độ (docs 04, mục Báo cáo tiến độ). Tệp đính kèm thêm ở bước 7. */
+export const TaskReportSchema = z.object({
+  id: z.number().int().positive(),
+  /** người gửi; tài khoản đã xóa: null */
+  by: PersonSchema.nullable(),
+  /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
+  at: z.string(),
+  content: RichTextDocSchema,
+});
+export type TaskReport = z.infer<typeof TaskReportSchema>;
+
 export const TaskDetailSchema = TaskSummarySchema.extend({
   content: RichTextDocSchema,
   /** người bấm Duyệt và giao; việc thêm và giao ngay: null */
@@ -250,6 +272,8 @@ export const TaskDetailSchema = TaskSummarySchema.extend({
   assignedAt: z.string().nullable(),
   /** Lịch sử, cũ nhất trước */
   history: z.array(TaskEventSchema),
+  /** Báo cáo tiến độ, cũ nhất trước */
+  reports: z.array(TaskReportSchema),
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 
@@ -346,6 +370,19 @@ export type CreateTaskResponse = z.infer<typeof CreateTaskResponseSchema>;
 /** Body của POST tiếp nhận: phần của mình muốn tiếp nhận (một người vừa theo dõi vừa thực hiện thì bấm hai nút). */
 export const AcceptTaskRequestSchema = z.object({ role: z.enum(TASK_ACCEPT_ROLES) });
 export type AcceptTaskRequest = z.infer<typeof AcceptTaskRequestSchema>;
+
+/** Body của POST báo cáo tiến độ (hộp Thêm báo cáo tiến độ). */
+export const AddTaskReportRequestSchema = z.object({ content: RichTextDocSchema });
+export type AddTaskReportRequest = z.infer<typeof AddTaskReportRequestSchema>;
+
+/**
+ * Kiểm hộp Thêm báo cáo tiến độ như máy chủ: phải có nội dung (tệp đính kèm thêm ở bước 7: có tệp thì nội dung được trống).
+ * @param reportInput  dữ liệu hộp
+ * @returns            câu lỗi của ô Nội dung báo cáo; đúng: undefined
+ */
+export function taskReportError(reportInput: AddTaskReportRequest): string | undefined {
+  return isRichTextEmpty(reportInput.content) ? TASK_MESSAGES.reportRequired : undefined;
+}
 
 /** Lỗi theo ô của form Thêm việc, khung Phân công. when: ô Thời gian. */
 export type TaskFormErrors = Partial<Record<'title' | 'content' | 'when' | 'followerId' | 'doerIds' | 'need' | 'closeAt', string>>;
@@ -491,10 +528,13 @@ export const TASK_MESSAGES = {
   reassigned: 'Đã đổi người',
   /** DELETE việc (như bản mẫu) */
   deleted: 'Đã xóa công việc',
+  /** POST báo cáo tiến độ (như bản mẫu) */
+  reported: 'Đã gửi báo cáo tiến độ',
   /** POST xác nhận hoàn thành khi mình là người thực hiện cuối cùng kiêm người theo dõi: báo xong luôn (ô tích ở danh sách, như bản mẫu) */
   markedDone: 'Đã đánh dấu hoàn thành công việc',
   titleRequired: 'Nhập tên công việc.',
   contentRequired: 'Nhập nội dung công việc.',
+  reportRequired: 'Nhập nội dung báo cáo.',
   dueRequired: 'Nhập hạn chót.',
   dateInvalid: 'Ngày không hợp lệ.',
   startRequired: 'Nhập ngày bắt đầu.',
@@ -535,6 +575,8 @@ export const TASK_MESSAGES = {
   cannotFinish: 'Bạn không còn phần việc nào cần báo xong ở việc này.',
   /** Xác nhận hoàn thành mà không phải người theo dõi, hoặc việc không Đang làm (409) */
   cannotComplete: 'Việc này không còn chờ bạn xác nhận hoàn thành.',
+  /** Báo cáo tiến độ mà không phải người theo dõi / người thực hiện, hoặc việc không Đã giao / Đang làm (409) */
+  cannotReport: 'Chỉ người theo dõi, người thực hiện gửi được báo cáo, khi việc đã giao và chưa hoàn thành.',
   /** Xác nhận hoàn thành khi còn người thực hiện chưa báo xong (409) */
   doersNotFinished: 'Còn người thực hiện chưa báo xong phần việc.',
   /** Lí do khóa nút Xác nhận hoàn thành (title của nút, như bản mẫu) */

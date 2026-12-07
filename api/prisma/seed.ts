@@ -138,6 +138,7 @@ try {
           create: (seedTask.doers ?? []).map(([userId, acceptedAt, finishedAt], position) => ({ userId, acceptedAt: moment(acceptedAt), finishedAt: moment(finishedAt), position })),
         },
         events: { create: eventsOf(seedTask) },
+        reports: { create: (seedTask.reports ?? []).map((report) => ({ byId: report.by, at: moment(report.at)!, content: report.content })) },
       },
     });
   }

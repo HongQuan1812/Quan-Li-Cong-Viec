@@ -1,6 +1,7 @@
 /* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, người chọn được khi giao, thêm việc,
-   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa.
-   Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa. */
+   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
+   Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa;
+   báo cáo tiến độ không đổi danh sách nên chỉ thay trang việc bằng việc máy chủ trả về. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
@@ -12,8 +13,10 @@ import {
   taskPath,
   taskPeoplePath,
   taskPlanPath,
+  taskReportsPath,
   teamTaskCountsPath,
   teamTasksPath,
+  type AddTaskReportRequest,
   type CreateTaskRequest,
   type TaskAcceptRole,
   type CreateTaskResponse,
@@ -82,7 +85,27 @@ export function useTaskGroupCounts(scope: TaskListScope) {
  * @returns       kết quả useQuery; lỗi 404 khi không có hoặc không thấy được
  */
 export function useTask(taskId: number) {
-  return useQuery({ queryKey: [...TASKS_KEY, 'task', taskId], queryFn: () => apiFetch<TaskDetail>(taskPath(taskId)) });
+  return useQuery({ queryKey: taskQueryKey(taskId), queryFn: () => apiFetch<TaskDetail>(taskPath(taskId)) });
+}
+
+/**
+ * Khóa lưu tạm của trang một việc.
+ * @param taskId  id việc
+ * @returns       khóa TanStack Query
+ */
+const taskQueryKey = (taskId: number) => [...TASKS_KEY, 'task', taskId] as const;
+
+/**
+ * Thêm báo cáo tiến độ: mutateAsync({ taskId, reportInput }) → việc kèm báo cáo vừa thêm.
+ * @returns  kết quả useMutation
+ */
+export function useAddTaskReport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, reportInput }: { taskId: number; reportInput: AddTaskReportRequest }) =>
+      apiFetch<TaskDetail>(taskReportsPath(taskId), { method: 'POST', body: JSON.stringify(reportInput) }),
+    onSuccess: (task) => queryClient.setQueryData(taskQueryKey(task.id), task),
+  });
 }
 
 /**

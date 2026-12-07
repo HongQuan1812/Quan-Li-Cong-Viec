@@ -25,6 +25,9 @@
 .sectionAction:hover{background:var(--hover)}
 .sectionAction:disabled{opacity:.5;cursor:default}
 
+/* nội dung một báo cáo tiến độ: khung xám nhạt (.evBody .rich của bản mẫu) */
+.reportBody{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);min-width:0}
+
 /* nút Xóa đang chờ 10 giây (như bản mẫu) */
 .pendingLabel{align-self:center;color:var(--danger);font-weight:500;font-size:13px;white-space:nowrap}
 

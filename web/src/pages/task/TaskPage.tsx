@@ -1,7 +1,8 @@
 /* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Tiếp nhận) ·
-   thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) ·
-   hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) · khung Thông tin công việc (Thông tin chung, Người liên quan có nút Đổi người, Lịch sử).
-   Thêm ở các phần sau: Báo cáo tiến độ (4c2) · Nhóm công việc (4e) · Nguồn (bước Nguồn). */
+   thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
+   khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) ·
+   khung Thông tin công việc (Thông tin chung, Người liên quan có nút Đổi người, Lịch sử).
+   Thêm ở các phần sau: Nhóm công việc (4e) · Nguồn (bước Nguồn). */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
@@ -14,10 +15,12 @@ import {
   canEditTask,
   canFinishTask,
   canReassignTask,
+  canReportTask,
   formatTaskDue,
   formatTaskSpan,
   msBetween,
   showsCompleteTask,
+  showsTaskReports,
   taskStatusOf,
   vietnamNow,
   type TaskDetail,
@@ -38,6 +41,7 @@ import { useAuth } from '../../features/auth/useAuth';
 import { StatusPill } from '../../features/tasks/StatusPill';
 import { TaskEditDialog, type TaskEditTitle } from '../../features/tasks/TaskEditDialog';
 import { TaskReassignDialog } from '../../features/tasks/TaskReassignDialog';
+import { TaskReportDialog } from '../../features/tasks/TaskReportDialog';
 import { useTaskBackTarget } from '../../features/tasks/taskBack';
 import { taskHistoryEvents } from '../../features/tasks/taskHistory';
 import { taskKey } from '../../features/tasks/taskKey';
@@ -46,6 +50,7 @@ import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TaskPlanSection } from './TaskPlanSection';
+import { TaskReportsSection } from './TaskReportsSection';
 import styles from './TaskPage.module.css';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
@@ -169,8 +174,8 @@ function PersonCard({ name, rows }: { name: string; rows: readonly (readonly [st
   );
 }
 
-/** Hộp đang mở: Sửa (tên hộp theo nút đã bấm) · Đổi người. */
-type OpenDialog = { kind: 'edit'; title: TaskEditTitle } | { kind: 'reassign' } | null;
+/** Hộp đang mở: Sửa (tên hộp theo nút đã bấm) · Đổi người · Thêm báo cáo tiến độ. */
+type OpenDialog = { kind: 'edit'; title: TaskEditTitle } | { kind: 'reassign' } | { kind: 'report' } | null;
 
 /**
  * Trang việc khi đã tải xong.
@@ -283,6 +288,9 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
             )}
             <RichTextView value={task.content} />
           </section>
+          {showsTaskReports(task) && (
+            <TaskReportsSection task={task} canReport={canReportTask(task, user.id)} pending={pending} onAdd={() => setDialog({ kind: 'report' })} />
+          )}
           {/* Sửa thời gian ở hộp Sửa thì khung vẽ lại theo thời gian mới */}
           {proposed && <TaskPlanSection key={[task.due, task.start, task.end, task.allDay, JSON.stringify(task.repeat)].join('|')} task={task} />}
           {bottomBar}
@@ -348,6 +356,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
 
       <TaskEditDialog task={dialog?.kind === 'edit' ? task : null} title={dialog?.kind === 'edit' ? dialog.title : 'Sửa công việc'} onClose={() => setDialog(null)} />
       <TaskReassignDialog task={dialog?.kind === 'reassign' ? task : null} onClose={() => setDialog(null)} />
+      <TaskReportDialog task={dialog?.kind === 'report' ? task : null} onClose={() => setDialog(null)} />
     </div>
   );
 }

@@ -92,7 +92,14 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 - Người thực hiện: **Báo xong phần việc của tôi** (ghi `fin[người]`).
 - Người theo dõi: **Xác nhận hoàn thành**, chỉ mở khi mọi người thực hiện đã báo xong. → Hoàn thành, ghi `doneAt`.
 - Ô tích ở danh sách làm cùng việc này (xem [01](01-tong-quan.md), mục Danh sách việc).
-- **Báo cáo tiến độ**: người thực hiện, người theo dõi, khi Đã giao / Đang làm. Có nội dung (định dạng), tệp đính kèm, hoặc cả hai.
+- **Báo cáo tiến độ**: người thực hiện, người theo dõi, khi Đã giao / Đang làm. Có nội dung (định dạng), tệp đính kèm, hoặc cả hai (mục dưới).
+
+### Báo cáo tiến độ
+
+- **Ai, khi nào**: người thực hiện, người theo dõi, khi việc Đã giao / Đang làm (kể cả Sắp tới hạn, Quá hạn). Nút **Thêm báo cáo** ở đầu mục.
+- **Mục Báo cáo tiến độ** ở trang việc, dưới Nội dung: mọi người xem được việc đều thấy. Ẩn khi việc Chờ duyệt, Đang mở đăng kí; việc về Chờ duyệt vì có người rời nhóm thì vẫn hiện (4g). Mỗi báo cáo một dòng: ai, lúc nào, nội dung, tệp; cũ nhất ở trên. Chưa có thì ghi "Chưa có báo cáo."
+- **Hộp Thêm báo cáo tiến độ**: tên việc, ô Nội dung báo cáo (định dạng như nội dung việc), Tệp đính kèm (bước 7; trước đó chỉ có nội dung, phải nhập nội dung). Bấm **Gửi báo cáo** thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi.
+- Gửi rồi không sửa, không xóa (như bản mẫu). Bản thật lưu bảng riêng (`TaskReport`), không vào Lịch sử.
 
 ### Sửa, đổi người, xóa
 

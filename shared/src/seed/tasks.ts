@@ -1,10 +1,12 @@
 /* Dữ liệu mẫu: công việc (theo seed-tasks.js của bản mẫu). Seed dev nạp lại mỗi lần bật / restart api.
    Thời điểm tính theo ngày seed (như hàm D của bản mẫu) để Sắp tới hạn, Quá hạn luôn có việc: { day: số ngày so với hôm nay, time: 'HH:mm' }.
-   Chưa có ở đây: nguồn, đoạn trích (bước Nguồn), nhóm công việc (4e), báo cáo tiến độ (4c), việc 19, 20 đang chờ giao lại vì có người rời nhóm (4g).
+   Chưa có ở đây: nguồn, đoạn trích (bước Nguồn), nhóm công việc (4e), tệp đính kèm của báo cáo tiến độ (bước 7; báo cáo chỉ có tệp của việc 7 cũng chưa có),
+   việc 19, 20 đang chờ giao lại vì có người rời nhóm (4g).
    Việc 21–25 không có ở bản mẫu: việc Chờ duyệt do thành viên thêm, đã chọn trước phân công (chưa ai tiếp nhận): giao cho người, khung thời gian (#23), cho tự đăng kí (#24),
    lặp Thứ Ba, Thứ Năm hằng tuần (#25).
    Việc AI đề xuất không có nội dung riêng: nội dung là nguyên văn các đoạn trích nối lại (taskContent của bản mẫu). */
 import type { TaskRepeat } from '../api-contract/tasks';
+import type { RichTextDoc, RichTextNode } from '../aux-schema/rich-text';
 import type { TaskStoredStatus } from '../aux-schema/tasks--status';
 
 /** Thời điểm so với ngày seed. */
@@ -48,6 +50,15 @@ export interface SeedTask {
   /** [người thực hiện, lúc tiếp nhận, lúc báo xong] */
   doers?: readonly (readonly [string, SeedMoment | null, SeedMoment | null])[];
   doneAt?: SeedMoment;
+  /** báo cáo tiến độ, cũ nhất trước */
+  reports?: readonly SeedTaskReport[];
+}
+
+/** Một báo cáo tiến độ mẫu. */
+export interface SeedTaskReport {
+  by: string;
+  at: SeedMoment;
+  content: RichTextDoc;
 }
 
 /**
@@ -57,6 +68,23 @@ export interface SeedTask {
  * @returns     SeedMoment
  */
 const at = (day: number, time = '17:00'): SeedMoment => ({ day, time });
+
+/**
+ * Một đoạn văn có định dạng.
+ * @param parts  các khúc chữ; [chữ, 'bold'] là chữ in đậm
+ * @returns      nút đoạn văn
+ */
+const paragraph = (...parts: (string | readonly [string, 'bold'])[]): RichTextNode => ({
+  type: 'paragraph',
+  content: parts.map((part): RichTextNode => (typeof part === 'string' ? { type: 'text', text: part } : { type: 'text', text: part[0], marks: [{ type: part[1] }] })),
+});
+
+/**
+ * Văn bản có định dạng từ các nút.
+ * @param blocks  các đoạn, danh sách
+ * @returns       RichTextDoc
+ */
+const doc = (...blocks: RichTextNode[]): RichTextDoc => ({ type: 'doc', content: blocks });
 
 /**
  * Đổi thời điểm so với ngày seed sang giờ Việt Nam.
@@ -143,6 +171,10 @@ export const SEED_TASKS: readonly SeedTask[] = [
       ['u5', at(-2, '08:10'), null],
       ['u4', at(-2, '09:05'), at(-1, '16:40')],
     ],
+    reports: [
+      { by: 'u5', at: at(-1, '10:20'), content: doc(paragraph('Đã rà soát ', ['42/65', 'bold'], ' đơn tồn. Còn 23 đơn chờ khoa xác nhận bảng điểm.')) },
+      { by: 'u4', at: at(-1, '16:35'), content: doc(paragraph('Phần của tôi xong: đã ra quyết định 18 đơn, gửi kèm danh sách.')) },
+    ],
   },
   {
     id: 6,
@@ -160,6 +192,16 @@ export const SEED_TASKS: readonly SeedTask[] = [
     follower: 'u2',
     followerAcceptedAt: at(-11, '09:20'),
     doers: [['u6', at(-11, '10:15'), null]],
+    reports: [
+      {
+        by: 'u6',
+        at: at(-6, '15:00'),
+        content: doc(paragraph('Đã có dự thảo kế hoạch, đang chờ các khoa gửi số lượng sinh viên dự thi.'), {
+          type: 'bulletList',
+          content: [{ type: 'listItem', content: [paragraph('Còn thiếu: Khoa Luật Dân sự, Khoa Luật Quốc tế')] }],
+        }),
+      },
+    ],
   },
   {
     id: 7,
@@ -217,6 +259,10 @@ export const SEED_TASKS: readonly SeedTask[] = [
       ['u6', at(-11, '10:40'), at(-1, '10:30')],
     ],
     doneAt: at(-1, '14:25'),
+    reports: [
+      { by: 'u5', at: at(-5, '14:00'), content: doc(paragraph('Đã tổng hợp minh chứng tiêu chuẩn 1–4.')) },
+      { by: 'u6', at: at(-2, '11:15'), content: doc(paragraph('Đã hoàn thiện báo cáo tự đánh giá, gửi kèm bản cuối.')) },
+    ],
   },
   {
     id: 10,

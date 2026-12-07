@@ -1,10 +1,10 @@
 /* Thao tác của người theo dõi, người thực hiện với việc: chờ 10 giây hoàn tác rồi mới gửi (docs 09, change() của bản mẫu).
    Hộp chờ ghi việc gì (như bản mẫu: câu báo bỏ chữ "Đã"); xong thì báo, dòng việc ở danh sách chớp sáng; hoàn tác cũng chớp (vẫn như cũ).
-   Trang việc (nút ở đầu trang, hàng nút ở đáy, hộp Sửa, Đổi người, nút Xóa) dùng; ô tích ở danh sách việc dùng lại (hết giờ thì dòng thu lại rồi mới gửi, như bản mẫu).
+   Trang việc (nút ở đầu trang, hàng nút ở đáy, hộp Sửa, Đổi người, Thêm báo cáo tiến độ, nút Xóa) dùng; ô tích ở danh sách việc dùng lại (hết giờ thì dòng thu lại rồi mới gửi, như bản mẫu).
    Xóa: lúc chờ thì nút Xóa đổi thành "Đang chờ xóa"; xóa xong mà còn đang ở trang của việc đó thì về trang trước (như bản mẫu). */
 import { useNavigate } from 'react-router';
-import { TASK_MESSAGES, type EditTaskRequest, type TaskAcceptRole, type TaskPeople, type TaskSummary, type TaskTick } from '@qlcv/shared';
-import { useAcceptTask, useCompleteTask, useDeleteTask, useEditTask, useFinishTask, useReassignTask } from '../../api/tasks';
+import { TASK_MESSAGES, type AddTaskReportRequest, type EditTaskRequest, type TaskAcceptRole, type TaskPeople, type TaskSummary, type TaskTick } from '@qlcv/shared';
+import { useAcceptTask, useAddTaskReport, useCompleteTask, useDeleteTask, useEditTask, useFinishTask, useReassignTask } from '../../api/tasks';
 import { taskPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
@@ -36,7 +36,8 @@ export const useTaskDeleting = (taskId: number) => deleting.useHas(taskKey(taskI
 /**
  * Lệnh thao tác với việc có hẹn giờ 10 giây.
  * @returns  scheduleAccept: tiếp nhận · scheduleFinish: báo xong phần việc · scheduleComplete: xác nhận hoàn thành · scheduleTick: thao tác của ô tích ở danh sách ·
- *           scheduleEdit: sửa · scheduleReassign: đổi người · scheduleDelete: xóa · isPending: việc đó đang chờ một thao tác không
+ *           scheduleEdit: sửa · scheduleReassign: đổi người · scheduleReport: gửi báo cáo tiến độ · scheduleDelete: xóa ·
+ *           isPending: việc đó đang chờ một thao tác không
  */
 export function useTaskActions() {
   const toast = useToast();
@@ -46,6 +47,7 @@ export function useTaskActions() {
   const completeTask = useCompleteTask();
   const editTask = useEditTask();
   const reassignTask = useReassignTask();
+  const addTaskReport = useAddTaskReport();
   const deleteTask = useDeleteTask();
   const navigate = useNavigate();
 
@@ -103,6 +105,9 @@ export function useTaskActions() {
     scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest) => schedule(task, TASK_MESSAGES.saved, () => editTask.mutateAsync({ taskId: task.id, taskInput })),
     /** Đổi người của việc đã giao (hộp Đổi người). */
     scheduleReassign: (task: TaskSummary, people: TaskPeople) => schedule(task, TASK_MESSAGES.reassigned, () => reassignTask.mutateAsync({ taskId: task.id, people })),
+    /** Gửi báo cáo tiến độ (hộp Thêm báo cáo tiến độ). */
+    scheduleReport: (task: TaskSummary, reportInput: AddTaskReportRequest) =>
+      schedule(task, TASK_MESSAGES.reported, () => addTaskReport.mutateAsync({ taskId: task.id, reportInput })),
     /**
      * Xóa việc; xóa xong mà còn ở trang của việc đó thì sang trang khác.
      * @param leaveTo  đường dẫn sang khi đang ở trang việc, vd trang Phân công của nhóm

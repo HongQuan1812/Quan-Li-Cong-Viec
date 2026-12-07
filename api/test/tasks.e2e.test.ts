@@ -31,6 +31,7 @@ import {
   taskPath,
   taskPeoplePath,
   taskPlanPath,
+  taskReportsPath,
   teamTasksPath,
   type CreateTaskRequest,
   type EditTaskRequest,
@@ -407,6 +408,40 @@ describe('tasks', () => {
       ['finish', owner.userId],
       ['complete', owner.userId],
     ]);
+  });
+
+  it('báo cáo tiến độ: người theo dõi, người thực hiện gửi khi Đã giao / Đang làm; trang việc trả cũ nhất trước', async () => {
+    const { owner, first, second, giveTask } = await teamWithTwoDoers();
+    const task = await giveTask();
+    const report = (cookie: string, text: string) => call(cookie, 'post', taskReportsPath(task.id)).send({ content: plainTextToRichText(text) });
+
+    // Đã giao: người thực hiện, người theo dõi gửi được; cũ nhất trước
+    await report(first.cookie, 'Đã gọi 10 sinh viên').expect(200);
+    const sent = TaskDetailSchema.parse((await report(owner.cookie, 'Nhớ gửi danh sách').expect(200)).body);
+    expect(sent.reports.map((sentReport) => [sentReport.by?.id, sentReport.content])).toEqual([
+      [first.userId, plainTextToRichText('Đã gọi 10 sinh viên')],
+      [owner.userId, plainTextToRichText('Nhớ gửi danh sách')],
+    ]);
+
+    // Nội dung trống, body sai, người ngoài
+    expect((await report(second.cookie, '').expect(422)).body.message).toBe(TASK_MESSAGES.reportRequired);
+    await call(second.cookie, 'post', taskReportsPath(task.id)).send({ content: 'chữ thường' }).expect(422);
+    await report(await loginAs(app, 'u1'), 'Ghé ngang').expect(404);
+
+    // Hoàn thành rồi: không gửi nữa, báo cáo cũ vẫn còn, không vào Lịch sử
+    await accept(first.cookie, task.id, 'do').expect(200);
+    await accept(second.cookie, task.id, 'do').expect(200);
+    await call(first.cookie, 'post', finishTaskPath(task.id)).expect(200);
+    await call(second.cookie, 'post', finishTaskPath(task.id)).expect(200);
+    await call(owner.cookie, 'post', completeTaskPath(task.id)).expect(200);
+    expect((await report(first.cookie, 'Thêm nữa').expect(409)).body.message).toBe(TASK_MESSAGES.cannotReport);
+    const done = TaskDetailSchema.parse((await call(owner.cookie, 'get', taskPath(task.id)).expect(200)).body);
+    expect(done.reports).toHaveLength(2);
+    expect(done.history.map((event) => event.kind)).not.toContain('report');
+
+    // Việc mẫu có báo cáo như bản mẫu
+    const seeded = TaskDetailSchema.parse((await call(await loginAs(app, 'u3'), 'get', taskPath(5)).expect(200)).body);
+    expect(seeded.reports.map((seededReport) => seededReport.by?.id)).toEqual(['u5', 'u4']);
   });
 
   it('sửa việc: người theo dõi, người thêm, người duyệt; sửa tên, nội dung, thời gian; kèm người thì đổi người', async () => {

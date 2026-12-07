@@ -152,3 +152,22 @@ export function canReassignTask(canApprove: boolean, task: Pick<TaskRuleInput, '
 export function canDeleteTask(canApprove: boolean, task: Pick<TaskRuleInput, 'ai' | 'createdBy'>, userId: string): boolean {
   return canApprove || isTaskCreator(task, userId);
 }
+
+/**
+ * Mục Báo cáo tiến độ có hiện ở trang việc không (docs 04, mục Báo cáo tiến độ): việc đã giao (Đã giao, Đang làm, Hoàn thành); Chờ duyệt, Đang mở đăng kí thì ẩn.
+ * @param task  việc
+ * @returns     true nếu hiện
+ */
+export function showsTaskReports(task: Pick<TaskRuleInput, 'status'>): boolean {
+  return task.status === 'assigned' || task.status === 'doing' || task.status === 'done';
+}
+
+/**
+ * Người này thêm báo cáo tiến độ được không (nút Thêm báo cáo): việc Đã giao / Đang làm, người đó là người theo dõi hoặc người thực hiện.
+ * @param task    việc
+ * @param userId  id người đó
+ * @returns       true nếu thêm được
+ */
+export function canReportTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 'doers'>, userId: string): boolean {
+  return (task.status === 'assigned' || task.status === 'doing') && (isTaskFollower(task, userId) || isTaskDoer(task, userId));
+}

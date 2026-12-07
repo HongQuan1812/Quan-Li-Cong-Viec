@@ -18,10 +18,11 @@ export const TASK_INCLUDE = {
 
 export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
 
-/** Trang việc đọc thêm Lịch sử (danh sách không cần): cũ nhất trước, cùng lúc thì theo thứ tự ghi. */
+/** Trang việc đọc thêm Lịch sử, báo cáo tiến độ (danh sách không cần): cũ nhất trước, cùng lúc thì theo thứ tự ghi. */
 export const TASK_DETAIL_INCLUDE = {
   ...TASK_INCLUDE,
   events: { include: { by: PERSON_SELECT }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
+  reports: { include: { by: PERSON_SELECT }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.TaskInclude;
 
 export type TaskDetailRow = Prisma.TaskGetPayload<{ include: typeof TASK_DETAIL_INCLUDE }>;
@@ -83,7 +84,7 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess): TaskSummary {
  * Việc theo TaskDetailSchema (trang việc).
  * @param row     dòng việc kèm các bảng của TASK_DETAIL_INCLUDE
  * @param access  quyền của người đang xem ở nhóm của việc
- * @returns       việc kèm nội dung, người duyệt, lịch sử
+ * @returns       việc kèm nội dung, người duyệt, lịch sử, báo cáo tiến độ
  */
 export function toTaskDetail(row: TaskDetailRow, access: TeamAccess): TaskDetail {
   return {
@@ -94,5 +95,7 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess): TaskDetail
     approvedAt: vietnamTimeOrNull(row.approvedAt),
     assignedAt: vietnamTimeOrNull(row.assignedAt),
     history: row.events.map((event) => ({ kind: event.kind, by: event.by, at: toVietnamTime(event.at) })),
+    // Nội dung báo cáo đã kiểm bằng RichTextDocSchema lúc lưu
+    reports: row.reports.map((report) => ({ id: report.id, by: report.by, at: toVietnamTime(report.at), content: report.content as unknown as RichTextDoc })),
   };
 }

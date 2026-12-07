@@ -1,10 +1,11 @@
 /* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận,
-   báo xong, xác nhận hoàn thành, sửa, đổi người, xóa.
+   báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
    GET /tasks/mine, /tasks/mine/counts khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AcceptTaskRequestSchema,
+  AddTaskReportRequestSchema,
   CreateTaskResponseSchema,
   CreateTaskRequestSchema,
   EditTaskRequestSchema,
@@ -20,6 +21,7 @@ import {
   canCreateTask,
   canPickTaskPeople,
   type AcceptTaskRequest,
+  type AddTaskReportRequest,
   type CreateTaskRequest,
   type CreateTaskResponse,
   type EditTaskRequest,
@@ -54,6 +56,9 @@ const taskPeopleBody = new ZodValidationPipe(TaskPeopleSchema, TASK_MESSAGES[422
 
 /** Kiểm body tiếp nhận. */
 const acceptTaskBody = new ZodValidationPipe(AcceptTaskRequestSchema, TASK_MESSAGES[422]);
+
+/** Kiểm body báo cáo tiến độ; nội dung trống kiểm ở WorkflowService. */
+const addTaskReportBody = new ZodValidationPipe(AddTaskReportRequestSchema, TASK_MESSAGES[422]);
 
 /**
  * Đọc id việc trên đường dẫn.
@@ -200,5 +205,13 @@ export class TasksController {
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
   completeTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
     return this.workflowService.completeTask(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 409 không phải người theo dõi / người thực hiện, việc không Đã giao / Đang làm · 422 chưa có nội dung */
+  @Post(TASK_ENDPOINTS.taskReports)
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  addReport(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(addTaskReportBody) reportInput: AddTaskReportRequest): Promise<TaskDetail> {
+    return this.workflowService.addReport(parseTaskId(taskId), user.id, reportInput);
   }
 }

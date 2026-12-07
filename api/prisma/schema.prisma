@@ -40,6 +40,7 @@ model User {
   followedTasks      Task[]              @relation("TaskFollower")
   taskDoers          TaskDoer[]
   taskEvents         TaskEvent[]
+  taskReports        TaskReport[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -331,8 +332,9 @@ model Task {
   // Lúc người theo dõi Xác nhận hoàn thành
   doneAt             DateTime?  @db.Timestamptz(3)
 
-  doers  TaskDoer[]
-  events TaskEvent[]
+  doers   TaskDoer[]
+  events  TaskEvent[]
+  reports TaskReport[]
 
   @@index([teamId])
   @@index([followerId])
@@ -378,6 +380,21 @@ model TaskEvent {
   byId   String?
   by     User?         @relation(fields: [byId], references: [id], onDelete: SetNull)
   at     DateTime      @db.Timestamptz(3)
+
+  @@index([taskId])
+}
+
+// Báo cáo tiến độ (docs 04, mục Báo cáo tiến độ): người theo dõi, người thực hiện gửi khi việc Đã giao / Đang làm; không sửa, không xóa. Tệp đính kèm thêm ở bước 7
+model TaskReport {
+  id      Int      @id @default(autoincrement())
+  taskId  Int
+  task    Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  // Người gửi; tài khoản đã xóa: null
+  byId    String?
+  by      User?    @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at      DateTime @db.Timestamptz(3)
+  // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
+  content Json
 
   @@index([taskId])
 }

@@ -1,7 +1,8 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
    Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
-   báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu). Giao lại khi người rời nhóm (4g). */
+   báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu) · báo cáo tiến độ (mục riêng, không vào Lịch sử).
+   Giao lại khi người rời nhóm (4g). */
 import { Injectable } from '@nestjs/common';
 import {
   TASK_ACCEPT_EVENT,
@@ -17,6 +18,7 @@ import {
   canEditTaskPlan,
   canFinishTask,
   canReassignTask,
+  canReportTask,
   reassignTaskPeople,
   taskCreateErrors,
   taskCreateMode,
@@ -25,8 +27,10 @@ import {
   taskOccurrences,
   taskPeopleErrors,
   taskPlanErrors,
+  taskReportError,
   taskSpanDue,
   type CreateTaskRequest,
+  type AddTaskReportRequest,
   type CreateTaskResponse,
   type EditTaskRequest,
   type TaskAcceptRole,
@@ -385,6 +389,23 @@ export class WorkflowService {
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (!canDeleteTask(canApproveTask(access), toTaskSummary(row, access), userId)) throw new ApiException(403, TASK_MESSAGES.deleteForbidden);
     await this.prisma.task.delete({ where: { id: taskId } });
+  }
+
+  /**
+   * Thêm báo cáo tiến độ (hộp Thêm báo cáo tiến độ; đã chờ 10 giây ở giao diện): người theo dõi, người thực hiện, khi việc Đã giao / Đang làm.
+   * @param taskId       id việc
+   * @param userId       người gửi
+   * @param reportInput  nội dung báo cáo
+   * @returns            việc kèm báo cáo vừa thêm
+   * @throws             ApiException 404 không thấy việc · 409 không gửi được (canReportTask) · 422 chưa có nội dung
+   */
+  async addReport(taskId: number, userId: string, reportInput: AddTaskReportRequest): Promise<TaskDetail> {
+    const error = taskReportError(reportInput);
+    if (error) throw new ApiException(422, error);
+    return this.changeLockedTask(taskId, userId, (task, now) => {
+      if (!canReportTask(task, userId)) throw new ApiException(409, TASK_MESSAGES.cannotReport);
+      return { reports: { create: { byId: userId, at: now, content: reportInput.content as unknown as Prisma.InputJsonValue } } };
+    });
   }
 
   /**

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC, type RichTextDoc } from '../aux-schema/rich-text';
-import { TASK_MESSAGES, taskCreateErrors, taskEditErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
+import { TASK_MESSAGES, taskCreateErrors, taskEditErrors, taskPlanErrors, taskReportError, type TaskPlan } from '../api-contract/tasks';
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
-import { canAcceptTask, canCompleteTask, canDeleteTask, canEditTask, canEditTaskPlan, canReassignTask, canFinishAndCompleteTask, canFinishTask, canSeeTask, isMyTask, showsCompleteTask, taskCreateMode } from './tasks--access';
+import { canAcceptTask, canCompleteTask, canDeleteTask, canEditTask, canEditTaskPlan, canReassignTask, canFinishAndCompleteTask, canFinishTask, canReportTask, canSeeTask, isMyTask, showsCompleteTask, showsTaskReports, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
 import { allTaskPeopleAccepted, allTaskDoersFinished, reassignTaskPeople, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
@@ -335,5 +335,30 @@ describe('sửa, đổi người, xóa việc', () => {
       followerId: TASK_MESSAGES.followerRequired,
       doerIds: TASK_MESSAGES.doersRequired,
     });
+  });
+});
+
+describe('báo cáo tiến độ', () => {
+  it('mục hiện khi việc đã giao; ẩn khi Chờ duyệt, Đang mở đăng kí', () => {
+    expect(showsTaskReports(doing)).toBe(true);
+    expect(showsTaskReports({ status: 'assigned' })).toBe(true);
+    expect(showsTaskReports({ status: 'done' })).toBe(true);
+    expect(showsTaskReports({ status: 'proposed' })).toBe(false);
+    expect(showsTaskReports({ status: 'signup' })).toBe(false);
+  });
+
+  it('người theo dõi, người thực hiện thêm được khi Đã giao / Đang làm', () => {
+    expect(canReportTask(doing, 'an')).toBe(true);
+    expect(canReportTask(doing, 'chi')).toBe(true);
+    expect(canReportTask({ ...doing, status: 'assigned' }, 'binh')).toBe(true);
+    expect(canReportTask(doing, 'dung')).toBe(false);
+    expect(canReportTask({ ...doing, status: 'done' }, 'an')).toBe(false);
+    expect(canReportTask({ ...doing, status: 'proposed' }, 'an')).toBe(false);
+  });
+
+  it('phải có nội dung', () => {
+    const content: RichTextDoc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Đã gọi 10 sinh viên' }] }] };
+    expect(taskReportError({ content })).toBeUndefined();
+    expect(taskReportError({ content: EMPTY_RICH_TEXT_DOC })).toBe(TASK_MESSAGES.reportRequired);
   });
 });
