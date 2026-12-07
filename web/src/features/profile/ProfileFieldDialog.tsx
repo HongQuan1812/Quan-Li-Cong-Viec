@@ -24,6 +24,7 @@ import {
 import { useCreateProfileField, useUpdateProfileField } from '../../api/profile';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
+import { GroupSelect } from '../../components/GroupSelect';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { InfoAnswerInput } from '../teams/InfoAnswerInput';
@@ -141,21 +142,17 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
           />
         </Field>
         <Field label="Kiểu" hint={kindHint}>
-          <select
+          <GroupSelect
+            label="Kiểu"
             value={kind}
             disabled={kindLocked || !!fixedKind}
-            onChange={(event) => {
-              setKind(event.target.value as ProfileFieldKind);
+            onChange={(nextKind) => {
+              setKind(nextKind as ProfileFieldKind);
               setFirstValue('');
               setErrors((current) => ({ ...current, firstValue: undefined }));
             }}
-          >
-            {AVAILABLE_PROFILE_FIELD_KINDS.map((kindOption) => (
-              <option key={kindOption} value={kindOption}>
-                {PROFILE_FIELD_KIND_LABEL[kindOption]}
-              </option>
-            ))}
-          </select>
+            groups={[{ key: 'kinds', label: '', options: AVAILABLE_PROFILE_FIELD_KINDS.map((kindOption) => ({ value: kindOption, text: PROFILE_FIELD_KIND_LABEL[kindOption] })) }]}
+          />
         </Field>
       </div>
 

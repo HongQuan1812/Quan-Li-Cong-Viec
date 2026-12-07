@@ -27,11 +27,11 @@ import { useMyMemberInfo, useSaveMyMemberInfo } from '../../api/memberInfo';
 import { useMyProfile } from '../../api/profile';
 import { Button } from '../../components/Button';
 import { RequiredMark } from '../../components/Field';
+import { GroupSelect } from '../../components/GroupSelect';
 import { InfoRowList } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { Modal } from '../../components/Modal';
 import { Segmented } from '../../components/Segmented';
-import { SelectPlaceholder } from '../../components/SelectPlaceholder';
 import { useToast } from '../../components/Toast';
 import { formatInfoValue } from '../../lib/format';
 import { ProfileFieldDialog } from '../profile/ProfileFieldDialog';
@@ -381,27 +381,26 @@ function EditQuestion({
       {field.help && <small className={styles.help}>{field.help}</small>}
 
       {draft.source === 'profile' ? (
-        <select
-          aria-label={`Giá trị từ trang Tôi: ${field.label}`}
+        <GroupSelect
+          label={`Giá trị từ trang Tôi: ${field.label}`}
+          placeholder="Chọn giá trị"
           value={draft.profileValueId}
-          aria-invalid={!!error}
+          invalid={!!error}
           disabled={disabled}
-          onChange={(event) => onPick(event.target.value)}
-        >
-          <SelectPlaceholder />
-          {groups.map(({ profileField, values, addable }) => (
-            <optgroup key={profileField.id} label={profileField.label}>
-              {values.map((value) => (
-                <option key={value.id} value={value.id}>
-                  {formatInfoValue(profileField.kind, value.value, value.masked)}
-                  {value.note ? ` · ${value.note}` : ''}
-                </option>
-              ))}
-              {addable && <option value={`${ADD_VALUE_PREFIX}${profileField.id}`}>+ Thêm giá trị mới</option>}
-            </optgroup>
-          ))}
-          <option value={NEW_FIELD_OPTION}>+ Tạo trường mới</option>
-        </select>
+          onChange={onPick}
+          onAction={onPick}
+          groups={[
+            // mỗi trường một nhóm: các giá trị dùng được (nhãn ghi bên cạnh), nút thêm giá trị nằm cùng hàng tên trường
+            ...groups.map(({ profileField, values, addable }) => ({
+              key: profileField.id,
+              label: profileField.label,
+              options: values.map((value) => ({ value: value.id, text: formatInfoValue(profileField.kind, value.value, value.masked), sub: value.note })),
+              action: addable ? { value: `${ADD_VALUE_PREFIX}${profileField.id}`, text: '+ Thêm giá trị mới' } : null,
+            })),
+            // cuối cùng: tạo trường mới
+            { key: NEW_FIELD_OPTION, label: '', options: [{ value: NEW_FIELD_OPTION, text: '+ Tạo trường mới', add: true }] },
+          ]}
+        />
       ) : (
         <InfoAnswerInput field={field} name={`answer-${field.id}`} value={draft.ownValue} onChange={(ownValue) => onDraftChange({ ownValue })} invalid={!!error} />
       )}

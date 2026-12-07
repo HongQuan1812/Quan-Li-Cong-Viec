@@ -17,6 +17,7 @@ import {
 import { useCreateInfoField, useUpdateInfoField } from '../../api/teamSettings';
 import { Button } from '../../components/Button';
 import { Field, RequiredMark } from '../../components/Field';
+import { GroupSelect } from '../../components/GroupSelect';
 import { Modal } from '../../components/Modal';
 import { OptionsEditor } from '../../components/OptionsEditor';
 import { Switch } from '../../components/Switch';
@@ -122,24 +123,21 @@ function InfoFieldForm({ teamId, field, onClose }: Omit<InfoFieldDialogProps, 'o
           />
         </Field>
         <Field label="Kiểu" error={errors.kind} hint={answerCount ? INFO_FIELD_RULE_MESSAGES.kindLocked(answerCount) : undefined}>
-          <select
+          <GroupSelect
+            label="Kiểu"
             value={kind}
             disabled={answerCount > 0}
-            onChange={(event) => {
-              setKind(event.target.value as TeamInfoFieldKind);
+            invalid={!!errors.kind}
+            onChange={(nextKind) => {
+              setKind(nextKind as TeamInfoFieldKind);
               setErrors((current) => ({ ...current, kind: undefined, options: undefined }));
             }}
-          >
-            {KIND_GROUPS.map(([groupLabel, kinds]) => (
-              <optgroup key={groupLabel} label={groupLabel}>
-                {kinds.map((kindOption) => (
-                  <option key={kindOption} value={kindOption}>
-                    {TEAM_INFO_FIELD_KIND_LABEL[kindOption]}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+            groups={KIND_GROUPS.map(([groupLabel, kinds]) => ({
+              key: groupLabel,
+              label: groupLabel,
+              options: kinds.map((kindOption) => ({ value: kindOption, text: TEAM_INFO_FIELD_KIND_LABEL[kindOption] })),
+            }))}
+          />
         </Field>
       </div>
 
