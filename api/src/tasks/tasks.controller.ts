@@ -134,4 +134,20 @@ export class TasksController {
   acceptTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(acceptTaskBody) { role }: AcceptTaskRequest): Promise<TaskDetail> {
     return this.workflowService.acceptTask(parseTaskId(taskId), user.id, role);
   }
+
+  /** @throws  404 không thấy việc · 409 không còn phần việc cần báo xong */
+  @Post(TASK_ENDPOINTS.finishTask)
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  finishTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
+    return this.workflowService.finishTask(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 409 không phải người theo dõi, việc không Đang làm, còn người chưa báo xong */
+  @Post(TASK_ENDPOINTS.completeTask)
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  completeTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
+    return this.workflowService.completeTask(parseTaskId(taskId), user.id);
+  }
 }

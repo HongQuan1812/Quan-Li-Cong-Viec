@@ -1,5 +1,5 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
-   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận.
+   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành.
    Danh sách không phân trang ở máy chủ (như bản mẫu): giao diện chia nhóm, sau này tìm, lọc, sắp xếp trong trình duyệt.
    Máy chủ chỉ trả việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
@@ -28,6 +28,10 @@ export const TASK_ENDPOINTS = {
   approveTask: '/tasks/:taskId/approve',
   /** POST AcceptTaskRequest → TaskDetail: tiếp nhận phần của mình (người theo dõi / người thực hiện, việc Đã giao); đủ người thì Đang làm */
   acceptTask: '/tasks/:taskId/accept',
+  /** POST → TaskDetail: báo xong phần việc của mình (người thực hiện, việc Đang làm) */
+  finishTask: '/tasks/:taskId/finish',
+  /** POST → TaskDetail: xác nhận hoàn thành (người theo dõi, việc Đang làm, mọi người thực hiện đã báo xong) → Hoàn thành */
+  completeTask: '/tasks/:taskId/complete',
 } as const;
 
 /**
@@ -82,6 +86,24 @@ export function approveTaskPath(taskId: number): string {
  */
 export function acceptTaskPath(taskId: number): string {
   return TASK_ENDPOINTS.acceptTask.replace(':taskId', String(taskId));
+}
+
+/**
+ * Đường dẫn API báo xong phần việc của mình.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/finish'
+ */
+export function finishTaskPath(taskId: number): string {
+  return TASK_ENDPOINTS.finishTask.replace(':taskId', String(taskId));
+}
+
+/**
+ * Đường dẫn API xác nhận hoàn thành một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/complete'
+ */
+export function completeTaskPath(taskId: number): string {
+  return TASK_ENDPOINTS.completeTask.replace(':taskId', String(taskId));
 }
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
@@ -339,6 +361,10 @@ export const TASK_MESSAGES = {
   approved: { assigned: 'Đã duyệt và giao', signup: 'Đã duyệt, mở đăng kí' },
   /** POST tiếp nhận (như bản mẫu) */
   accepted: 'Đã tiếp nhận công việc',
+  /** POST báo xong (như bản mẫu) */
+  finished: 'Đã báo xong phần việc của bạn',
+  /** POST xác nhận hoàn thành (như bản mẫu) */
+  completed: 'Đã xác nhận hoàn thành công việc',
   titleRequired: 'Nhập tên công việc.',
   contentRequired: 'Nhập nội dung công việc.',
   dueRequired: 'Nhập hạn chót.',
@@ -369,6 +395,14 @@ export const TASK_MESSAGES = {
   notProposed: 'Việc này đã được duyệt.',
   /** Tiếp nhận mà không phải người theo dõi / người thực hiện, hoặc đã tiếp nhận, hoặc việc không còn Đã giao (409) */
   cannotAccept: 'Bạn không còn phần nào cần tiếp nhận ở việc này.',
+  /** Báo xong mà không phải người thực hiện, hoặc đã báo xong, hoặc việc không Đang làm (409) */
+  cannotFinish: 'Bạn không còn phần việc nào cần báo xong ở việc này.',
+  /** Xác nhận hoàn thành mà không phải người theo dõi, hoặc việc không Đang làm (409) */
+  cannotComplete: 'Việc này không còn chờ bạn xác nhận hoàn thành.',
+  /** Xác nhận hoàn thành khi còn người thực hiện chưa báo xong (409) */
+  doersNotFinished: 'Còn người thực hiện chưa báo xong phần việc.',
+  /** Lí do khóa nút Xác nhận hoàn thành (title của nút, như bản mẫu) */
+  completeLocked: 'Chờ tất cả người thực hiện báo xong',
   /** Việc không có, hoặc mình không thấy được (404) */
   404: 'Không có công việc này, hoặc bạn không xem được.',
   /** Body sai định dạng (422) */

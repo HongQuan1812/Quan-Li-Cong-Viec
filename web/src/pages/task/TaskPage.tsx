@@ -1,13 +1,14 @@
 /* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Tiếp nhận) ·
-   thông báo theo trạng thái · Nội dung · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · khung Thông tin công việc
-   (Thông tin chung, Người liên quan, Lịch sử).
-   Thêm ở các phần sau: Báo xong, Xác nhận hoàn thành (4b3), đầu trang dính (4b5) · Sửa, Xóa, Đổi người, Báo cáo tiến độ (4c) ·
+   thông báo theo trạng thái · Nội dung · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) ·
+   hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) · khung Thông tin công việc (Thông tin chung, Người liên quan, Lịch sử).
+   Thêm ở các phần sau: đầu trang dính (4b5) · Sửa, Xóa, Đổi người, Báo cáo tiến độ (4c) ·
    Nhóm công việc (4e) · Nguồn (bước Nguồn). */
 import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { TASK_ACCEPT_LABEL, TASK_ACCEPT_ROLES, allTaskDoersFinished, canAcceptTask, formatTaskDue, formatTaskSpan, isTaskFollower, msBetween, taskStatusOf, vietnamNow, type TaskDetail, type TaskStatus } from '@qlcv/shared';
+import { TASK_ACCEPT_LABEL, TASK_ACCEPT_ROLES, TASK_MESSAGES, canAcceptTask, canCompleteTask, canFinishTask, formatTaskDue, formatTaskSpan, msBetween, showsCompleteTask, taskStatusOf, vietnamNow, type TaskDetail, type TaskStatus } from '@qlcv/shared';
 import { useTask } from '../../api/tasks';
 import { PAGE_ICON } from '../../app/pageIcons';
+import { ActionBar } from '../../components/ActionBar';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
@@ -156,7 +157,7 @@ function PersonCard({ name, rows }: { name: string; rows: readonly (readonly [st
  */
 function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactNode }) {
   const { user } = useAuth();
-  const { scheduleAccept, isPending } = useTaskActions();
+  const { scheduleAccept, scheduleFinish, scheduleComplete, isPending } = useTaskActions();
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const now = vietnamNow();
   const status = taskStatusOf(task, now);
@@ -192,8 +193,27 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
     </>
   );
 
+  // Hàng nút ở đáy: Báo xong phần việc của tôi (người thực hiện chưa báo xong) · Xác nhận hoàn thành (người theo dõi; khóa đến khi mọi người báo xong)
+  const showFinish = canFinishTask(task, user.id);
+  const showComplete = showsCompleteTask(task, user.id);
+  const completable = canCompleteTask(task, user.id);
+  const bottomBar = (showFinish || showComplete) && (
+    <ActionBar>
+      {showFinish && (
+        <Button variant="primary" disabled={pending} onClick={() => scheduleFinish(task)}>
+          Báo xong phần việc của tôi
+        </Button>
+      )}
+      {showComplete && (
+        <Button variant="ok" disabled={pending || !completable} title={completable ? undefined : TASK_MESSAGES.completeLocked} onClick={() => scheduleComplete(task)}>
+          Xác nhận hoàn thành
+        </Button>
+      )}
+    </ActionBar>
+  );
+
   // Người theo dõi chờ người làm: nhắc nút Xác nhận hoàn thành mở khi nào
-  const waitingDoers = ['doing', 'soon', 'late'].includes(status) && isTaskFollower(task, user.id) && !allTaskDoersFinished(task);
+  const waitingDoers = showComplete && !completable;
 
   return (
     <div className={pageStyles.page}>
@@ -212,6 +232,7 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
             <RichTextView value={task.content} />
           </section>
           {proposed && <TaskPlanSection task={task} />}
+          {bottomBar}
         </div>
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>

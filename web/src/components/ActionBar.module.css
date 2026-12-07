@@ -1,0 +1,8 @@
+/* Hàng nút quyết định dính đáy (.actionBar của bản mẫu, như hàng nút Duyệt / Từ chối của Cổng) */
+.bar{position:sticky;bottom:12px;z-index:20;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:10px;box-shadow:0 8px 24px -12px rgba(16,24,40,.25)}
+/* điện thoại (hẹp, hoặc xoay ngang nên thấp): hàng nút cuộn theo trang, không dính đáy che nội dung */
+@media(max-width:760px),(max-height:500px){.bar{position:static}}
+@media(max-width:620px){
+.bar{border-radius:var(--r-lg)}
+.bar>*{flex:1}
+}

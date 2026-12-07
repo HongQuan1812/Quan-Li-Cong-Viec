@@ -61,7 +61,7 @@ export function TaskRow({ task, userId, now, showTeam, backTo }: TaskRowProps) {
   const flashing = useFlashing(taskKey(task.id), rowRef);
 
   return (
-    <div ref={rowRef} className={`${styles.item} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.struck : ''} ${flashing ? FLASH_CLASS : ''}`}>
+    <div ref={rowRef} className={`${styles.item} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.mineDone : ''} ${flashing ? FLASH_CLASS : ''}`}>
       <Link {...linkProps} className={`${styles.check} ${styles[tick.kind]}`} title={tick.tip} aria-label={`${tick.tip}: ${task.title}`} tabIndex={-1}>
         {tick.kind === 'checked' || tick.mineDone ? TICK_ICON : tick.kind === 'go' ? DASH_ICON : null}
       </Link>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
 import { TASK_MESSAGES, taskCreateErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
-import { canAcceptTask, canEditTaskPlan, canSeeTask, isMyTask, taskCreateMode } from './tasks--access';
+import { canAcceptTask, canCompleteTask, canEditTaskPlan, canFinishTask, canSeeTask, isMyTask, showsCompleteTask, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
 import { allTaskPeopleAccepted, allTaskDoersFinished, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
@@ -71,6 +71,28 @@ describe('tiếp nhận', () => {
     expect(canAcceptTask(assigned, 'chi', 'follow')).toBe(false);
     expect(canAcceptTask(assigned, 'binh', 'do')).toBe(false);
     expect(canAcceptTask({ ...assigned, status: 'doing' }, 'chi', 'do')).toBe(false);
+  });
+});
+
+describe('báo xong, xác nhận hoàn thành', () => {
+  /** Bình đã báo xong, Chi chưa. */
+  const halfFinished: TaskRuleInput = { ...doing, doers: [{ ...doing.doers[0]!, finishedAt: '2026-12-02T10:00' }, doing.doers[1]!] };
+  const allFinished: TaskRuleInput = { ...halfFinished, doers: halfFinished.doers.map((doer) => ({ ...doer, finishedAt: '2026-12-02T11:00' })) };
+
+  it('người thực hiện báo xong phần mình một lần, khi việc Đang làm', () => {
+    expect(canFinishTask(halfFinished, 'chi')).toBe(true);
+    expect(canFinishTask(halfFinished, 'binh')).toBe(false);
+    expect(canFinishTask(halfFinished, 'an')).toBe(false);
+    expect(canFinishTask({ ...halfFinished, status: 'assigned' }, 'chi')).toBe(false);
+  });
+
+  it('người theo dõi thấy nút khi Đang làm, bấm được khi mọi người đã báo xong', () => {
+    expect(showsCompleteTask(halfFinished, 'an')).toBe(true);
+    expect(canCompleteTask(halfFinished, 'an')).toBe(false);
+    expect(canCompleteTask(allFinished, 'an')).toBe(true);
+    expect(showsCompleteTask(allFinished, 'binh')).toBe(false);
+    expect(canCompleteTask(allFinished, 'binh')).toBe(false);
+    expect(showsCompleteTask({ ...allFinished, status: 'done' }, 'an')).toBe(false);
   });
 });
 

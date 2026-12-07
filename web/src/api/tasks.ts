@@ -1,11 +1,13 @@
 /* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, người chọn được khi giao, thêm việc,
-   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận.
+   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành.
    Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   acceptTaskPath,
   approveTaskPath,
+  completeTaskPath,
+  finishTaskPath,
   taskAssigneesPath,
   taskPath,
   taskPlanPath,
@@ -109,6 +111,35 @@ export function useAcceptTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, role }: { taskId: number; role: TaskAcceptRole }) => apiFetch<TaskDetail>(acceptTaskPath(taskId), { method: 'POST', body: JSON.stringify({ role }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}
+
+/**
+ * Báo xong phần việc của mình: mutateAsync(taskId) → việc sau khi báo xong.
+ * @returns  kết quả useMutation
+ */
+export function useFinishTask() {
+  return useTaskStepMutation(finishTaskPath);
+}
+
+/**
+ * Xác nhận hoàn thành (người theo dõi): mutateAsync(taskId) → việc đã Hoàn thành.
+ * @returns  kết quả useMutation
+ */
+export function useCompleteTask() {
+  return useTaskStepMutation(completeTaskPath);
+}
+
+/**
+ * Một bước của việc không cần body (POST đường dẫn của việc), xong thì tải lại mọi dữ liệu việc.
+ * @param pathOf  đường dẫn API theo id việc
+ * @returns       kết quả useMutation, mutateAsync(taskId)
+ */
+function useTaskStepMutation(pathOf: (taskId: number) => string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: number) => apiFetch<TaskDetail>(pathOf(taskId), { method: 'POST' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   });
 }

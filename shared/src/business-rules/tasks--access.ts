@@ -2,7 +2,7 @@
    Máy chủ lọc danh sách, chặn trang việc theo các hàm này; giao diện ẩn / hiện nút theo cùng các hàm. */
 import type { TaskAcceptRole } from '../aux-schema/tasks--status';
 import { can, type TeamAccess } from './teams--permissions';
-import { isTaskCreator, isTaskDoer, isTaskFollower, type TaskRuleInput } from './tasks--status';
+import { allTaskDoersFinished, isTaskCreator, isTaskDoer, isTaskFollower, type TaskRuleInput } from './tasks--status';
 
 /** Thấy mọi việc của nhóm, kể cả Chờ duyệt (chỉ xem): quyền Xem mọi việc. */
 export const canSeeAllTasks = (access: TeamAccess) => can(access, 'seeAll');
@@ -73,4 +73,34 @@ export function canAcceptTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 
   if (task.status !== 'assigned') return false;
   if (role === 'follow') return isTaskFollower(task, userId) && !task.followerAcceptedAt;
   return task.doers.some((doer) => doer.user.id === userId && !doer.acceptedAt);
+}
+
+/**
+ * Người này báo xong phần việc được không (nút Báo xong phần việc của tôi): việc Đang làm, người đó là người thực hiện, chưa báo xong.
+ * @param task    việc
+ * @param userId  id người đó
+ * @returns       true nếu báo xong được
+ */
+export function canFinishTask(task: Pick<TaskRuleInput, 'status' | 'doers'>, userId: string): boolean {
+  return task.status === 'doing' && task.doers.some((doer) => doer.user.id === userId && !doer.finishedAt);
+}
+
+/**
+ * Nút Xác nhận hoàn thành có hiện cho người này không: việc Đang làm, người đó là người theo dõi (bấm được hay không: canCompleteTask).
+ * @param task    việc
+ * @param userId  id người đó
+ * @returns       true nếu hiện nút
+ */
+export function showsCompleteTask(task: Pick<TaskRuleInput, 'status' | 'follower'>, userId: string): boolean {
+  return task.status === 'doing' && isTaskFollower(task, userId);
+}
+
+/**
+ * Người này xác nhận hoàn thành được không: nút hiện (showsCompleteTask) và mọi người thực hiện đã báo xong.
+ * @param task    việc
+ * @param userId  id người đó
+ * @returns       true nếu xác nhận được
+ */
+export function canCompleteTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 'doers'>, userId: string): boolean {
+  return showsCompleteTask(task, userId) && allTaskDoersFinished(task);
 }

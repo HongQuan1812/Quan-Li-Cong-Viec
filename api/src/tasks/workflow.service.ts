@@ -1,15 +1,18 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
-   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận.
-   Báo xong, hoàn thành (4b3); sửa, đổi người, xóa (4c); giao lại khi người rời nhóm (4g). */
+   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
+   báo xong, xác nhận hoàn thành. Sửa, đổi người, xóa (4c); giao lại khi người rời nhóm (4g). */
 import { Injectable } from '@nestjs/common';
 import {
   TASK_ACCEPT_EVENT,
   TASK_MESSAGES,
+  allTaskDoersFinished,
   allTaskPeopleAccepted,
   canAcceptTask,
   canApproveTask,
+  canCompleteTask,
   canEditTaskPlan,
+  canFinishTask,
   taskCreateErrors,
   taskCreateMode,
   taskDueOf,
@@ -23,6 +26,7 @@ import {
   type TaskEventKind,
   type TaskPlan,
   type TaskStoredStatus,
+  type TaskSummary,
   type TeamAccess,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
@@ -217,38 +221,76 @@ export class WorkflowService {
 
   /**
    * Tiếp nhận phần của mình ở việc Đã giao (docs 04, mục Tiếp nhận): ghi mốc tiếp nhận, sự kiện vào Lịch sử; người theo dõi và mọi người thực hiện đã tiếp nhận thì Đang làm.
-   * Khóa dòng việc trong transaction để hai người tiếp nhận cùng lúc vẫn thấy nhau (người sau chuyển việc sang Đang làm).
    * @param taskId  id việc
    * @param userId  người tiếp nhận
    * @param role    phần tiếp nhận: theo dõi / thực hiện
    * @returns       việc sau khi tiếp nhận
    * @throws        ApiException 404 không thấy việc · 409 không còn phần đó cần tiếp nhận (không phải người đó, đã tiếp nhận, việc không còn Đã giao)
    */
-  async acceptTask(taskId: number, userId: string, role: TaskAcceptRole): Promise<TaskDetail> {
-    const { access } = await this.tasksService.findVisibleTask(taskId, userId);
-    const updated = await this.prisma.$transaction(async (tx) => {
-      // Đọc lại việc sau khi khóa: trạng thái, mốc tiếp nhận mới nhất
-      await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${taskId} FOR UPDATE`;
-      const row = await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_INCLUDE });
-      const task = toTaskSummary(row, access);
+  acceptTask(taskId: number, userId: string, role: TaskAcceptRole): Promise<TaskDetail> {
+    return this.changeLockedTask(taskId, userId, (task, now) => {
       if (!canAcceptTask(task, userId, role)) throw new ApiException(409, TASK_MESSAGES.cannotAccept);
 
       // Mốc tiếp nhận; đủ người thì Đang làm
-      const now = new Date();
       const nowText = toVietnamTime(now);
       const accepted = allTaskPeopleAccepted({
         followerAcceptedAt: role === 'follow' ? nowText : task.followerAcceptedAt,
         doers: task.doers.map((doer) => (role === 'do' && doer.user.id === userId ? { ...doer, acceptedAt: nowText } : doer)),
       });
-      return tx.task.update({
-        where: { id: taskId },
-        data: {
-          ...(role === 'follow' ? { followerAcceptedAt: now } : { doers: { update: { where: { taskId_userId: { taskId, userId } }, data: { acceptedAt: now } } } }),
-          ...(accepted ? { status: 'doing' } : {}),
-          events: { create: { kind: TASK_ACCEPT_EVENT[role], byId: userId, at: now } },
-        },
-        include: TASK_DETAIL_INCLUDE,
-      });
+      return {
+        ...(role === 'follow' ? { followerAcceptedAt: now } : { doers: { update: { where: { taskId_userId: { taskId, userId } }, data: { acceptedAt: now } } } }),
+        ...(accepted ? { status: 'doing' } : {}),
+        events: { create: { kind: TASK_ACCEPT_EVENT[role], byId: userId, at: now } },
+      };
+    });
+  }
+
+  /**
+   * Báo xong phần việc của mình ở việc Đang làm (docs 04, mục Làm và hoàn thành): ghi mốc xong phần việc, sự kiện vào Lịch sử. Việc vẫn Đang làm, chờ người theo dõi xác nhận.
+   * @param taskId  id việc
+   * @param userId  người thực hiện báo xong
+   * @returns       việc sau khi báo xong
+   * @throws        ApiException 404 không thấy việc · 409 không còn phần việc cần báo xong (không phải người thực hiện, đã báo xong, việc không Đang làm)
+   */
+  finishTask(taskId: number, userId: string): Promise<TaskDetail> {
+    return this.changeLockedTask(taskId, userId, (task, now) => {
+      if (!canFinishTask(task, userId)) throw new ApiException(409, TASK_MESSAGES.cannotFinish);
+      return {
+        doers: { update: { where: { taskId_userId: { taskId, userId } }, data: { finishedAt: now } } },
+        events: { create: { kind: 'finish', byId: userId, at: now } },
+      };
+    });
+  }
+
+  /**
+   * Xác nhận hoàn thành (docs 04, mục Làm và hoàn thành): người theo dõi, khi mọi người thực hiện đã báo xong → Hoàn thành, ghi doneAt, sự kiện vào Lịch sử.
+   * @param taskId  id việc
+   * @param userId  người theo dõi
+   * @returns       việc sau khi hoàn thành
+   * @throws        ApiException 404 không thấy việc · 409 không phải người theo dõi, việc không Đang làm, còn người chưa báo xong
+   */
+  completeTask(taskId: number, userId: string): Promise<TaskDetail> {
+    return this.changeLockedTask(taskId, userId, (task, now) => {
+      if (!canCompleteTask(task, userId)) throw new ApiException(409, allTaskDoersFinished(task) ? TASK_MESSAGES.cannotComplete : TASK_MESSAGES.doersNotFinished);
+      return { status: 'done', doneAt: now, events: { create: { kind: 'complete', byId: userId, at: now } } };
+    });
+  }
+
+  /**
+   * Đổi một việc người này xem được trong transaction có khóa dòng việc: hai người bấm cùng lúc thì người sau đọc được thay đổi của người trước
+   * (vd hai người tiếp nhận cùng lúc, người sau chuyển việc sang Đang làm; báo xong rồi xác nhận ngay).
+   * @param taskId  id việc
+   * @param userId  người thao tác
+   * @param change  kiểm việc vừa đọc lại (ném ApiException nếu không được), trả các cột đổi kèm sự kiện; now là giờ thao tác
+   * @returns       việc sau khi đổi
+   * @throws        ApiException 404 không thấy việc · lỗi change ném ra
+   */
+  private async changeLockedTask(taskId: number, userId: string, change: (task: TaskSummary, now: Date) => Prisma.TaskUpdateInput): Promise<TaskDetail> {
+    const { access } = await this.tasksService.findVisibleTask(taskId, userId);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${taskId} FOR UPDATE`;
+      const row = await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_INCLUDE });
+      return tx.task.update({ where: { id: taskId }, data: change(toTaskSummary(row, access), new Date()), include: TASK_DETAIL_INCLUDE });
     });
     return toTaskDetail(updated, access);
   }
