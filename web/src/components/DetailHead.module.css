@@ -1,6 +1,5 @@
 /* Đầu trang chi tiết (theo detail.css của bản mẫu). */
-.head{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
-.kindRow{flex-basis:100%;margin-bottom:-10px;display:flex}
+.kindRow{flex-basis:100%;margin-bottom:-10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .kind{margin:0;width:fit-content;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px 3px 8px}
 .kind svg{width:14px;height:14px}
 .team{background:var(--accent-soft);color:var(--accent-ink)}
@@ -16,7 +15,39 @@
 .title{font-size:clamp(24px,2.6vw,30px);line-height:1.2;font-weight:600;letter-spacing:-.03em;min-width:0;max-width:68ch;overflow-wrap:anywhere}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .below{flex-basis:100%;min-width:0;margin-top:-4px}
+.hasBelow{padding-bottom:0}
 @media(max-width:620px){
 .actions{width:100%}
 .actions>*{flex:1}
+}
+
+/* đầu trang dính dưới thanh menu: nền mờ, tràn ra hai bên lề trang */
+.head{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;position:sticky;top:var(--nav-h);z-index:20;margin:-10px -16px;padding:10px 16px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(1.4) blur(10px)}
+:global([data-menu="drawer"]) .head{top:58px}
+/* nút thu gọn / mở rộng: góc phải hàng nhãn; mũi tên lật khi đã thu gọn; chỉ hiện khi đã cuộn xuống (đầu trang đang dính) */
+.min{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;margin:-4px -6px -4px 0;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);cursor:pointer}
+.min:hover{background:var(--hover);color:var(--fg)}
+.min:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.min svg{transition:transform .15s}
+:global(html[data-headmin]) .min svg{transform:rotate(180deg)}
+:global(html:not([data-scrolled])) .min{display:none}
+/* điện thoại (hẹp, hoặc xoay ngang nên thấp): đầu trang cuộn theo trang, không dính, không nút */
+@media(max-width:760px),(max-height:500px){
+.head{position:static;background:none;backdrop-filter:none}
+.min{display:none}
+}
+/* đầu trang thu gọn (chỉ máy tính, chỉ khi đã cuộn xuống; về đầu trang thì hiện đủ): một dòng tên nhỏ rút gọn bằng …, ẩn nhãn, các nút nhỏ lại, ẩn hàng dưới tên */
+@media(min-width:761px) and (min-height:501px){
+.head{transition:padding .18s ease}
+.head .title{transition:font-size .18s ease}
+:global(html[data-headmin][data-scrolled]) .head{gap:8px 16px;padding-top:6px;padding-bottom:6px}
+:global(html[data-headmin][data-scrolled]) .head .kindRow{display:contents}
+:global(html[data-headmin][data-scrolled]) .head .kind{display:none}
+:global(html[data-headmin][data-scrolled]) .head .title{flex:1 1 0;order:1;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none}
+:global(html[data-headmin][data-scrolled]) .head .title *{display:inline}
+:global(html[data-headmin][data-scrolled]) .head .actions{order:2;flex-wrap:nowrap;gap:8px}
+:global(html[data-headmin][data-scrolled]) .head .actions>*{min-height:32px;padding-top:0;padding-bottom:0;font-size:13px}
+:global(html[data-headmin][data-scrolled]) .head .min{order:3;margin:0}
+:global(html[data-headmin][data-scrolled]) .head .below{display:none}
+@media(prefers-reduced-motion:reduce){.head,.head .title{transition:none}}
 }

@@ -1,6 +1,8 @@
 /* Đầu trang chi tiết (nhóm; sau này việc, nguồn, tổ hợp), theo detailHead của bản mẫu: nhãn loại trang có màu, tên, các nút bên phải,
-   hàng bên dưới tên (vd hàng thẻ của trang nhóm). Đầu trang dính, thu gọn được làm ở bước 4 cùng trang việc. */
+   hàng bên dưới tên (vd hàng thẻ của trang nhóm).
+   Đầu trang dính dưới thanh menu khi cuộn (máy tính); đã cuộn xuống thì có nút thu gọn còn một dòng tên + nút. Điện thoại: cuộn theo trang, không nút. */
 import type { ReactNode } from 'react';
+import { useStickyHead } from '../lib/stickyHead';
 import styles from './DetailHead.module.css';
 
 /** Loại trang: màu nhãn để trang nhóm, việc, nguồn không lẫn nhau. */
@@ -20,6 +22,8 @@ interface DetailHeadProps {
   actions?: ReactNode;
   /** hàng dưới tên, vd hàng thẻ */
   below?: ReactNode;
+  /** thêm lớp cho đầu trang, vd mờ đi khi đang chờ, chớp sáng (trang nhóm) */
+  className?: string;
 }
 
 /**
@@ -27,14 +31,22 @@ interface DetailHeadProps {
  * @param props  xem DetailHeadProps
  * @returns      <header>
  */
-export function DetailHead({ kind, icon, label, title, afterTitle, actions, below }: DetailHeadProps) {
+export function DetailHead({ kind, icon, label, title, afterTitle, actions, below, className = '' }: DetailHeadProps) {
+  const { minimized, toggleMinimized } = useStickyHead();
+  const minText = minimized ? 'Mở rộng đầu trang' : 'Thu gọn đầu trang';
+
   return (
-    <header className={styles.head}>
+    <header className={`${styles.head} ${below ? styles.hasBelow : ''} ${className}`} data-sticky-head={below ? 'below' : ''}>
       <div className={styles.kindRow}>
         <p className={`${styles.kind} ${styles[kind]}`}>
           {icon}
           {label}
         </p>
+        <button type="button" className={styles.min} aria-pressed={minimized} aria-label={minText} title={minText} onClick={toggleMinimized}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m7 10 5-5 5 5M7 19l5-5 5 5" />
+          </svg>
+        </button>
       </div>
       <h1 className={styles.title}>
         {title}

@@ -6,6 +6,10 @@
      vừa chuyển sang dài thì đứng yên chỗ đang thấy (--tall-offset đẩy xuống), cuộn ngược lên thì thẻ trượt lên theo */
 .side{min-width:0;position:sticky;top:calc(var(--nav-h) + 24px + env(safe-area-inset-top,0px))}
 .side[data-tall="true"]{position:static;margin-top:var(--tall-offset,0px)}
+/* trang có đầu trang dính (DetailHead): thẻ dính dưới đầu trang, như .side của bản mẫu (có hàng thẻ dưới tên thì thấp hơn); đầu trang thu gọn thì sát lên */
+:global(body:has([data-sticky-head])) .side{top:calc(var(--nav-h) + 80px + env(safe-area-inset-top,0px))}
+:global(body:has([data-sticky-head="below"])) .side{top:calc(var(--nav-h) + 160px + env(safe-area-inset-top,0px))}
+:global(html[data-headmin][data-scrolled] body:has([data-sticky-head])) .side,:global(html[data-headmin][data-scrolled] body:has([data-sticky-head="below"])) .side{top:calc(var(--nav-h) + 64px + env(safe-area-inset-top,0px))}
 .card{display:grid;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 10px 20px;border-bottom:1px solid var(--line)}
 .head h2{font-size:14px;font-weight:600}

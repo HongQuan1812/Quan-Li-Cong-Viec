@@ -181,17 +181,16 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
   return (
     <div className={pageStyles.page}>
       {backButton}
-      <div className={`${styles.headWrap} ${pending ? styles.pending : ''} ${flashing ? FLASH_CLASS : ''}`}>
-        <DetailHead
-          kind="team"
-          icon={PAGE_ICON.myTeams}
-          label="Nhóm"
-          title={team.name}
-          afterTitle={<TeamTag tag={team.tag} />}
-          actions={actions}
-          below={<TabBar label="Trang của nhóm" items={tabs} />}
-        />
-      </div>
+      <DetailHead
+        kind="team"
+        icon={PAGE_ICON.myTeams}
+        label="Nhóm"
+        title={team.name}
+        afterTitle={<TeamTag tag={team.tag} />}
+        actions={actions}
+        below={<TabBar label="Trang của nhóm" items={tabs} />}
+        className={`${styles.headWrap} ${pending ? styles.pending : ''} ${flashing ? FLASH_CLASS : ''}`}
+      />
 
       {/* Đã xin rời, chờ duyệt: dải nhắc, Hủy yêu cầu */}
       {team.myLeaveRequestAt && (
