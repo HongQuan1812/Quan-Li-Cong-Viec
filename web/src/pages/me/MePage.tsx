@@ -107,7 +107,7 @@ export function MePage() {
               <p className={styles.note}>
                 {fields.length} trường · {valueCount} giá trị. Mỗi trường có thể có nhiều giá trị; nhóm chỉ thấy giá trị được chọn gửi.
               </p>
-              <FieldList sideFullWidth>
+              <FieldList sideInline>
                 <AccountRow
                   kind="text"
                   label="Họ tên"
@@ -255,8 +255,12 @@ function FieldBlock({
               {showCccd ? 'Ẩn' : 'Hiện'}
             </Button>
           )}
-          <Button className={styles.smallButton} onClick={onAddValue} disabled={pendingDelete}>
-            + Giá trị
+          {/* màn hình hẹp: chỉ còn dấu +, nút tròn, để nút nằm cùng hàng tên trường */}
+          <Button className={`${styles.smallButton} ${styles.addValue}`} aria-label={`Thêm giá trị vào ${field.label}`} title="Thêm giá trị" onClick={onAddValue} disabled={pendingDelete}>
+            <span className={styles.addValueText}>+ Giá trị</span>
+            <svg className={styles.addValueIcon} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
           </Button>
           {!field.fixedKey && (
             <IconButtons>

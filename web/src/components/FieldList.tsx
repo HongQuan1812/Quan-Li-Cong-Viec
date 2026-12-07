@@ -45,12 +45,12 @@ const KIND_GLYPH: Record<TeamInfoFieldKind, ReactNode> = {
 
 /**
  * Khung danh sách trường.
- * @param sideFullWidth  màn hình hẹp: phần bên phải mỗi dòng chiếm cả hàng, dồn phải (khung Hồ sơ); mặc định nhãn bên trái, nút dồn phải
+ * @param sideInline     màn hình hẹp: phần bên phải vẫn nằm cùng hàng tên (khung Hồ sơ, nút đã gọn); mặc định phần bên phải xuống hàng dưới tên
  * @param children       các FieldRow
  * @returns              <ul>
  */
-export function FieldList({ sideFullWidth = false, children }: { sideFullWidth?: boolean; children: ReactNode }) {
-  return <ul className={`${styles.list} ${sideFullWidth ? styles.sideFullWidth : ''}`}>{children}</ul>;
+export function FieldList({ sideInline = false, children }: { sideInline?: boolean; children: ReactNode }) {
+  return <ul className={`${styles.list} ${sideInline ? styles.sideInline : ''}`}>{children}</ul>;
 }
 
 interface FieldRowProps {
@@ -138,7 +138,7 @@ export function LockBadge({ title, children }: { title?: string; children: React
         <rect x="5" y="11" width="14" height="10" rx="2" />
         <path d="M8 11V7a4 4 0 0 1 8 0v4" />
       </Icon>
-      {children}
+      <span className={styles.lockText}>{children}</span>
     </span>
   );
 }

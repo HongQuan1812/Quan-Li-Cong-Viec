@@ -27,7 +27,11 @@
   /* nhãn bên trái, nút sửa / xóa dồn phải (như .reqSide của bản mẫu) */
   .side{grid-column:2;justify-content:space-between;flex-wrap:wrap;row-gap:6px;min-width:0}
   .side>.actions{margin-left:auto}
-  /* khung Hồ sơ (trang Tôi): phần bên phải chiếm cả hàng, dồn phải (như .profItem .reqSide của bản mẫu) */
-  .sideFullWidth .side{grid-column:1/-1;justify-content:flex-end}
-  .sideFullWidth .side>.actions{margin-left:0}
+  /* khung Hồ sơ (trang Tôi): phần bên phải vẫn cùng hàng tên, nút gọn lại (+ Giá trị chỉ còn dấu +) */
+  .sideInline .row{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding-right:8px}
+  .sideInline .side{grid-column:auto;flex-wrap:nowrap;gap:4px}
+  .sideInline .side>.actions{margin-left:0}
+  /* nhãn Tài khoản chỉ còn ổ khóa (chữ vẫn đọc được bằng trình đọc màn hình, rê chuột thấy lí do) */
+  .sideInline .lockBadge{padding:8px}
+  .sideInline .lockText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }

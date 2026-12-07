@@ -8,6 +8,7 @@
 /* các trường: danh sách dùng chung (components/FieldList) */
 .accountValue{color:var(--fg);font-size:13.5px;overflow-wrap:anywhere}
 .smallButton{min-height:32px;padding:0 12px;font-size:13px}
+.addValueIcon{display:none}
 
 /* các giá trị của một trường: khung xám thụt vào dưới tên trường */
 .valueList{list-style:none;margin:-4px 16px 12px 66px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
@@ -47,5 +48,10 @@
   .valueRow{grid-template-columns:minmax(0,1fr) auto;padding-left:12px}
   .withStar{grid-template-columns:auto minmax(0,1fr) auto}
   .uses{grid-column:1/-1;grid-row:2}
+  .withStar .uses{grid-column:2/-1}
+  /* + Giá trị: chỉ còn dấu +, nút tròn */
+  .addValue{width:32px;padding:0}
+  .addValueText{display:none}
+  .addValueIcon{display:block}
   .valueActions{grid-row:1;grid-column:-2}
 }
