@@ -1,5 +1,5 @@
 /* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận,
-   báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
+   báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc.
    GET /tasks/mine, /tasks/mine/counts khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -9,6 +9,8 @@ import {
   CreateTaskResponseSchema,
   CreateTaskRequestSchema,
   EditTaskRequestSchema,
+  SetMyWorkGroupRequestSchema,
+  WORK_GROUP_MESSAGES,
   TASK_ENDPOINTS,
   TASK_MESSAGES,
   TaskAssigneesResponseSchema,
@@ -25,6 +27,7 @@ import {
   type CreateTaskRequest,
   type CreateTaskResponse,
   type EditTaskRequest,
+  type SetMyWorkGroupRequest,
   type TaskPeople,
   type TaskPlan,
   type TaskAssigneesResponse,
@@ -40,6 +43,7 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
 import { CurrentTeam, RequireTeam, type TeamContext } from '../teams/team-access.guard';
 import { TasksService } from './tasks.service';
+import { WorkGroupsService } from './work-groups.service';
 import { WorkflowService } from './workflow.service';
 
 /** Kiểm body thêm việc (sai định dạng thì 422); các ô bắt buộc kiểm ở WorkflowService theo cách thêm. */
@@ -60,6 +64,9 @@ const acceptTaskBody = new ZodValidationPipe(AcceptTaskRequestSchema, TASK_MESSA
 /** Kiểm body báo cáo tiến độ; nội dung trống kiểm ở WorkflowService. */
 const addTaskReportBody = new ZodValidationPipe(AddTaskReportRequestSchema, TASK_MESSAGES[422]);
 
+/** Kiểm body nhóm công việc của tôi của một việc. */
+const setMyWorkGroupBody = new ZodValidationPipe(SetMyWorkGroupRequestSchema, WORK_GROUP_MESSAGES[422]);
+
 /**
  * Đọc id việc trên đường dẫn.
  * @param taskId  chữ trên đường dẫn
@@ -79,12 +86,14 @@ function parseTaskId(taskId: string): number {
 @RequireLogin()
 export class TasksController {
   /**
-   * @param tasksService     đọc việc
-   * @param workflowService  thêm việc, đổi trạng thái
+   * @param tasksService       đọc việc
+   * @param workflowService    thêm việc, đổi trạng thái
+   * @param workGroupsService  nhóm công việc của tôi của một việc
    */
   constructor(
     private readonly tasksService: TasksService,
     private readonly workflowService: WorkflowService,
+    private readonly workGroupsService: WorkGroupsService,
   ) {}
 
   /** @throws  404 không ở nhóm · 422 tham số trang sai */
@@ -95,12 +104,12 @@ export class TasksController {
     return this.tasksService.listTeamTasks(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
   }
 
-  /** @throws  404 không ở nhóm */
+  /** @throws  404 không ở nhóm · 422 tham số lọc sai */
   @Get(TASK_ENDPOINTS.teamTaskCounts)
   @RequireTeam()
   @ApiOkResponse({ schema: openApiSchemaOf(TaskGroupCountsResponseSchema) })
-  countTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User): Promise<TaskGroupCountsResponse> {
-    return this.tasksService.countTeamTasks(team.id, access, user.id);
+  countTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskGroupCountsResponse> {
+    return this.tasksService.countTeamTasks(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
   }
 
   /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc · 422 ô sai, người được chọn không ở nhóm */
@@ -126,10 +135,11 @@ export class TasksController {
     return this.tasksService.listMyTasks(user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
   }
 
+  /** @throws  422 tham số lọc sai */
   @Get(TASK_ENDPOINTS.myTaskCounts)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskGroupCountsResponseSchema) })
-  countMyTasks(@CurrentUser() user: User): Promise<TaskGroupCountsResponse> {
-    return this.tasksService.countMyTasks(user.id);
+  countMyTasks(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskGroupCountsResponse> {
+    return this.tasksService.countMyTasks(user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
   }
 
   /** @throws  422 ô sai */
@@ -213,5 +223,12 @@ export class TasksController {
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
   addReport(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(addTaskReportBody) reportInput: AddTaskReportRequest): Promise<TaskDetail> {
     return this.workflowService.addReport(parseTaskId(taskId), user.id, reportInput);
+  }
+
+  /** @throws  404 không thấy việc · 422 nhóm công việc không phải của mình */
+  @Put(TASK_ENDPOINTS.taskMyWorkGroup)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  setMyWorkGroup(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(setMyWorkGroupBody) { workGroupId }: SetMyWorkGroupRequest): Promise<TaskDetail> {
+    return this.workGroupsService.setMine(parseTaskId(taskId), user.id, workGroupId);
   }
 }

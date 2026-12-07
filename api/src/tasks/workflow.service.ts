@@ -1,6 +1,6 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
-   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
+   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc; ô Nhóm công việc: WorkGroupsService.resolveForTask) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
    báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu) · báo cáo tiến độ (mục riêng, không vào Lịch sử).
    Giao lại khi người rời nhóm (4g). */
 import { Injectable } from '@nestjs/common';
@@ -50,6 +50,7 @@ import { Prisma } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 import { TasksService } from './tasks.service';
+import { WorkGroupsService } from './work-groups.service';
 
 /** Một sự kiện sắp ghi vào Lịch sử. */
 interface TaskEventInput {
@@ -135,12 +136,14 @@ function reassignData(task: TaskSummary, people: TaskPeople): Prisma.TaskUpdateI
 @Injectable()
 export class WorkflowService {
   /**
-   * @param prisma        ghi việc, đọc thành viên
-   * @param tasksService  đọc việc mình thấy được
+   * @param prisma             ghi việc, đọc thành viên
+   * @param tasksService       đọc việc mình thấy được
+   * @param workGroupsService  nhóm công việc chọn ở form việc
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly tasksService: TasksService,
+    private readonly workGroupsService: WorkGroupsService,
   ) {}
 
   /**
@@ -154,7 +157,7 @@ export class WorkflowService {
    * @param userId     người thêm
    * @param taskInput  dữ liệu form
    * @returns          các việc vừa thêm, theo thứ tự buổi
-   * @throws           ApiException 422 ô sai, người được chọn không ở nhóm
+   * @throws           ApiException 422 ô sai, người được chọn không ở nhóm, nhóm công việc không thuộc nhóm · 403 tạo nhóm công việc mới mà thiếu quyền
    */
   async createTask(teamId: string, access: TeamAccess, userId: string, taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
     // Nhóm cá nhân: luôn giao cho mình, bỏ qua phân công gửi lên
@@ -166,6 +169,7 @@ export class WorkflowService {
     if (firstError) throw new ApiException(422, firstError);
     const columns = planColumns(plan);
     await this.assertMembers(teamId, columns);
+    const workGroupId = await this.workGroupsService.resolveForTask(teamId, access, taskInput.workGroup);
 
     // Mốc tiếp nhận của người thêm (chỉ việc giao ngay), trạng thái lúc thêm
     const now = new Date();
@@ -206,6 +210,7 @@ export class WorkflowService {
             ...taskColumns,
             ...part,
             series,
+            workGroupId,
             createdById: userId,
             createdAt: now,
             assignedAt: status === 'assigned' || status === 'doing' ? now : null,
@@ -217,7 +222,7 @@ export class WorkflowService {
         }),
       ),
     );
-    return { tasks: rows.map((row) => toTaskSummary(row, access)) };
+    return { tasks: rows.map((row) => toTaskSummary(row, access, userId)) };
   }
 
   /**
@@ -243,7 +248,7 @@ export class WorkflowService {
   async saveTaskPlan(taskId: number, userId: string, plan: TaskPlan): Promise<TaskDetail> {
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (row.status !== 'proposed') throw new ApiException(409, TASK_MESSAGES.notProposed);
-    if (!canEditTaskPlan(canApproveTask(access), toTaskSummary(row, access), userId)) throw new ApiException(403, TASK_MESSAGES.planForbidden);
+    if (!canEditTaskPlan(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.planForbidden);
     return this.writePlan(row, access, plan, false, {}, { kind: 'savePlan', byId: userId, at: new Date() });
   }
 
@@ -337,24 +342,32 @@ export class WorkflowService {
   }
 
   /**
-   * Sửa việc (hộp Sửa công việc; openForm 'full' của bản mẫu): tên, nội dung, thời gian; kèm người (việc đã giao, người sửa có quyền Duyệt và giao việc) thì đổi người như reassignTask.
+   * Sửa việc (hộp Sửa công việc; openForm 'full' của bản mẫu): tên, nội dung, nhóm công việc, thời gian; kèm người (việc đã giao, người sửa có quyền Duyệt và giao việc) thì đổi người như reassignTask.
    * @param taskId     id việc
    * @param userId     người sửa
    * @param taskInput  dữ liệu form
    * @returns          việc sau khi sửa
-   * @throws           ApiException 404 không thấy việc · 403 không sửa được (canEditTask), có người mà không đổi người được (canReassignTask) · 422 ô sai, người không ở nhóm
+   * @throws           ApiException 404 không thấy việc · 403 không sửa được (canEditTask), có người mà không đổi người được (canReassignTask),
+   *                   tạo nhóm công việc mới mà thiếu quyền · 422 ô sai, người không ở nhóm, nhóm công việc không thuộc nhóm
    */
   async editTask(taskId: number, userId: string, taskInput: EditTaskRequest): Promise<TaskDetail> {
     const { people } = taskInput;
     const firstError = Object.values(taskEditErrors(taskInput))[0];
     if (firstError) throw new ApiException(422, firstError);
     if (people) await this.assertTaskMembers(taskId, userId, people);
+
+    // Nhóm công việc (tạo mới nếu gõ tên mới): chỉ khi sửa được, để không tạo dư nhóm công việc
+    const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
+    if (!canEditTask(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
+    const workGroupId = await this.workGroupsService.resolveForTask(row.teamId, access, taskInput.workGroup);
+
     return this.changeLockedTask(taskId, userId, (task) => {
       if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
       if (people && !canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
       return {
         title: taskInput.title.trim(),
         content: taskInput.content as unknown as Prisma.InputJsonValue,
+        workGroup: workGroupId ? { connect: { id: workGroupId } } : { disconnect: true },
         ...timeColumns(taskInput),
         ...(people ? reassignData(task, people) : {}),
       };
@@ -387,7 +400,7 @@ export class WorkflowService {
    */
   async deleteTask(taskId: number, userId: string): Promise<void> {
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
-    if (!canDeleteTask(canApproveTask(access), toTaskSummary(row, access), userId)) throw new ApiException(403, TASK_MESSAGES.deleteForbidden);
+    if (!canDeleteTask(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.deleteForbidden);
     await this.prisma.task.delete({ where: { id: taskId } });
   }
 
@@ -434,9 +447,9 @@ export class WorkflowService {
     const updated = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${taskId} FOR UPDATE`;
       const row = await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_INCLUDE });
-      return tx.task.update({ where: { id: taskId }, data: change(toTaskSummary(row, access), new Date()), include: TASK_DETAIL_INCLUDE });
+      return tx.task.update({ where: { id: taskId }, data: change(toTaskSummary(row, access, userId), new Date()), include: TASK_DETAIL_INCLUDE });
     });
-    return toTaskDetail(updated, access);
+    return toTaskDetail(updated, access, userId);
   }
 
   /**
@@ -475,7 +488,7 @@ export class WorkflowService {
       },
       include: TASK_DETAIL_INCLUDE,
     });
-    return toTaskDetail(updated, access);
+    return toTaskDetail(updated, access, event.byId);
   }
 
   /**

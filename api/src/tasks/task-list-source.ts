@@ -1,8 +1,9 @@
-/* Danh sách việc đọc ở database (list-page.ts): ai thấy việc nào, việc nằm ở nhóm nào của danh sách, viết bằng SQL.
+/* Danh sách việc đọc ở database (list-page.ts): ai thấy việc nào, việc nằm ở nhóm nào của danh sách, nhóm công việc nào, viết bằng SQL.
    Cùng luật với shared: canSeeTask / isMyTask (tasks--access.ts), taskListGroupOf (tasks--list.ts); đổi luật ở shared thì sửa cả ở đây
    (test e2e của danh sách việc so hai bên). */
 import { Prisma } from '../generated/prisma/client';
 import type { ListSource } from '../common/list-page';
+import { personalTeamId } from '../teams/personal-team';
 
 /**
  * Biểu thức "giá trị nằm trong danh sách"; danh sách rỗng thì luôn sai.
@@ -43,16 +44,35 @@ const listGroupSql = (userId: string) => Prisma.sql`(CASE
   WHEN t.due < now() THEN 'late' ELSE 'active' END)`;
 
 /**
- * Nguồn danh sách việc (cột theo TASK_LIST_QUERY_FIELDS của shared), mới tạo lên trên.
- * @param where   các việc người đang xem thấy được
- * @param userId  id người đang xem
- * @returns       nguồn của danh sách
+ * Tên nhóm công việc (chữ hiện ở ô, để tìm kiếm).
+ * @param workGroupId  biểu thức id nhóm công việc
+ * @returns            biểu thức chữ; không có: NULL
  */
-const taskListSource = (where: Prisma.Sql, userId: string): ListSource => ({
+const workGroupNameSql = (workGroupId: Prisma.Sql) => Prisma.sql`(SELECT w.name FROM "WorkGroup" w WHERE w.id = ${workGroupId})`;
+
+/**
+ * Nhóm công việc của tôi của việc t (myWorkGroup của TaskSummary): việc cá nhân lưu ở việc, việc của nhóm lưu ở TaskMyWorkGroup.
+ * @param userId  id người đang xem
+ * @returns       biểu thức id nhóm công việc; chưa có: NULL
+ */
+const myWorkGroupSql = (userId: string) => Prisma.sql`(CASE WHEN t."teamId" = ${personalTeamId(userId)} THEN t."workGroupId"
+  ELSE (SELECT m."workGroupId" FROM "TaskMyWorkGroup" m WHERE m."taskId" = t.id AND m."userId" = ${userId}) END)`;
+
+/**
+ * Nguồn danh sách việc (cột theo TASK_LIST_QUERY_FIELDS của shared), mới tạo lên trên.
+ * @param where        các việc người đang xem thấy được
+ * @param userId       id người đang xem
+ * @param workGroupId  nhóm công việc hiện ở trang (thẻ Phân công: của nhóm; Việc của tôi: của tôi)
+ * @returns            nguồn của danh sách
+ */
+const taskListSource = (where: Prisma.Sql, userId: string, workGroupId: Prisma.Sql): ListSource => ({
   from: Prisma.sql`"Task" t`,
   where,
   id: Prisma.sql`t.id`,
-  fields: [{ key: 'group', type: 'select', value: listGroupSql(userId) }],
+  fields: [
+    { key: 'group', type: 'select', value: listGroupSql(userId) },
+    { key: 'workGroup', type: 'select', value: workGroupId, label: workGroupNameSql(workGroupId) },
+  ],
   tieBreak: Prisma.sql`t."createdAt" DESC, t.id DESC`,
 });
 
@@ -66,7 +86,7 @@ const taskListSource = (where: Prisma.Sql, userId: string): ListSource => ({
  */
 export function teamTaskListSource(teamId: string, userId: string, seesAll: boolean, canApprove: boolean): ListSource {
   const visible = seesAll ? Prisma.sql`TRUE` : Prisma.sql`(t.status = 'signup' OR ${isMyTaskSql(userId, canApprove ? Prisma.sql`TRUE` : Prisma.sql`FALSE`)})`;
-  return taskListSource(Prisma.sql`t."teamId" = ${teamId} AND ${visible}`, userId);
+  return taskListSource(Prisma.sql`t."teamId" = ${teamId} AND ${visible}`, userId, Prisma.sql`t."workGroupId"`);
 }
 
 /**
@@ -77,5 +97,9 @@ export function teamTaskListSource(teamId: string, userId: string, seesAll: bool
  * @returns                nguồn của danh sách
  */
 export function myTaskListSource(userId: string, teamIds: readonly string[], approveTeamIds: readonly string[]): ListSource {
-  return taskListSource(Prisma.sql`${isOneOf(Prisma.sql`t."teamId"`, teamIds)} AND ${isMyTaskSql(userId, isOneOf(Prisma.sql`t."teamId"`, approveTeamIds))}`, userId);
+  return taskListSource(
+    Prisma.sql`${isOneOf(Prisma.sql`t."teamId"`, teamIds)} AND ${isMyTaskSql(userId, isOneOf(Prisma.sql`t."teamId"`, approveTeamIds))}`,
+    userId,
+    myWorkGroupSql(userId),
+  );
 }

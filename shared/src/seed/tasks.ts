@@ -1,6 +1,7 @@
 /* Dữ liệu mẫu: công việc (theo seed-tasks.js của bản mẫu). Seed dev nạp lại mỗi lần bật / restart api.
    Thời điểm tính theo ngày seed (như hàm D của bản mẫu) để Sắp tới hạn, Quá hạn luôn có việc: { day: số ngày so với hôm nay, time: 'HH:mm' }.
-   Chưa có ở đây: nguồn, đoạn trích (bước Nguồn), nhóm công việc (4e), tệp đính kèm của báo cáo tiến độ (bước 7; báo cáo chỉ có tệp của việc 7 cũng chưa có),
+   Nhóm công việc của Phòng Đào tạo như bản mẫu; việc 21–25 xếp theo mảng của việc.
+   Chưa có ở đây: nguồn, đoạn trích (bước Nguồn), tệp đính kèm của báo cáo tiến độ (bước 7; báo cáo chỉ có tệp của việc 7 cũng chưa có),
    việc 19, 20 đang chờ giao lại vì có người rời nhóm (4g).
    Việc 21–25 không có ở bản mẫu: việc Chờ duyệt do thành viên thêm, đã chọn trước phân công (chưa ai tiếp nhận): giao cho người, khung thời gian (#23), cho tự đăng kí (#24),
    lặp Thứ Ba, Thứ Năm hằng tuần (#25).
@@ -21,6 +22,8 @@ export interface SeedTask {
   id: number;
   /** nhóm của việc, mặc định Phòng Đào tạo */
   teamId: string;
+  /** nhóm công việc (key trong workGroups của nhóm, vd 'wg1'); không thuộc nhóm nào: bỏ trống */
+  workGroup?: string;
   title: string;
   /** nội dung, chữ thường (mỗi dòng một đoạn) */
   content: string;
@@ -101,6 +104,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 1,
     teamId: 't1',
+    workGroup: 'wg3',
     title: 'Cập nhật thời khóa biểu học kỳ II lên cổng thông tin',
     content: 'Cập nhật thời khóa biểu học kỳ II lên cổng thông tin sau khi các khoa chốt lịch.',
     status: 'proposed',
@@ -112,6 +116,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 2,
     teamId: 't1',
+    workGroup: 'wg2',
     title: 'Tổng hợp danh sách sinh viên đủ điều kiện xét tốt nghiệp đợt tháng 12',
     content: 'Tổng hợp danh sách sinh viên đủ điều kiện xét tốt nghiệp đợt tháng 12 để trình hội đồng.',
     status: 'proposed',
@@ -134,6 +139,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 4,
     teamId: 't1',
+    workGroup: 'wg3',
     title: 'Gửi thông báo đăng ký học phần học kỳ II cho sinh viên',
     content: 'Gửi thông báo đăng ký học phần học kỳ II cho toàn bộ sinh viên. … Gửi thông báo đăng ký học phần học kỳ II · Tổ học vụ · 02/12/2026',
     status: 'assigned',
@@ -179,6 +185,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 6,
     teamId: 't1',
+    workGroup: 'wg1',
     title: 'Lập kế hoạch tổ chức thi kết thúc học phần học kỳ I',
     content: 'Lập kế hoạch tổ chức thi kết thúc học phần học kỳ I.',
     status: 'doing',
@@ -281,6 +288,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 11,
     teamId: 't1',
+    workGroup: 'wg1',
     title: 'Lập danh sách sinh viên thi lại học kỳ I',
     content: 'Tổ khảo thí lập danh sách sinh viên thi lại học kỳ I, gửi các khoa trước ngày 10/12.',
     status: 'proposed',
@@ -292,6 +300,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 12,
     teamId: 't1',
+    workGroup: 'wg2',
     title: 'Lập lịch bảo vệ khóa luận tốt nghiệp đợt tháng 1/2027',
     content: 'Đề nghị Phòng lập lịch bảo vệ khóa luận tốt nghiệp đợt tháng 1/2027, gửi Ban giám hiệu trước ngày 20/12/2026.',
     status: 'assigned',
@@ -309,6 +318,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 13,
     teamId: 't1',
+    workGroup: 'wg2',
     title: 'Thông báo lịch bảo vệ khóa luận cho sinh viên và giảng viên hướng dẫn',
     content: 'Đồng thời thông báo lịch cho sinh viên và giảng viên hướng dẫn chậm nhất 2 tuần trước ngày bảo vệ.',
     status: 'proposed',
@@ -320,6 +330,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 14,
     teamId: 't1',
+    workGroup: 'wg1',
     title: 'In đề thi kết thúc học phần học kỳ I',
     content: 'In đề thi HK I – xong trước 8/12',
     status: 'proposed',
@@ -331,6 +342,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 15,
     teamId: 't1',
+    workGroup: 'wg1',
     title: 'Phân công cán bộ coi thi học kỳ I',
     content: 'Phân công cán bộ coi thi học kỳ I',
     status: 'proposed',
@@ -393,6 +405,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 21,
     teamId: 't1',
+    workGroup: 'wg1',
     title: 'Chuẩn bị phòng thi và niêm yết danh sách thi học kỳ I',
     content: 'Mượn phòng thi theo lịch thi học kỳ I.\nNiêm yết danh sách sinh viên dự thi trước cửa từng phòng.',
     status: 'proposed',
@@ -409,6 +422,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 22,
     teamId: 't1',
+    workGroup: 'wg3',
     title: 'Cập nhật danh mục học phần tự chọn học kỳ II',
     content: 'Đối chiếu danh mục học phần tự chọn với đăng ký của các khoa, cập nhật lên hệ thống.',
     status: 'proposed',
@@ -421,6 +435,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 23,
     teamId: 't1',
+    workGroup: 'wg3',
     title: 'Soạn hướng dẫn đăng ký học phần cho sinh viên khóa mới',
     content: 'Soạn hướng dẫn từng bước đăng ký học phần, kèm hình chụp màn hình, gửi cho cố vấn học tập.',
     status: 'proposed',
@@ -439,6 +454,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 24,
     teamId: 't1',
+    workGroup: 'wg1',
     title: 'Trực bàn hỗ trợ sinh viên tra cứu phòng thi',
     content: 'Trực tại sảnh tòa A, hỗ trợ sinh viên tra cứu phòng thi, số báo danh trong hai ngày đầu đợt thi học kỳ I.',
     status: 'proposed',
@@ -457,6 +473,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 25,
     teamId: 't1',
+    workGroup: 'wg1',
     title: 'Tập huấn sử dụng phần mềm xếp lịch thi cho chuyên viên',
     content: 'Hướng dẫn chuyên viên các khoa dùng phần mềm xếp lịch thi: nhập ca thi, xếp phòng, xuất danh sách.',
     status: 'proposed',

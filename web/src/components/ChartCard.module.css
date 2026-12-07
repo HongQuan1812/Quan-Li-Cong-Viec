@@ -1,0 +1,7 @@
+/* Khung biểu đồ (theo .card, .ph, .total trong page.css, charts.css của bản mẫu). */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 22px;min-width:0}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.titleGroup{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0}
+.titleGroup h2{font-size:15px;font-weight:600}
+.total{font-size:13px;color:var(--muted)}
+.total b{font-size:18px;color:var(--fg);font-weight:600;margin-right:2px}

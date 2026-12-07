@@ -1,9 +1,9 @@
 /* Hộp Sửa công việc (openForm 'full' / 'edit' của bản mẫu): mở như lúc thêm việc, điền sẵn mọi thông tin.
-   Công việc (tên, nội dung) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
+   Công việc (tên, nội dung, nhóm công việc: danh sách của nhóm của việc, việc cá nhân: của tôi) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
    Việc Chờ duyệt đổi người ở khung Dự kiến giao việc. Bấm Lưu thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi.
-   Nhóm công việc (4e), Nguồn (bước Nguồn) thêm sau. */
+   Nguồn (bước Nguồn) thêm sau. */
 import { useState, type FormEvent } from 'react';
-import { canReassignTask, taskEditErrors, type EditTaskRequest, type RichTextDoc, type TaskDetail, type TaskFormErrors } from '@qlcv/shared';
+import { canReassignTask, taskEditErrors, type EditTaskRequest, type RichTextDoc, type TaskDetail, type TaskFormErrors, type TaskWorkGroupInput } from '@qlcv/shared';
 import { useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
 import { FieldGroup } from '../../components/FieldGroup';
@@ -11,6 +11,7 @@ import { Modal } from '../../components/Modal';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
 import { taskPlanDraftOf, taskPlanOf } from './taskPlanDraft';
 import { TaskTextFields } from './TaskTextFields';
+import { TaskWorkGroupField } from './TaskWorkGroupField';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskFormDialog.module.css';
 
@@ -49,6 +50,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
   const assignees = useTaskAssignees(task.team.id, withPeople);
   const [title, setTitle] = useState(task.title);
   const [content, setContent] = useState<RichTextDoc | null>(task.content);
+  const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(task.workGroup ? { id: task.workGroup.id } : null);
   const [plan, setPlan] = useState(() => taskPlanDraftOf(task));
   const [errors, setErrors] = useState<TaskFormErrors>({});
 
@@ -71,7 +73,18 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
   function submit(event: FormEvent) {
     event.preventDefault();
     const { followerId, doerIds, timeKind, due, start, end, allDay, repeat } = taskPlanOf(plan);
-    const taskInput: EditTaskRequest = { title, content: content ?? task.content, timeKind, due, start, end, allDay, repeat, people: withPeople ? { followerId, doerIds } : null };
+    const taskInput: EditTaskRequest = {
+      title,
+      content: content ?? task.content,
+      workGroup,
+      timeKind,
+      due,
+      start,
+      end,
+      allDay,
+      repeat,
+      people: withPeople ? { followerId, doerIds } : null,
+    };
     const found = taskEditErrors(taskInput);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
@@ -93,7 +106,17 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
           setContent(nextContent);
           clearError('content');
         }}
-      />
+      >
+        <TaskWorkGroupField
+          scope={task.team.personal ? 'mine' : { teamId: task.team.id }}
+          value={workGroup}
+          error={errors.workGroup}
+          onChange={(nextWorkGroup) => {
+            setWorkGroup(nextWorkGroup);
+            clearError('workGroup');
+          }}
+        />
+      </TaskTextFields>
 
       {withPeople && (
         <FieldGroup title="Phân công">

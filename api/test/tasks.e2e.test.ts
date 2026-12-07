@@ -22,7 +22,7 @@ import {
   TaskPageResponseSchema,
   TeamSchema,
   listQueryParams,
-  taskListGroupFilters,
+  taskListFilters,
   taskListGroupOf,
   teamTaskCountsPath,
   vietnamNow,
@@ -68,6 +68,7 @@ const signupPlan = (changes: Partial<TaskPlan> = {}): TaskPlan =>
 const filledTask = (changes: Partial<CreateTaskRequest> = {}): CreateTaskRequest => ({
   title: 'Việc thử',
   content: plainTextToRichText('Nội dung thử'),
+  workGroup: null,
   ...assignPlan(),
   split: 'one',
   ...changes,
@@ -171,7 +172,7 @@ describe('tasks', () => {
       const { counts } = TaskGroupCountsResponseSchema.parse((await call(cookie, 'get', countsPath).expect(200)).body);
       const allIds: number[] = [];
       for (const group of TASK_LIST_GROUPS) {
-        const { tasks, total } = await listPage(cookie, listPath, { pageSize: LIST_PAGE_SIZE_MAX, filters: taskListGroupFilters(group) });
+        const { tasks, total } = await listPage(cookie, listPath, { pageSize: LIST_PAGE_SIZE_MAX, filters: taskListFilters(undefined, group) });
         expect([group, total, tasks.length]).toEqual([group, counts[group], counts[group]]);
         expect(tasks.filter((task) => taskListGroupOf(task, userId, vietnamNow()) !== group)).toEqual([]);
         allIds.push(...tasks.map((task) => task.id));

@@ -1,7 +1,7 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
-   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
+   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc.
    Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…) là một bộ lọc cột group, tải từng trang khi cuộn;
-   số việc của từng nhóm hỏi riêng (counts). Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask);
+   số việc của từng nhóm hỏi riêng (counts). Lọc theo nhóm công việc (khung Theo nhóm công việc): cột workGroup. Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask);
    trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
@@ -11,6 +11,7 @@ import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
 import { TASK_LIST_GROUPS, type TaskListGroup } from '../business-rules/tasks--list';
 import type { FieldType, ListFilterGroup } from '../aux-schema/lists';
 import { ListPageMetaSchema, PersonSchema } from './common';
+import { WORK_GROUP_NAME_MAX, WORK_GROUP_MESSAGES, WorkGroupSchema, normalizeWorkGroupName } from './work-groups';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -18,13 +19,13 @@ export const TASK_ENDPOINTS = {
   /** GET ?<một trang> (listQueryParams ở common.ts, cột TASK_LIST_QUERY_FIELDS) → TaskPageResponse: một trang việc của nhóm mình thấy được (thẻ Phân công), mới tạo lên trên ·
    *  POST CreateTaskRequest → CreateTaskResponse (201): thêm việc (quyền Thêm việc) */
   teamTasks: '/teams/:teamId/tasks',
-  /** GET → TaskGroupCountsResponse: số việc mình thấy được ở từng nhóm của danh sách (thẻ Phân công) */
+  /** GET ?filters=<lọc> (như teamTasks, không cần trang) → TaskGroupCountsResponse: số việc mình thấy được, khớp lọc, ở từng nhóm của danh sách (thẻ Phân công) */
   teamTaskCounts: '/teams/:teamId/tasks/counts',
   /** GET → TaskAssigneesResponse: người chọn được làm người theo dõi, người thực hiện (mọi thành viên nhóm; quyền Thêm việc hoặc Duyệt và giao việc) */
   assignees: '/teams/:teamId/tasks/assignees',
   /** GET ?<một trang> (như teamTasks) → TaskPageResponse: một trang Việc của tôi, gom từ mọi nhóm của mình, kèm việc cá nhân */
   myTasks: '/tasks/mine',
-  /** GET → TaskGroupCountsResponse: số việc ở từng nhóm của danh sách Việc của tôi */
+  /** GET ?filters=<lọc> → TaskGroupCountsResponse: số việc khớp lọc ở từng nhóm của danh sách Việc của tôi */
   myTaskCounts: '/tasks/mine/counts',
   /** POST CreateTaskRequest → CreateTaskResponse (201): thêm việc cá nhân (Việc của tôi), mình làm, mình theo dõi */
   personalTasks: '/tasks/personal',
@@ -45,6 +46,8 @@ export const TASK_ENDPOINTS = {
   completeTask: '/tasks/:taskId/complete',
   /** POST AddTaskReportRequest → TaskDetail: thêm báo cáo tiến độ (người theo dõi, người thực hiện, việc Đã giao / Đang làm: canReportTask) */
   taskReports: '/tasks/:taskId/reports',
+  /** PUT SetMyWorkGroupRequest → TaskDetail: gắn / bỏ nhóm công việc của tôi cho việc (ai xem được việc cũng được; việc cá nhân: đổi nhóm công việc của việc) */
+  taskMyWorkGroup: '/tasks/:taskId/my-work-group',
 } as const;
 
 /**
@@ -146,6 +149,15 @@ export function taskReportsPath(taskId: number): string {
   return TASK_ENDPOINTS.taskReports.replace(':taskId', String(taskId));
 }
 
+/**
+ * Đường dẫn API nhóm công việc của tôi của một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/my-work-group'
+ */
+export function taskMyWorkGroupPath(taskId: number): string {
+  return TASK_ENDPOINTS.taskMyWorkGroup.replace(':taskId', String(taskId));
+}
+
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
 /** Giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
@@ -238,6 +250,10 @@ export const TaskSummarySchema = z.object({
   doers: z.array(TaskDoerSchema),
   /** người đang xem duyệt và giao được việc ở nhóm này */
   canApprove: z.boolean(),
+  /** nhóm công việc của việc (trong danh sách của nhóm của việc; việc cá nhân: nhóm công việc của tôi); chưa có: null */
+  workGroup: WorkGroupSchema.nullable(),
+  /** nhóm công việc của tôi người đang xem gắn cho việc (việc cá nhân: như workGroup); chưa có: null */
+  myWorkGroup: WorkGroupSchema.nullable(),
 });
 export type TaskSummary = z.infer<typeof TaskSummarySchema>;
 
@@ -279,16 +295,29 @@ export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 
 /* ---------- Danh sách việc: một trang, số việc từng nhóm ---------- */
 
-/** Các cột hỏi trang được của danh sách việc: group = nhóm của danh sách (taskListGroupOf), lọc "=" để lấy một nhóm. Bảng việc (4f) thêm cột. */
-export const TASK_LIST_QUERY_FIELDS = [{ key: 'group', type: 'select' }] as const satisfies readonly { key: string; type: FieldType }[];
+/**
+ * Các cột hỏi trang được của danh sách việc: group = nhóm của danh sách (taskListGroupOf), lọc "=" để lấy một nhóm ·
+ * workGroup = nhóm công việc hiện ở trang đó (thẻ Phân công: của nhóm; Việc của tôi: của tôi), ô trống = Chưa có nhóm công việc. Bảng việc (4f) thêm cột.
+ */
+export const TASK_LIST_QUERY_FIELDS = [
+  { key: 'group', type: 'select' },
+  { key: 'workGroup', type: 'select' },
+] as const satisfies readonly { key: string; type: FieldType }[];
+
+/** Lọc theo nhóm công việc (bấm một dòng ở khung Theo nhóm công việc): id nhóm công việc · null = Chưa có nhóm công việc. */
+export type TaskWorkGroupFilter = string | null;
 
 /**
- * Bộ lọc lấy một nhóm của danh sách việc.
- * @param group  nhóm, vd 'late'
- * @returns      nhóm lọc gốc: group = nhóm đó
+ * Bộ lọc của danh sách việc: lọc theo nhóm công việc (nếu có), kèm lấy một nhóm của danh sách.
+ * @param workGroup  lọc theo nhóm công việc; không lọc: undefined
+ * @param group      nhóm của danh sách, vd 'late'; đếm số việc mọi nhóm: bỏ trống
+ * @returns          nhóm lọc gốc, nối bằng Và
  */
-export function taskListGroupFilters(group: TaskListGroup): ListFilterGroup {
-  return { join: 'and', children: [{ fieldKey: 'group', operator: 'equals', value: group, from: '', to: '' }] };
+export function taskListFilters(workGroup: TaskWorkGroupFilter | undefined, group?: TaskListGroup): ListFilterGroup {
+  const byWorkGroup =
+    workGroup === undefined ? [] : [{ fieldKey: 'workGroup', operator: workGroup === null ? 'empty' : 'equals', value: workGroup ?? '', from: '', to: '' } as const];
+  const byGroup = group ? [{ fieldKey: 'group', operator: 'equals', value: group, from: '', to: '' } as const] : [];
+  return { join: 'and', children: [...byWorkGroup, ...byGroup] };
 }
 
 /** Trả về từ GET teamTasks, myTasks: một trang việc. */
@@ -343,22 +372,31 @@ export const TaskPlanSchema = TaskPeopleSchema.extend(TaskTimeSchema.shape).exte
 });
 export type TaskPlan = z.infer<typeof TaskPlanSchema>;
 
-/** Body của POST thêm việc (form Thêm việc mới): tên, nội dung, phân công, thời gian. Nhóm cá nhân bỏ qua phân công (mình làm, mình theo dõi). */
+/**
+ * Ô Nhóm công việc của form việc: chọn nhóm có sẵn ({ id }) · tạo mới ngay trong form ({ name }; trùng tên nhóm đã có thì máy chủ chọn nhóm đó) ·
+ * không thuộc nhóm công việc nào (null). Danh sách là của nhóm của việc (việc cá nhân: nhóm công việc của tôi).
+ */
+export const TaskWorkGroupInputSchema = z.union([z.object({ id: z.string() }), z.object({ name: z.string() })]).nullable();
+export type TaskWorkGroupInput = z.infer<typeof TaskWorkGroupInputSchema>;
+
+/** Body của POST thêm việc (form Thêm việc mới): tên, nội dung, nhóm công việc, phân công, thời gian. Nhóm cá nhân bỏ qua phân công (mình làm, mình theo dõi). */
 export const CreateTaskRequestSchema = TaskPlanSchema.extend({
   title: z.string().trim(),
   content: RichTextDocSchema,
+  workGroup: TaskWorkGroupInputSchema,
   /** khung thời gian lặp lại: Tạo thành một việc / mỗi buổi một việc; không lặp thì bỏ qua */
   split: z.enum(TASK_SPLIT_MODES),
 });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 
 /**
- * Body của PUT sửa việc (hộp Sửa công việc): tên, nội dung, thời gian; people: người mới khi việc đã giao và người sửa có quyền Duyệt và giao việc
+ * Body của PUT sửa việc (hộp Sửa công việc): tên, nội dung, nhóm công việc, thời gian; people: người mới khi việc đã giao và người sửa có quyền Duyệt và giao việc
  * (giữ mốc như đổi người), còn lại null (không đổi người). Cách chọn người làm, số người cần, hạn đăng kí không sửa ở đây.
  */
 export const EditTaskRequestSchema = TaskTimeSchema.extend({
   title: z.string().trim(),
   content: RichTextDocSchema,
+  workGroup: TaskWorkGroupInputSchema,
   people: TaskPeopleSchema.nullable(),
 });
 export type EditTaskRequest = z.infer<typeof EditTaskRequestSchema>;
@@ -375,6 +413,10 @@ export type AcceptTaskRequest = z.infer<typeof AcceptTaskRequestSchema>;
 export const AddTaskReportRequestSchema = z.object({ content: RichTextDocSchema });
 export type AddTaskReportRequest = z.infer<typeof AddTaskReportRequestSchema>;
 
+/** Body của PUT nhóm công việc của tôi của một việc (ô chọn ở trang việc): id nhóm công việc của tôi; bỏ: null. */
+export const SetMyWorkGroupRequestSchema = z.object({ workGroupId: z.string().nullable() });
+export type SetMyWorkGroupRequest = z.infer<typeof SetMyWorkGroupRequestSchema>;
+
 /**
  * Kiểm hộp Thêm báo cáo tiến độ như máy chủ: phải có nội dung (tệp đính kèm thêm ở bước 7: có tệp thì nội dung được trống).
  * @param reportInput  dữ liệu hộp
@@ -385,7 +427,7 @@ export function taskReportError(reportInput: AddTaskReportRequest): string | und
 }
 
 /** Lỗi theo ô của form Thêm việc, khung Phân công. when: ô Thời gian. */
-export type TaskFormErrors = Partial<Record<'title' | 'content' | 'when' | 'followerId' | 'doerIds' | 'need' | 'closeAt', string>>;
+export type TaskFormErrors = Partial<Record<'title' | 'content' | 'workGroup' | 'when' | 'followerId' | 'doerIds' | 'need' | 'closeAt', string>>;
 
 /**
  * Kiểm phân công, thời gian như máy chủ (peopleErrors, readTaskTime của bản mẫu).
@@ -487,14 +529,17 @@ export function taskCreateErrors(taskInput: CreateTaskRequest, peopleRequired: b
 }
 
 /**
- * Kiểm tên, nội dung công việc (form Thêm việc, hộp Sửa).
- * @param taskInput  tên, nội dung
+ * Kiểm tên, nội dung công việc, tên nhóm công việc tạo mới trong form (form Thêm việc, hộp Sửa).
+ * @param taskInput  tên, nội dung, nhóm công việc
  * @returns          lỗi theo ô; rỗng là đúng
  */
-function taskTextErrors(taskInput: Pick<CreateTaskRequest, 'title' | 'content'>): TaskFormErrors {
+function taskTextErrors(taskInput: Pick<CreateTaskRequest, 'title' | 'content' | 'workGroup'>): TaskFormErrors {
   const errors: TaskFormErrors = {};
   if (!taskInput.title.trim()) errors.title = TASK_MESSAGES.titleRequired;
   if (isRichTextEmpty(taskInput.content)) errors.content = TASK_MESSAGES.contentRequired;
+  const newName = taskInput.workGroup && 'name' in taskInput.workGroup ? normalizeWorkGroupName(taskInput.workGroup.name) : null;
+  if (newName !== null && !newName) errors.workGroup = WORK_GROUP_MESSAGES.nameRequired;
+  else if (newName && newName.length > WORK_GROUP_NAME_MAX) errors.workGroup = WORK_GROUP_MESSAGES.nameTooLong;
   return errors;
 }
 

@@ -65,6 +65,15 @@ export interface SeedTeam {
   infoFields: readonly SeedTeamInfoField[];
   /** thông tin thành viên đã điền */
   memberInfo: readonly SeedMemberInfo[];
+  /** nhóm công việc, theo thứ tự tạo; không có thì nhóm chưa có nhóm công việc nào */
+  workGroups?: readonly SeedWorkGroup[];
+}
+
+/** Một nhóm công việc mẫu. */
+export interface SeedWorkGroup {
+  /** id trong nhóm, vd 'wg1'; id thật trong database ghép thêm id nhóm */
+  key: string;
+  name: string;
 }
 
 /**
@@ -125,6 +134,11 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       { key: 'tf2', label: 'Ngày sinh', kind: 'date', required: false },
     ],
     memberInfo: trainingOfficeInfo(TRAINING_OFFICE_MEMBERS),
+    workGroups: [
+      { key: 'wg1', name: 'Khảo thí' },
+      { key: 'wg2', name: 'Tốt nghiệp' },
+      { key: 'wg3', name: 'Đăng ký học phần' },
+    ],
   },
   {
     id: 't2',

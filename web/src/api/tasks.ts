@@ -2,7 +2,7 @@
    khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
    Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa;
    báo cáo tiến độ không đổi danh sách nên chỉ thay trang việc bằng việc máy chủ trả về. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   acceptTaskPath,
@@ -16,6 +16,7 @@ import {
   taskReportsPath,
   teamTaskCountsPath,
   teamTasksPath,
+  taskListFilters,
   type AddTaskReportRequest,
   type CreateTaskRequest,
   type TaskAcceptRole,
@@ -28,6 +29,7 @@ import {
   type TaskPeople,
   type TaskPlan,
   type TaskSummary,
+  type TaskWorkGroupFilter,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
@@ -50,7 +52,7 @@ function taskListApi(scope: TaskListScope) {
 }
 
 /**
- * Nguồn các trang của một danh sách việc (mới tạo lên trên); mỗi nhóm của danh sách là một bộ lọc (taskListGroupFilters).
+ * Nguồn các trang của một danh sách việc (mới tạo lên trên); mỗi nhóm của danh sách là một bộ lọc (taskListFilters).
  * @param scope  danh sách nào
  * @returns      ListSource; dùng useMemo để giữ nguyên tham chiếu
  */
@@ -66,16 +68,20 @@ export function taskListSource(scope: TaskListScope): ListSource<TaskSummary> {
 }
 
 /**
- * Số việc ở từng nhóm của một danh sách việc.
- * @param scope  danh sách nào
- * @returns      kết quả useQuery; data = số việc theo nhóm
+ * Số việc ở từng nhóm của một danh sách việc, theo lọc nhóm công việc.
+ * @param scope      danh sách nào
+ * @param workGroup  lọc theo nhóm công việc (khung Theo nhóm công việc); không lọc: undefined
+ * @returns          kết quả useQuery; data = số việc theo nhóm
  */
-export function useTaskGroupCounts(scope: TaskListScope) {
+export function useTaskGroupCounts(scope: TaskListScope, workGroup: TaskWorkGroupFilter | undefined) {
   const { queryKey, countsPath } = taskListApi(scope);
+  const filters = taskListFilters(workGroup);
   return useQuery({
-    queryKey: [...queryKey, 'counts'],
-    queryFn: () => apiFetch<TaskGroupCountsResponse>(countsPath),
+    queryKey: [...queryKey, 'counts', filters],
+    queryFn: () => apiFetch<TaskGroupCountsResponse>(listPath(countsPath, { page: 1, pageSize: 1, search: '', sort: [], filters })),
     select: (response) => response.counts,
+    // Đổi lọc: giữ số cũ trong lúc chờ cho khỏi nháy
+    placeholderData: keepPreviousData,
   });
 }
 

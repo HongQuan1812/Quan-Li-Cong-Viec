@@ -41,6 +41,8 @@ model User {
   taskDoers          TaskDoer[]
   taskEvents         TaskEvent[]
   taskReports        TaskReport[]
+  // Nhóm công việc của tôi mình gắn cho việc của nhóm
+  taskMyWorkGroups   TaskMyWorkGroup[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -149,12 +151,14 @@ model Team {
   owner       User           @relation("TeamOwner", fields: [ownerId], references: [id])
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
 
-  roles      Role[]
+  roles       Role[]
   members     Member[]
   requests    MembershipRequest[]
   infoFields  TeamInfoField[]
   memberInfos MemberInfo[]
   tasks       Task[]
+  // Nhóm công việc của nhóm (nhóm cá nhân: nhóm công việc của tôi)
+  workGroups  WorkGroup[]
 
   @@index([visibility])
 }
@@ -331,13 +335,18 @@ model Task {
   followerAcceptedAt DateTime?  @db.Timestamptz(3)
   // Lúc người theo dõi Xác nhận hoàn thành
   doneAt             DateTime?  @db.Timestamptz(3)
+  // Nhóm công việc (của nhóm của việc; việc cá nhân: nhóm công việc của tôi); xóa nhóm công việc thì về null
+  workGroupId        String?
+  workGroup          WorkGroup? @relation(fields: [workGroupId], references: [id], onDelete: SetNull)
 
-  doers   TaskDoer[]
-  events  TaskEvent[]
-  reports TaskReport[]
+  doers        TaskDoer[]
+  events       TaskEvent[]
+  reports      TaskReport[]
+  myWorkGroups TaskMyWorkGroup[]
 
   @@index([teamId])
   @@index([followerId])
+  @@index([workGroupId])
 }
 
 // Người thực hiện của việc (ít nhất một người khi đã giao), kèm mốc tiếp nhận, báo xong phần việc
@@ -397,4 +406,35 @@ model TaskReport {
   content Json
 
   @@index([taskId])
+}
+
+// Nhóm công việc (docs 04, mục Nhóm công việc): gom các việc cùng một mảng để lọc. Danh sách của từng nhóm; của nhóm cá nhân là nhóm công việc của tôi
+model WorkGroup {
+  id        String   @id
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name      String
+  // Khóa chặn trùng tên trong nhóm (workGroupNameKey của shared, chữ thường)
+  nameKey   String
+  // Thứ tự hiện (màu chấm ở khung Theo nhóm công việc theo thứ tự này)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  tasks        Task[]
+  myWorkGroups TaskMyWorkGroup[]
+
+  @@unique([teamId, nameKey])
+}
+
+// Nhóm công việc của tôi một người gắn cho việc của nhóm (myWg của bản mẫu): mỗi người một nhóm công việc cho mỗi việc, chỉ người đó thấy
+model TaskMyWorkGroup {
+  taskId      Int
+  task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workGroupId String
+  workGroup   WorkGroup @relation(fields: [workGroupId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@index([workGroupId])
 }

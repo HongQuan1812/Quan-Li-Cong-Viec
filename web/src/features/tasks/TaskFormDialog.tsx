@@ -1,9 +1,20 @@
 /* Hộp "Thêm việc mới" (openForm của bản mẫu, docs 04 mục Thêm việc). Việc vào đâu theo quyền (taskCreateMode):
    chỉ Thêm việc → "Thêm, chờ duyệt": chọn trước phân công, thời gian được (người không bắt buộc), duyệt xong mới giao / mở đăng kí ·
    có Duyệt và giao → giao ngay ("Thêm và giao") hoặc mở đăng kí ngay ("Mở đăng kí") · nhóm cá nhân → mình làm, mình theo dõi, không có ô phân công.
-   Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng. Nhóm công việc (4e), Nguồn (bước Nguồn) thêm sau. */
+   Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng. Ô Nhóm công việc: danh sách của nhóm (việc cá nhân: của tôi).
+   Nguồn (bước Nguồn) thêm sau. */
 import { useState, type FormEvent } from 'react';
-import { EMPTY_RICH_TEXT_DOC, TASK_MESSAGES, taskCreateErrors, taskCreatedMessage, vietnamNow, type CreateTaskRequest, type RichTextDoc, type TaskFormErrors } from '@qlcv/shared';
+import {
+  EMPTY_RICH_TEXT_DOC,
+  TASK_MESSAGES,
+  taskCreateErrors,
+  taskCreatedMessage,
+  vietnamNow,
+  type CreateTaskRequest,
+  type RichTextDoc,
+  type TaskFormErrors,
+  type TaskWorkGroupInput,
+} from '@qlcv/shared';
 import { useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
 import { FieldGroup } from '../../components/FieldGroup';
@@ -15,6 +26,7 @@ import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlan
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
 import { taskKey } from './taskKey';
 import { TaskTextFields } from './TaskTextFields';
+import { TaskWorkGroupField } from './TaskWorkGroupField';
 import styles from './TaskFormDialog.module.css';
 
 /** Thêm việc vào đâu: nhóm (kèm cách thêm theo quyền) hoặc nhóm cá nhân (Việc của tôi). */
@@ -54,6 +66,7 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
   const assignees = useTaskAssignees(target.teamId ?? '', withPeople);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<RichTextDoc | null>(null);
+  const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(null);
   // Thêm và giao: người theo dõi chọn sẵn là mình (như bản mẫu); thêm chờ duyệt: để trống
   const [plan, setPlan] = useState(() => emptyTaskPlanDraft(peopleRequired ? user.id : ''));
   const [errors, setErrors] = useState<TaskFormErrors>({});
@@ -76,7 +89,7 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
    */
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, ...taskPlanOf(plan), split: plan.split };
+    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split };
     const found = taskCreateErrors(taskInput, peopleRequired, vietnamNow());
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
@@ -112,7 +125,17 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
           setContent(nextContent);
           clearError('content');
         }}
-      />
+      >
+        <TaskWorkGroupField
+          scope={target.teamId ? { teamId: target.teamId } : 'mine'}
+          value={workGroup}
+          error={errors.workGroup}
+          onChange={(nextWorkGroup) => {
+            setWorkGroup(nextWorkGroup);
+            clearError('workGroup');
+          }}
+        />
+      </TaskTextFields>
 
       {withPeople && (
         <FieldGroup title="Phân công">

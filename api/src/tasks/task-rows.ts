@@ -7,13 +7,21 @@ import type { Prisma } from '../generated/prisma/client';
 /** Người, gọn: id và họ tên. */
 const PERSON_SELECT = { select: { id: true, name: true } } as const;
 
-/** Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao. */
+/** Nhóm công việc, gọn: id và tên. */
+const WORK_GROUP_SELECT = { select: { id: true, name: true } } as const;
+
+/**
+ * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
+ * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem).
+ */
 export const TASK_INCLUDE = {
   team: { select: { id: true, name: true, personal: true } },
   createdBy: PERSON_SELECT,
   approvedBy: PERSON_SELECT,
   follower: PERSON_SELECT,
   doers: { include: { user: PERSON_SELECT }, orderBy: { position: 'asc' } },
+  workGroup: WORK_GROUP_SELECT,
+  myWorkGroups: { select: { userId: true, workGroup: WORK_GROUP_SELECT } },
 } satisfies Prisma.TaskInclude;
 
 export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
@@ -54,9 +62,10 @@ const vietnamTimeOrNull = (moment: Date | null) => (moment ? toVietnamTime(momen
  * Việc theo TaskSummarySchema.
  * @param row     dòng việc kèm các bảng của TASK_INCLUDE
  * @param access  quyền của người đang xem ở nhóm của việc
+ * @param userId  người đang xem (nhóm công việc của tôi)
  * @returns       việc ở danh sách
  */
-export function toTaskSummary(row: TaskRow, access: TeamAccess): TaskSummary {
+export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string): TaskSummary {
   return {
     id: row.id,
     team: row.team,
@@ -77,6 +86,9 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess): TaskSummary {
     followerAcceptedAt: vietnamTimeOrNull(row.followerAcceptedAt),
     doers: row.doers.map((doer) => ({ user: doer.user, acceptedAt: vietnamTimeOrNull(doer.acceptedAt), finishedAt: vietnamTimeOrNull(doer.finishedAt) })),
     canApprove: canApproveTask(access),
+    workGroup: row.workGroup,
+    // Việc cá nhân: nhóm công việc của việc là của tôi; việc của nhóm: nhóm công việc của tôi đã gắn
+    myWorkGroup: row.team.personal ? row.workGroup : (row.myWorkGroups.find((link) => link.userId === userId)?.workGroup ?? null),
   };
 }
 
@@ -84,11 +96,12 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess): TaskSummary {
  * Việc theo TaskDetailSchema (trang việc).
  * @param row     dòng việc kèm các bảng của TASK_DETAIL_INCLUDE
  * @param access  quyền của người đang xem ở nhóm của việc
+ * @param userId  người đang xem
  * @returns       việc kèm nội dung, người duyệt, lịch sử, báo cáo tiến độ
  */
-export function toTaskDetail(row: TaskDetailRow, access: TeamAccess): TaskDetail {
+export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: string): TaskDetail {
   return {
-    ...toTaskSummary(row, access),
+    ...toTaskSummary(row, access, userId),
     // Nội dung đã kiểm bằng RichTextDocSchema lúc lưu
     content: row.content as unknown as RichTextDoc,
     approvedBy: row.approvedBy,

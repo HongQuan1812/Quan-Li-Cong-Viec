@@ -1,6 +1,18 @@
 /* Dữ liệu mẫu cho database (chỉ dùng khi phát triển): xóa sạch rồi nạp lại. Chạy: pnpm --filter api prisma db seed.
    Dữ liệu mẫu đặt ở shared/src/seed (như Cổng xử lí đơn). */
-import { SEED_PROFILES, SEED_TASKS, SEED_TEAMS, SEED_USERS, plainTextToRichText, seedMomentToVietnamTime, taskSpanDue, teamNameTagKey, type SeedMoment, type SeedTask } from '@qlcv/shared';
+import {
+  SEED_PROFILES,
+  SEED_TASKS,
+  SEED_TEAMS,
+  SEED_USERS,
+  plainTextToRichText,
+  seedMomentToVietnamTime,
+  taskSpanDue,
+  teamNameTagKey,
+  workGroupNameKey,
+  type SeedMoment,
+  type SeedTask,
+} from '@qlcv/shared';
 import { createDatabaseAdapter } from '../src/common/database-adapter';
 import { fromVietnamTime, toVietnamTime } from '../src/common/vietnam-time';
 import { loadDevEnvFile } from '../src/config/env-file';
@@ -36,7 +48,8 @@ try {
     await createPersonalTeam(prisma, seedUser.id);
   }
 
-  // Nhóm mẫu: người tạo là chủ nhóm; id vai trò, trường thông tin ghép id nhóm, vd 't1-r2'; kèm việc chờ xử lí (lời mời, xin vào, xin rời), thông tin thành viên đã điền
+  // Nhóm mẫu: người tạo là chủ nhóm; id vai trò, trường thông tin, nhóm công việc ghép id nhóm, vd 't1-r2'; kèm việc chờ xử lí (lời mời, xin vào, xin rời),
+  // thông tin thành viên đã điền, nhóm công việc (tạo cách nhau 1 giây cho đúng thứ tự)
   for (const seedTeam of SEED_TEAMS) {
     const roleId = (key: string) => `${seedTeam.id}-${key}`;
     await prisma.team.create({
@@ -62,6 +75,14 @@ try {
             required: field.required,
             options: [...(field.options ?? [])],
             position,
+          })),
+        },
+        workGroups: {
+          create: (seedTeam.workGroups ?? []).map((workGroup, position) => ({
+            id: `${seedTeam.id}-${workGroup.key}`,
+            name: workGroup.name,
+            nameKey: workGroupNameKey(workGroup.name),
+            createdAt: new Date(fromVietnamTime(seedTeam.createdAt).getTime() + position * 1000),
           })),
         },
       },
@@ -114,6 +135,7 @@ try {
       data: {
         id: seedTask.id,
         teamId: seedTask.teamId,
+        workGroupId: seedTask.workGroup ? `${seedTask.teamId}-${seedTask.workGroup}` : null,
         title: seedTask.title,
         content: plainTextToRichText(seedTask.content),
         status: seedTask.status,

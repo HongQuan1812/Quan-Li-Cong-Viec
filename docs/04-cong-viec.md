@@ -144,6 +144,11 @@ Theo nhóm công việc                         3 nhóm
 
 Việc cá nhân lưu nhóm công việc của tôi ở `wg` (như việc của nhóm); việc của nhóm lưu ở `myWg[<người>]`, không đụng nhóm công việc của nhóm.
 
+- Tạo, đổi tên, xóa nhóm công việc và đổi ô **Nhóm công việc của tôi** ở trang việc đều chờ 10 giây hoàn tác (như mọi thao tác). Đang chờ xóa thì dòng ở khung mờ đi.
+- Số việc ở khung **Theo nhóm công việc** đếm mọi việc mình thấy ở trang đó, không theo lọc. Đang lọc theo một nhóm công việc thì số việc ở từng nhóm của Danh sách công việc (Cần thực hiện, Quá hạn…) đếm theo lọc.
+- Trang việc: việc cá nhân không có dòng **Nhóm công việc** (nhóm công việc của việc cá nhân là của tôi, nằm ở ô chọn).
+- Bản thật lưu ở bảng `WorkGroup` (nhóm công việc của tôi là nhóm công việc của nhóm cá nhân), cột `Task.workGroupId`, bảng `TaskMyWorkGroup` (việc, người, nhóm công việc) thay cho `myWg`. Tên không trùng trong nhóm nhờ khóa (nhóm, tên chữ thường).
+
 ## Người rời nhóm: giao lại
 
 Khi một người rời nhóm (tự rời hoặc bị bỏ), mọi việc **đã giao, chưa xong** có người đó (theo dõi hoặc thực hiện) **về Chờ duyệt** (`sendBackToPending`):

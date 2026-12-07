@@ -1,0 +1,25 @@
+/* Khung Theo nhóm công việc (theo .wgLg, .wgRow, .wgActs, .wgFoot trong todo-list.css của bản mẫu). */
+/* danh sách nhóm dài thì cuộn */
+.list{display:grid;gap:2px;max-height:300px;overflow-y:auto;scrollbar-width:thin}
+/* cột: biểu tượng · tên (co theo chữ) · chỗ nút sửa, xóa · khoảng trống · số việc · tỉ lệ; số việc và % luôn thẳng cột */
+.list .item{grid-template-columns:16px minmax(0,max-content) 0 minmax(0,1fr) 2.6em 3.2em}
+.list .item.editable{grid-template-columns:16px minmax(0,max-content) 54px minmax(0,1fr) 2.6em 3.2em}
+.list .item>span{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list .item>b{grid-column:5;text-align:right}
+.list .item>small{grid-column:6}
+/* lớp phủ đúng khung cột của dòng: bản sao tên vô hình ở cột 2, hai nút ở cột 3 nên luôn nằm ngay sau tên; tên dài thì rút gọn bằng … chứ không đè lên nút */
+.row{position:relative}
+.list .actions{position:absolute;inset:0;display:grid;gap:10px;align-items:center;padding:6px 8px;border:1px solid transparent;font-size:13px;pointer-events:none}
+.list .actions>.buttons{grid-column:3;display:flex;gap:2px;margin-left:-4px}
+.ghost{visibility:hidden}
+.iconButton{pointer-events:auto;flex:none;display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.iconButton:hover{background:var(--hover);color:var(--fg)}
+/* xóa: biểu tượng đỏ, di chuột nền đỏ nhạt (như các nút xóa khác) */
+.trash{color:var(--danger)}
+.trash:hover{background:var(--danger-soft);color:var(--danger)}
+/* đang chờ 10 giây (tạo, đổi tên, xóa) */
+.pending{opacity:.5}
+/* hàng cuối: câu nhắc (khi chưa có nhóm) bên trái, nút Tạo bên phải, cùng một hàng */
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.add{margin-left:auto;flex:none}
+.empty{margin:0;min-width:0;color:var(--muted);font-size:13px;line-height:1.5}

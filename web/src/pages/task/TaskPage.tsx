@@ -1,8 +1,8 @@
 /* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Tiếp nhận) ·
    thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
    khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) ·
-   khung Thông tin công việc (Thông tin chung, Người liên quan có nút Đổi người, Lịch sử).
-   Thêm ở các phần sau: Nhóm công việc (4e) · Nguồn (bước Nguồn). */
+   khung Thông tin công việc (Thông tin chung có Nhóm công việc, ô chọn Nhóm công việc của tôi; Người liên quan có nút Đổi người; Lịch sử).
+   Thêm ở các phần sau: Nguồn (bước Nguồn). */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
@@ -50,6 +50,7 @@ import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TaskPlanSection } from './TaskPlanSection';
+import { MyWorkGroupSelect } from './MyWorkGroupSelect';
 import { TaskReportsSection } from './TaskReportsSection';
 import styles from './TaskPage.module.css';
 
@@ -196,10 +197,13 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   const proposed = task.status === 'proposed';
   const assigned = !proposed && task.status !== 'signup';
 
-  // Thông tin chung: nhóm, trạng thái, hạn đăng kí / số người cần (đang mở đăng kí), khung thời gian hoặc hạn chót, còn lại / quá hạn (việc đã giao, chưa xong)
+  // Thông tin chung: nhóm, nhóm công việc (của nhóm; việc cá nhân không có), nhóm công việc của tôi, trạng thái, hạn đăng kí / số người cần (đang mở đăng kí),
+  // khung thời gian hoặc hạn chót, còn lại / quá hạn (việc đã giao, chưa xong)
   const lateClass = late ? styles.lateText : undefined;
   const generalRows: [string, ReactNode][] = [
     ['Nhóm', task.team.name],
+    ...(task.workGroup && !task.team.personal ? ([['Nhóm công việc', <span key="workGroup" className={styles.workGroupTag}>{task.workGroup.name}</span>]] as [string, ReactNode][]) : []),
+    ['Nhóm công việc của tôi', <MyWorkGroupSelect key="myWorkGroup" task={task} />],
     ['Trạng thái', <StatusPill key="status" status={status} />],
     ...(task.status === 'signup' && task.closeAt ? ([['Hạn đăng kí', formatDateTime(task.closeAt)], ['Số người cần', String(task.need ?? 1)]] as [string, ReactNode][]) : []),
     task.start && task.end

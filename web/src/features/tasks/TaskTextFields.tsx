@@ -1,4 +1,5 @@
-/* Nhóm ô Công việc (tên, nội dung) của hộp Thêm việc mới và hộp Sửa công việc (openForm của bản mẫu). */
+/* Nhóm ô Công việc (tên, nội dung, rồi ô Nhóm công việc) của hộp Thêm việc mới và hộp Sửa công việc (openForm của bản mẫu). */
+import type { ReactNode } from 'react';
 import type { RichTextDoc, TaskFormErrors } from '@qlcv/shared';
 import { Field } from '../../components/Field';
 import { FieldGroup } from '../../components/FieldGroup';
@@ -11,14 +12,16 @@ interface TaskTextFieldsProps {
   errors: TaskFormErrors;
   onTitleChange: (title: string) => void;
   onContentChange: (content: RichTextDoc) => void;
+  /** ô thêm sau Nội dung (ô Nhóm công việc) */
+  children?: ReactNode;
 }
 
 /**
- * Nhóm ô Công việc: Tên công việc, Nội dung.
+ * Nhóm ô Công việc: Tên công việc, Nội dung, các ô thêm.
  * @param props  xem TaskTextFieldsProps
  * @returns      nhóm ô
  */
-export function TaskTextFields({ title, content, errors, onTitleChange, onContentChange }: TaskTextFieldsProps) {
+export function TaskTextFields({ title, content, errors, onTitleChange, onContentChange, children }: TaskTextFieldsProps) {
   return (
     <FieldGroup title="Công việc">
       <Field label="Tên công việc" required error={errors.title}>
@@ -41,6 +44,7 @@ export function TaskTextFields({ title, content, errors, onTitleChange, onConten
           onChange={onContentChange}
         />
       </Field>
+      {children}
     </FieldGroup>
   );
 }

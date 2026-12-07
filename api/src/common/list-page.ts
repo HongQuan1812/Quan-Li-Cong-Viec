@@ -60,7 +60,7 @@ export interface ListIdsPage<Id> extends ListPageMeta {
 }
 
 /** Tìm, lọc của một lần hỏi (không tính trang, sắp xếp). */
-type ListCriteria = Pick<ListQuery, 'search' | 'filters'>;
+export type ListCriteria = Pick<ListQuery, 'search' | 'filters'>;
 
 /**
  * Đọc trang, tìm kiếm, sắp xếp, lọc trên đường dẫn (controller gọi).
@@ -284,17 +284,19 @@ export async function findListIds<Id extends string | number>(db: Prisma.Transac
 }
 
 /**
- * Số dòng thấy được theo từng giá trị của một cột (vd số việc ở từng nhóm của danh sách việc).
- * @param db      kết nối
- * @param source  nguồn
- * @param key     tên cột
- * @returns       số dòng theo giá trị (giá trị không có dòng nào thì không có mặt)
+ * Số dòng thấy được (khớp tìm, lọc nếu có) theo từng giá trị của một cột (vd số việc ở từng nhóm của danh sách việc).
+ * @param db        kết nối
+ * @param source    nguồn
+ * @param key       tên cột
+ * @param criteria  tìm, lọc; bỏ trống = mọi dòng thấy được
+ * @returns         số dòng theo giá trị (giá trị không có dòng nào thì không có mặt); ô trống đếm chung ở khóa ''
  */
-export async function countListByField(db: Prisma.TransactionClient, source: ListSource, key: string): Promise<Record<string, number>> {
+export async function countListByField(db: Prisma.TransactionClient, source: ListSource, key: string, criteria?: ListCriteria): Promise<Record<string, number>> {
   const field = source.fields.find((candidate) => candidate.key === key);
   if (!field) throw new Error(`Danh sách không có cột ${key}`);
+  const where = criteria ? whereOf(source, criteria) : (source.where ?? ALWAYS);
   const rows = await db.$queryRaw<{ value: string; count: number }[]>`
-    SELECT (${field.value})::text AS value, count(*)::int AS count FROM ${source.from} WHERE ${source.where ?? ALWAYS} GROUP BY 1`;
+    SELECT coalesce((${field.value})::text, '') AS value, count(*)::int AS count FROM ${source.from} WHERE ${where} GROUP BY 1`;
   return Object.fromEntries(rows.map((row) => [row.value, row.count]));
 }
 

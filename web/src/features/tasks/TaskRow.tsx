@@ -1,4 +1,4 @@
-/* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi), trạng thái, hạn chót, người tạo / theo dõi / thực hiện, Chi tiết ›.
+/* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi, nhãn nhóm công việc), trạng thái, hạn chót, người tạo / theo dõi / thực hiện, Chi tiết ›.
    Bấm dòng mở trang việc. Ô đánh dấu: bước tiếp theo của mình làm được bằng một cú bấm (báo xong, xác nhận hoàn thành) thì bấm là tích ô, gạch tên, chờ 10 giây
    (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc.
    Dòng nguồn của việc (tên nguồn, loại nguồn) thêm ở bước Nguồn. */
@@ -38,6 +38,8 @@ interface TaskRowProps {
   now: string;
   /** ghi nhóm của việc cạnh tên (Việc của tôi) */
   showTeam: boolean;
+  /** nhãn nhóm công việc: của nhóm (thẻ Phân công) · của tôi (Việc của tôi) */
+  workGroupView: 'team' | 'mine';
   /** trang đang đứng: trang việc có nút quay lại về đây */
   backTo: BackTarget;
 }
@@ -47,13 +49,14 @@ interface TaskRowProps {
  * @param props  xem TaskRowProps
  * @returns      <div>
  */
-export function TaskRow({ task, userId, now, showTeam, backTo }: TaskRowProps) {
+export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo }: TaskRowProps) {
   const status = taskStatusOf(task, now);
   const tick = taskTickOf(task, userId, task.canApprove);
   const completed = task.status === 'done';
   // Thời gian: khung thời gian ("Diễn ra …") hoặc hạn chót
   const when = task.start && task.end ? formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat }) : task.due ? formatTaskDue(task.due, task.allDay) : 'Chưa có hạn';
   const doers = task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
+  const workGroup = workGroupView === 'mine' ? task.myWorkGroup : task.workGroup;
   const linkProps = { to: taskPagePath(task.id), state: { backTo } };
   const key = taskKey(task.id);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -93,6 +96,11 @@ export function TaskRow({ task, userId, now, showTeam, backTo }: TaskRowProps) {
               <span className={styles.titleText}>{task.title}</span>
             </span>
             {showTeam && <span className={styles.team}>{task.team.personal ? 'Cá nhân' : `Nhóm ${task.team.name}`}</span>}
+            {workGroup && (
+              <span className={styles.workGroup} title={workGroupView === 'mine' ? 'Nhóm công việc của riêng bạn' : 'Nhóm công việc'}>
+                {workGroup.name}
+              </span>
+            )}
           </span>
           <span className={styles.meta}>
             <StatusPill status={status} small />
