@@ -7,9 +7,8 @@
 /* khung Hồ sơ: không đệm, danh sách sát lề trong */
 .profileCard{padding:0}
 .sectionHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 24px 0}
-.sectionHead h1{font-size:17px;font-weight:600;min-width:0}
+.sectionHead h2{font-size:17px;font-weight:600;min-width:0}
 .titleGroup{display:flex;align-items:center;gap:10px;flex:0 1 auto;max-width:100%;min-width:0}
-.headActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .note{margin:6px 24px 12px;font-size:13px;color:var(--muted)}
 .message{margin:16px 24px 24px;color:var(--muted)}
 

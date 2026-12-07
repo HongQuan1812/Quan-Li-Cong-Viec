@@ -20,6 +20,7 @@ import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { InfoPanel, InfoPanelToggle, InfoRowList, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
+import { PageHead } from '../../components/PageHead';
 import { RefreshButton } from '../../components/RefreshButton';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../features/auth/useAuth';
@@ -64,20 +65,23 @@ export function MePage() {
 
   return (
     <div className={pageStyles.page}>
+      <PageHead
+        title="Tôi"
+        lead="Hồ sơ của bạn. Nhóm lấy thông tin thành viên từ đây."
+        actions={<InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />}
+      />
+
       <div className={`${styles.columns} ${!sidePanel.isNarrow && sidePanel.isOpen ? styles.withSide : ''}`}>
         {/* Khung Hồ sơ */}
         <section className={`${pageStyles.card} ${styles.profileCard}`} aria-labelledby="profile-title">
           <div className={styles.sectionHead}>
             <div className={styles.titleGroup}>
-              <h1 id="profile-title">Hồ sơ</h1>
+              <h2 id="profile-title">Hồ sơ</h2>
               <RefreshButton query={profileQuery} label="hồ sơ" size="small" />
             </div>
-            <div className={styles.headActions}>
-              <Button variant="primary" onClick={() => setDialog({ kind: 'field', field: null })} disabled={!profileQuery.data}>
-                + Thêm trường
-              </Button>
-              <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
-            </div>
+            <Button variant="primary" onClick={() => setDialog({ kind: 'field', field: null })} disabled={!profileQuery.data}>
+              + Thêm trường
+            </Button>
           </div>
           {loadError ? (
             <div className={styles.message}>
@@ -88,7 +92,7 @@ export function MePage() {
           ) : (
             <>
               <p className={styles.note}>
-                {fields.length} trường · {valueCount} giá trị. Nhóm lấy thông tin thành viên từ đây. Mỗi trường có thể có nhiều giá trị; nhóm chỉ thấy giá trị được chọn gửi.
+                {fields.length} trường · {valueCount} giá trị. Mỗi trường có thể có nhiều giá trị; nhóm chỉ thấy giá trị được chọn gửi.
               </p>
               <ul className={styles.fieldList}>
                 <AccountRow

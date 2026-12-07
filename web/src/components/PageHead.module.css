@@ -1,0 +1,4 @@
+/* Đầu trang. */
+.head{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.head h1{font-size:clamp(24px,2.6vw,30px);line-height:1.2;letter-spacing:-.03em}
+.lead{color:var(--muted);font-size:13px;margin-top:4px}
