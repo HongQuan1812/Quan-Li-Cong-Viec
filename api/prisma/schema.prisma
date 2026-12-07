@@ -1,5 +1,5 @@
 // Cấu trúc database. Thời điểm lưu dạng timestamptz (UTC); API đổi sang giờ Việt Nam 'YYYY-MM-DDTHH:mm' khi trả về.
-// Chưa có bảng nào: các bảng thêm dần theo từng bước của .claude/plan.md (bước Bảng, dữ liệu mẫu).
+// Các bảng thêm dần theo từng bước của .claude/plan.md.
 
 generator client {
   provider     = "prisma-client"
@@ -9,4 +9,32 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// Vai trò của ứng dụng: admin quản lí tài khoản · user người dùng (vai trò trong nhóm do nhóm tự đặt, ở bảng khác)
+enum AppRole {
+  admin
+  user
+}
+
+model User {
+  id        String   @id
+  // Email Google, viết thường; không đổi được sau khi tạo
+  email     String   @unique
+  name      String
+  role      AppRole  @default(user)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  authSessions AuthSession[]
+}
+
+// Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
+model AuthSession {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
 }

@@ -1,5 +1,8 @@
 /* Các trang của ứng dụng: đường dẫn (vd #/viec-cua-toi), tên hiện trên menu, bước của plan.md làm trang đó. */
 
+/** Trang Đăng nhập, nằm ngoài khung ứng dụng. */
+export const LOGIN_PATH = '/dang-nhap';
+
 /** Mã các trang. Thứ tự = thứ tự trên menu. */
 export const PAGES = ['myNews', 'myTasks', 'myCalendar', 'myTeams', 'mySources', 'me', 'settings', 'appearance'] as const;
 export type Page = (typeof PAGES)[number];

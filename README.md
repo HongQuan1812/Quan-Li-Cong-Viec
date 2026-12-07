@@ -142,6 +142,7 @@ GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR v
 | `API_PORT` | cổng backend (dev) |
 | `UPLOAD_DIR` | thư mục lưu tệp tải lên (dev). Bản thật compose đặt `/app/api/uploads` (volume `uploads`) |
 | `WEB_BASE_URL_DEV`, `WEB_BASE_URL_PRODUCTION` | địa chỉ app, dùng cho redirect URI của Google, đường dẫn trong thông báo · trống: `https://localhost:5174`, `https://localhost` |
+| `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | Admin đầu tiên (bản thật): seed bản thật tạo tài khoản Admin với email Google này khi chưa có, đã có thì đổi thành Admin; họ tên trống thì lấy phần trước @ |
 | `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
 | `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |
 | `WEB_PORT`, `API_PROXY_TARGET` | cổng Vite và địa chỉ backend Vite chuyển `/api` tới (dev) |

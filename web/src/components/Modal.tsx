@@ -1,6 +1,8 @@
-/* Hộp thoại giữa màn hình, có nền mờ phía sau. */
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+/* Hộp thoại giữa màn hình, có nền mờ phía sau.
+   Mở hộp trong hộp thì xếp chồng (như bản mẫu): hộp mới ở giữa, hộp cũ lùi sang trái, nhỏ lại, tối đi, không bấm được. */
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useModalStackPosition } from '../lib/modalStack';
 import { useCloseOnEscape } from '../lib/useCloseOnEscape';
 import { CloseIcon } from './CloseIcon';
 import styles from './Modal.module.css';
@@ -33,6 +35,8 @@ export function Modal({
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  // Vị trí trong chồng hộp thoại: hộp bị đè thì lùi trái, nhỏ lại theo số hộp đè lên
+  const { layer, depth } = useModalStackPosition(titleId, open);
   // Chỉ đóng khi cả lúc nhấn chuột và lúc thả chuột đều ở nền mờ (kéo chọn chữ trong ô nhập ra ngoài thì không đóng)
   const pressedOnBackdropRef = useRef(false);
 
@@ -55,7 +59,9 @@ export function Modal({
   // Vẽ thẳng vào <body>: đặt trong thanh có backdrop-filter / transform thì khung `fixed` bị cắt theo thanh đó
   return createPortal(
     <div
-      className={styles.backdrop}
+      className={`${styles.backdrop} ${layer > 0 ? styles.stacked : ''} ${depth > 0 ? styles.behind : ''}`}
+      style={{ '--modal-layer': layer, '--modal-depth': depth } as CSSProperties}
+      inert={depth > 0}
       onMouseDown={(event) => (pressedOnBackdropRef.current = event.target === event.currentTarget)}
       onClick={(event) => {
         if (event.target === event.currentTarget && pressedOnBackdropRef.current) onClose();

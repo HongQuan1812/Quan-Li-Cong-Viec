@@ -3,26 +3,38 @@
    thanh trên cùng thiếu chỗ thì ẩn dải icon, rồi ẩn tên ứng dụng.
    Chỉ xét theo chỗ trống, không theo bề rộng màn hình cố định.
    Mục Cấu hình chỉ nằm trong menu trượt: menu ngang và dải icon không có; menu ngang có nút ☰ ở đầu để mở menu trượt.
-   Bước Đăng nhập thêm: kiểm tra đăng nhập, menu tài khoản (avatar), tên người dùng ở cuối menu. */
+   Chưa đăng nhập thì chuyển về trang Đăng nhập. Cuối menu: menu tài khoản (avatar), tên, email, đăng xuất. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { NavLink, Outlet } from 'react-router';
+import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
+import { useSession } from '../api/auth';
 import { AppMark } from '../components/AppMark';
+import { Avatar } from '../components/Avatar';
 import { CloseIcon } from '../components/CloseIcon';
+import { LoadError } from '../components/LoadError';
+import { RefreshButton } from '../components/RefreshButton';
 import { ScrollToTopButton } from '../components/ScrollToTopButton';
+import { DemoUserSwitch } from '../features/auth/DemoUserSwitch';
+import { useLogoutAction } from '../features/auth/useLogoutAction';
+import { SHOW_DEMO } from '../lib/env';
 import { useCloseOnEscape } from '../lib/useCloseOnEscape';
+import { AccountMenu } from './AccountMenu';
 import { Icon, PAGE_ICON } from './pageIcons';
-import { BAR_PAGES, PAGE_LABEL, PAGE_PATH, type Page } from './paths';
+import { BAR_PAGES, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, type Page } from './paths';
 import styles from './AppLayout.module.css';
 
 /** Tên app trên thanh menu. */
 const APP_NAME = 'Quản lý công việc';
 
 /**
- * Khung ứng dụng.
+ * Khung ứng dụng. Chưa đăng nhập thì chuyển về trang Đăng nhập, nhớ trang đang mở để quay lại sau.
  * @returns  thanh menu + trang hiện tại (Outlet)
  */
 export function AppLayout() {
+  const session = useSession();
+  const logout = useLogoutAction();
+  const location = useLocation();
+
   // Menu ngang đang mở menu trượt bằng nút ☰ ở đầu: tạm dùng kiểu menu trượt, đóng thì trả lại menu ngang
   const [drawerForced, setDrawerForced] = useState(false);
 
@@ -34,6 +46,8 @@ export function AppLayout() {
   const topbarMode = stage === 'drawerNoIcons' ? 'noIcons' : stage === 'drawerMinimal' ? 'minimal' : 'full';
   const [open, setOpen] = useState(false);
   const drawerOpen = narrow && open;
+  // Menu tài khoản: giữ mở / đóng ở đây để đổi kiểu menu (ngang ↔ trượt) thì menu đang mở vẫn mở
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const barMenuButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -46,6 +60,24 @@ export function AppLayout() {
     navRef.current?.querySelector('a')?.focus();
   }, [drawerOpen]);
   useCloseOnEscape(drawerOpen, () => closeDrawer());
+
+  // Đang kiểm tra phiên, hoặc lỗi khi gọi API
+  if (session.isPending) return null;
+  if (session.isError) {
+    return (
+      <div className={styles.error}>
+        <LoadError message={`Không tải được phiên đăng nhập. ${session.error.message}`} />
+        <RefreshButton query={session} label="phiên đăng nhập" />
+      </div>
+    );
+  }
+
+  // Chưa đăng nhập: về trang Đăng nhập, gửi kèm trang đang mở (vừa bấm Đăng xuất thì không nhớ trang cũ)
+  if (!session.data) {
+    const from = logout.isIdle ? location.pathname : undefined;
+    return <Navigate to={LOGIN_PATH} replace state={from ? { from } : null} />;
+  }
+  const { user } = session.data;
 
   // Menu ngang: các trang "của tôi" và Tôi; menu trượt thêm Cấu hình ở cuối
   const menuPages: readonly Page[] = narrow ? [...BAR_PAGES, 'settings'] : BAR_PAGES;
@@ -101,6 +133,17 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+
+        {/* chỉ một menu tài khoản tại một lúc: ở đây khi dùng menu trượt, ở cuối menu ngang khi không */}
+        {narrow && (
+          <AccountMenu
+            session={session.data}
+            onLogout={logout.logOut}
+            logoutPending={logout.isPending}
+            open={accountMenuOpen}
+            setOpen={setAccountMenuOpen}
+          />
+        )}
       </header>
       {drawerOpen && <div className={styles.backdrop} onClick={() => closeDrawer()} />}
 
@@ -142,6 +185,43 @@ export function AppLayout() {
         </nav>
 
         <div className={styles.spacer} />
+
+        {/* JUST FOR DEMO: START · đổi người dùng để thử, chỉ hiện khi VITE_APP_ENV = "dev" */}
+        {SHOW_DEMO && <DemoUserSwitch />}
+        {/* JUST FOR DEMO: END */}
+
+        <div className={styles.foot}>
+          {/* Màn hình rộng: bấm avatar thì thả đúng menu như màn hình hẹp. Màn hình hẹp: chỉ hiện hình (thanh trên cùng đã có menu) */}
+          {narrow ? (
+            <Avatar name={user.name} />
+          ) : (
+            <AccountMenu
+              session={session.data}
+              onLogout={logout.logOut}
+              logoutPending={logout.isPending}
+              open={accountMenuOpen}
+              setOpen={setAccountMenuOpen}
+            />
+          )}
+          <div className={styles.account}>
+            <strong>{user.name}</strong>
+            <span>{user.email}</span>
+          </div>
+          {/* Chỉ hiện trong menu trượt (màn hình hẹp): hàng riêng, rộng hết chiều ngang, nằm dưới avatar + tên + email */}
+          <button type="button" className={styles.logoutText} disabled={logout.isPending} onClick={logout.logOut}>
+            {logout.isPending ? 'Đang đăng xuất…' : 'Đăng xuất'}
+          </button>
+          <button
+            type="button"
+            className={`${styles.iconButton} ${styles.logoutIcon}`}
+            aria-label="Đăng xuất"
+            title="Đăng xuất"
+            disabled={logout.isPending}
+            onClick={logout.logOut}
+          >
+            <LogoutIcon />
+          </button>
+        </div>
       </aside>
 
       <div className={styles.main}>
@@ -218,3 +298,11 @@ function MenuIcon() {
   );
 }
 
+function LogoutIcon() {
+  return (
+    <Icon>
+      <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
+      <path d="M10 17l-5-5 5-5M5 12h11" />
+    </Icon>
+  );
+}

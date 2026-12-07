@@ -1,2 +1,3 @@
 /* SCHEMA PHỤ: các mảnh dữ liệu dùng để dựng schema chính trong api-contract/ (trạng thái, vai trò…). */
 export * from './lists';
+export * from './accounts--roles';

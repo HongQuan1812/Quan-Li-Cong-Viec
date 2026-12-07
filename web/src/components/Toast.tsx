@@ -2,6 +2,7 @@
    3 kiểu, mỗi kiểu một màu và một biểu tượng: thành công (xanh ngọc, ✓), lỗi (đỏ hồng, ×, hiện lâu hơn),
    thông tin (xanh lơ, i, mặc định).
    Rê chuột vào (hoặc đưa con trỏ bàn phím vào nút ×) thì giữ thông báo; rời ra thì đếm lại từ đầu. Nút × góc phải trên để tắt ngay.
+   Kèm được tối đa 3 nút hành động (như bản mẫu, vd "Mở tệp"); có nút thì hiện lâu hơn cho kịp bấm, bấm nút thì tắt thông báo.
    Lỗi của từng ô nhập / câu hỏi hiện ngay dưới ô đó; toast chỉ báo chung. */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CloseIcon } from './CloseIcon';
@@ -13,13 +14,26 @@ export type ToastTone = 'success' | 'error' | 'info';
 /** Thời gian thông báo hiện trước khi tự tắt (mili giây); lỗi hiện lâu hơn để kịp đọc. */
 const TOAST_DURATION_MS: Record<ToastTone, number> = { success: 2000, info: 2000, error: 3500 };
 
-type ShowToast = (message: string, tone?: ToastTone) => void;
+/** Thời gian hiện khi có nút hành động (mili giây), để kịp bấm. */
+const TOAST_WITH_ACTIONS_MS = 9000;
+
+/** Số nút hành động tối đa trên một thông báo. */
+const MAX_TOAST_ACTIONS = 3;
+
+/** Một nút hành động trên thông báo, vd { label: 'Mở tệp', run: () => navigate(...) }. */
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
+
+type ShowToast = (message: string, tone?: ToastTone, actions?: readonly ToastAction[]) => void;
 
 /** Thông báo đang hiện; id đổi mỗi lần hiện để hiệu ứng xuất hiện chạy lại. */
 interface ShownToast {
   id: number;
   message: string;
   tone: ToastTone;
+  actions: readonly ToastAction[];
 }
 
 const ToastContext = createContext<ShowToast | null>(null);
@@ -36,11 +50,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   /**
    * Hẹn giờ tắt thông báo (hủy hẹn giờ cũ nếu có).
-   * @param tone  kiểu thông báo, quyết định thời gian hiện
+   * @param toast  thông báo đang hiện: kiểu, có nút hành động không quyết định thời gian hiện
    */
-  const startTimer = useCallback((tone: ToastTone) => {
+  const startTimer = useCallback((toast: Pick<ShownToast, 'tone' | 'actions'>) => {
     window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setShown(null), TOAST_DURATION_MS[tone]);
+    const durationMs = toast.actions.length ? TOAST_WITH_ACTIONS_MS : TOAST_DURATION_MS[toast.tone];
+    timerRef.current = window.setTimeout(() => setShown(null), durationMs);
   }, []);
 
   /** Giữ thông báo: hủy hẹn giờ tắt. */
@@ -52,11 +67,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setShown(null);
   };
 
-  // Hiện thông báo mới (thay thông báo cũ nếu đang hiện) và hẹn giờ tắt theo kiểu
+  // Hiện thông báo mới (thay thông báo cũ nếu đang hiện) và hẹn giờ tắt theo kiểu, nút hành động
   const show = useCallback<ShowToast>(
-    (message, tone = 'info') => {
-      setShown({ id: nextIdRef.current++, message, tone });
-      startTimer(tone);
+    (message, tone = 'info', actions = []) => {
+      const toast = { id: nextIdRef.current++, message, tone, actions: actions.slice(0, MAX_TOAST_ACTIONS) };
+      setShown(toast);
+      startTimer(toast);
     },
     [startTimer],
   );
@@ -74,12 +90,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           // Lỗi: trình đọc màn hình đọc ngay; thành công / thông tin: đọc khi rảnh
           role={shown.tone === 'error' ? 'alert' : 'status'}
           onMouseEnter={holdToast}
-          onMouseLeave={() => startTimer(shown.tone)}
+          onMouseLeave={() => startTimer(shown)}
           onFocus={holdToast}
-          onBlur={() => startTimer(shown.tone)}
+          onBlur={() => startTimer(shown)}
         >
           <ToneIcon tone={shown.tone} />
           <span className={styles.message}>{shown.message}</span>
+          {shown.actions.map((action) => (
+            <button
+              key={action.label}
+              type="button"
+              className={styles.action}
+              onClick={() => {
+                dismissToast();
+                action.run();
+              }}
+            >
+              {action.label}
+            </button>
+          ))}
           <button type="button" className={styles.close} aria-label="Tắt thông báo" title="Tắt" onClick={dismissToast}>
             <CloseIcon size={14} strokeWidth={2.4} />
           </button>
@@ -112,7 +141,8 @@ function ToneIcon({ tone }: { tone: ToastTone }) {
 
 /**
  * Lấy hàm hiện thông báo.
- * @returns  hàm nhận câu thông báo và kiểu, vd toast('Đã lưu thông tin cá nhân', 'success');
+ * @returns  hàm nhận câu thông báo, kiểu, nút hành động (không bắt buộc), vd toast('Đã lưu thông tin cá nhân', 'success'),
+ *           toast('Đã thêm nguồn', 'success', [{ label: 'Mở nguồn', run: () => navigate(...) }]);
  *           không truyền kiểu thì là thông tin (xanh lơ)
  */
 export function useToast(): ShowToast {

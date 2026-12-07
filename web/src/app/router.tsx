@@ -1,13 +1,15 @@
-/* Đường dẫn dạng #/... (như Cổng xử lí đơn). Mọi trang nằm trong AppLayout (thanh menu).
-   Bước Đăng nhập thêm trang Đăng nhập nằm ngoài khung, và kiểm tra đăng nhập trong AppLayout. */
+/* Đường dẫn dạng #/... (như Cổng xử lí đơn).
+   Trang Đăng nhập nằm ngoài khung; các trang còn lại nằm trong AppLayout (thanh menu, phải đăng nhập). */
 import { createHashRouter, Navigate } from 'react-router';
 import { ComingSoon } from '../components/ComingSoon';
 import { AppearancePage } from '../pages/appearance/AppearancePage';
+import { LoginPage } from '../pages/login/LoginPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
 import { AppLayout } from './AppLayout';
-import { HOME_PATH, PAGE_LABEL, PAGE_PATH } from './paths';
+import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH } from './paths';
 
 export const router = createHashRouter([
+  { path: LOGIN_PATH, element: <LoginPage /> },
   {
     element: <AppLayout />,
     children: [

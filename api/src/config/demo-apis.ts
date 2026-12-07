@@ -8,7 +8,7 @@ import { ApiException } from '../common/api-exception';
 
 /** Mọi API giả. Thêm API giả mới thì thêm tên vào đây. */
 export const DEMO_APIS = [
-  /** đăng nhập thử theo người dùng mẫu · bản thật: đăng nhập Google (làm ở bước Đăng nhập) */
+  /** đăng nhập thử theo người dùng mẫu (và danh sách tài khoản để chọn) · bản thật: đăng nhập Google (chưa làm, cần OAuth client cá nhân) */
   'dev-login',
 ] as const satisfies readonly `dev-${string}`[];
 export type DemoApi = (typeof DEMO_APIS)[number];
