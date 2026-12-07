@@ -1,4 +1,4 @@
-/* Thẻ Thành viên (theo member-info.css, teams.css của bản mẫu): khung có tiêu đề, danh sách Chờ xử lí. */
+/* Thẻ Thành viên (theo member-info.css, teams.css của bản mẫu): khung có tiêu đề, danh sách Chờ xử lí, bảng thành viên. */
 .card{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);min-width:0}
 .head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:24px 24px 0}
 .titleGroup{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
@@ -24,10 +24,16 @@
 /* nhãn "Bạn" (như bảng Quản lí tài khoản) */
 .you{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:500;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);vertical-align:1px;white-space:nowrap}
 
+/* bảng thành viên: chữ cái đại diện + họ tên + nhãn; vai trò là nhãn xám; dòng ghi chú cuối khung */
+.memberName{display:inline-flex;align-items:center;gap:10px}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.foot{margin:0;padding:14px 24px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+
 @media (max-width:640px){
   .head{padding:20px 16px 0}
   .list{margin:16px 16px 20px}
   .empty{margin:16px 16px 20px}
+  .foot{padding:14px 16px}
   .item{grid-template-columns:auto minmax(0,1fr)}
   .actions{grid-column:2}
 }

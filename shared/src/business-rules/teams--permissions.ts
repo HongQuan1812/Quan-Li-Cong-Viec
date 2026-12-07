@@ -18,6 +18,7 @@ export const TEAM_PERMISSION_MESSAGES = {
   owner: 'Chỉ chủ nhóm làm được việc này.',
   invite: 'Bạn cần quyền Mời thành viên để làm việc này.',
   approveMembers: 'Bạn cần quyền Duyệt thành viên để làm việc này.',
+  viewMembers: 'Bạn cần quyền Xem thành viên để làm việc này.',
   membersTab: 'Bạn cần quyền Xem thành viên, Mời thành viên hoặc Duyệt thành viên để làm việc này.',
 } as const;
 

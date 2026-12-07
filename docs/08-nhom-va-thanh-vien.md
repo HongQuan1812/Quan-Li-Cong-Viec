@@ -68,13 +68,17 @@ Nhóm công khai         │                                         │
 | Việc chưa xong | Số việc người đó thực hiện hoặc theo dõi, chưa xong |
 | Thông tin | Chỉ khi có `viewInfo`: **Đủ** / **Thiếu N** (nhóm không yêu cầu gì: —) |
 
-- Ô thao tác: link **Xem thông tin** (`viewInfo`) / **Điền thông tin** (dòng của mình, không cần quyền); nút **⋯** gồm Đổi vai trò (`manage`), Chuyển chủ nhóm (chủ nhóm), Bỏ khỏi nhóm (`manage`).
-- Tìm, lọc, sắp xếp, phân trang. Nút **Mời thành viên**.
+- Ô thao tác: link **Xem thông tin** (`viewInfo`) / **Điền thông tin** (dòng của mình, không cần quyền); nút **⋯** gồm Đổi vai trò (`manage`), Chuyển chủ nhóm (chủ nhóm, dòng người khác), Bỏ khỏi nhóm (`manage`; chủ nhóm, người quản lí cuối cùng thì khóa kèm lí do). Không có mục nào thì không có nút ⋯.
+  - **Đổi vai trò**: hộp chọn một vai trò của nhóm. Người quản lí cuối cùng đổi sang vai trò không có Quản lí nhóm thì báo dưới ô "Nhóm phải còn ít nhất một người có quyền Quản lí nhóm."
+  - **Chuyển chủ nhóm**: hộp hỏi lại "Chuyển chủ nhóm?".
+  - Cả ba chờ 10 giây hoàn tác; trong lúc chờ dòng mờ đi, xong thì dòng chớp sáng. Tự bỏ mình khỏi nhóm thì xong về Nhóm của tôi.
+- Tìm (theo họ tên, vai trò), lọc, sắp xếp, phân trang ở máy chủ. Mặc định xếp theo vai trò (thứ tự ở thẻ Thiết lập), rồi họ tên A → Z. Nút **Mời thành viên**.
+- Người không có `manage`: dòng ghi chú cuối khung "Chỉ vai trò có quyền Quản lí nhóm mới bỏ người khỏi nhóm, đổi vai trò được."
 - **Xuất Excel**: đúng các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang. Không có dòng nào khớp thì nút khóa.
   - Đầu sheet: Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi.
   - Cột: STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong.
   - Có `viewInfo`: thêm cột Thông tin và mỗi trường thông tin một cột (ngày dd/mm/yyyy, tệp ghi tên tệp, nhãn trong ngoặc).
-  - Tên tệp `thanh-vien-<tên nhóm>.xlsx`.
+  - Tên tệp `thanh-vien-<tên nhóm bỏ dấu, nối gạch ngang>.xlsx`, vd `thanh-vien-phong-dao-tao.xlsx`. Bấm là tải về máy (máy chủ dựng file).
 
 **Chờ xử lí** (chỉ hiện khi có việc chờ): xin vào, xin rời (Duyệt / Từ chối), lời mời chưa nhận (Hủy lời mời). Người chỉ mời / duyệt được mà không xem được danh sách thì thẻ chỉ có khung này.
 

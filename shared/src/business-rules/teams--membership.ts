@@ -1,4 +1,4 @@
-/* Luật vào, ra nhóm (docs 08, 03): mời bằng Gmail, vai trò người mới, khi nào phải chờ duyệt, ai không rời / bị bỏ được.
+/* Luật vào, ra nhóm (docs 08, 03): mời bằng Gmail, vai trò người mới, khi nào phải chờ duyệt, ai không rời / bị bỏ được, đổi vai trò.
    Frontend (khóa nút kèm lí do) và backend (kiểm lại) cùng dùng. */
 import type { MemberBlock } from '../aux-schema/teams--requests';
 
@@ -34,6 +34,20 @@ export function memberBlock(member: { isOwner: boolean; isManager: boolean }, ma
   if (member.isOwner) return 'owner';
   if (member.isManager && managerCount <= 1) return 'lastManager';
   return null;
+}
+
+/** Đổi vai trò làm nhóm hết người có quyền Quản lí nhóm (hiện dưới ô Vai trò, cũng là câu báo 422 của API). */
+export const LAST_MANAGER_ROLE_MESSAGE = 'Nhóm phải còn ít nhất một người có quyền Quản lí nhóm.';
+
+/**
+ * Đổi vai trò có làm nhóm hết người quản lí không: người quản lí cuối cùng đổi sang vai trò không có quyền Quản lí nhóm.
+ * @param member           isManager: vai trò hiện tại có quyền Quản lí nhóm
+ * @param newRoleIsManager vai trò mới có quyền Quản lí nhóm
+ * @param managerCount     số thành viên có quyền Quản lí nhóm (tính cả người này)
+ * @returns                true = không đổi được
+ */
+export function roleChangeLeavesNoManager(member: { isManager: boolean }, newRoleIsManager: boolean, managerCount: number): boolean {
+  return member.isManager && !newRoleIsManager && managerCount <= 1;
 }
 
 /**

@@ -7,15 +7,21 @@ import styles from './ChoiceList.module.css';
  * Khung danh sách lựa chọn kèm tên nhóm lựa chọn và ghi chú.
  * @param label     tên nhóm lựa chọn, vd "Hiển thị"
  * @param hint      ghi chú dưới khung, vd "Không chọn: vào, ra tự do."
+ * @param error     câu báo lỗi dưới khung (màu đỏ, như Field), vd "Nhóm phải còn ít nhất một người có quyền Quản lí nhóm."
  * @param children  các ChoiceOption
  * @returns         <fieldset>
  */
-export function ChoiceList({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function ChoiceList({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
   return (
     <fieldset className={styles.group}>
       <legend>{label}</legend>
       <div className={styles.list}>{children}</div>
       {hint && <small className={styles.hint}>{hint}</small>}
+      {error && (
+        <span className={styles.error} role="alert">
+          {error}
+        </span>
+      )}
     </fieldset>
   );
 }

@@ -1,8 +1,8 @@
 /* Thẻ Thành viên của nhóm (theo members.js của bản mẫu, docs 08). Bước 3b: khung Chờ xử lí và nút Mời thành viên.
    Chờ xử lí: xin vào, xin rời (người duyệt: Duyệt / Từ chối), lời mời chưa nhận (người mời, người duyệt: Hủy lời mời); chỉ hiện khi có việc chờ.
    Người chỉ mời / duyệt được mà không xem được danh sách: thẻ chỉ có khung Chờ xử lí (không có gì thì báo trống), nút Mời ở khung này.
-   Bước 3c thêm khung Danh sách thành viên (bảng, nút ⋯, Xuất Excel); nút Mời thành viên chuyển lên khung đó. */
-import { useState, type ReactNode } from 'react';
+   Xem được danh sách: khung Danh sách thành viên (MembersListCard: bảng, nút ⋯, Xuất Excel), nút Mời thành viên ở khung đó. */
+import { useState } from 'react';
 import { Navigate } from 'react-router';
 import {
   MEMBERSHIP_REQUEST_KIND_LABEL,
@@ -24,12 +24,14 @@ import { InviteDialog } from '../../features/teams/InviteDialog';
 import { requestUndoKey, useMembershipActions } from '../../features/teams/useMembershipActions';
 import { useUndoable } from '../../features/undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
+import { MembersListCard } from './MembersListCard';
 import styles from './MembersTab.module.css';
+import { TabCard } from './TabCard';
 import { useTeamOutlet } from './teamOutlet';
 
 /**
  * Thẻ Thành viên. Không xem được thẻ (mở thẳng đường dẫn) thì về Phân công.
- * @returns  khung Chờ xử lí (khi có việc chờ, hoặc khi không xem được danh sách), khung Danh sách thành viên (tạm)
+ * @returns  khung Chờ xử lí (khi có việc chờ, hoặc khi không xem được danh sách), khung Danh sách thành viên
  */
 export function MembersTab() {
   const { team, access } = useTeamOutlet();
@@ -50,7 +52,7 @@ export function MembersTab() {
     <>
       {/* Chờ xử lí: luôn hiện khi không xem được danh sách; xem được thì chỉ hiện khi có việc chờ */}
       {(loadError || requests.length > 0 || !seesList) && (
-        <Card
+        <TabCard
           title="Chờ xử lí"
           count={requests.length || undefined}
           refresh={<RefreshButton query={requestsQuery} label="Chờ xử lí" size="small" />}
@@ -69,43 +71,14 @@ export function MembersTab() {
           ) : (
             <p className={styles.empty}>Không có gì chờ xử lí.</p>
           )}
-        </Card>
+        </TabCard>
       )}
 
-      {/* Danh sách thành viên: làm ở bước 3c; nút Mời thành viên đặt ở đây */}
-      {seesList && (
-        <Card title="Danh sách thành viên" count={team.memberCount} actions={inviteButton}>
-          <p className={styles.empty}>Bảng thành viên sẽ làm ở bước 3c.</p>
-        </Card>
-      )}
+      {/* Danh sách thành viên: nút Mời thành viên đặt ở đây */}
+      {seesList && <MembersListCard team={team} access={access} inviteButton={inviteButton} />}
 
       <InviteDialog open={inviting} team={team} access={access} onClose={() => setInviting(false)} />
     </>
-  );
-}
-
-/**
- * Khung của thẻ: tiêu đề + số + nút tải lại, nút bên phải, nội dung.
- * @param title     tên khung
- * @param count     số nhỏ cạnh tên; bỏ trống = không có
- * @param refresh   nút ↻ cạnh tên
- * @param actions   nút bên phải tiêu đề
- * @param children  nội dung
- * @returns         <section>
- */
-function Card({ title, count, refresh, actions, children }: { title: string; count?: number; refresh?: ReactNode; actions?: ReactNode; children: ReactNode }) {
-  return (
-    <section className={styles.card}>
-      <div className={styles.head}>
-        <div className={styles.titleGroup}>
-          <h2 className={styles.title}>{title}</h2>
-          {count !== undefined && <span className={styles.count}>{count}</span>}
-          {refresh}
-        </div>
-        {actions}
-      </div>
-      {children}
-    </section>
   );
 }
 
