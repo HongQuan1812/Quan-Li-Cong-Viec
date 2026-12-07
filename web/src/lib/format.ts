@@ -51,3 +51,14 @@ export function parseDisplayDate(displayDate: string): string | null {
 export function isIsoDate(text: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(text) && parseDisplayDate(formatDate(text)) === text;
 }
+
+/**
+ * Độ dài thời gian bằng chữ (durText của bản mẫu): từ 1 ngày trở lên tính ngày, từ 1 giờ tính giờ, còn lại tính phút (ít nhất 1 phút).
+ * @param ms  số mili giây (không âm)
+ * @returns   vd '2 ngày', '5 giờ', '1 phút'
+ */
+export function formatDuration(ms: number): string {
+  if (ms >= 86_400_000) return `${Math.floor(ms / 86_400_000)} ngày`;
+  if (ms >= 3_600_000) return `${Math.floor(ms / 3_600_000)} giờ`;
+  return `${Math.max(1, Math.floor(ms / 60_000))} phút`;
+}

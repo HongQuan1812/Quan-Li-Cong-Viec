@@ -1,0 +1,230 @@
+/* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
+   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao.
+   Tiếp nhận, báo xong, hoàn thành (4b); sửa, đổi người, xóa (4c); giao lại khi người rời nhóm (4g). */
+import { Injectable } from '@nestjs/common';
+import {
+  TASK_MESSAGES,
+  allTaskPeopleAccepted,
+  canApproveTask,
+  canEditTaskPlan,
+  taskCreateErrors,
+  taskCreateMode,
+  taskOccurrences,
+  taskPlanErrors,
+  taskSpanDue,
+  type CreateTaskRequest,
+  type CreateTaskResponse,
+  type TaskDetail,
+  type TaskPlan,
+  type TaskStoredStatus,
+  type TeamAccess,
+} from '@qlcv/shared';
+import { ApiException } from '../common/api-exception';
+import { PrismaService } from '../common/prisma.service';
+import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
+import { Prisma } from '../generated/prisma/client';
+import { personalTeamId } from '../teams/personal-team';
+import { TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskRow } from './task-rows';
+import { TasksService } from './tasks.service';
+
+/** Cột của việc lấy từ phân công, thời gian (người thực hiện ghi riêng ở bảng TaskDoer). */
+interface PlanColumns {
+  followerId: string | null;
+  doerIds: string[];
+  due: Date | null;
+  start: Date | null;
+  end: Date | null;
+  allDay: boolean;
+  repeat: Prisma.InputJsonValue | typeof Prisma.DbNull;
+  need: number | null;
+  closeAt: Date | null;
+}
+
+/**
+ * Đổi phân công, thời gian (đã kiểm) sang cột của việc: ô của cách không chọn bỏ đi.
+ * Cho tự đăng kí: không có người thực hiện (thành viên đăng kí sau khi duyệt); khung thời gian: hạn chót là lúc kết thúc (lặp lại: lúc kết thúc của lần cuối).
+ * @param plan  phân công, thời gian
+ * @returns     cột của việc
+ */
+function planColumns(plan: TaskPlan): PlanColumns {
+  const span = plan.timeKind === 'span';
+  const signup = plan.assignMode === 'signup';
+  return {
+    followerId: plan.followerId || null,
+    doerIds: signup ? [] : plan.doerIds,
+    due: fromVietnamTime(span ? taskSpanDue(plan) : plan.due),
+    start: span ? fromVietnamTime(plan.start) : null,
+    end: span ? fromVietnamTime(plan.end) : null,
+    allDay: span && plan.allDay,
+    repeat: span && plan.repeat ? plan.repeat : Prisma.DbNull,
+    need: signup ? plan.need : null,
+    closeAt: signup ? fromVietnamTime(plan.closeAt) : null,
+  };
+}
+
+@Injectable()
+export class WorkflowService {
+  /**
+   * @param prisma        ghi việc, đọc thành viên
+   * @param tasksService  đọc việc mình thấy được
+   */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tasksService: TasksService,
+  ) {}
+
+  /**
+   * Thêm việc vào một nhóm (docs 04, mục Thêm việc). Việc vào đâu theo quyền (taskCreateMode):
+   * chỉ Thêm việc → Chờ duyệt, phân công đã chọn (không bắt buộc) chờ duyệt mới có hiệu lực ·
+   * có Duyệt và giao → giao ngay cho người đã chọn, hoặc mở đăng kí ngay · nhóm cá nhân → mình làm, mình theo dõi.
+   * Việc giao ngay: người thêm tự nhận phần của mình (là người thực hiện thì đã tiếp nhận, là người theo dõi thì đã tiếp nhận theo dõi); ai cũng đã tiếp nhận thì vào thẳng Đang làm.
+   * Lặp lại, Tạo thành mỗi buổi một việc: mỗi lần lặp một việc riêng (không lặp), cùng đầu việc là tên công việc; việc cho tự đăng kí cũng có đầu việc.
+   * @param teamId     nhóm của việc
+   * @param access     quyền của người thêm ở nhóm (đã có quyền Thêm việc)
+   * @param userId     người thêm
+   * @param taskInput  dữ liệu form
+   * @returns          các việc vừa thêm, theo thứ tự buổi
+   * @throws           ApiException 422 ô sai, người được chọn không ở nhóm
+   */
+  async createTask(teamId: string, access: TeamAccess, userId: string, taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
+    // Nhóm cá nhân: luôn giao cho mình, bỏ qua phân công gửi lên
+    const mode = taskCreateMode(access);
+    const plan: TaskPlan = mode === 'personal' ? { ...taskInput, assignMode: 'assign', followerId: userId, doerIds: [userId] } : taskInput;
+
+    // Kiểm các ô như form, người được chọn phải ở nhóm
+    const firstError = Object.values(taskCreateErrors({ ...taskInput, ...plan }, mode === 'assign', toVietnamTime(new Date())))[0];
+    if (firstError) throw new ApiException(422, firstError);
+    const columns = planColumns(plan);
+    await this.assertMembers(teamId, columns);
+
+    // Mốc tiếp nhận của người thêm (chỉ việc giao ngay), trạng thái lúc thêm
+    const now = new Date();
+    const nowText = toVietnamTime(now);
+    const selfAccepts = (personId: string | null) => mode !== 'propose' && plan.assignMode === 'assign' && personId === userId;
+    const accepted = allTaskPeopleAccepted({
+      followerAcceptedAt: selfAccepts(columns.followerId) ? nowText : null,
+      doers: columns.doerIds.map((doerId) => ({ user: { id: doerId }, acceptedAt: selfAccepts(doerId) ? nowText : null, finishedAt: null })),
+    });
+    const status: TaskStoredStatus = mode === 'propose' ? 'proposed' : plan.assignMode === 'signup' ? 'signup' : accepted ? 'doing' : 'assigned';
+
+    // Các việc tạo thành: mỗi buổi một việc (khung thời gian của buổi, hạn chót là lúc kết thúc buổi), hoặc một việc
+    const { doerIds, ...taskColumns } = columns;
+    const title = taskInput.title.trim();
+    const eachSession = plan.timeKind === 'span' && !!plan.repeat && taskInput.split === 'each';
+    const parts = eachSession
+      ? taskOccurrences(plan).map((session) => ({ start: fromVietnamTime(session.start), end: fromVietnamTime(session.end), due: fromVietnamTime(session.end), repeat: Prisma.DbNull }))
+      : [{}];
+    const series = eachSession || plan.assignMode === 'signup' ? title : null;
+
+    // Ghi trong một transaction: id tăng dần theo thứ tự buổi
+    const rows = await this.prisma.$transaction(
+      parts.map((part) =>
+        this.prisma.task.create({
+          data: {
+            teamId,
+            title,
+            content: taskInput.content as unknown as Prisma.InputJsonValue,
+            status,
+            ...taskColumns,
+            ...part,
+            series,
+            createdById: userId,
+            createdAt: now,
+            assignedAt: status === 'assigned' || status === 'doing' ? now : null,
+            followerAcceptedAt: selfAccepts(columns.followerId) ? now : null,
+            doers: { create: doerIds.map((doerId, position) => ({ userId: doerId, acceptedAt: selfAccepts(doerId) ? now : null, position })) },
+          },
+          include: TASK_INCLUDE,
+        }),
+      ),
+    );
+    return { tasks: rows.map((row) => toTaskSummary(row, access)) };
+  }
+
+  /**
+   * Thêm việc cá nhân (Việc của tôi): việc vào nhóm cá nhân của mình.
+   * @param userId     người thêm
+   * @param taskInput  dữ liệu form
+   * @returns          các việc vừa thêm
+   */
+  async createPersonalTask(userId: string, taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
+    const teamId = personalTeamId(userId);
+    const member = await this.prisma.member.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } }, include: { team: true, role: true } });
+    return this.createTask(teamId, teamAccessOfMember(member, userId), userId, taskInput);
+  }
+
+  /**
+   * Lưu khung Phân công của việc Chờ duyệt: chưa chốt nên đổi người, cách chọn người làm, thời gian thoải mái; chưa ai phải tiếp nhận.
+   * @param taskId  id việc
+   * @param userId  người lưu (người thêm việc, hoặc có quyền Duyệt và giao việc)
+   * @param plan    phân công, thời gian
+   * @returns       việc sau khi lưu
+   * @throws        ApiException 404 không thấy việc · 409 việc không còn Chờ duyệt · 403 không đổi được · 422 ô sai, người không ở nhóm
+   */
+  async saveTaskPlan(taskId: number, userId: string, plan: TaskPlan): Promise<TaskDetail> {
+    const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
+    if (row.status !== 'proposed') throw new ApiException(409, TASK_MESSAGES.notProposed);
+    if (!canEditTaskPlan(canApproveTask(access), toTaskSummary(row, access), userId)) throw new ApiException(403, TASK_MESSAGES.planForbidden);
+    return this.writePlan(row, access, plan, false, {});
+  }
+
+  /**
+   * Duyệt và giao (docs 04): lưu phân công rồi chốt. Giao cho người → Đã giao, người được chọn phải tiếp nhận · cho tự đăng kí → Đang mở đăng kí.
+   * @param taskId  id việc
+   * @param userId  người duyệt
+   * @param plan    phân công, thời gian
+   * @returns       việc sau khi duyệt
+   * @throws        ApiException 404 không thấy việc · 409 việc không còn Chờ duyệt · 403 thiếu quyền Duyệt và giao việc · 422 ô sai, người không ở nhóm
+   */
+  async approveTask(taskId: number, userId: string, plan: TaskPlan): Promise<TaskDetail> {
+    const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
+    if (row.status !== 'proposed') throw new ApiException(409, TASK_MESSAGES.notProposed);
+    if (!canApproveTask(access)) throw new ApiException(403, TASK_MESSAGES.approveForbidden);
+    const now = new Date();
+    const signup = plan.assignMode === 'signup';
+    return this.writePlan(row, access, plan, true, { status: signup ? 'signup' : 'assigned', approvedById: userId, approvedAt: now, assignedAt: signup ? null : now });
+  }
+
+  /**
+   * Kiểm rồi ghi phân công, thời gian của việc Chờ duyệt (người thực hiện ghi lại từ đầu, chưa ai tiếp nhận), kèm các cột đổi thêm.
+   * @param row             việc đang Chờ duyệt
+   * @param access          quyền của người lưu ở nhóm
+   * @param plan            phân công, thời gian
+   * @param peopleRequired  phải đủ người (Duyệt và giao)
+   * @param extra           cột đổi thêm (trạng thái, người duyệt…)
+   * @returns               việc sau khi ghi
+   * @throws                ApiException 422 ô sai, người không ở nhóm
+   */
+  private async writePlan(row: TaskRow, access: TeamAccess, plan: TaskPlan, peopleRequired: boolean, extra: Prisma.TaskUncheckedUpdateInput): Promise<TaskDetail> {
+    const firstError = Object.values(taskPlanErrors(plan, peopleRequired, toVietnamTime(new Date())))[0];
+    if (firstError) throw new ApiException(422, firstError);
+    const { doerIds, ...taskColumns } = planColumns(plan);
+    await this.assertMembers(row.teamId, { followerId: taskColumns.followerId, doerIds });
+    const updated = await this.prisma.task.update({
+      where: { id: row.id },
+      data: {
+        ...taskColumns,
+        // việc cho tự đăng kí có đầu việc (tên công việc), để Chốt người đếm số buổi
+        series: row.series ?? (plan.assignMode === 'signup' ? row.title : null),
+        ...extra,
+        followerAcceptedAt: null,
+        doers: { deleteMany: {}, create: doerIds.map((doerId, position) => ({ userId: doerId, position })) },
+      },
+      include: TASK_INCLUDE,
+    });
+    return toTaskDetail(updated, access);
+  }
+
+  /**
+   * Kiểm người theo dõi, người thực hiện được chọn đều ở nhóm.
+   * @param teamId  nhóm
+   * @param people  người theo dõi (null: chưa chọn), người thực hiện
+   * @throws        ApiException 422 có người không ở nhóm
+   */
+  private async assertMembers(teamId: string, people: Pick<PlanColumns, 'followerId' | 'doerIds'>): Promise<void> {
+    const uniqueIds = [...new Set([...(people.followerId ? [people.followerId] : []), ...people.doerIds])];
+    if (!uniqueIds.length) return;
+    const count = await this.prisma.member.count({ where: { teamId, userId: { in: uniqueIds } } });
+    if (count !== uniqueIds.length) throw new ApiException(422, TASK_MESSAGES.personNotMember);
+  }
+}

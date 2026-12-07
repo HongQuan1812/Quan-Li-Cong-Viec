@@ -15,6 +15,10 @@ import {
 export const ApiErrorBodySchema = z.object({ message: z.string() });
 export type ApiErrorBody = z.infer<typeof ApiErrorBodySchema>;
 
+/** Một người, gọn: id và họ tên (người tạo nhóm, người mời, người theo dõi việc…). */
+export const PersonSchema = z.object({ id: z.string(), name: z.string() });
+export type Person = z.infer<typeof PersonSchema>;
+
 /** Câu thông báo dùng chung cho mọi nhóm API, theo mã HTTP. */
 export const COMMON_MESSAGES = {
   /** Danh sách: trang, số dòng mỗi trang, sắp xếp hoặc lọc sai (cột không có, khoảng ở cột chữ…) (422) */

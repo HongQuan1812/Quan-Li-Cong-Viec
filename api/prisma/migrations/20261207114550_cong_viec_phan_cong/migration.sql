@@ -1,0 +1,6 @@
+-- AlterTable
+ALTER TABLE "Task" ADD COLUMN     "allDay" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "closeAt" TIMESTAMPTZ(3),
+ADD COLUMN     "end" TIMESTAMPTZ(3),
+ADD COLUMN     "need" INTEGER,
+ADD COLUMN     "start" TIMESTAMPTZ(3);

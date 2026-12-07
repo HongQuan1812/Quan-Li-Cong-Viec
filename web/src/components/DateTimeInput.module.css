@@ -1,0 +1,6 @@
+/* Ô ngày + ô giờ (theo .dateTime của bản mẫu): ô giờ bên phải; điện thoại thì ô giờ hẹp lại, điện thoại nhỏ thì xuống dưới. */
+.dateTime{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px}
+@media (max-width:620px){.dateTime{grid-template-columns:minmax(0,1fr) 96px}}
+@media (max-width:360px){.dateTime{grid-template-columns:minmax(0,1fr)}}
+/* chỉ có ô ngày (Cả ngày) */
+.dateTime.dateOnly{grid-template-columns:minmax(0,1fr)}

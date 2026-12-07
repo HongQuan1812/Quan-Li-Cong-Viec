@@ -1,6 +1,6 @@
 /* Đầu khung (theo .sectionHead của bản mẫu): tên khung + số + nút ↻ bên trái, các nút bên phải.
    Tên khung không giãn ra: khung hẹp (điện thoại) thì các nút xuống hàng riêng, tên khung không bị bóp.
-   Dùng ở khung Hồ sơ (trang Tôi), các khung của trang nhóm (TabCard), trang Quản lí tài khoản. */
+   Dùng ở khung Hồ sơ (trang Tôi), khung danh sách (ListCard: thẻ của trang nhóm, Việc của tôi), trang Quản lí tài khoản. */
 import type { ReactNode } from 'react';
 import styles from './SectionHead.module.css';
 

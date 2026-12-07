@@ -47,6 +47,24 @@ Nhánh `nhom` (tách từ `dang-nhap`). Làm **từng phần một**: mỗi ph�
 
 Để sang bước sau (cần Công việc / Nguồn): cột **Việc chưa xong** (bước 3 ghi "—"), khung **Công việc theo thành viên**, rời nhóm thì việc về Chờ duyệt (bước 4) · rời nhóm thì chép tệp Drive lên máy chủ (bước 7).
 
+### Bước 4: Công việc
+
+Nhánh `cong-viec` (tách từ `nhom`). Làm **từng phần một** như bước 3.
+
+**Chưa kiểm (07/12/2026):** 4a (kể cả Lặp lại, Tạo thành) đã commit và push theo lời người dùng để tắt máy, nhưng **người dùng chưa bấm thử**. Đầu phiên sau phải **nhắc người dùng kiểm** (hộp Thêm việc mới; trang việc Chờ duyệt #21, #23, #24, #25: khung Phân công, Lưu, Duyệt và giao; Lặp lại, Tạo thành mỗi buổi một việc). Người dùng ưng thì mới đánh ✓ dòng 4a, 4d và xóa đoạn này.
+
+Chờ bước khác: ô Nguồn (bước 6) · Mở đăng kí, Chốt người (bước 5) · việc AI đề xuất (bước 9) · tệp đính kèm của báo cáo tiến độ (bước 7) · gửi thông báo (bước 10).
+
+| # | Phần | Gồm | |
+|---|---|---|---|
+| 4a | Việc cơ bản | Bảng `Task` (người theo dõi, người thực hiện) · Thêm việc theo 3 trường hợp: chỉ Thêm việc → Chờ duyệt; có Duyệt và giao → Thêm và giao / Mở đăng kí; nhóm cá nhân → Đang làm · ô Người làm: Giao cho người / Cho thành viên tự đăng kí (số người cần, hạn đăng kí; đăng kí, chốt người ở bước 5) · ô Thời gian: Hạn chót / Khung thời gian (Từ, Đến, Cả ngày, Lặp lại: hằng ngày, các thứ, hằng tháng, hằng năm; việc mới lặp lại hỏi Tạo thành: một việc / mỗi buổi một việc) · việc Chờ duyệt: người thêm chọn trước phân công, thời gian (chưa có hiệu lực); khung **Phân công** ở trang việc (người thêm, người duyệt thấy giống nhau, đổi được, Lưu) · **Duyệt và giao** (giao cho người → Đã giao; tự đăng kí → Đang mở đăng kí) · trạng thái hiện (8 loại) tính ra · danh sách việc ở thẻ Phân công, trang Việc của tôi · trang việc (xem) | |
+| 4b | Vòng đời | Tiếp nhận (theo dõi / thực hiện) · Báo xong phần việc · Xác nhận hoàn thành · ô tích ở danh sách · thông báo đầu trang việc, đầu trang dính thu gọn được · lịch sử việc (bảng sự kiện riêng) | |
+| 4c | Sửa, đổi người, xóa | Sửa cả form · Đổi người (giữ mốc của người còn giữ) · Xóa (10 giây hoàn tác) · báo cáo tiến độ (nội dung) | |
+| 4d | Ô Thời gian đầy đủ | làm luôn ở 4a (Lặp lại, Tạo thành) | |
+| 4e | Nhóm công việc | Của nhóm, của tôi · khung Theo nhóm công việc (bấm để lọc, đổi tên, xóa có hoàn tác) · ô trong form việc · ô chọn ở trang việc | |
+| 4f | Bảng, thống kê | Bảng việc (tìm, cột Thời hạn, Nhóm công việc, lọc, sắp xếp) · khung Theo trạng thái · khung Theo nhóm (Việc của tôi) · nút Thống kê | |
+| 4g | Người rời nhóm | Việc về Chờ duyệt, gộp nhiều lần rời · nhóm Cần giao lại · cột Việc chưa xong, khung Công việc theo thành viên (để sau từ bước 3) | |
+
 ## Giai đoạn 2: Triển khai
 
 Khung Docker, CI/CD đã có từ bước 0 (chép Cổng). Làm khi app đủ dùng.

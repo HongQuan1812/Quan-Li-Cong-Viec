@@ -2,11 +2,11 @@
 import type { ComponentProps } from 'react';
 import styles from './Button.module.css';
 
-type ButtonVariant = 'default' | 'primary' | 'ghost' | 'danger';
+type ButtonVariant = 'default' | 'primary' | 'ok' | 'ghost' | 'danger';
 
 /** Mọi thuộc tính của thẻ <button> (kể cả ref) và kiểu nút. */
 interface ButtonProps extends ComponentProps<'button'> {
-  /** Kiểu nút: 'default' viền mảnh · 'primary' nền xanh (việc chính) · 'ghost' không viền (việc phụ) · 'danger' chữ đỏ (việc xóa) */
+  /** Kiểu nút: 'default' viền mảnh · 'primary' nền xanh (việc chính) · 'ok' nền xanh lá (duyệt) · 'ghost' không viền (việc phụ) · 'danger' chữ đỏ (việc xóa) */
   variant?: ButtonVariant;
   /** Cỡ nút: 'md' (mặc định) · 'sm' nhỏ hơn, cho nút trong dòng, trong thẻ (vd Sửa cuối dòng, Nhận lời, Duyệt) */
   size?: 'md' | 'sm';

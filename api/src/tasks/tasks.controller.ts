@@ -1,0 +1,124 @@
+/* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao).
+   GET /tasks/mine khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
+import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  CreateTaskResponseSchema,
+  CreateTaskRequestSchema,
+  TASK_ENDPOINTS,
+  TASK_MESSAGES,
+  TaskAssigneesResponseSchema,
+  TaskDetailSchema,
+  TaskPlanSchema,
+  TaskSummarySchema,
+  canCreateTask,
+  type CreateTaskRequest,
+  type CreateTaskResponse,
+  type TaskPlan,
+  type TaskAssigneesResponse,
+  type TaskDetail,
+  type TaskSummary,
+} from '@qlcv/shared';
+import { z } from 'zod';
+import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
+import { ApiException } from '../common/api-exception';
+import { openApiSchemaOf } from '../common/swagger';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { User } from '../generated/prisma/client';
+import { CurrentTeam, RequireTeam, type TeamContext } from '../teams/team-access.guard';
+import { TasksService } from './tasks.service';
+import { WorkflowService } from './workflow.service';
+
+/** Kiểm body thêm việc (sai định dạng thì 422); các ô bắt buộc kiểm ở WorkflowService theo cách thêm. */
+const createTaskBody = new ZodValidationPipe(CreateTaskRequestSchema, TASK_MESSAGES[422]);
+
+/** Kiểm body phân công (lưu, Duyệt và giao); các ô bắt buộc kiểm ở WorkflowService. */
+const taskPlanBody = new ZodValidationPipe(TaskPlanSchema, TASK_MESSAGES[422]);
+
+/**
+ * Đọc id việc trên đường dẫn.
+ * @param taskId  chữ trên đường dẫn
+ * @returns       id việc
+ * @throws        ApiException 404 không phải số nguyên dương
+ */
+function parseTaskId(taskId: string): number {
+  const id = Number(taskId);
+  if (!Number.isInteger(id) || id <= 0) throw new ApiException(404, TASK_MESSAGES[404]);
+  return id;
+}
+
+/** Danh sách việc trên Swagger. */
+const TaskListSchema = z.array(TaskSummarySchema);
+
+@ApiTags('tasks')
+@Controller()
+@RequireLogin()
+export class TasksController {
+  /**
+   * @param tasksService     đọc việc
+   * @param workflowService  thêm việc, đổi trạng thái
+   */
+  constructor(
+    private readonly tasksService: TasksService,
+    private readonly workflowService: WorkflowService,
+  ) {}
+
+  /** @throws  404 không ở nhóm */
+  @Get(TASK_ENDPOINTS.teamTasks)
+  @RequireTeam()
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskListSchema) })
+  listTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User): Promise<TaskSummary[]> {
+    return this.tasksService.listTeamTasks(team.id, access, user.id);
+  }
+
+  /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc · 422 ô sai, người được chọn không ở nhóm */
+  @Post(TASK_ENDPOINTS.teamTasks)
+  @RequireTeam(canCreateTask, TASK_MESSAGES.createForbidden)
+  @ApiCreatedResponse({ schema: openApiSchemaOf(CreateTaskResponseSchema) })
+  createTeamTask(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Body(createTaskBody) taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
+    return this.workflowService.createTask(team.id, access, user.id, taskInput);
+  }
+
+  /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc */
+  @Get(TASK_ENDPOINTS.assignees)
+  @RequireTeam(canCreateTask, TASK_MESSAGES.createForbidden)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskAssigneesResponseSchema) })
+  listAssignees(@CurrentTeam() { team }: TeamContext): Promise<TaskAssigneesResponse> {
+    return this.tasksService.listAssignees(team.id);
+  }
+
+  @Get(TASK_ENDPOINTS.myTasks)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskListSchema) })
+  listMyTasks(@CurrentUser() user: User): Promise<TaskSummary[]> {
+    return this.tasksService.listMyTasks(user.id);
+  }
+
+  /** @throws  422 ô sai */
+  @Post(TASK_ENDPOINTS.personalTasks)
+  @ApiCreatedResponse({ schema: openApiSchemaOf(CreateTaskResponseSchema) })
+  createPersonalTask(@CurrentUser() user: User, @Body(createTaskBody) taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
+    return this.workflowService.createPersonalTask(user.id, taskInput);
+  }
+
+  /** @throws  404 việc không có hoặc không thấy được */
+  @Get(TASK_ENDPOINTS.task)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  getTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
+    return this.tasksService.getTask(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 409 việc không còn Chờ duyệt · 403 không phải người thêm, không có quyền Duyệt và giao việc · 422 ô sai */
+  @Put(TASK_ENDPOINTS.taskPlan)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  saveTaskPlan(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(taskPlanBody) plan: TaskPlan): Promise<TaskDetail> {
+    return this.workflowService.saveTaskPlan(parseTaskId(taskId), user.id, plan);
+  }
+
+  /** @throws  404 không thấy việc · 409 việc không còn Chờ duyệt · 403 thiếu quyền Duyệt và giao việc · 422 ô sai */
+  @Post(TASK_ENDPOINTS.approveTask)
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  approveTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(taskPlanBody) plan: TaskPlan): Promise<TaskDetail> {
+    return this.workflowService.approveTask(parseTaskId(taskId), user.id, plan);
+  }
+}

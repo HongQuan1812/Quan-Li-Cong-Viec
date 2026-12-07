@@ -39,7 +39,7 @@ import { EMPTY_TEXT } from '../../lib/format';
 import { saveToDevice } from '../../lib/saveToDevice';
 import tableStyles from '../../components/table/table.module.css';
 import styles from './MembersTab.module.css';
-import { TabCard } from './TabCard';
+import { ListCard } from '../../components/ListCard';
 
 /** Số thành viên mỗi trang. */
 const PAGE_SIZE = 10;
@@ -51,7 +51,7 @@ const PAGE_SIZE = 10;
  * @param inviteButton  nút + Mời thành viên (không mời được: không có)
  * @param onViewInfo    bấm Xem thông tin một thành viên
  * @param onFillInfo    bấm Điền thông tin (dòng của mình)
- * @returns             khung (TabCard)
+ * @returns             khung (ListCard)
  */
 export function MembersListCard({
   team,
@@ -140,7 +140,7 @@ export function MembersListCard({
   );
 
   return (
-    <TabCard
+    <ListCard
       title="Danh sách thành viên"
       titleId="members-title"
       count={team.memberCount}
@@ -242,7 +242,7 @@ export function MembersListCard({
           scheduleTransferOwner(member);
         }}
       />
-    </TabCard>
+    </ListCard>
   );
 }
 

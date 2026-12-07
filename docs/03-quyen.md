@@ -30,8 +30,8 @@ Code: `PERMS` trong `js/domain/permissions.js`. Mô tả dưới đây hiện đ
 | Mã | Tên | Được làm |
 |---|---|---|
 | `seeAll` | Xem mọi việc | Thấy và mở mọi việc của nhóm, kể cả Chờ duyệt (chỉ xem, không duyệt). Không có thì chỉ thấy việc mình làm, theo dõi hoặc mình thêm |
-| `create` | Thêm việc | Thêm việc bằng tay, hoặc AI trích việc từ nguồn (việc được giao trong nguồn, hoặc việc làm trên nguồn theo yêu cầu) · Chỉ có quyền này: việc vào Chờ duyệt, chưa chọn được người, hạn · Có cả Duyệt và giao việc: tự chọn người, hạn và giao ngay · Gắn nguồn cần thêm Xem nguồn · Tạo, đổi tên, xóa **nhóm công việc** của nhóm ([04](04-cong-viec.md)) |
-| `approve` | Duyệt và giao việc | Duyệt việc Chờ duyệt (cả việc về Chờ duyệt vì có người rời nhóm): chọn người theo dõi, người thực hiện, hạn rồi giao · Sửa việc Chờ duyệt; đổi người của việc đã giao · Xóa việc người khác thêm; thêm, bớt đoạn trích |
+| `create` | Thêm việc | Thêm việc bằng tay, hoặc AI trích việc từ nguồn (việc được giao trong nguồn, hoặc việc làm trên nguồn theo yêu cầu) · Chỉ có quyền này: việc vào Chờ duyệt, chọn trước được phân công, thời gian (chưa có hiệu lực, duyệt xong mới giao); đổi được ở khung Phân công khi còn Chờ duyệt · Có cả Duyệt và giao việc: tự chọn người, hạn và giao ngay · Gắn nguồn cần thêm Xem nguồn · Tạo, đổi tên, xóa **nhóm công việc** của nhóm ([04](04-cong-viec.md)) |
+| `approve` | Duyệt và giao việc | Duyệt việc Chờ duyệt (cả việc về Chờ duyệt vì có người rời nhóm): đổi phân công, thời gian ở khung Phân công rồi Duyệt và giao · Sửa việc Chờ duyệt; đổi người của việc đã giao · Xóa việc người khác thêm; thêm, bớt đoạn trích |
 
 ### Nguồn
 

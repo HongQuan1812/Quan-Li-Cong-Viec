@@ -1,4 +1,5 @@
 /* Nút chọn một trong vài lựa chọn ngắn nằm liền nhau (như .seg của bản mẫu), vd nguồn giá trị "Tự điền · Từ trang Tôi".
+   fill: hết bề ngang, các nút chia đều (modeSwitch trong form của bản mẫu, vd Hạn chót / Khung thời gian).
    Là nhóm nút tròn (radio) để bàn phím, trình đọc màn hình dùng được. */
 import styles from './Segmented.module.css';
 
@@ -9,6 +10,7 @@ import styles from './Segmented.module.css';
  * @param options   các lựa chọn [giá trị, chữ hiện]
  * @param value     giá trị đang chọn
  * @param onChange  gọi với giá trị mới
+ * @param fill      hết bề ngang, các nút chia đều
  * @returns         nhóm nút
  */
 export function Segmented<Value extends string>({
@@ -17,15 +19,17 @@ export function Segmented<Value extends string>({
   options,
   value,
   onChange,
+  fill = false,
 }: {
   name: string;
   label: string;
   options: readonly (readonly [Value, string])[];
   value: Value;
   onChange: (nextValue: Value) => void;
+  fill?: boolean;
 }) {
   return (
-    <div className={styles.seg} role="radiogroup" aria-label={label}>
+    <div className={`${styles.seg} ${fill ? styles.fill : ''}`} role="radiogroup" aria-label={label}>
       {options.map(([optionValue, text]) => (
         <label key={optionValue}>
           <input type="radio" className="sr-only" name={name} value={optionValue} checked={optionValue === value} onChange={() => onChange(optionValue)} />

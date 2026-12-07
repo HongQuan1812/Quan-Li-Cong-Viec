@@ -1,0 +1,100 @@
+/* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, người chọn được khi giao, thêm việc,
+   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao).
+   Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc). */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ENDPOINTS,
+  approveTaskPath,
+  taskAssigneesPath,
+  taskPath,
+  taskPlanPath,
+  teamTasksPath,
+  type CreateTaskRequest,
+  type CreateTaskResponse,
+  type TaskAssigneesResponse,
+  type TaskDetail,
+  type TaskPlan,
+  type TaskSummary,
+} from '@qlcv/shared';
+import { apiFetch } from './client';
+
+/** Khóa lưu tạm mọi dữ liệu việc trong TanStack Query. */
+export const TASKS_KEY = ['tasks'] as const;
+
+/**
+ * Việc của một nhóm mình thấy được (thẻ Phân công), mới tạo lên trên.
+ * @param teamId  id nhóm
+ * @returns       kết quả useQuery; data = các việc
+ */
+export function useTeamTasks(teamId: string) {
+  return useQuery({ queryKey: [...TASKS_KEY, 'team', teamId], queryFn: () => apiFetch<TaskSummary[]>(teamTasksPath(teamId)) });
+}
+
+/**
+ * Việc của tôi: gom mọi nhóm của mình, kèm việc cá nhân.
+ * @returns  kết quả useQuery; data = các việc
+ */
+export function useMyTasks() {
+  return useQuery({ queryKey: [...TASKS_KEY, 'mine'], queryFn: () => apiFetch<TaskSummary[]>(ENDPOINTS.tasks.myTasks) });
+}
+
+/**
+ * Một việc (trang việc).
+ * @param taskId  id việc
+ * @returns       kết quả useQuery; lỗi 404 khi không có hoặc không thấy được
+ */
+export function useTask(taskId: number) {
+  return useQuery({ queryKey: [...TASKS_KEY, 'task', taskId], queryFn: () => apiFetch<TaskDetail>(taskPath(taskId)) });
+}
+
+/**
+ * Người chọn được làm người theo dõi, người thực hiện (form Thêm và giao).
+ * @param teamId   id nhóm
+ * @param enabled  chỉ hỏi khi form có ô người
+ * @returns        kết quả useQuery; data = các thành viên theo thứ tự vào nhóm
+ */
+export function useTaskAssignees(teamId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...TASKS_KEY, 'assignees', teamId],
+    queryFn: () => apiFetch<TaskAssigneesResponse>(taskAssigneesPath(teamId)),
+    select: (response) => response.people,
+    enabled,
+  });
+}
+
+/**
+ * Thêm việc: mutateAsync({ teamId, taskInput }) → các việc vừa thêm (mỗi buổi một việc thì nhiều việc). teamId null = việc cá nhân (Việc của tôi).
+ * @returns  kết quả useMutation
+ */
+export function useCreateTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ teamId, taskInput }: { teamId: string | null; taskInput: CreateTaskRequest }) =>
+      apiFetch<CreateTaskResponse>(teamId ? teamTasksPath(teamId) : ENDPOINTS.tasks.personalTasks, { method: 'POST', body: JSON.stringify(taskInput) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}
+
+/**
+ * Lưu khung Phân công của việc Chờ duyệt: mutateAsync({ taskId, plan }) → việc sau khi lưu.
+ * @returns  kết quả useMutation
+ */
+export function useSaveTaskPlan() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, plan }: { taskId: number; plan: TaskPlan }) => apiFetch<TaskDetail>(taskPlanPath(taskId), { method: 'PUT', body: JSON.stringify(plan) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}
+
+/**
+ * Duyệt và giao: mutateAsync({ taskId, plan }) → việc sau khi duyệt (Đã giao / Đang mở đăng kí).
+ * @returns  kết quả useMutation
+ */
+export function useApproveTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, plan }: { taskId: number; plan: TaskPlan }) => apiFetch<TaskDetail>(approveTaskPath(taskId), { method: 'POST', body: JSON.stringify(plan) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}

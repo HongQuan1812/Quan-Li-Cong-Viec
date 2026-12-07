@@ -15,6 +15,8 @@ interface FieldProps {
   children: ReactNode;
   /** 'label' (mặc định): bấm vào nhãn thì con trỏ vào ô · 'div': ô gồm nhiều lựa chọn (nút tròn, ô vuông), nhãn đặt tên cho cả nhóm */
   tag?: 'label' | 'div';
+  /** Ẩn tên ô (chỉ cho trình đọc màn hình): ô duy nhất của một nhóm ô đã ghi tên (FieldGroup, như .fieldGroup.solo của bản mẫu) */
+  hideLabel?: boolean;
 }
 
 /**
@@ -33,11 +35,11 @@ export function RequiredMark() {
  * Bọc một ô nhập: nhãn ở trên, ô nhập, ghi chú, rồi câu báo lỗi. Bấm vào nhãn thì con trỏ vào ô nhập.
  * @returns  thẻ <label> chứa toàn bộ (tag 'div': nhóm có tên)
  */
-export function Field({ label, required = false, hint, error, children, tag = 'label' }: FieldProps) {
+export function Field({ label, required = false, hint, error, children, tag = 'label', hideLabel = false }: FieldProps) {
   const labelId = useId();
   const content = (
     <>
-      <span id={tag === 'div' ? labelId : undefined}>
+      <span id={tag === 'div' ? labelId : undefined} className={hideLabel ? 'sr-only' : undefined}>
         {label}
         {required && <RequiredMark />}
       </span>

@@ -19,6 +19,7 @@
   --s-xet-bg:#E6EFFC; --s-xet-fg:#1F5FBF;   /* Đang xét: xanh dương */
   --s-bs-bg:#FAF1D6; --s-bs-fg:#8A6510;     /* Cần bổ sung: vàng */
   --s-bsg-bg:#F2EFF7; --s-bsg-fg:#665092;
+  --gray-dot:#8E97A8; --s-reg-bg:#FBE9F3; --s-reg-fg:#A1306F;   /* chấm Chờ duyệt · Đang mở đăng kí (bản mẫu) */
   --s-duyet-bg:#E6F2EE; --s-duyet-fg:#16705B;
   --s-tc-bg:#FBEEEB; --s-tc-fg:#A93C2C;
   /* biểu đồ vành khuyên theo loại đơn: 5 màu cho 5 loại nhiều nhất, xám cho "Khác"; chữ trên lát màu / lát xám */
@@ -47,6 +48,7 @@
   --s-xet-bg:#1A2940; --s-xet-fg:#8CB8F2;
   --s-bs-bg:#332B15; --s-bs-fg:#E8C66A;
   --s-bsg-bg:#2A2536; --s-bsg-fg:#BFAEE3;
+  --gray-dot:#6B7689; --s-reg-bg:#3A1D2E; --s-reg-fg:#F0A3CC;
   --s-duyet-bg:#1C3530; --s-duyet-fg:#7FD3B9;
   --s-tc-bg:#33201C; --s-tc-fg:#EE9586;
   --chart-1:#5CBDF3; --chart-2:#5CC3A6; --chart-3:#E8B54F; --chart-4:#AE98EA; --chart-5:#EE8FA4; --chart-other:#3A4558;
@@ -65,6 +67,7 @@
   --s-xet-bg:#1A2940; --s-xet-fg:#8CB8F2;
   --s-bs-bg:#332B15; --s-bs-fg:#E8C66A;
   --s-bsg-bg:#2A2536; --s-bsg-fg:#BFAEE3;
+  --gray-dot:#6B7689; --s-reg-bg:#3A1D2E; --s-reg-fg:#F0A3CC;
   --s-duyet-bg:#1C3530; --s-duyet-fg:#7FD3B9;
   --s-tc-bg:#33201C; --s-tc-fg:#EE9586;
   --chart-1:#5CBDF3; --chart-2:#5CC3A6; --chart-3:#E8B54F; --chart-4:#AE98EA; --chart-5:#EE8FA4; --chart-other:#3A4558;

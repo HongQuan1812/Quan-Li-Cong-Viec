@@ -1,0 +1,343 @@
+/* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
+   phân công của việc Chờ duyệt (lưu, Duyệt và giao).
+   Danh sách không phân trang ở máy chủ (như bản mẫu): giao diện chia nhóm, sau này tìm, lọc, sắp xếp trong trình duyệt.
+   Máy chủ chỉ trả việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
+import { z } from 'zod';
+import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
+import { TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
+import { taskOccurrences } from '../business-rules/tasks--time';
+import { PersonSchema } from './common';
+
+/* ---------- Đường dẫn (phần sau /api) ---------- */
+
+export const TASK_ENDPOINTS = {
+  /** GET → TaskSummary[]: việc của nhóm mình thấy được (thẻ Phân công) · POST CreateTaskRequest → CreateTaskResponse (201): thêm việc (quyền Thêm việc) */
+  teamTasks: '/teams/:teamId/tasks',
+  /** GET → TaskAssigneesResponse: người chọn được làm người theo dõi, người thực hiện (mọi thành viên nhóm; quyền Thêm việc) */
+  assignees: '/teams/:teamId/tasks/assignees',
+  /** GET → TaskSummary[]: Việc của tôi, gom từ mọi nhóm của mình, kèm việc cá nhân */
+  myTasks: '/tasks/mine',
+  /** POST CreateTaskRequest → CreateTaskResponse (201): thêm việc cá nhân (Việc của tôi), mình làm, mình theo dõi */
+  personalTasks: '/tasks/personal',
+  /** GET → TaskDetail: trang việc; không thấy được thì 404 */
+  task: '/tasks/:taskId',
+  /** PUT TaskPlan → TaskDetail: lưu khung Phân công của việc Chờ duyệt (người thêm việc, người có quyền Duyệt và giao việc) */
+  taskPlan: '/tasks/:taskId/plan',
+  /** POST TaskPlan → TaskDetail: Duyệt và giao (quyền Duyệt và giao việc): lưu phân công rồi giao cho người / mở đăng kí */
+  approveTask: '/tasks/:taskId/approve',
+} as const;
+
+/**
+ * Đường dẫn API việc của một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/tasks'
+ */
+export function teamTasksPath(teamId: string): string {
+  return TASK_ENDPOINTS.teamTasks.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API người chọn được khi giao việc ở một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/tasks/assignees'
+ */
+export function taskAssigneesPath(teamId: string): string {
+  return TASK_ENDPOINTS.assignees.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5'
+ */
+export function taskPath(taskId: number): string {
+  return TASK_ENDPOINTS.task.replace(':taskId', String(taskId));
+}
+
+/**
+ * Đường dẫn API phân công của một việc Chờ duyệt.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/plan'
+ */
+export function taskPlanPath(taskId: number): string {
+  return TASK_ENDPOINTS.taskPlan.replace(':taskId', String(taskId));
+}
+
+/**
+ * Đường dẫn API Duyệt và giao một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/approve'
+ */
+export function approveTaskPath(taskId: number): string {
+  return TASK_ENDPOINTS.approveTask.replace(':taskId', String(taskId));
+}
+
+/* ---------- Dữ liệu gửi / nhận ---------- */
+
+/** Giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
+export const VIETNAM_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+/**
+ * Chữ có phải giờ Việt Nam hợp lệ không.
+ * @param text  chữ cần xét
+ * @returns     true nếu đúng dạng 'YYYY-MM-DDTHH:mm' và là ngày giờ có thật
+ */
+export function isVietnamTime(text: string): boolean {
+  return VIETNAM_TIME_PATTERN.test(text) && !Number.isNaN(Date.parse(`${text}:00Z`)) && new Date(`${text}:00Z`).toISOString().slice(0, 16) === text;
+}
+
+/** Cách chọn người làm (assignModeField của bản mẫu): giao cho người · cho thành viên tự đăng kí (đăng kí, chốt người: bước Lịch). */
+export const TASK_ASSIGN_MODES = ['assign', 'signup'] as const;
+export type TaskAssignMode = (typeof TASK_ASSIGN_MODES)[number];
+
+/** Loại thời gian (taskTimeField của bản mẫu): hạn chót · khung thời gian (hiện ở Lịch; hạn chót là lúc kết thúc). */
+export const TASK_TIME_KINDS = ['due', 'span'] as const;
+export type TaskTimeKind = (typeof TASK_TIME_KINDS)[number];
+
+/**
+ * Kiểu lặp của khung thời gian (repeat của bản mẫu), mốc là ngày bắt đầu:
+ * { days: [0..6] } hằng ngày (đủ 7 thứ) / các thứ trong tuần (0 = Thứ Hai) ·
+ * { month: 'date' } hằng tháng, cùng ngày (tháng không có ngày đó thì bỏ qua) · { month: 'nth' } cùng thứ, cùng tuần thứ mấy · { month: 'last' } cùng thứ, tuần cuối ·
+ * { year: true } hằng năm, cùng ngày, cùng tháng (29/02 chỉ năm nhuận).
+ */
+export const TaskRepeatSchema = z.union([
+  z.object({ days: z.array(z.number().int().min(0).max(6)) }),
+  z.object({ month: z.enum(['date', 'nth', 'last']) }),
+  z.object({ year: z.literal(true) }),
+]);
+export type TaskRepeat = z.infer<typeof TaskRepeatSchema>;
+
+/** Kiểu lặp gửi lên: bỏ thứ trùng, xếp Thứ Hai trước. */
+const TaskRepeatInputSchema = TaskRepeatSchema.transform((repeat): TaskRepeat => ('days' in repeat ? { days: [...new Set(repeat.days)].sort((a, b) => a - b) } : repeat));
+
+/** Tạo thành (việc mới lặp lại): một việc cho cả đợt · mỗi buổi một việc riêng (cùng đầu việc là tên công việc). */
+export const TASK_SPLIT_MODES = ['one', 'each'] as const;
+export type TaskSplitMode = (typeof TASK_SPLIT_MODES)[number];
+
+/** Số người cần của việc cho tự đăng kí. */
+export const TASK_NEED_RANGE = { min: 1, max: 30 } as const;
+
+/** Một người thực hiện và các mốc của người đó. */
+export const TaskDoerSchema = z.object({
+  user: PersonSchema,
+  /** lúc tiếp nhận; chưa: null */
+  acceptedAt: z.string().nullable(),
+  /** lúc báo xong phần việc; chưa: null */
+  finishedAt: z.string().nullable(),
+});
+export type TaskDoer = z.infer<typeof TaskDoerSchema>;
+
+/** Một việc ở danh sách (dòng việc). Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
+export const TaskSummarySchema = z.object({
+  /** số tăng dần, hiện là "Công việc #5" */
+  id: z.number().int().positive(),
+  /** nhóm của việc; nhóm cá nhân: personal = true, tên "Cá nhân" */
+  team: z.object({ id: z.string(), name: z.string(), personal: z.boolean() }),
+  title: z.string(),
+  /** trạng thái lưu; trạng thái hiện tính bằng taskStatusOf */
+  status: z.enum(TASK_STORED_STATUSES),
+  /** hạn chót (khung thời gian: lúc kết thúc); không có: null */
+  due: z.string().nullable(),
+  /** khung thời gian: lúc bắt đầu, lúc kết thúc; việc theo hạn chót: null */
+  start: z.string().nullable(),
+  end: z.string().nullable(),
+  /** khung thời gian Cả ngày (chỉ tính ngày) */
+  allDay: z.boolean(),
+  /** khung thời gian lặp lại; không lặp: null */
+  repeat: TaskRepeatSchema.nullable(),
+  /** cho thành viên tự đăng kí: số người cần; giao cho người: null (việc Chờ duyệt: cách đã chọn, duyệt xong mới mở đăng kí) */
+  need: z.number().int().nullable(),
+  /** cho tự đăng kí: hạn đăng kí; giao cho người: null */
+  closeAt: z.string().nullable(),
+  /** lúc xác nhận hoàn thành; chưa: null */
+  doneAt: z.string().nullable(),
+  createdAt: z.string(),
+  /** AI đề xuất từ nguồn (người tạo hiện là "AI") */
+  ai: z.boolean(),
+  /** người thêm việc; việc AI đề xuất: null */
+  createdBy: PersonSchema.nullable(),
+  /** người theo dõi; chưa có: null. Việc Chờ duyệt: người đã chọn, duyệt xong mới giao */
+  follower: PersonSchema.nullable(),
+  /** lúc người theo dõi tiếp nhận; chưa: null */
+  followerAcceptedAt: z.string().nullable(),
+  /** người thực hiện, theo thứ tự lúc giao. Việc Chờ duyệt: người đã chọn, duyệt xong mới giao */
+  doers: z.array(TaskDoerSchema),
+  /** người đang xem duyệt và giao được việc ở nhóm này */
+  canApprove: z.boolean(),
+});
+export type TaskSummary = z.infer<typeof TaskSummarySchema>;
+
+/** Trang việc: thêm nội dung, người duyệt. */
+export const TaskDetailSchema = TaskSummarySchema.extend({
+  content: RichTextDocSchema,
+  /** người bấm Duyệt và giao; việc thêm và giao ngay: null */
+  approvedBy: PersonSchema.nullable(),
+  approvedAt: z.string().nullable(),
+  /** lúc giao việc; chưa giao: null */
+  assignedAt: z.string().nullable(),
+});
+export type TaskDetail = z.infer<typeof TaskDetailSchema>;
+
+/** Trả về từ GET assignees: thành viên theo thứ tự vào nhóm. */
+export const TaskAssigneesResponseSchema = z.object({ people: z.array(PersonSchema) });
+export type TaskAssigneesResponse = z.infer<typeof TaskAssigneesResponseSchema>;
+
+/**
+ * Phân công và thời gian của việc (nhóm Phân công, Thời gian của form Thêm việc; khung Phân công của việc Chờ duyệt).
+ * Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'; '' = chưa nhập. Ô của cách không chọn bị bỏ qua.
+ */
+export const TaskPlanSchema = z.object({
+  assignMode: z.enum(TASK_ASSIGN_MODES),
+  /** người theo dõi; '' = chưa chọn */
+  followerId: z.string(),
+  /** giao cho người: người thực hiện */
+  doerIds: z.array(z.string()).transform((doerIds) => [...new Set(doerIds)]),
+  /** cho tự đăng kí: số người cần; ô trống / sai: null */
+  need: z.number().int().nullable(),
+  /** cho tự đăng kí: hạn đăng kí */
+  closeAt: z.string().trim(),
+  timeKind: z.enum(TASK_TIME_KINDS),
+  /** hạn chót */
+  due: z.string().trim(),
+  /** khung thời gian: lúc bắt đầu, lúc kết thúc (Cả ngày: 00:00, 23:59) */
+  start: z.string().trim(),
+  end: z.string().trim(),
+  allDay: z.boolean(),
+  /** khung thời gian lặp lại; không lặp: null */
+  repeat: TaskRepeatInputSchema.nullable(),
+});
+export type TaskPlan = z.infer<typeof TaskPlanSchema>;
+
+/** Body của POST thêm việc (form Thêm việc mới): tên, nội dung, phân công, thời gian. Nhóm cá nhân bỏ qua phân công (mình làm, mình theo dõi). */
+export const CreateTaskRequestSchema = TaskPlanSchema.extend({
+  title: z.string().trim(),
+  content: RichTextDocSchema,
+  /** khung thời gian lặp lại: Tạo thành một việc / mỗi buổi một việc; không lặp thì bỏ qua */
+  split: z.enum(TASK_SPLIT_MODES),
+});
+export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
+
+/** Trả về từ POST thêm việc: các việc vừa thêm (mỗi buổi một việc thì nhiều việc, theo thứ tự buổi). */
+export const CreateTaskResponseSchema = z.object({ tasks: z.array(TaskSummarySchema).min(1) });
+export type CreateTaskResponse = z.infer<typeof CreateTaskResponseSchema>;
+
+/** Lỗi theo ô của form Thêm việc, khung Phân công. when: ô Thời gian. */
+export type TaskFormErrors = Partial<Record<'title' | 'content' | 'when' | 'followerId' | 'doerIds' | 'need' | 'closeAt', string>>;
+
+/**
+ * Kiểm phân công, thời gian như máy chủ (peopleErrors, readTaskTime của bản mẫu).
+ * @param plan            phân công, thời gian
+ * @param peopleRequired  giao cho người thì phải chọn người theo dõi, người thực hiện (thêm và giao, Duyệt và giao); thêm chờ duyệt, lưu phân công thì không
+ * @param now             giờ Việt Nam hiện tại (hạn đăng kí phải sau bây giờ)
+ * @returns               lỗi theo ô; rỗng là đúng hết
+ */
+export function taskPlanErrors(plan: TaskPlan, peopleRequired: boolean, now: string): TaskFormErrors {
+  const errors: TaskFormErrors = {};
+
+  // Thời gian: hạn chót, hoặc khung thời gian (kết thúc sau bắt đầu)
+  if (plan.timeKind === 'due') {
+    if (!plan.due) errors.when = TASK_MESSAGES.dueRequired;
+    else if (!isVietnamTime(plan.due)) errors.when = TASK_MESSAGES.dateInvalid;
+  } else if (!plan.start) errors.when = TASK_MESSAGES.startRequired;
+  else if (!plan.end) errors.when = TASK_MESSAGES.endRequired;
+  else if (!isVietnamTime(plan.start) || !isVietnamTime(plan.end)) errors.when = TASK_MESSAGES.dateInvalid;
+  else errors.when = repeatError(plan);
+
+  // Cho tự đăng kí: khung thời gian (để hiện trên Lịch), số người, hạn đăng kí sau bây giờ, trước lúc bắt đầu
+  if (plan.assignMode === 'signup') {
+    if (plan.timeKind !== 'span') errors.when = TASK_MESSAGES.signupNeedsSpan;
+    if (plan.need === null || plan.need < TASK_NEED_RANGE.min || plan.need > TASK_NEED_RANGE.max) errors.need = TASK_MESSAGES.needRange;
+    if (!plan.closeAt) errors.closeAt = TASK_MESSAGES.closeAtRequired;
+    else if (!isVietnamTime(plan.closeAt)) errors.closeAt = TASK_MESSAGES.dateInvalid;
+    else if (plan.closeAt <= now) errors.closeAt = TASK_MESSAGES.closeAtPast;
+    else if (plan.timeKind === 'span' && plan.start && plan.closeAt > plan.start) errors.closeAt = TASK_MESSAGES.closeAtAfterStart;
+    return errors;
+  }
+
+  // Giao cho người
+  if (peopleRequired && !plan.followerId) errors.followerId = TASK_MESSAGES.followerRequired;
+  if (peopleRequired && !plan.doerIds.length) errors.doerIds = TASK_MESSAGES.doersRequired;
+  return errors;
+}
+
+/**
+ * Kiểm khung thời gian đã nhập đủ, đúng dạng (readTaskTime của bản mẫu): không lặp thì kết thúc sau bắt đầu;
+ * lặp lại thì ngày kết thúc sau ngày bắt đầu, giờ kết thúc sau giờ bắt đầu, có thứ (các thứ trong tuần), có ít nhất một lần lặp.
+ * @param plan  phân công, thời gian (khung thời gian)
+ * @returns     câu lỗi; đúng: undefined
+ */
+function repeatError(plan: TaskPlan): string | undefined {
+  if (!plan.repeat) return plan.end <= plan.start ? TASK_MESSAGES.endBeforeStart : undefined;
+  if (plan.end.slice(0, 10) <= plan.start.slice(0, 10)) return TASK_MESSAGES.repeatEndDay;
+  if (plan.end.slice(11) <= plan.start.slice(11)) return TASK_MESSAGES.repeatEndTime;
+  if ('days' in plan.repeat && !plan.repeat.days.length) return TASK_MESSAGES.repeatNoDays;
+  if (!taskOccurrences(plan).length) return TASK_MESSAGES.repeatNoOccurrence;
+  return undefined;
+}
+
+/**
+ * Câu báo sau khi thêm việc, theo trạng thái; mỗi buổi một việc thì kèm số việc (như bản mẫu).
+ * @param status  trạng thái của việc vừa thêm
+ * @param count   số việc vừa thêm
+ * @returns       vd 'Đã mở đăng kí (3 việc, mỗi buổi một việc)'
+ */
+export function taskCreatedMessage(status: keyof typeof TASK_MESSAGES.created, count: number): string {
+  return TASK_MESSAGES.created[status] + (count > 1 ? ` (${count} việc, mỗi buổi một việc)` : '');
+}
+
+/**
+ * Kiểm form Thêm việc như máy chủ: tên, nội dung, rồi phân công, thời gian.
+ * @param taskInput       dữ liệu form
+ * @param peopleRequired  xem taskPlanErrors
+ * @param now             giờ Việt Nam hiện tại
+ * @returns               lỗi theo ô; rỗng là đúng hết
+ */
+export function taskCreateErrors(taskInput: CreateTaskRequest, peopleRequired: boolean, now: string): TaskFormErrors {
+  const errors: TaskFormErrors = {};
+  if (!taskInput.title.trim()) errors.title = TASK_MESSAGES.titleRequired;
+  if (isRichTextEmpty(taskInput.content)) errors.content = TASK_MESSAGES.contentRequired;
+  return { ...errors, ...taskPlanErrors(taskInput, peopleRequired, now) };
+}
+
+/* ---------- Câu thông báo ---------- */
+
+export const TASK_MESSAGES = {
+  /** POST thêm việc, theo trạng thái của việc vừa thêm */
+  created: { proposed: 'Đã thêm việc, chờ duyệt', assigned: 'Đã thêm và giao việc', doing: 'Đã thêm việc', signup: 'Đã mở đăng kí' },
+  /** PUT phân công */
+  planSaved: 'Đã lưu phân công',
+  /** POST Duyệt và giao, theo trạng thái sau khi duyệt */
+  approved: { assigned: 'Đã duyệt và giao', signup: 'Đã duyệt, mở đăng kí' },
+  titleRequired: 'Nhập tên công việc.',
+  contentRequired: 'Nhập nội dung công việc.',
+  dueRequired: 'Nhập hạn chót.',
+  dateInvalid: 'Ngày không hợp lệ.',
+  startRequired: 'Nhập ngày bắt đầu.',
+  endRequired: 'Nhập ngày kết thúc.',
+  endBeforeStart: 'Lúc kết thúc phải sau lúc bắt đầu.',
+  repeatEndDay: 'Lặp lại thì ngày kết thúc phải sau ngày bắt đầu.',
+  repeatEndTime: 'Giờ kết thúc phải sau giờ bắt đầu.',
+  repeatNoDays: 'Chọn ít nhất một thứ trong tuần.',
+  repeatNoOccurrence: 'Khoảng ngày này không có thứ nào đã chọn.',
+  followerRequired: 'Chọn người theo dõi.',
+  doersRequired: 'Chọn ít nhất một người thực hiện.',
+  signupNeedsSpan: 'Cho tự đăng kí thì chọn Khung thời gian, để việc hiện trên Lịch.',
+  needRange: `Từ ${TASK_NEED_RANGE.min} đến ${TASK_NEED_RANGE.max} người.`,
+  closeAtRequired: 'Nhập hạn đăng kí.',
+  closeAtPast: 'Hạn đăng kí đã qua, chọn thời điểm sau bây giờ.',
+  closeAtAfterStart: 'Hạn đăng kí phải trước lúc việc bắt đầu.',
+  /** Người theo dõi / thực hiện không ở nhóm (422) */
+  personNotMember: 'Người được chọn không ở nhóm này.',
+  /** Thêm việc mà thiếu quyền (403) */
+  createForbidden: 'Bạn cần quyền Thêm việc để làm việc này.',
+  /** Duyệt và giao mà thiếu quyền (403) */
+  approveForbidden: 'Bạn cần quyền Duyệt và giao việc để làm việc này.',
+  /** Lưu phân công mà không phải người thêm việc, không có quyền Duyệt và giao việc (403) */
+  planForbidden: 'Chỉ người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.',
+  /** Lưu phân công, Duyệt và giao việc không còn Chờ duyệt (409) */
+  notProposed: 'Việc này đã được duyệt.',
+  /** Việc không có, hoặc mình không thấy được (404) */
+  404: 'Không có công việc này, hoặc bạn không xem được.',
+  /** Body sai định dạng (422) */
+  422: 'Thông tin công việc chưa hợp lệ.',
+} as const;

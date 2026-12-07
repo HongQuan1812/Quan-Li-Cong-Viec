@@ -30,7 +30,7 @@ import { formatDateTime } from '../../lib/format';
 import tableStyles from '../../components/table/table.module.css';
 import { MembersListCard } from './MembersListCard';
 import styles from './MembersTab.module.css';
-import { TabCard } from './TabCard';
+import { ListCard } from '../../components/ListCard';
 import { useTeamOutlet } from './teamOutlet';
 
 /**
@@ -59,7 +59,7 @@ export function MembersTab() {
     <>
       {/* Chờ xử lí: luôn hiện khi không xem được danh sách; xem được thì chỉ hiện khi có việc chờ */}
       {(loadError || requests.length > 0 || !seesList) && (
-        <TabCard
+        <ListCard
           title="Chờ xử lí"
           count={requests.length || undefined}
           refresh={<RefreshButton query={requestsQuery} label="Chờ xử lí" size="small" />}
@@ -84,7 +84,7 @@ export function MembersTab() {
           ) : (
             <p className={styles.empty}>Không có gì chờ xử lí.</p>
           )}
-        </TabCard>
+        </ListCard>
       )}
 
       {/* Danh sách thành viên: nút Mời thành viên đặt ở đây */}

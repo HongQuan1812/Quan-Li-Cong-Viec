@@ -7,6 +7,7 @@ import { MEMBER_BLOCKS, MEMBERSHIP_REQUEST_KINDS } from '../aux-schema/teams--re
 import { TEAM_INVITE_EMAIL_PATTERN } from '../business-rules/teams--membership';
 import { SaveMemberInfoRequestSchema } from './member-info';
 import { PublicTeamSchema } from './teams';
+import { PersonSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -45,8 +46,6 @@ export function membershipPath(endpoint: TeamScopedEndpoint, ids: { teamId: stri
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
-/** Một người, gọn: id và họ tên. */
-const PersonSchema = z.object({ id: z.string(), name: z.string() });
 
 /** Lời mời gửi tới mình (Nhóm của tôi, mục Lời mời). Nhóm riêng tư cũng hiện tên ở đây (người được mời thấy được). */
 export const InviteToMeSchema = z.object({

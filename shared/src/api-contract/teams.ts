@@ -8,6 +8,7 @@ import { memberBlock } from '../business-rules/teams--membership';
 import { TeamInfoFieldSchema, TeamRoleSchema } from './team-settings';
 import { canManageTeam, type TeamAccess } from '../business-rules/teams--permissions';
 import { TEAM_FIELD_MESSAGES, TEAM_TAG_PATTERN } from '../business-rules/teams--basics';
+import { PersonSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -43,8 +44,6 @@ export function teamOwnerPath(teamId: string): string {
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
-/** Một người, gọn: id và họ tên. */
-const PersonSchema = z.object({ id: z.string(), name: z.string() });
 
 /** Phần chung của nhóm mọi người thấy được (thẻ ở kết quả tìm nhóm công khai). */
 export const PublicTeamSchema = z.object({

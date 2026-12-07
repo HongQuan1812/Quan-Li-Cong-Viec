@@ -1,5 +1,4 @@
-/* Thẻ Thành viên (theo member-info.css, teams.css của bản mẫu): khung (đầu khung: SectionHead), danh sách Chờ xử lí, bảng thành viên. */
-.card{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);min-width:0}
+/* Thẻ Thành viên (theo member-info.css, teams.css của bản mẫu): danh sách Chờ xử lí, bảng thành viên. */
 .empty{margin:16px 24px 24px;padding:14px 16px;border:1px dashed var(--line-2);border-radius:12px;font-size:13px;color:var(--muted);text-align:center}
 
 /* danh sách việc chờ: khung viền, mỗi việc một dòng */

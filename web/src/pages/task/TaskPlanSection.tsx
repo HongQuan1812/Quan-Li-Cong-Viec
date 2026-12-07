@@ -1,0 +1,100 @@
+/* Khung Phân công của việc Chờ duyệt (khung Duyệt và giao của bản mẫu): người thêm việc và người duyệt thấy giống nhau.
+   Chưa chốt nên đổi được người, cách chọn người làm (giao cho người / cho tự đăng kí), thời gian rồi bấm Lưu; chưa ai phải tiếp nhận.
+   Người có quyền Duyệt và giao việc bấm Duyệt và giao: lúc đó mới giao cho người, hoặc mới mở đăng kí.
+   Người chỉ thấy việc nhờ quyền Xem mọi việc: xem, không đổi được. */
+import { useState, type FormEvent } from 'react';
+import { TASK_MESSAGES, canEditTaskPlan, taskPlanErrors, vietnamNow, type Person, type TaskDetail, type TaskFormErrors } from '@qlcv/shared';
+import { useApproveTask, useSaveTaskPlan, useTaskAssignees } from '../../api/tasks';
+import { Button } from '../../components/Button';
+import { useToast } from '../../components/Toast';
+import { useAuth } from '../../features/auth/useAuth';
+import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from '../../features/tasks/TaskPlanFields';
+import { taskPlanDraftOf, taskPlanOf } from '../../features/tasks/taskPlanDraft';
+import styles from './TaskPage.module.css';
+
+/**
+ * Khung Phân công.
+ * @param task  việc đang Chờ duyệt
+ * @returns     <section>
+ */
+export function TaskPlanSection({ task }: { task: TaskDetail }) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const canEdit = canEditTaskPlan(task.canApprove, task, user.id);
+  const assignees = useTaskAssignees(task.team.id, canEdit);
+  const saveTaskPlan = useSaveTaskPlan();
+  const approveTask = useApproveTask();
+  const [plan, setPlan] = useState(() => taskPlanDraftOf(task));
+  const [errors, setErrors] = useState<TaskFormErrors>({});
+  const pending = saveTaskPlan.isPending || approveTask.isPending;
+
+  // Người chọn được: thành viên nhóm; không đổi được thì chỉ cần người đã chọn
+  const chosenPeople: Person[] = [...(task.follower ? [task.follower] : []), ...task.doers.map((doer) => doer.user)];
+  const people = canEdit ? (assignees.data ?? []) : chosenPeople.filter((person, index) => chosenPeople.findIndex((other) => other.id === person.id) === index);
+
+  /** Đổi ô phân công, thời gian; bỏ câu lỗi của ô vừa sửa. */
+  const changePlan: TaskPlanChange = (changes, field) => {
+    setPlan((current) => ({ ...current, ...changes }));
+    setErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
+  /**
+   * Lưu, hoặc Duyệt và giao: kiểm như máy chủ (duyệt thì phải đủ người), gửi, báo.
+   * @param approve  true: Duyệt và giao · false: Lưu
+   */
+  async function send(approve: boolean) {
+    const taskPlan = taskPlanOf(plan);
+    const found = taskPlanErrors(taskPlan, approve, vietnamNow());
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
+    try {
+      if (approve) {
+        const approved = await approveTask.mutateAsync({ taskId: task.id, plan: taskPlan });
+        toast(TASK_MESSAGES.approved[approved.status === 'signup' ? 'signup' : 'assigned'], 'success');
+      } else {
+        await saveTaskPlan.mutateAsync({ taskId: task.id, plan: taskPlan });
+        toast(TASK_MESSAGES.planSaved, 'success');
+      }
+    } catch (error) {
+      toast(error instanceof Error ? error.message : TASK_MESSAGES[422], 'error');
+    }
+  }
+
+  /**
+   * Enter trong form: như bấm nút chính (Duyệt và giao nếu có, không thì Lưu).
+   * @param event  sự kiện gửi form
+   */
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    void send(task.canApprove);
+  }
+
+  return (
+    <section className={styles.section}>
+      <div className={styles.sectionHead}>
+        <h2>Phân công</h2>
+        <p className={styles.hint}>
+          {canEdit ? 'Chọn người theo dõi, người thực hiện và thời gian. Còn Chờ duyệt thì đổi được; duyệt xong mới giao.' : 'Người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.'}
+        </p>
+      </div>
+      <form className={styles.planForm} onSubmit={submit} noValidate>
+        <fieldset className={styles.planFields} disabled={!canEdit || pending}>
+          <TaskPeopleFields draft={plan} onChange={changePlan} errors={errors} people={people} peopleRequired={false} />
+          <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} />
+        </fieldset>
+        {canEdit && (
+          <div className={styles.planActions}>
+            <Button variant={task.canApprove ? 'default' : 'primary'} onClick={() => void send(false)} disabled={pending}>
+              {saveTaskPlan.isPending ? 'Đang lưu…' : 'Lưu'}
+            </Button>
+            {task.canApprove && (
+              <Button variant="ok" type="submit" disabled={pending}>
+                {approveTask.isPending ? 'Đang duyệt…' : plan.assignMode === 'signup' ? 'Duyệt và mở đăng kí' : 'Duyệt và giao'}
+              </Button>
+            )}
+          </div>
+        )}
+      </form>
+    </section>
+  );
+}

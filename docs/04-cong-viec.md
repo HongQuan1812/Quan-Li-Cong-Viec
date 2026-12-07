@@ -34,8 +34,8 @@ Thứ tự ưu tiên khi tính: Chờ duyệt / Đang mở đăng kí → Hoàn 
 
 | Người thêm có | Kết quả |
 |---|---|
-| Chỉ `create` | Việc vào **Chờ duyệt**; form không có ô người, hạn bắt buộc. Nút "Thêm, chờ duyệt". |
-| `create` + `approve` | Chọn người theo dõi, người thực hiện, giao ngay. Nút "Thêm và giao". Hoặc chọn **Cho thành viên tự đăng kí** ([05](05-dang-ki-ca-va-lich.md)). |
+| Chỉ `create` | Việc vào **Chờ duyệt**. Chọn trước được phân công như người duyệt (giao cho người hoặc cho thành viên tự đăng kí; người không bắt buộc) và thời gian (hạn chót hoặc khung thời gian). Phân công chưa có hiệu lực: người được chọn chưa thấy việc, chưa tiếp nhận, chưa ai đăng kí được; duyệt xong mới giao / mở đăng kí. Nút "Thêm, chờ duyệt". |
+| `create` + `approve` | Chọn người theo dõi, người thực hiện, giao ngay. Nút "Thêm và giao". Hoặc chọn **Cho thành viên tự đăng kí** ([05](05-dang-ki-ca-va-lich.md)): mở đăng kí ngay, nút "Mở đăng kí". |
 | Nhóm cá nhân | Mình làm, mình theo dõi; vào thẳng **Đang làm**. |
 
 Người tạo tự nhận phần của mình: là người thực hiện thì đã tiếp nhận; là người theo dõi thì đã tiếp nhận theo dõi. Ai cũng đã tiếp nhận thì vào thẳng Đang làm.
@@ -75,7 +75,9 @@ Hiện khi có quyền xem nguồn. Chọn **nguồn riêng lẻ** (nhiều ngu�
 
 ### Duyệt và giao
 
-Người có `approve` mở việc Chờ duyệt, chọn người theo dõi, người thực hiện, thời gian rồi bấm **Duyệt và giao** → Đã giao. Ghi `approvedBy`, `approvedAt`, `assignedAt`.
+Trang việc Chờ duyệt có khung **Phân công**: người theo dõi, cách chọn người làm (giao cho người: người thực hiện · cho thành viên tự đăng kí: số người cần, hạn đăng kí), thời gian (hạn chót · khung thời gian). Người thêm việc và người có `approve` thấy khung giống nhau, còn Chờ duyệt thì đổi được rồi bấm **Lưu** (chưa chốt, chưa ai phải tiếp nhận). Người chỉ thấy việc nhờ `seeAll`: xem, không đổi được.
+
+Người có `approve` bấm **Duyệt và giao** (phải đủ người theo dõi, người thực hiện) → Đã giao, mọi người được chọn phải tiếp nhận; chọn tự đăng kí thì nút là **Duyệt và mở đăng kí** → Đang mở đăng kí. Ghi `approvedBy`, `approvedAt`, `assignedAt` (mở đăng kí: chưa có `assignedAt`).
 
 ### Tiếp nhận
 
@@ -154,7 +156,7 @@ An rời nhóm
 | Trạng thái | Câu |
 |---|---|
 | Đang mở đăng kí | N/cần người đã đăng kí, hạn đăng kí …. Hết hạn, người duyệt bấm Chốt người ở trang Lịch |
-| Chờ duyệt | AI đề xuất từ nguồn / X thêm việc này. Người có quyền duyệt chọn người, hạn rồi Duyệt và giao |
+| Chờ duyệt | AI đề xuất từ nguồn / X thêm việc này. Người có quyền duyệt xem lại người, hạn rồi Duyệt và giao |
 | Đã giao | Người theo dõi đã / chưa tiếp nhận; N/M người thực hiện đã tiếp nhận |
 | Đang làm, Sắp tới hạn, Quá hạn | N/M người đã báo xong; còn / trễ bao lâu |
 | Hoàn thành | Lúc nào, đúng hạn hay trễ bao lâu |

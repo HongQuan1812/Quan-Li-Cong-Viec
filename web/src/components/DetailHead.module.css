@@ -6,8 +6,13 @@
 .team{background:var(--accent-soft);color:var(--accent-ink)}
 .task{background:#EAF6EE;color:#17633A}
 .source{background:#FFF1DC;color:#8A4B00}
+/* giao diện tối: chọn Tối, hoặc theo máy mà máy đang tối (như tokens.css) */
 :global([data-theme=dark]) .task{background:#163020;color:#86D6A5}
 :global([data-theme=dark]) .source{background:#3A2A12;color:#F3C27A}
+@media (prefers-color-scheme:dark){
+  :global(:root:not([data-theme="light"])) .task{background:#163020;color:#86D6A5}
+  :global(:root:not([data-theme="light"])) .source{background:#3A2A12;color:#F3C27A}
+}
 .title{font-size:clamp(24px,2.6vw,30px);line-height:1.2;font-weight:600;letter-spacing:-.03em;min-width:0;max-width:68ch;overflow-wrap:anywhere}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .below{flex-basis:100%;min-width:0;margin-top:-4px}

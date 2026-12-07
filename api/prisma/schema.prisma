@@ -34,6 +34,11 @@ model User {
   membershipRequests MembershipRequest[] @relation("MembershipRequestUser")
   sentInvites        MembershipRequest[] @relation("MembershipRequestInviter")
   memberInfos        MemberInfo[]
+  // Việc mình thêm, duyệt, theo dõi, thực hiện
+  createdTasks       Task[]              @relation("TaskCreatedBy")
+  approvedTasks      Task[]              @relation("TaskApprovedBy")
+  followedTasks      Task[]              @relation("TaskFollower")
+  taskDoers          TaskDoer[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -147,6 +152,7 @@ model Team {
   requests    MembershipRequest[]
   infoFields  TeamInfoField[]
   memberInfos MemberInfo[]
+  tasks       Task[]
 
   @@index([visibility])
 }
@@ -271,4 +277,76 @@ model MembershipRequest {
   @@unique([teamId, userId])
   @@index([userId])
   @@index([roleId])
+}
+
+// Trạng thái lưu của việc (TASK_STORED_STATUSES của shared). Trạng thái hiện (Sắp tới hạn, Quá hạn…) tính từ trạng thái lưu và thời gian, không lưu.
+enum TaskStatus {
+  proposed
+  signup
+  assigned
+  doing
+  done
+}
+
+// Công việc (docs 04). Mỗi việc thuộc một nhóm (nhóm cá nhân: việc cá nhân). Đổi trạng thái chỉ qua tasks/workflow.service.ts.
+model Task {
+  // Số tăng dần, hiện là "Công việc #5"
+  id                 Int        @id @default(autoincrement())
+  teamId             String
+  team               Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title              String
+  // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
+  content            Json
+  status             TaskStatus
+  // Hạn chót (khung thời gian: lúc kết thúc); null = chưa có (việc Chờ duyệt AI đề xuất)
+  due                DateTime?  @db.Timestamptz(3)
+  // Khung thời gian: lúc bắt đầu, lúc kết thúc, Cả ngày; việc theo hạn chót: null
+  start              DateTime?  @db.Timestamptz(3)
+  end                DateTime?  @db.Timestamptz(3)
+  allDay             Boolean    @default(false)
+  // Khung thời gian lặp lại (TaskRepeatSchema của shared: các thứ / hằng tháng / hằng năm); không lặp: null
+  repeat             Json?
+  // Đầu việc: tên chung của các buổi (mỗi buổi một việc, việc cho tự đăng kí), để Chốt người đếm số buổi trong tháng; không có: null
+  series             String?
+  // Cho thành viên tự đăng kí: số người cần, hạn đăng kí; giao cho người: null (việc Chờ duyệt: cách đã chọn, duyệt xong mới mở đăng kí)
+  need               Int?
+  closeAt            DateTime?  @db.Timestamptz(3)
+  // AI đề xuất từ nguồn: không có người thêm
+  ai                 Boolean    @default(false)
+  // Người thêm; việc AI đề xuất hoặc tài khoản đã xóa: null
+  createdById        String?
+  createdBy          User?      @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime   @default(now()) @db.Timestamptz(3)
+  // Người bấm Duyệt và giao (việc Chờ duyệt); thêm và giao ngay: null
+  approvedById       String?
+  approvedBy         User?      @relation("TaskApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt         DateTime?  @db.Timestamptz(3)
+  // Lúc giao việc; chưa giao: null
+  assignedAt         DateTime?  @db.Timestamptz(3)
+  // Người theo dõi (một người); chưa giao: null
+  followerId         String?
+  follower           User?      @relation("TaskFollower", fields: [followerId], references: [id], onDelete: SetNull)
+  followerAcceptedAt DateTime?  @db.Timestamptz(3)
+  // Lúc người theo dõi Xác nhận hoàn thành
+  doneAt             DateTime?  @db.Timestamptz(3)
+
+  doers TaskDoer[]
+
+  @@index([teamId])
+  @@index([followerId])
+}
+
+// Người thực hiện của việc (ít nhất một người khi đã giao), kèm mốc tiếp nhận, báo xong phần việc
+model TaskDoer {
+  taskId     Int
+  task       Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  finishedAt DateTime? @db.Timestamptz(3)
+  // Thứ tự lúc giao
+  position   Int
+
+  @@id([taskId, userId])
+  @@index([userId])
 }

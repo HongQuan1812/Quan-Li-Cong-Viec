@@ -30,7 +30,7 @@ import { useUndoable } from '../../features/undo/UndoProvider';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import tableStyles from '../../components/table/table.module.css';
 import styles from './SettingsTab.module.css';
-import { TabCard } from './TabCard';
+import { ListCard } from '../../components/ListCard';
 import { useTeamOutlet } from './teamOutlet';
 
 /** Số vai trò mỗi trang. */
@@ -116,7 +116,7 @@ interface RolesCardProps {
 /**
  * Khung Danh sách vai trò: bảng có tìm, Sắp xếp, Lọc, phân trang; người sửa được thì có + Thêm vai trò, Sửa, Xóa.
  * @param props  xem RolesCardProps
- * @returns      khung (TabCard)
+ * @returns      khung (ListCard)
  */
 function RolesCard({ team, canEdit, refresh, onAdd, onEdit, onDelete }: RolesCardProps) {
   const rolesTable = useTableTools({
@@ -132,7 +132,7 @@ function RolesCard({ team, canEdit, refresh, onAdd, onEdit, onDelete }: RolesCar
   const rows = table.getRowModel().rows;
 
   return (
-    <TabCard
+    <ListCard
       title="Danh sách vai trò"
       titleId="roles-title"
       count={team.roles.length}
@@ -198,7 +198,7 @@ function RolesCard({ team, canEdit, refresh, onAdd, onEdit, onDelete }: RolesCar
         unit="vai trò"
         onPageChange={table.setPageIndex}
       />
-    </TabCard>
+    </ListCard>
   );
 }
 
@@ -274,7 +274,7 @@ interface InfoFieldsCardProps {
 /**
  * Khung Thông tin thành viên phải cung cấp: Họ tên, Email luôn có; các trường của nhóm.
  * @param props  xem InfoFieldsCardProps
- * @returns      khung (TabCard)
+ * @returns      khung (ListCard)
  */
 function InfoFieldsCard({ team, canEdit, refresh, onAdd, onEdit, onRemove }: InfoFieldsCardProps) {
   const fields = team.infoFields;
@@ -282,7 +282,7 @@ function InfoFieldsCard({ team, canEdit, refresh, onAdd, onEdit, onRemove }: Inf
   const alwaysBadge = <LockBadge title="Lấy từ tài khoản của thành viên">Luôn có</LockBadge>;
 
   return (
-    <TabCard
+    <ListCard
       title="Thông tin thành viên phải cung cấp"
       titleId="info-fields-title"
       refresh={refresh}
@@ -305,7 +305,7 @@ function InfoFieldsCard({ team, canEdit, refresh, onAdd, onEdit, onRemove }: Inf
         ))}
       </FieldList>
       {!fields.length && <div className={styles.empty}>Chưa có trường nào.</div>}
-    </TabCard>
+    </ListCard>
   );
 }
 

@@ -1,10 +1,10 @@
 /* Dữ liệu mẫu cho database (chỉ dùng khi phát triển): xóa sạch rồi nạp lại. Chạy: pnpm --filter api prisma db seed.
    Dữ liệu mẫu đặt ở shared/src/seed (như Cổng xử lí đơn). */
-import { SEED_PROFILES, SEED_TEAMS, SEED_USERS, teamNameTagKey } from '@qlcv/shared';
+import { SEED_PROFILES, SEED_TASKS, SEED_TEAMS, SEED_USERS, plainTextToRichText, seedMomentToVietnamTime, taskSpanDue, teamNameTagKey, type SeedMoment, type SeedTask } from '@qlcv/shared';
 import { createDatabaseAdapter } from '../src/common/database-adapter';
-import { fromVietnamTime } from '../src/common/vietnam-time';
+import { fromVietnamTime, toVietnamTime } from '../src/common/vietnam-time';
 import { loadDevEnvFile } from '../src/config/env-file';
-import { PrismaClient } from '../src/generated/prisma/client';
+import { Prisma, PrismaClient } from '../src/generated/prisma/client';
 import { createPersonalTeam } from '../src/teams/personal-team';
 
 // Biến môi trường: .env.dev khi chạy trên máy, compose truyền vào khi chạy container
@@ -88,7 +88,46 @@ try {
       })),
     });
   }
-  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm.`);
+  // Việc mẫu: thời điểm tính theo hôm nay (giờ Việt Nam), để luôn có việc Sắp tới hạn, Quá hạn
+  const today = toVietnamTime(new Date()).slice(0, 10);
+  const moment = (seedMoment: SeedMoment | null | undefined) => (seedMoment ? fromVietnamTime(seedMomentToVietnamTime(seedMoment, today)) : null);
+  // Hạn chót: khung thời gian lặp lại thì là lúc kết thúc của lần lặp cuối, tính theo ngày seed
+  const dueOf = ({ due, start, end, repeat }: SeedTask) =>
+    repeat && start && end ? fromVietnamTime(taskSpanDue({ start: seedMomentToVietnamTime(start, today), end: seedMomentToVietnamTime(end, today), repeat })) : moment(due);
+  for (const seedTask of SEED_TASKS) {
+    await prisma.task.create({
+      data: {
+        id: seedTask.id,
+        teamId: seedTask.teamId,
+        title: seedTask.title,
+        content: plainTextToRichText(seedTask.content),
+        status: seedTask.status,
+        ai: seedTask.ai,
+        createdById: seedTask.createdBy,
+        createdAt: moment(seedTask.createdAt)!,
+        due: dueOf(seedTask),
+        start: moment(seedTask.start),
+        end: moment(seedTask.end),
+        allDay: seedTask.allDay ?? false,
+        repeat: seedTask.repeat ?? Prisma.DbNull,
+        series: seedTask.series ?? null,
+        need: seedTask.need ?? null,
+        closeAt: moment(seedTask.closeAt),
+        approvedById: seedTask.approvedBy ?? null,
+        approvedAt: moment(seedTask.approvedAt),
+        assignedAt: moment(seedTask.assignedAt),
+        followerId: seedTask.follower ?? null,
+        followerAcceptedAt: moment(seedTask.followerAcceptedAt),
+        doneAt: moment(seedTask.doneAt),
+        doers: {
+          create: (seedTask.doers ?? []).map(([userId, acceptedAt, finishedAt], position) => ({ userId, acceptedAt: moment(acceptedAt), finishedAt: moment(finishedAt), position })),
+        },
+      },
+    });
+  }
+  // Việc thêm sau tiếp số sau việc mẫu cuối cùng
+  await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;
+  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc.`);
 } finally {
   await prisma.$disconnect();
 }

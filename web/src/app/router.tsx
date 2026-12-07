@@ -6,13 +6,16 @@ import { AccountsPage } from '../pages/accounts/AccountsPage';
 import { AppearancePage } from '../pages/appearance/AppearancePage';
 import { LoginPage } from '../pages/login/LoginPage';
 import { MePage } from '../pages/me/MePage';
+import { MyTasksPage } from '../pages/my-tasks/MyTasksPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
 import { MembersTab } from '../pages/team/MembersTab';
 import { SettingsTab } from '../pages/team/SettingsTab';
+import { TasksTab } from '../pages/team/TasksTab';
+import { TaskPage } from '../pages/task/TaskPage';
 import { TeamPage, TeamTabPlaceholder } from '../pages/team/TeamPage';
 import { TeamsPage } from '../pages/teams/TeamsPage';
 import { AppLayout } from './AppLayout';
-import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, TEAM_ROUTE, TEAM_TAB_SEGMENT, TEAM_TABS } from './paths';
+import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, TASK_ROUTE, TEAM_ROUTE, TEAM_TAB_SEGMENT, TEAM_TABS } from './paths';
 
 export const router = createHashRouter([
   { path: LOGIN_PATH, element: <LoginPage /> },
@@ -22,7 +25,9 @@ export const router = createHashRouter([
       { index: true, element: <Navigate to={HOME_PATH} replace /> },
       // Trang tạm: số là bước trong .claude/plan.md sẽ làm trang đó
       { path: PAGE_PATH.myNews, element: <ComingSoon title={PAGE_LABEL.myNews} step={8} /> },
-      { path: PAGE_PATH.myTasks, element: <ComingSoon title={PAGE_LABEL.myTasks} step={4} /> },
+      { path: PAGE_PATH.myTasks, element: <MyTasksPage /> },
+      // Trang việc: mở từ danh sách việc (Phân công, Việc của tôi)
+      { path: TASK_ROUTE, element: <TaskPage /> },
       { path: PAGE_PATH.myCalendar, element: <ComingSoon title={PAGE_LABEL.myCalendar} step={5} /> },
       { path: PAGE_PATH.myTeams, element: <TeamsPage /> },
       // Trang nhóm: Phân công là trang chính (index), các thẻ khác là trang con
@@ -30,7 +35,8 @@ export const router = createHashRouter([
         path: TEAM_ROUTE,
         element: <TeamPage />,
         children: TEAM_TABS.map((tab) => {
-          const element = tab === 'members' ? <MembersTab /> : tab === 'settings' ? <SettingsTab /> : <TeamTabPlaceholder tab={tab} />;
+          const element =
+            tab === 'tasks' ? <TasksTab /> : tab === 'members' ? <MembersTab /> : tab === 'settings' ? <SettingsTab /> : <TeamTabPlaceholder tab={tab} />;
           return TEAM_TAB_SEGMENT[tab] ? { path: TEAM_TAB_SEGMENT[tab], element } : { index: true, element };
         }),
       },

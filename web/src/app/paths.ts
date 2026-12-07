@@ -72,3 +72,15 @@ export function teamPagePath(teamId: string, tab: TeamTab = 'tasks'): string {
   const segment = TEAM_TAB_SEGMENT[tab];
   return `${PAGE_PATH.myTeams}/${encodeURIComponent(teamId)}${segment ? `/${segment}` : ''}`;
 }
+
+/** Đường dẫn khai báo trong router của trang việc (như #viec/5 của bản mẫu). */
+export const TASK_ROUTE = '/viec/:taskId';
+
+/**
+ * Đường dẫn trang một việc.
+ * @param taskId  id việc
+ * @returns       vd '/viec/5'
+ */
+export function taskPagePath(taskId: number): string {
+  return `/viec/${taskId}`;
+}

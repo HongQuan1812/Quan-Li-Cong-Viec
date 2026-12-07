@@ -1,0 +1,3 @@
+/* Nhóm ô có tên (theo .fieldGroup của bản mẫu): khung viền, tên chữ in hoa nhỏ trên viền. */
+.group{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;margin:0;padding:16px 18px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.group>legend{padding:0 6px;margin-left:-6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}

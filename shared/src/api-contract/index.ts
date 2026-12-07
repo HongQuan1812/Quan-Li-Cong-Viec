@@ -6,6 +6,7 @@ import { MEMBER_INFO_ENDPOINTS } from './member-info';
 import { MEMBER_ENDPOINTS } from './members';
 import { MEMBERSHIP_ENDPOINTS } from './memberships';
 import { PROFILE_ENDPOINTS } from './profile';
+import { TASK_ENDPOINTS } from './tasks';
 import { TEAM_SETTINGS_ENDPOINTS } from './team-settings';
 import { TEAM_ENDPOINTS } from './teams';
 
@@ -17,6 +18,7 @@ export * from './member-info';
 export * from './members';
 export * from './memberships';
 export * from './profile';
+export * from './tasks';
 export * from './team-settings';
 export * from './teams';
 
@@ -29,6 +31,7 @@ export const ENDPOINTS = {
   members: MEMBER_ENDPOINTS,
   memberships: MEMBERSHIP_ENDPOINTS,
   profile: PROFILE_ENDPOINTS,
+  tasks: TASK_ENDPOINTS,
   teamSettings: TEAM_SETTINGS_ENDPOINTS,
   teams: TEAM_ENDPOINTS,
 } as const;

@@ -1,0 +1,62 @@
+/* Luật quyền với công việc (docs 03, 04; permissions.js của bản mẫu): ai thấy việc nào, ai thêm, duyệt được.
+   Máy chủ lọc danh sách, chặn trang việc theo các hàm này; giao diện ẩn / hiện nút theo cùng các hàm. */
+import { can, type TeamAccess } from './teams--permissions';
+import { isTaskCreator, isTaskDoer, isTaskFollower, type TaskRuleInput } from './tasks--status';
+
+/** Thấy mọi việc của nhóm, kể cả Chờ duyệt (chỉ xem): quyền Xem mọi việc. */
+export const canSeeAllTasks = (access: TeamAccess) => can(access, 'seeAll');
+
+/** Thêm việc: quyền Thêm việc (nhóm cá nhân có đủ mọi quyền). */
+export const canCreateTask = (access: TeamAccess) => can(access, 'create');
+
+/** Duyệt và giao việc: quyền Duyệt và giao việc. */
+export const canApproveTask = (access: TeamAccess) => can(access, 'approve');
+
+/**
+ * Thêm việc thì việc vào đâu (docs 04, mục Thêm việc): nhóm cá nhân → mình làm, mình theo dõi, vào thẳng Đang làm ·
+ * có quyền Duyệt và giao → chọn người, giao ngay · chỉ Thêm việc → Chờ duyệt, chọn trước người được (không bắt buộc), duyệt là giao cho họ.
+ * @param access  quyền của người thêm ở nhóm
+ * @returns       'personal' | 'assign' | 'propose'
+ */
+export function taskCreateMode(access: TeamAccess): 'personal' | 'assign' | 'propose' {
+  if (access.personal) return 'personal';
+  return canApproveTask(access) ? 'assign' : 'propose';
+}
+
+/**
+ * Người này thấy và mở được việc không (canSee của bản mẫu); đã biết người đó ở nhóm của việc.
+ * Xem mọi việc · việc đang mở đăng kí · mình thực hiện / theo dõi việc đã giao · việc Chờ duyệt mà mình duyệt được hoặc mình thêm.
+ * @param access  quyền của người đó ở nhóm của việc
+ * @param task    việc
+ * @param userId  id người đó
+ * @returns       true nếu thấy
+ */
+export function canSeeTask(access: TeamAccess, task: TaskRuleInput, userId: string): boolean {
+  if (canSeeAllTasks(access) || task.status === 'signup') return true;
+  return isMyTask(access, task, userId);
+}
+
+/**
+ * Việc có thuộc Việc của tôi không (isMine của bản mẫu): mình thực hiện, theo dõi, hoặc việc Chờ duyệt mình duyệt được / mình thêm.
+ * Người được chọn trước ở việc Chờ duyệt chưa thấy việc: duyệt mới là giao cho họ.
+ * Việc đang mở đăng kí mà mình đã đọc: thêm ở bước Lịch.
+ * @param access  quyền của người đó ở nhóm của việc
+ * @param task    việc
+ * @param userId  id người đó
+ * @returns       true nếu thuộc
+ */
+export function isMyTask(access: TeamAccess, task: TaskRuleInput, userId: string): boolean {
+  if (task.status === 'proposed') return canApproveTask(access) || isTaskCreator(task, userId);
+  return isTaskDoer(task, userId) || isTaskFollower(task, userId);
+}
+
+/**
+ * Đổi được khung Phân công của việc không: việc còn Chờ duyệt (chưa chốt), người thêm việc hoặc người có quyền Duyệt và giao việc.
+ * @param canApprove  người đó có quyền Duyệt và giao việc ở nhóm của việc (canApproveTask; giao diện: task.canApprove)
+ * @param task        việc
+ * @param userId      id người đó
+ * @returns           true nếu đổi được
+ */
+export function canEditTaskPlan(canApprove: boolean, task: Pick<TaskRuleInput, 'status' | 'ai' | 'createdBy'>, userId: string): boolean {
+  return task.status === 'proposed' && (canApprove || isTaskCreator(task, userId));
+}

@@ -1,0 +1,29 @@
+/* Ô phân công, ô thời gian của việc (theo form.css, task-time-field.css của bản mẫu). */
+
+/* khung của cách đang chọn, dưới hàng nút chọn ([data-assignmodebox], [data-timemodebox]) */
+.modeBox{display:grid;gap:14px;margin-top:6px}
+.modeBox>small,.spanBox>small{font-weight:400;color:var(--muted);font-size:12.5px}
+
+/* Khung thời gian: dòng Từ / Đến, dòng Cả ngày */
+.spanBox{display:grid;margin-top:6px}
+.spanLine{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
+.spanLine>span:first-child{font-size:13.5px;color:var(--muted)}
+.spanOpts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:2px 0 10px 42px}
+.spanCheck{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:400;cursor:pointer}
+.spanCheck input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+
+/* Lặp lại, Vào, Tạo thành: nhãn và ô chọn co theo khung, ô chọn không vượt quá bề ngang (điện thoại) */
+.spanRepeat{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:400;max-width:100%;min-width:0}
+.spanRepeat>span{flex:none;color:var(--muted)}
+.spanRepeat select{flex:1 1 auto;width:auto;min-width:0;max-width:100%}
+
+/* chọn thứ của lặp các thứ trong tuần */
+.dowPick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px 42px}
+.dowOpt{position:relative}
+.dowOpt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.dowOpt span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2);font-size:13px;font-weight:500}
+.dowOpt input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.dowOpt input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+
+/* điện thoại nhỏ: dòng Cả ngày / Lặp lại và chọn thứ dùng hết bề ngang, không thụt theo cột Từ / Đến */
+@media (max-width:360px){.spanOpts,.dowPick{margin-left:0}}

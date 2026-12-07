@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isIsoDate, maskDateInput, parseDisplayDate } from './format';
+import { formatDuration, isIsoDate, maskDateInput, parseDisplayDate } from './format';
 
 describe('maskDateInput', () => {
   it('chèn "/" sau ngày và tháng khi đã gõ sang phần sau', () => {
@@ -31,5 +31,14 @@ describe('isIsoDate', () => {
     expect(isIsoDate('2026-10-30')).toBe(true);
     expect(isIsoDate('2026-02-30')).toBe(false);
     expect(isIsoDate('30/10/2026')).toBe(false);
+  });
+});
+
+describe('formatDuration', () => {
+  it('tính ngày, giờ, phút; ít nhất 1 phút', () => {
+    expect(formatDuration(2 * 86_400_000 + 5)).toBe('2 ngày');
+    expect(formatDuration(5 * 3_600_000)).toBe('5 giờ');
+    expect(formatDuration(90_000)).toBe('1 phút');
+    expect(formatDuration(0)).toBe('1 phút');
   });
 });
