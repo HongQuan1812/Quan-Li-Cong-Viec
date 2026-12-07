@@ -1,5 +1,5 @@
 /* Khung Phân công của việc Chờ duyệt (khung Duyệt và giao của bản mẫu): người thêm việc và người duyệt thấy giống nhau.
-   Chưa chốt nên đổi được người, cách chọn người làm (giao cho người / cho tự đăng kí), thời gian rồi bấm Lưu; chưa ai phải tiếp nhận.
+   Chưa chốt nên đổi được người, cách chọn người thực hiện (giao cho người / cho tự đăng kí), thời gian rồi bấm Lưu; chưa ai phải tiếp nhận.
    Người có quyền Duyệt và giao việc bấm Duyệt và giao: lúc đó mới giao cho người, hoặc mới mở đăng kí.
    Người chỉ thấy việc nhờ quyền Xem mọi việc: xem, không đổi được. */
 import { useState, type FormEvent } from 'react';
@@ -75,7 +75,7 @@ export function TaskPlanSection({ task }: { task: TaskDetail }) {
       <div className={styles.sectionHead}>
         <h2>Dự kiến giao việc</h2>
         <p className={styles.hint}>
-          {canEdit ? 'Người làm và thời gian dự kiến, đổi được tới khi duyệt. Người được chọn chỉ nhận việc sau khi việc được duyệt.' : 'Người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.'}
+          {canEdit ? 'Người theo dõi, người thực hiện và thời gian dự kiến, đổi được tới khi duyệt. Người được chọn chỉ nhận việc sau khi việc được duyệt.' : 'Người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.'}
         </p>
       </div>
       <form className={styles.planForm} onSubmit={submit} noValidate>

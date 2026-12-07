@@ -75,7 +75,7 @@ Hiện khi có quyền xem nguồn. Chọn **nguồn riêng lẻ** (nhiều ngu�
 
 ### Duyệt và giao
 
-Trang việc Chờ duyệt có khung **Dự kiến giao việc**: người theo dõi, cách chọn người làm (giao cho người: người thực hiện · cho thành viên tự đăng kí: số người cần, hạn đăng kí), thời gian (hạn chót · khung thời gian). Người thêm việc và người có `approve` thấy khung giống nhau, còn Chờ duyệt thì đổi được rồi bấm **Lưu** (chưa chốt, chưa ai phải tiếp nhận). Người chỉ thấy việc nhờ `seeAll`: xem, không đổi được.
+Trang việc Chờ duyệt có khung **Dự kiến giao việc**: người theo dõi, cách chọn người thực hiện (giao cho người: người thực hiện · cho thành viên tự đăng kí: số người cần, hạn đăng kí), thời gian (hạn chót · khung thời gian). Người thêm việc và người có `approve` thấy khung giống nhau, còn Chờ duyệt thì đổi được rồi bấm **Lưu** (chưa chốt, chưa ai phải tiếp nhận). Người chỉ thấy việc nhờ `seeAll`: xem, không đổi được.
 
 Người có `approve` bấm **Duyệt và giao** (phải đủ người theo dõi, người thực hiện) → Đã giao, mọi người được chọn phải tiếp nhận; chọn tự đăng kí thì nút là **Duyệt và mở đăng kí** → Đang mở đăng kí. Ghi `approvedBy`, `approvedAt`, `assignedAt` (mở đăng kí: chưa có `assignedAt`).
 

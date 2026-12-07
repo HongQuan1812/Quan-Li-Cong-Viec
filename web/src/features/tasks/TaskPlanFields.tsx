@@ -1,5 +1,5 @@
 /* Ô phân công, ô thời gian của việc (assignModeField, doerChecks, taskTimeField của bản mẫu): dùng chung cho form Thêm việc và khung Phân công của việc Chờ duyệt.
-   Phân công: Theo dõi · Người làm: Giao cho người (Thực hiện) / Cho thành viên tự đăng kí (Số người cần, Hạn đăng kí).
+   Phân công: Theo dõi · Người thực hiện: Giao cho người (Thực hiện) / Cho thành viên tự đăng kí (Số người cần, Hạn đăng kí).
    Thời gian: Hạn chót / Khung thời gian (Từ, Đến, Cả ngày, Lặp lại; việc mới lặp lại thì chọn Tạo thành một việc / mỗi buổi một việc). */
 import { useId } from 'react';
 import { WEEKDAY_NAMES, monthByOptions, repeatYearLabel, vietnamNow, weekdayOf, type Person, type TaskFormErrors, type TaskRepeatKind } from '@qlcv/shared';
@@ -30,7 +30,7 @@ interface TaskPeopleFieldsProps {
 }
 
 /**
- * Ô Theo dõi và ô Người làm (Giao cho người / Cho thành viên tự đăng kí).
+ * Ô Theo dõi và ô Người thực hiện (Giao cho người / Cho thành viên tự đăng kí).
  * Chọn tự đăng kí thì ô Thời gian chuyển sang Khung thời gian, hạn đăng kí điền sẵn 17:00 ngày trước lúc bắt đầu (bindAssignMode của bản mẫu).
  * @param props  xem TaskPeopleFieldsProps
  * @returns      các ô
@@ -40,7 +40,7 @@ export function TaskPeopleFields({ draft, onChange, errors, people, peopleRequir
   const signup = draft.assignMode === 'signup';
 
   /**
-   * Đổi cách chọn người làm.
+   * Đổi cách chọn người thực hiện.
    * @param assignMode  cách mới
    */
   function changeMode(assignMode: TaskPlanDraft['assignMode']) {
@@ -76,10 +76,10 @@ export function TaskPeopleFields({ draft, onChange, errors, people, peopleRequir
           ))}
         </select>
       </Field>
-      <Field label="Người làm" tag="div">
+      <Field label="Người thực hiện" tag="div">
         <Segmented
           name={name}
-          label="Cách chọn người làm"
+          label="Cách chọn người thực hiện"
           options={[
             ['assign', 'Giao cho người'],
             ['signup', 'Cho thành viên tự đăng kí'],
@@ -136,8 +136,8 @@ interface TaskTimeFieldProps {
 
 /** Câu giải thích của Tạo thành (repeatSplitHints của bản mẫu). */
 const SPLIT_HINTS = {
-  one: 'Cả đợt là 1 việc: cùng người làm mọi buổi, báo xong 1 lần; tự đăng kí thì đăng kí 1 lần cho cả đợt.',
-  each: 'Mỗi buổi là 1 việc riêng: người làm, báo xong, đăng kí tính riêng từng buổi.',
+  one: 'Cả đợt là 1 việc: cùng người thực hiện mọi buổi, báo xong 1 lần; tự đăng kí thì đăng kí 1 lần cho cả đợt.',
+  each: 'Mỗi buổi là 1 việc riêng: người thực hiện, báo xong, đăng kí tính riêng từng buổi.',
 } as const;
 
 /**

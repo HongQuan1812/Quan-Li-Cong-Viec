@@ -79,13 +79,13 @@ export const TEAM_PERMISSION_DESCRIPTION: Record<TeamPermission, readonly string
   ],
   create: [
     'Thêm việc mới bằng tay, hoặc dùng AI trích việc từ nguồn: việc được giao trong nguồn, hoặc việc làm trên nguồn theo yêu cầu',
-    'Chỉ có quyền này: việc thêm vào phải chờ người khác duyệt; chưa chọn được người làm, hạn chót',
-    'Có cả quyền Duyệt và giao việc: tự chọn người làm, hạn chót và giao ngay',
+    'Chỉ có quyền này: việc thêm vào phải chờ người khác duyệt; chưa chọn được người thực hiện, hạn chót',
+    'Có cả quyền Duyệt và giao việc: tự chọn người thực hiện, hạn chót và giao ngay',
     'Muốn gắn nguồn vào việc thì cần thêm quyền Xem nguồn',
   ],
   approve: [
-    'Duyệt việc đang Chờ duyệt (cả việc về Chờ duyệt vì có người rời nhóm): chọn người làm, người theo dõi, hạn chót rồi giao',
-    'Sửa việc đang Chờ duyệt; đổi người làm của việc đã giao',
+    'Duyệt việc đang Chờ duyệt (cả việc về Chờ duyệt vì có người rời nhóm): chọn người thực hiện, người theo dõi, hạn chót rồi giao',
+    'Sửa việc đang Chờ duyệt; đổi người thực hiện của việc đã giao',
     'Xóa việc do người khác thêm; thêm, bớt đoạn trích nguồn gắn với việc',
   ],
   viewSources: [

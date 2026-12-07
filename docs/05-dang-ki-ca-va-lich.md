@@ -6,7 +6,7 @@ Dùng cho việc theo ca: trực bàn tư vấn, coi thi TOEIC… Người duy�
 
 ### Mở đăng kí
 
-Ở form Thêm việc (cần `approve`), ô **Người làm** chọn **Cho thành viên tự đăng kí**:
+Ở form Thêm việc (cần `approve`), ô **Người thực hiện** chọn **Cho thành viên tự đăng kí**:
 
 | Ô | Luật |
 |---|---|
