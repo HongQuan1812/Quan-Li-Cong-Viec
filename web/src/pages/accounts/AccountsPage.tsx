@@ -223,7 +223,7 @@ function AccountRow({ account, query, isMe, onEdit }: { account: Account; query:
         <AccountCell key={field.key} field={field} account={account} query={query} isMe={isMe} />
       ))}
       <td className={tableStyles.goCell}>
-        <Button className={styles.editButton} aria-label={`Sửa tài khoản ${account.name}`} onClick={onEdit}>
+        <Button size="sm" aria-label={`Sửa tài khoản ${account.name}`} onClick={onEdit}>
           Sửa
         </Button>
       </td>

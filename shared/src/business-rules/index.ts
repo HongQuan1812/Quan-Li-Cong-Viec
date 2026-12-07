@@ -5,3 +5,4 @@ export * from './accounts--permissions';
 export * from './profile--fields';
 export * from './teams--permissions';
 export * from './teams--basics';
+export * from './teams--membership';

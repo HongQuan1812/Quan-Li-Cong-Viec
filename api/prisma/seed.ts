@@ -36,7 +36,7 @@ try {
     await createPersonalTeam(prisma, seedUser.id);
   }
 
-  // Nhóm mẫu: người tạo là chủ nhóm; id vai trò ghép id nhóm, vd 't1-r2'
+  // Nhóm mẫu: người tạo là chủ nhóm; id vai trò ghép id nhóm, vd 't1-r2'; kèm việc chờ xử lí (lời mời, xin vào, xin rời)
   for (const seedTeam of SEED_TEAMS) {
     const roleId = (key: string) => `${seedTeam.id}-${key}`;
     await prisma.team.create({
@@ -58,6 +58,16 @@ try {
     });
     await prisma.member.createMany({
       data: seedTeam.members.map(([userId, roleKey]) => ({ teamId: seedTeam.id, userId, roleId: roleId(roleKey), joinedAt: fromVietnamTime(seedTeam.createdAt) })),
+    });
+    await prisma.membershipRequest.createMany({
+      data: seedTeam.requests.map((request) => ({
+        id: request.id,
+        teamId: seedTeam.id,
+        userId: request.userId,
+        kind: request.kind,
+        invitedById: request.invitedBy ?? null,
+        createdAt: fromVietnamTime(request.at),
+      })),
     });
   }
   console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm.`);

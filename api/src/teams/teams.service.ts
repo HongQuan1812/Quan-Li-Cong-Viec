@@ -7,10 +7,12 @@ import {
   TEAM_FIELD_MESSAGES,
   TEAM_MESSAGES,
   TEAM_SEARCH_MIN_LENGTH,
+  canApproveMembers,
   teamMatchesSearch,
   teamNameTagKey,
   type PublicTeam,
   type Team,
+  type TeamAccess,
   type TeamRequest,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
@@ -19,18 +21,45 @@ import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import type { Prisma } from '../generated/prisma/client';
 
-/** Đọc nhóm kèm người tạo, chủ nhóm, số thành viên, số vai trò. */
-const TEAM_INCLUDE = {
+/** Đọc phần chung của nhóm: người tạo, chủ nhóm, số thành viên. */
+export const PUBLIC_TEAM_INCLUDE = {
   createdBy: { select: { id: true, name: true } },
   owner: { select: { id: true, name: true } },
-  _count: { select: { members: true, roles: true } },
+  _count: { select: { members: true } },
+} satisfies Prisma.TeamInclude;
+
+/** Đọc nhóm mình đang ở: thêm các vai trò (kèm số người giữ, để đếm người quản lí), yêu cầu vào / rời đang chờ. */
+const TEAM_INCLUDE = {
+  ...PUBLIC_TEAM_INCLUDE,
+  roles: { orderBy: { position: 'asc' }, select: { id: true, name: true, permissions: true, _count: { select: { members: true } } } },
+  requests: { where: { kind: { in: ['join', 'leave'] } }, select: { userId: true, kind: true, createdAt: true } },
 } satisfies Prisma.TeamInclude;
 
 /** Đọc dòng thành viên kèm vai trò và nhóm (nhóm mình đang ở). */
 const MEMBERSHIP_INCLUDE = { role: true, team: { include: TEAM_INCLUDE } } satisfies Prisma.MemberInclude;
 
-type TeamRow = Prisma.TeamGetPayload<{ include: typeof TEAM_INCLUDE }>;
+export type PublicTeamRow = Prisma.TeamGetPayload<{ include: typeof PUBLIC_TEAM_INCLUDE }>;
 type MembershipRow = Prisma.MemberGetPayload<{ include: typeof MEMBERSHIP_INCLUDE }>;
+
+/**
+ * Phần chung của nhóm mọi người thấy được (kết quả tìm, lời mời, yêu cầu đang chờ).
+ * @param team  dòng nhóm kèm người tạo, số thành viên
+ * @returns     theo PublicTeamSchema
+ */
+export function toPublicTeam(team: PublicTeamRow): PublicTeam {
+  return {
+    id: team.id,
+    name: team.name,
+    tag: team.tag ?? '',
+    visibility: team.visibility,
+    approveIn: team.approveIn,
+    approveOut: team.approveOut,
+    createdBy: team.createdBy,
+    createdAt: toVietnamTime(team.createdAt),
+    // Nhóm riêng tư: người chưa ở nhóm không biết số thành viên (nhóm mình đang ở: toTeam ghi lại số thật)
+    memberCount: team.visibility === 'private' ? null : team._count.members,
+  };
+}
 
 @Injectable()
 export class TeamsService {
@@ -38,37 +67,24 @@ export class TeamsService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Phần chung của nhóm mọi người thấy được.
-   * @param team  dòng nhóm kèm người tạo, số thành viên
-   * @returns     theo PublicTeamSchema
-   */
-  private toPublicTeam(team: TeamRow): PublicTeam {
-    return {
-      id: team.id,
-      name: team.name,
-      tag: team.tag ?? '',
-      visibility: team.visibility,
-      approveIn: team.approveIn,
-      approveOut: team.approveOut,
-      createdBy: team.createdBy,
-      createdAt: toVietnamTime(team.createdAt),
-      memberCount: team._count.members,
-    };
-  }
-
-  /**
-   * Nhóm mình đang ở, kèm vai trò, quyền của mình.
+   * Nhóm mình đang ở, kèm vai trò, quyền của mình, việc chờ liên quan tới mình.
    * @param membership  dòng thành viên của mình, kèm vai trò và nhóm
    * @returns           theo TeamSchema
    */
   private toTeam(membership: MembershipRow): Team {
     const { team, role } = membership;
+    const access: TeamAccess = { isOwner: team.ownerId === membership.userId, personal: false, permissions: role.permissions };
+    const myLeaveRequest = team.requests.find((request) => request.kind === 'leave' && request.userId === membership.userId);
     return {
-      ...this.toPublicTeam(team),
+      ...toPublicTeam(team),
+      memberCount: team._count.members,
       owner: team.owner,
-      roleCount: team._count.roles,
+      roles: team.roles.map(({ id, name, permissions }) => ({ id, name, permissions })),
       myRole: { id: role.id, name: role.name },
       myPermissions: role.permissions,
+      managerCount: team.roles.filter((teamRole) => teamRole.permissions.includes('manage')).reduce((sum, teamRole) => sum + teamRole._count.members, 0),
+      myLeaveRequestAt: myLeaveRequest ? toVietnamTime(myLeaveRequest.createdAt) : null,
+      reviewCount: canApproveMembers(access) ? team.requests.length : 0,
     };
   }
 
@@ -98,7 +114,7 @@ export class TeamsService {
   }
 
   /**
-   * Tìm nhóm công khai mình chưa ở. Nhóm riêng tư không bao giờ có ở đây.
+   * Tìm nhóm công khai mình chưa ở, chưa được mời, chưa xin vào (hai loại sau hiện ở mục Lời mời, Đang chờ duyệt). Nhóm riêng tư không bao giờ có ở đây.
    * @param userId  id người dùng
    * @param typed   chữ gõ: tên, "tên#mã" hoặc "#mã"; dưới 2 kí tự thì không tìm
    * @returns       các nhóm khớp, cũ trước
@@ -106,11 +122,11 @@ export class TeamsService {
   async searchPublicTeams(userId: string, typed: string): Promise<PublicTeam[]> {
     if (typed.trim().length < TEAM_SEARCH_MIN_LENGTH) return [];
     const teams = await this.prisma.team.findMany({
-      where: { personal: false, visibility: 'public', members: { none: { userId } } },
-      include: TEAM_INCLUDE,
+      where: { personal: false, visibility: 'public', members: { none: { userId } }, requests: { none: { userId } } },
+      include: PUBLIC_TEAM_INCLUDE,
       orderBy: { createdAt: 'asc' },
     });
-    return teams.filter((team) => teamMatchesSearch({ name: team.name, tag: team.tag ?? '' }, typed)).map((team) => this.toPublicTeam(team));
+    return teams.filter((team) => teamMatchesSearch({ name: team.name, tag: team.tag ?? '' }, typed)).map(toPublicTeam);
   }
 
   /**

@@ -4,3 +4,6 @@
 /* đầu trang: bo góc để lớp chớp sáng không vuông; đang chờ xóa thì mờ đi */
 .headWrap{border-radius:var(--r-lg)}
 .pending{opacity:.5}
+/* dải nhắc đã xin rời nhóm (vàng, như .infoBanner của bản mẫu) */
+.banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--s-bs-bg);color:var(--s-bs-fg);font-size:13.5px}
+.banner span{flex:1;min-width:200px}

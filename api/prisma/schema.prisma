@@ -25,11 +25,14 @@ model User {
   role      AppRole  @default(user)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  authSessions  AuthSession[]
-  profileFields ProfileField[]
-  createdTeams  Team[]         @relation("TeamCreatedBy")
-  ownedTeams    Team[]         @relation("TeamOwner")
-  memberships   Member[]
+  authSessions       AuthSession[]
+  profileFields      ProfileField[]
+  createdTeams       Team[]              @relation("TeamCreatedBy")
+  ownedTeams         Team[]              @relation("TeamOwner")
+  memberships        Member[]
+  // Việc chờ xử lí của mình ở các nhóm; lời mời mình đã gửi
+  membershipRequests MembershipRequest[] @relation("MembershipRequestUser")
+  sentInvites        MembershipRequest[] @relation("MembershipRequestInviter")
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -135,8 +138,9 @@ model Team {
   owner       User           @relation("TeamOwner", fields: [ownerId], references: [id])
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
 
-  roles   Role[]
-  members Member[]
+  roles    Role[]
+  members  Member[]
+  requests MembershipRequest[]
 
   @@index([visibility])
 }
@@ -151,7 +155,8 @@ model Role {
   // Thứ tự hiện ở thẻ Thiết lập
   position    Int
 
-  members Member[]
+  members  Member[]
+  requests MembershipRequest[]
 
   @@index([teamId])
 }
@@ -168,6 +173,35 @@ model Member {
   joinedAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@id([teamId, userId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// Việc chờ xử lí của nhóm (docs 08): lời mời chờ người được mời nhận, xin vào / xin rời chờ duyệt.
+enum MembershipRequestKind {
+  invite
+  join
+  leave
+}
+
+// Mỗi người nhiều nhất một việc chờ ở một nhóm. Nhận lời mời mà phải chờ duyệt thì lời mời đổi thành xin vào, giữ người mời, vai trò.
+model MembershipRequest {
+  id          String                @id
+  teamId      String
+  team        Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Người được mời / xin vào / xin rời
+  userId      String
+  user        User                  @relation("MembershipRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  kind        MembershipRequestKind
+  // Người mời; người mời bị xóa tài khoản thì còn lời mời, không còn người mời
+  invitedById String?
+  invitedBy   User?                 @relation("MembershipRequestInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  // Vai trò người mời chọn (quyền Quản lí nhóm); vai trò bị xóa thì dùng vai trò mặc định lúc vào
+  roleId      String?
+  role        Role?                 @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+
+  @@unique([teamId, userId])
   @@index([userId])
   @@index([roleId])
 }

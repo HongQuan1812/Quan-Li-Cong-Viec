@@ -158,7 +158,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 |---|---|---|
 | `User`, `AppAdmin` | người dùng, `db.admins` | |
 | `Team`, `Role` (perms: mảng mã quyền), `Member` (user, team, role) | nhóm | Nhóm cá nhân: một dòng `Team` có `personal = true` |
-| `TeamRequest` | `requests` | |
+| `MembershipRequest` (team, user, kind invite / join / leave, invitedBy, role; mỗi người một việc chờ ở một nhóm) | `requests` | Không đặt tên `TeamRequest` vì trùng tên body form nhóm |
 | `TeamInfoField`, `MemberInfo` (member, field, profileValue \| ownValue, ownFile) | | |
 | `ProfileField`, `ProfileValue` (thứ tự để biết giá trị chính) | `profiles` | |
 | `Task` | việc | `doers`, `acc`, `fin` → bảng `TaskDoer` (task, user, acceptedAt, finishedAt) |

@@ -3,7 +3,9 @@
    Người ngoài nhóm mở nhóm cũng 404, kể cả nhóm công khai (nhóm công khai chỉ tìm thấy ở ô tìm nhóm, vào trang nhóm khi đã là thành viên). */
 import { z } from 'zod';
 import { TEAM_PERMISSION_IDS, TEAM_VISIBILITIES } from '../aux-schema/teams--permissions';
-import type { TeamAccess } from '../business-rules/teams--permissions';
+import type { MemberBlock } from '../aux-schema/teams--requests';
+import { memberBlock } from '../business-rules/teams--membership';
+import { canManageTeam, type TeamAccess } from '../business-rules/teams--permissions';
 import { TEAM_FIELD_MESSAGES, TEAM_TAG_PATTERN } from '../business-rules/teams--basics';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -57,16 +59,26 @@ export const PublicTeamSchema = z.object({
   createdBy: PersonSchema,
   /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
   createdAt: z.string(),
-  memberCount: z.number().int().min(0),
+  /** số thành viên; nhóm riêng tư mà mình chưa ở (lời mời, đang chờ duyệt): null, người ngoài không biết nhóm riêng tư có bao nhiêu người */
+  memberCount: z.number().int().min(0).nullable(),
 });
 export type PublicTeam = z.infer<typeof PublicTeamSchema>;
 
-/** Nhóm mình đang ở: thêm chủ nhóm, số vai trò, vai trò và quyền của mình. */
+/** Nhóm mình đang ở: thêm chủ nhóm, các vai trò, vai trò và quyền của mình, việc chờ liên quan tới mình. */
 export const TeamSchema = PublicTeamSchema.extend({
+  /** mình đang ở nhóm: luôn biết số thành viên */
+  memberCount: z.number().int().min(0),
   owner: PersonSchema,
-  roleCount: z.number().int().min(1),
+  /** các vai trò, theo thứ tự ở thẻ Thiết lập (mọi thành viên xem được): chọn vai trò ở hộp Mời vào nhóm, biết vai trò mặc định lúc vào */
+  roles: z.array(z.object({ id: z.string(), name: z.string(), permissions: z.array(z.enum(TEAM_PERMISSION_IDS)) })).min(1),
   myRole: z.object({ id: z.string(), name: z.string() }),
   myPermissions: z.array(z.enum(TEAM_PERMISSION_IDS)),
+  /** số thành viên có quyền Quản lí nhóm (biết mình có phải người quản lí cuối cùng không) */
+  managerCount: z.number().int().min(0),
+  /** lúc mình gửi yêu cầu rời nhóm, đang chờ duyệt; không có: null */
+  myLeaveRequestAt: z.string().nullable(),
+  /** số yêu cầu vào, rời đang chờ mình duyệt (số trên thẻ Thành viên); không duyệt được: 0 */
+  reviewCount: z.number().int().min(0),
 });
 export type Team = z.infer<typeof TeamSchema>;
 
@@ -100,6 +112,17 @@ export type TransferOwnerRequest = z.infer<typeof TransferOwnerRequestSchema>;
  */
 export function teamAccessOf(team: Team, userId: string): TeamAccess {
   return { isOwner: team.owner.id === userId, personal: false, permissions: team.myPermissions };
+}
+
+/**
+ * Mình có rời nhóm được không (nút Rời nhóm khóa kèm lí do).
+ * @param team    nhóm mình đang ở
+ * @param userId  id của mình
+ * @returns       lí do chặn, null = rời được
+ */
+export function myLeaveBlock(team: Team, userId: string): MemberBlock | null {
+  const access = teamAccessOf(team, userId);
+  return memberBlock({ isOwner: access.isOwner, isManager: canManageTeam(access) }, team.managerCount);
 }
 
 /* ---------- Câu thông báo ---------- */

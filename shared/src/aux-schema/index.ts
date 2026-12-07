@@ -3,3 +3,4 @@ export * from './lists';
 export * from './accounts--roles';
 export * from './profile--fields';
 export * from './teams--permissions';
+export * from './teams--requests';

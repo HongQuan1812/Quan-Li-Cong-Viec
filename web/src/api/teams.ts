@@ -55,11 +55,11 @@ export function useSearchPublicTeams(typed: string) {
 }
 
 /**
- * Lệnh đổi nhóm: xong thì tải lại mọi dữ liệu nhóm (nhóm của tôi, trang nhóm, menu tài khoản).
+ * Lệnh đổi nhóm: xong thì tải lại mọi dữ liệu nhóm (nhóm của tôi, trang nhóm, việc chờ vào / ra nhóm, trang Tôi).
  * @param request  hàm gửi lên
  * @returns        kết quả useMutation
  */
-function useTeamMutation<Variables, Result>(request: (variables: Variables) => Promise<Result>) {
+export function useTeamMutation<Variables, Result>(request: (variables: Variables) => Promise<Result>) {
   const queryClient = useQueryClient();
   return useMutation({ mutationFn: request, onSuccess: () => queryClient.invalidateQueries({ queryKey: TEAMS_KEY }) });
 }

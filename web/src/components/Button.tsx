@@ -8,15 +8,18 @@ type ButtonVariant = 'default' | 'primary' | 'ghost' | 'danger';
 interface ButtonProps extends ComponentProps<'button'> {
   /** Kiểu nút: 'default' viền mảnh · 'primary' nền xanh (việc chính) · 'ghost' không viền (việc phụ) · 'danger' chữ đỏ (việc xóa) */
   variant?: ButtonVariant;
+  /** Cỡ nút: 'md' (mặc định) · 'sm' nhỏ hơn, cho nút trong dòng, trong thẻ (vd Sửa cuối dòng, Nhận lời, Duyệt) */
+  size?: 'md' | 'sm';
 }
 
 /**
  * Nút bấm bo tròn.
  * @param variant  kiểu nút, mặc định 'default'
+ * @param size     cỡ nút, mặc định 'md'
  * @param type     mặc định 'button' để không vô tình gửi form; nút gửi form truyền type="submit"
  * @returns        thẻ <button>
  */
-export function Button({ variant = 'default', type = 'button', className, ...rest }: ButtonProps) {
-  const classes = [styles.btn, variant === 'default' ? '' : styles[variant], className].filter(Boolean).join(' ');
+export function Button({ variant = 'default', size = 'md', type = 'button', className, ...rest }: ButtonProps) {
+  const classes = [styles.btn, variant === 'default' ? '' : styles[variant], size === 'sm' ? styles.sm : '', className].filter(Boolean).join(' ');
   return <button type={type} className={classes} {...rest} />;
 }

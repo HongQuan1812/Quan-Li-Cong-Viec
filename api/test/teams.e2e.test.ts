@@ -54,7 +54,7 @@ describe('teams', () => {
     const cookie = await loginAs(app, 'u1');
     const { teams } = MyTeamsResponseSchema.parse((await call(cookie, 'get', '').expect(200)).body);
     expect(teams.map((team) => `${team.name}#${team.tag}`)).toEqual(['Phòng Đào tạo#2611', 'Cộng tác viên#1120']);
-    expect(teams[0]).toMatchObject({ owner: { id: 'u2' }, myRole: { name: 'Trưởng phòng' }, memberCount: 14, roleCount: 3, createdAt: '2026-11-01T08:00' });
+    expect(teams[0]).toMatchObject({ owner: { id: 'u2' }, myRole: { name: 'Trưởng phòng' }, memberCount: 14, managerCount: 2, myLeaveRequestAt: null, reviewCount: 1, createdAt: '2026-11-01T08:00' });
   });
 
   it('tìm nhóm công khai: chỉ nhóm mình chưa ở, từ 2 kí tự; nhóm riêng tư không bao giờ hiện', async () => {
@@ -85,7 +85,8 @@ describe('teams', () => {
   it('tạo: người tạo là chủ nhóm, Trưởng nhóm; tên + mã trùng (không phân biệt hoa thường) 409; mã sai 422', async () => {
     const { cookie, userId } = await createTestUser(app, TEST_EMAIL_PREFIX);
     const created = TeamSchema.parse((await call(cookie, 'post', '').send(teamInput('  Nhóm thử  ', 'Thử1')).expect(201)).body);
-    expect(created).toMatchObject({ name: 'Nhóm thử', tag: 'Thử1', owner: { id: userId }, myRole: { name: 'Trưởng nhóm' }, memberCount: 1, roleCount: 2 });
+    expect(created).toMatchObject({ name: 'Nhóm thử', tag: 'Thử1', owner: { id: userId }, myRole: { name: 'Trưởng nhóm' }, memberCount: 1, managerCount: 1, reviewCount: 0 });
+    expect(created.roles.map((role) => role.name)).toEqual(['Trưởng nhóm', 'Thành viên']);
     expect(created.myPermissions).toHaveLength(14);
 
     const duplicate = await call(cookie, 'post', '').send(teamInput('nhóm THỬ', 'thử1')).expect(409);

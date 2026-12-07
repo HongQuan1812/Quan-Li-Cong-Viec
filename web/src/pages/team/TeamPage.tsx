@@ -1,10 +1,12 @@
 /* Trang của một nhóm (#/nhom/<id>, theo team-page.js của bản mẫu, docs 08):
    ‹ Quay lại Nhóm của tôi · đầu trang (nhãn Nhóm, tên #mã, nút Thông tin nhóm · Sửa · Xóa) · hàng thẻ · nội dung thẻ + khung Thông tin nhóm.
    Thẻ hiện theo quyền: Tin tức · Phân công · Lịch · Thành viên (xem / mời / duyệt được) · Kho nguồn (một trong ba quyền nguồn) · Thiết lập.
-   Nội dung từng thẻ làm ở bước ghi trong TEAM_TAB_STEP; bước 3b thêm nút Rời nhóm, bước 4 thêm Việc chưa xong ở mục Số liệu. */
+   Nút Rời nhóm (chủ nhóm, người quản lí cuối cùng: khóa kèm lí do); đã xin rời thì dải nhắc có Hủy yêu cầu. Thẻ Thành viên ghi số yêu cầu chờ mình duyệt.
+   Nội dung từng thẻ làm ở bước ghi trong TEAM_TAB_STEP; bước 4 thêm Việc chưa xong ở mục Số liệu. */
 import { useState, type ReactNode } from 'react';
-import { Navigate, Outlet, useNavigate, useOutletContext, useParams } from 'react-router';
+import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
 import {
+  MEMBER_BLOCK_MESSAGES,
   TEAM_VISIBILITY_LABEL,
   canDeleteTeam,
   canManageTeam,
@@ -12,6 +14,7 @@ import {
   canSources,
   hasNews,
   joinModeText,
+  myLeaveBlock,
   teamAccessOf,
   type Team,
   type TeamAccess,
@@ -28,13 +31,17 @@ import { TabBar } from '../../components/TabBar';
 import { Timeline } from '../../components/Timeline';
 import { useAuth } from '../../features/auth/useAuth';
 import { DeleteTeamDialog } from '../../features/teams/DeleteTeamDialog';
+import { LeaveTeamDialog } from '../../features/teams/LeaveTeamDialog';
 import { TeamDialog } from '../../features/teams/TeamDialog';
+import { useMembershipActions } from '../../features/teams/useMembershipActions';
 import { teamUndoKey, useTeamActions } from '../../features/teams/useTeamActions';
 import { useUndoable } from '../../features/undo/UndoProvider';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
+import { formatDateTime } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TeamTag } from '../teams/TeamTag';
 import styles from './TeamPage.module.css';
+import { useTeamOutlet, type TeamOutletContext } from './teamOutlet';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
 const SIDE_PANEL_TITLE = 'Thông tin nhóm';
@@ -54,10 +61,10 @@ const TAB_LABEL: Record<TeamTab, string> = {
 };
 
 /** Bước trong plan.md làm nội dung từng thẻ. */
-const TEAM_TAB_STEP: Record<TeamTab, string> = { news: '8', tasks: '4', calendar: '5', members: '3c', sources: '6', settings: '3d' };
+const TEAM_TAB_STEP: Record<Exclude<TeamTab, 'members'>, string> = { news: '8', tasks: '4', calendar: '5', sources: '6', settings: '3d' };
 
 /** Thẻ nào hiện với quyền của mình. */
-const TAB_VISIBLE: Record<TeamTab, (access: TeamAccess) => boolean> = {
+export const TAB_VISIBLE: Record<TeamTab, (access: TeamAccess) => boolean> = {
   news: hasNews,
   tasks: () => true,
   calendar: () => true,
@@ -66,14 +73,17 @@ const TAB_VISIBLE: Record<TeamTab, (access: TeamAccess) => boolean> = {
   settings: () => true,
 };
 
-/** Dữ liệu trang nhóm chuyền xuống nội dung thẻ. */
-interface TeamOutletContext {
-  team: Team;
-  access: TeamAccess;
-}
+/* Hộp đang mở: sửa nhóm · hỏi xóa nhóm · hỏi rời nhóm */
+type OpenDialog = 'edit' | 'delete' | 'leave' | null;
 
-/* Hộp đang mở: sửa nhóm · hỏi xóa nhóm */
-type OpenDialog = 'edit' | 'delete' | null;
+/** Biểu tượng cửa ra của nút Rời nhóm (như bản mẫu). */
+const LEAVE_ICON = (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <path d="m16 17 5-5-5-5" />
+    <path d="M21 12H9" />
+  </svg>
+);
 
 /**
  * Trang nhóm: tải nhóm, vẽ khung trang; nội dung thẻ do router đặt vào Outlet.
@@ -109,17 +119,35 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const undoable = useUndoable();
   const { scheduleUpdate, scheduleDelete } = useTeamActions();
+  const { leave, withdraw, busy } = useMembershipActions();
+  const leaveBlock = myLeaveBlock(team, user.id);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const flashing = useFlashing(teamUndoKey(team.id));
   const pending = undoable.isPending(teamUndoKey(team.id));
 
-  // Hàng thẻ theo quyền
-  const tabs = TEAM_TABS.filter((tab) => TAB_VISIBLE[tab](access)).map((tab) => ({ key: tab, label: TAB_LABEL[tab], to: teamPagePath(team.id, tab) }));
+  // Hàng thẻ theo quyền; thẻ Thành viên ghi số yêu cầu vào, rời chờ mình duyệt
+  const tabs = TEAM_TABS.filter((tab) => TAB_VISIBLE[tab](access)).map((tab) => ({
+    key: tab,
+    label: TAB_LABEL[tab],
+    to: teamPagePath(team.id, tab),
+    count: tab === 'members' && team.reviewCount > 0 ? team.reviewCount : undefined,
+  }));
 
-  // Nút ở đầu trang: Thông tin nhóm (khi khung ẩn) · Sửa (Quản lí nhóm) · Xóa (chủ nhóm)
+  // Nút ở đầu trang: Thông tin nhóm (khi khung ẩn) · Rời nhóm (chưa xin rời) · Sửa (Quản lí nhóm) · Xóa (chủ nhóm)
   const actions = (
     <>
       <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
+      {!team.myLeaveRequestAt && (
+        <Button
+          variant="danger"
+          disabled={!!leaveBlock || busy}
+          title={leaveBlock ? MEMBER_BLOCK_MESSAGES.leave[leaveBlock] : team.approveOut ? 'Cần được duyệt mới rời được' : 'Rời ngay'}
+          onClick={() => (team.approveOut ? leave(team) : setDialog('leave'))}
+        >
+          {LEAVE_ICON}
+          Rời nhóm
+        </Button>
+      )}
       {canManageTeam(access) && (
         <Button onClick={() => setDialog('edit')} disabled={pending}>
           Sửa
@@ -148,6 +176,16 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
         />
       </div>
 
+      {/* Đã xin rời, chờ duyệt: dải nhắc, Hủy yêu cầu */}
+      {team.myLeaveRequestAt && (
+        <div className={styles.banner} role="status">
+          <span>Đã gửi yêu cầu rời nhóm lúc {formatDateTime(team.myLeaveRequestAt)}. Chờ duyệt.</span>
+          <Button variant="danger" size="sm" disabled={busy} onClick={() => withdraw(team, 'leave')}>
+            Hủy yêu cầu
+          </Button>
+        </div>
+      )}
+
       <InfoPanelColumns panel={sidePanel}>
         <div className={styles.main}>
           <Outlet context={{ team, access } satisfies TeamOutletContext} />
@@ -168,7 +206,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
             storageKey={SECTION_STORAGE_KEY.stats}
             rows={[
               ['Thành viên', String(team.memberCount)],
-              ['Vai trò', String(team.roleCount)],
+              ['Vai trò', String(team.roles.length)],
             ]}
           />
           <PanelSection title="Lịch sử" count={1} storageKey={SECTION_STORAGE_KEY.history}>
@@ -184,6 +222,14 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
         onSubmit={(teamInput) => {
           setDialog(null);
           scheduleUpdate(team, teamInput);
+        }}
+      />
+      <LeaveTeamDialog
+        team={dialog === 'leave' ? team : null}
+        onClose={() => setDialog(null)}
+        onConfirm={(teamToLeave) => {
+          setDialog(null);
+          leave(teamToLeave);
         }}
       />
       <DeleteTeamDialog
@@ -203,8 +249,8 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
  * @param tab  thẻ
  * @returns    khung báo thẻ làm ở bước nào
  */
-export function TeamTabPlaceholder({ tab }: { tab: TeamTab }) {
-  const { team, access } = useOutletContext<TeamOutletContext>();
+export function TeamTabPlaceholder({ tab }: { tab: Exclude<TeamTab, 'members'> }) {
+  const { team, access } = useTeamOutlet();
   if (!TAB_VISIBLE[tab](access)) return <Navigate to={teamPagePath(team.id)} replace />;
   return (
     <section className={pageStyles.card}>

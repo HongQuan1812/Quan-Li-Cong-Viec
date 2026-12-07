@@ -24,3 +24,19 @@
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted)}
 .description{font-size:13px;color:var(--muted)}
 .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+/* nhãn vàng: đã xin rời, chờ duyệt */
+.leaving{background:var(--s-bs-bg);color:var(--s-bs-fg)}
+/* thẻ nhóm chưa ở: chân thẻ có nút, căn giữa theo chiều dọc */
+.joinFoot{align-items:center}
+.joinActions{display:inline-flex;gap:8px;flex-wrap:wrap}
+
+/* ô tìm + danh sách tìm kiếm gần đây xổ xuống ngay dưới ô */
+.searchBox{position:relative;flex:1;min-width:0}
+.recent{position:absolute;z-index:20;top:calc(100% + 6px);left:0;right:0;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.recent ul{list-style:none;margin:0;padding:0}
+.recentTitle{padding:4px 10px 6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.recentItem{display:flex;align-items:center;gap:4px;border-radius:10px}
+.recentItem:hover{background:var(--hover)}
+.recentOpen{flex:1;min-width:0;padding:9px 10px;border:0;background:none;color:var(--fg);font:inherit;font-size:14px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.recentRemove{flex:none;width:30px;height:30px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+.recentRemove:hover{background:var(--surface-2);color:var(--danger)}

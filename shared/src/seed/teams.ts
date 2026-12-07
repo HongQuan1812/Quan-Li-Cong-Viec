@@ -1,7 +1,8 @@
 /* Dữ liệu mẫu: các nhóm (theo bản mẫu artifact, SEED_TEAMS). Seed dev nạp lại mỗi lần bật / restart api.
-   Bước 3a có nhóm, vai trò, thành viên; lời mời, yêu cầu (3b), thông tin thành viên phải cung cấp (3d) thêm sau.
+   Có nhóm, vai trò, thành viên, việc chờ xử lí (lời mời, xin vào, xin rời); thông tin thành viên phải cung cấp (3d) thêm sau.
    Nhóm cá nhân của từng người không nằm ở đây: tạo cùng tài khoản (api/src/teams/personal-team.ts). */
 import type { TeamPermission, TeamVisibility } from '../aux-schema/teams--permissions';
+import type { MembershipRequestKind } from '../aux-schema/teams--requests';
 import { ALL_TEAM_PERMISSIONS } from '../business-rules/teams--permissions';
 
 export interface SeedTeamRole {
@@ -9,6 +10,17 @@ export interface SeedTeamRole {
   key: string;
   name: string;
   permissions: readonly TeamPermission[];
+}
+
+export interface SeedMembershipRequest {
+  id: string;
+  kind: MembershipRequestKind;
+  /** người được mời / xin vào / xin rời */
+  userId: string;
+  /** người mời (lời mời) */
+  invitedBy?: string;
+  /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
+  at: string;
 }
 
 export interface SeedTeam {
@@ -25,6 +37,8 @@ export interface SeedTeam {
   roles: readonly SeedTeamRole[];
   /** [id người dùng, key vai trò], theo thứ tự vào nhóm */
   members: readonly (readonly [string, string])[];
+  /** việc chờ xử lí */
+  requests: readonly SeedMembershipRequest[];
 }
 
 /** Hai vai trò "Thành viên" của các nhóm mẫu có cùng quyền. */
@@ -65,6 +79,7 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       ['u15', 'r3'],
       ['u16', 'r3'],
     ],
+    requests: [{ id: 'q1', kind: 'leave', userId: 'u12', at: '2026-12-06T16:20' }],
   },
   {
     id: 't2',
@@ -85,6 +100,10 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       ['u7', 'r2'],
       ['u8', 'r2'],
     ],
+    requests: [
+      { id: 'q2', kind: 'join', userId: 'u5', at: '2026-12-07T08:15' },
+      { id: 'q3', kind: 'invite', userId: 'u9', invitedBy: 'u7', at: '2026-12-05T10:00' },
+    ],
   },
   {
     id: 't3',
@@ -103,6 +122,7 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       ['u4', 'r1'],
       ['u6', 'r2'],
     ],
+    requests: [{ id: 'q4', kind: 'invite', userId: 'u1', invitedBy: 'u4', at: '2026-12-06T09:00' }],
   },
   {
     id: 't4',
@@ -121,5 +141,6 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       ['u13', 'r1'],
       ['u14', 'r2'],
     ],
+    requests: [],
   },
 ];
