@@ -5,7 +5,7 @@
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
 import { TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
-import { taskOccurrences } from '../business-rules/tasks--time';
+import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
 import { PersonSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -141,7 +141,7 @@ export const TaskSummarySchema = z.object({
   /** khung thời gian: lúc bắt đầu, lúc kết thúc; việc theo hạn chót: null */
   start: z.string().nullable(),
   end: z.string().nullable(),
-  /** khung thời gian Cả ngày (chỉ tính ngày) */
+  /** Cả ngày (chỉ tính ngày): khung thời gian, hoặc hạn chót (hết ngày, 23:59) */
   allDay: z.boolean(),
   /** khung thời gian lặp lại; không lặp: null */
   repeat: TaskRepeatSchema.nullable(),
@@ -197,11 +197,12 @@ export const TaskPlanSchema = z.object({
   /** cho tự đăng kí: hạn đăng kí */
   closeAt: z.string().trim(),
   timeKind: z.enum(TASK_TIME_KINDS),
-  /** hạn chót */
+  /** hạn chót (Cả ngày: máy chủ lấy hết ngày, 23:59) */
   due: z.string().trim(),
   /** khung thời gian: lúc bắt đầu, lúc kết thúc (Cả ngày: 00:00, 23:59) */
   start: z.string().trim(),
   end: z.string().trim(),
+  /** Cả ngày (chỉ tính ngày) của khung thời gian hoặc hạn chót */
   allDay: z.boolean(),
   /** khung thời gian lặp lại; không lặp: null */
   repeat: TaskRepeatInputSchema.nullable(),
@@ -243,14 +244,14 @@ export function taskPlanErrors(plan: TaskPlan, peopleRequired: boolean, now: str
   else if (!isVietnamTime(plan.start) || !isVietnamTime(plan.end)) errors.when = TASK_MESSAGES.dateInvalid;
   else errors.when = repeatError(plan);
 
-  // Cho tự đăng kí: khung thời gian (để hiện trên Lịch), số người, hạn đăng kí sau bây giờ, trước lúc bắt đầu
+  // Cho tự đăng kí: số người, hạn đăng kí sau bây giờ, trước lúc bắt đầu (khung thời gian) hoặc trước hạn chót
   if (plan.assignMode === 'signup') {
-    if (plan.timeKind !== 'span') errors.when = TASK_MESSAGES.signupNeedsSpan;
     if (plan.need === null || plan.need < TASK_NEED_RANGE.min || plan.need > TASK_NEED_RANGE.max) errors.need = TASK_MESSAGES.needRange;
     if (!plan.closeAt) errors.closeAt = TASK_MESSAGES.closeAtRequired;
     else if (!isVietnamTime(plan.closeAt)) errors.closeAt = TASK_MESSAGES.dateInvalid;
     else if (plan.closeAt <= now) errors.closeAt = TASK_MESSAGES.closeAtPast;
     else if (plan.timeKind === 'span' && plan.start && plan.closeAt > plan.start) errors.closeAt = TASK_MESSAGES.closeAtAfterStart;
+    else if (plan.timeKind === 'due' && plan.due && plan.closeAt >= taskDueOf(plan.due, plan.allDay)) errors.closeAt = TASK_MESSAGES.closeAtAfterDue;
     return errors;
   }
 
@@ -321,11 +322,11 @@ export const TASK_MESSAGES = {
   repeatNoOccurrence: 'Khoảng ngày này không có thứ nào đã chọn.',
   followerRequired: 'Chọn người theo dõi.',
   doersRequired: 'Chọn ít nhất một người thực hiện.',
-  signupNeedsSpan: 'Cho tự đăng kí thì chọn Khung thời gian, để việc hiện trên Lịch.',
   needRange: `Từ ${TASK_NEED_RANGE.min} đến ${TASK_NEED_RANGE.max} người.`,
   closeAtRequired: 'Nhập hạn đăng kí.',
   closeAtPast: 'Hạn đăng kí đã qua, chọn thời điểm sau bây giờ.',
   closeAtAfterStart: 'Hạn đăng kí phải trước lúc việc bắt đầu.',
+  closeAtAfterDue: 'Hạn đăng kí phải trước hạn chót.',
   /** Người theo dõi / thực hiện không ở nhóm (422) */
   personNotMember: 'Người được chọn không ở nhóm này.',
   /** Thêm việc mà thiếu quyền (403) */

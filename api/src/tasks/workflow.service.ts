@@ -9,6 +9,7 @@ import {
   canEditTaskPlan,
   taskCreateErrors,
   taskCreateMode,
+  taskDueOf,
   taskOccurrences,
   taskPlanErrors,
   taskSpanDue,
@@ -42,7 +43,8 @@ interface PlanColumns {
 
 /**
  * Đổi phân công, thời gian (đã kiểm) sang cột của việc: ô của cách không chọn bỏ đi.
- * Cho tự đăng kí: không có người thực hiện (thành viên đăng kí sau khi duyệt); khung thời gian: hạn chót là lúc kết thúc (lặp lại: lúc kết thúc của lần cuối).
+ * Cho tự đăng kí: không có người thực hiện (thành viên đăng kí sau khi duyệt); khung thời gian: hạn chót là lúc kết thúc (lặp lại: lúc kết thúc của lần cuối);
+ * hạn chót Cả ngày: hết ngày đó (23:59).
  * @param plan  phân công, thời gian
  * @returns     cột của việc
  */
@@ -52,10 +54,10 @@ function planColumns(plan: TaskPlan): PlanColumns {
   return {
     followerId: plan.followerId || null,
     doerIds: signup ? [] : plan.doerIds,
-    due: fromVietnamTime(span ? taskSpanDue(plan) : plan.due),
+    due: fromVietnamTime(span ? taskSpanDue(plan) : taskDueOf(plan.due, plan.allDay)),
     start: span ? fromVietnamTime(plan.start) : null,
     end: span ? fromVietnamTime(plan.end) : null,
-    allDay: span && plan.allDay,
+    allDay: plan.allDay,
     repeat: span && plan.repeat ? plan.repeat : Prisma.DbNull,
     need: signup ? plan.need : null,
     closeAt: signup ? fromVietnamTime(plan.closeAt) : null,

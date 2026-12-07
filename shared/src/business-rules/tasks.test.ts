@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
 import { TASK_MESSAGES, taskCreateErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
-import { formatTaskSpan, monthByOptions, repeatText, taskOccurrences, taskSpanDue } from './tasks--time';
+import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
 import { canEditTaskPlan, canSeeTask, isMyTask, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
 import { allTaskPeopleAccepted, allTaskDoersFinished, taskStatusOf, type TaskRuleInput } from './tasks--status';
@@ -149,10 +149,14 @@ describe('thêm việc', () => {
     expect(repeatText({ year: true }, '2026-12-05')).toBe('Ngày 05/12 hằng năm');
   });
 
-  it('cho tự đăng kí: cần khung thời gian, số người, hạn đăng kí sau bây giờ, trước lúc bắt đầu; không đòi người', () => {
+  it('cho tự đăng kí: cần số người, hạn đăng kí sau bây giờ, trước lúc bắt đầu hoặc trước hạn chót; không đòi người', () => {
     const signup: TaskPlan = { ...plan, assignMode: 'signup', followerId: '', doerIds: [], need: 2, closeAt: '2026-12-09T17:00', timeKind: 'span', start: '2026-12-10T08:00', end: '2026-12-10T11:30' };
     expect(taskPlanErrors(signup, true, NOW)).toEqual({});
-    expect(taskPlanErrors({ ...signup, timeKind: 'due' }, true, NOW)).toMatchObject({ when: TASK_MESSAGES.signupNeedsSpan });
+    const signupByDue: TaskPlan = { ...signup, timeKind: 'due', due: '2026-12-10T17:00' };
+    expect(taskPlanErrors(signupByDue, true, NOW)).toEqual({});
+    expect(taskPlanErrors({ ...signupByDue, closeAt: '2026-12-10T17:00' }, true, NOW)).toEqual({ closeAt: TASK_MESSAGES.closeAtAfterDue });
+    // Hạn chót Cả ngày: hạn là hết ngày, hạn đăng kí trong ngày đó vẫn được
+    expect(taskPlanErrors({ ...signupByDue, due: '2026-12-10T00:00', allDay: true, closeAt: '2026-12-10T12:00' }, true, NOW)).toEqual({});
     expect(taskPlanErrors({ ...signup, need: 0 }, true, NOW)).toEqual({ need: TASK_MESSAGES.needRange });
     expect(taskPlanErrors({ ...signup, closeAt: '2026-12-01T17:00' }, true, NOW)).toEqual({ closeAt: TASK_MESSAGES.closeAtPast });
     expect(taskPlanErrors({ ...signup, closeAt: '2026-12-10T09:00' }, true, NOW)).toEqual({ closeAt: TASK_MESSAGES.closeAtAfterStart });
@@ -170,6 +174,10 @@ describe('thêm việc', () => {
     expect(formatTaskSpan({ start: '2026-12-10T08:00', end: '2026-12-10T11:30', allDay: false, repeat: null })).toBe('Thứ Năm 10/12/2026 · 08:00–11:30');
     expect(formatTaskSpan({ start: '2026-12-10T00:00', end: '2026-12-10T23:59', allDay: true, repeat: null })).toBe('Thứ Năm 10/12/2026 · Cả ngày');
     expect(formatTaskSpan({ start: '2026-12-10T08:00', end: '2026-12-11T17:00', allDay: false, repeat: null })).toBe('Thứ Năm 10/12/2026 08:00 → Thứ Sáu 11/12/2026 17:00');
+    // Hạn chót: có giờ, Cả ngày (hết ngày 23:59)
+    expect(formatTaskDue('2026-12-10T17:00', false)).toBe('17:00 · 10/12/2026');
+    expect(formatTaskDue('2026-12-10T23:59', true)).toBe('Thứ Năm 10/12/2026 · Cả ngày');
+    expect([taskDueOf('2026-12-10T08:00', true), taskDueOf('2026-12-10T08:00', false)]).toEqual(['2026-12-10T23:59', '2026-12-10T08:00']);
     expect(formatTaskSpan({ start: '2026-12-10T08:00', end: '2026-12-12T11:30', allDay: false, repeat: { days: [0, 1, 2, 3, 4, 5, 6] } })).toBe(
       'Hằng ngày 08:00–11:30, từ 10/12/2026 đến 12/12/2026',
     );

@@ -168,6 +168,17 @@ describe('tasks', () => {
     // Chủ nhóm cho tự đăng kí: mở đăng kí ngay, không có người thực hiện, hạn chót là lúc kết thúc
     const signup = createdTask((await call(owner.cookie, 'post', teamTasksPath(team.id)).send(filledTask(signupPlan({ doerIds: [joiner.userId] }))).expect(201)).body);
     expect([signup.status, signup.need, signup.doers, signup.due, signup.start]).toEqual(['signup', 2, [], '2099-12-10T11:30', '2099-12-10T08:00']);
+
+    // Cho tự đăng kí theo hạn chót: hạn đăng kí phải trước hạn chót
+    const byDue = signupPlan({ timeKind: 'due', due: '2099-12-10T17:00', start: '', end: '' });
+    const signupByDue = createdTask((await call(owner.cookie, 'post', teamTasksPath(team.id)).send(filledTask(byDue)).expect(201)).body);
+    expect([signupByDue.status, signupByDue.due, signupByDue.start]).toEqual(['signup', '2099-12-10T17:00', null]);
+    const lateClose = await call(owner.cookie, 'post', teamTasksPath(team.id)).send(filledTask({ ...byDue, closeAt: '2099-12-10T17:00' })).expect(422);
+    expect(lateClose.body.message).toBe(TASK_MESSAGES.closeAtAfterDue);
+
+    // Hạn chót Cả ngày: máy chủ lấy hết ngày (23:59), không cần giờ
+    const allDayDue = createdTask((await call(joiner.cookie, 'post', teamTasksPath(team.id)).send(filledTask({ due: '2099-12-10T08:00', allDay: true })).expect(201)).body);
+    expect([allDayDue.due, allDayDue.allDay, allDayDue.start]).toEqual(['2099-12-10T23:59', true, null]);
   });
 
   it('lặp lại: một việc cho cả đợt (hạn chót là lúc kết thúc buổi cuối) hoặc mỗi buổi một việc', async () => {

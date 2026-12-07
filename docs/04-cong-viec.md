@@ -48,7 +48,7 @@ Chọn một trong hai:
 
 | Kiểu | Nghĩa |
 |---|---|
-| **Hạn chót** | Làm xong trước một thời điểm. Không hiện trên Lịch. |
+| **Hạn chót** | Làm xong trước một thời điểm. Có **Cả ngày** (bỏ giờ, hạn là hết ngày 23:59; khác bản mẫu). Hiện trên Lịch như docs 05 (khác bản mẫu: bản mẫu không hiện). |
 
 Cột **Thời hạn** của bảng việc: việc có hạn chót tính theo hạn chót, việc có khung thời gian tính theo lúc kết thúc; lọc theo ngày (bỏ giờ), sắp xếp theo cả giờ.
 

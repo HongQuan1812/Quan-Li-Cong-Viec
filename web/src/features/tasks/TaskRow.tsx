@@ -2,7 +2,7 @@
    Bấm dòng mở trang việc. Ô đánh dấu bấm được (báo xong, xác nhận hoàn thành) làm ở bước 4b; giờ bấm ô cũng mở trang việc.
    Dòng nguồn của việc (tên nguồn, loại nguồn) thêm ở bước Nguồn. */
 import { Link } from 'react-router';
-import { formatTaskSpan, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
+import { formatTaskDue, formatTaskSpan, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { formatDateTime } from '../../lib/format';
@@ -53,7 +53,7 @@ export function TaskRow({ task, userId, now, showTeam, backTo }: TaskRowProps) {
   const tick = taskTickOf(task, userId, task.canApprove);
   const completed = task.status === 'done';
   // Thời gian: khung thời gian ("Diễn ra …") hoặc hạn chót
-  const when = task.start && task.end ? formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat }) : task.due ? formatDateTime(task.due) : 'Chưa có hạn';
+  const when = task.start && task.end ? formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat }) : task.due ? formatTaskDue(task.due, task.allDay) : 'Chưa có hạn';
   const doers = task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
   const linkProps = { to: taskPagePath(task.id), state: { backTo } };
   const flashing = useFlashing(taskFlashKey(task.id));

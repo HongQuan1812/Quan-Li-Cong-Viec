@@ -1,6 +1,6 @@
 /* Bản soạn của phân công, thời gian (nhóm Phân công, Thời gian của form Thêm việc; khung Phân công của việc Chờ duyệt):
    giá trị các ô đang nhập, đổi sang TaskPlan để gửi, dựng lại từ việc đã lưu. */
-import { repeatKindOf, type TaskAssignMode, type TaskMonthBy, type TaskPlan, type TaskRepeat, type TaskRepeatKind, type TaskSplitMode, type TaskSummary, type TaskTimeKind } from '@qlcv/shared';
+import { ALL_DAY_DUE_TIME, repeatKindOf, type TaskAssignMode, type TaskMonthBy, type TaskPlan, type TaskRepeat, type TaskRepeatKind, type TaskSplitMode, type TaskSummary, type TaskTimeKind } from '@qlcv/shared';
 import { DEFAULT_TIME, dateTimeOf, dateTimeValueOf, type DateTimeValue } from '../../components/DateTimeInput';
 import { isIsoDate } from '../../lib/format';
 
@@ -74,7 +74,7 @@ export function taskPlanDraftOf(task: TaskSummary): TaskPlanDraft {
     need: String(task.need ?? DEFAULT_NEED),
     closeAt: dateTimeValueOf(task.closeAt ?? ''),
     timeKind: task.start ? 'span' : 'due',
-    due: dateTimeValueOf(task.start ? '' : (task.due ?? '')),
+    due: task.start ? dateTimeValueOf('') : spanValue(task.due, DEFAULT_TIME),
     start: spanValue(task.start, SPAN_START_TIME),
     end: spanValue(task.end, DEFAULT_TIME),
     allDay: task.allDay,
@@ -106,7 +106,7 @@ function repeatOf(draft: TaskPlanDraft): TaskRepeat | null {
 }
 
 /**
- * Đổi bản soạn sang dữ liệu gửi máy chủ. Cả ngày: bắt đầu 00:00, kết thúc 23:59 (readTaskTime của bản mẫu).
+ * Đổi bản soạn sang dữ liệu gửi máy chủ. Cả ngày: bắt đầu 00:00, kết thúc 23:59, hạn chót 23:59 (readTaskTime của bản mẫu).
  * @param draft  bản soạn
  * @returns      phân công, thời gian
  */
@@ -119,7 +119,7 @@ export function taskPlanOf(draft: TaskPlanDraft): TaskPlan {
     need: /^\d+$/.test(draft.need.trim()) ? Number(draft.need.trim()) : null,
     closeAt: dateTimeOf(draft.closeAt),
     timeKind: draft.timeKind,
-    due: dateTimeOf(draft.due),
+    due: draft.allDay ? allDayMoment(draft.due, ALL_DAY_DUE_TIME) : dateTimeOf(draft.due),
     start: draft.allDay ? allDayMoment(draft.start, '00:00') : dateTimeOf(draft.start, SPAN_START_TIME),
     end: draft.allDay ? allDayMoment(draft.end, '23:59') : dateTimeOf(draft.end),
     allDay: draft.allDay,

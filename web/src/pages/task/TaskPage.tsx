@@ -4,7 +4,7 @@
    Nhóm công việc (4e) · Nguồn (bước Nguồn). */
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { allTaskDoersFinished, formatTaskSpan, isTaskFollower, msBetween, taskStatusOf, vietnamNow, type TaskDetail, type TaskStatus } from '@qlcv/shared';
+import { allTaskDoersFinished, formatTaskDue, formatTaskSpan, isTaskFollower, msBetween, taskStatusOf, vietnamNow, type TaskDetail, type TaskStatus } from '@qlcv/shared';
 import { useTask } from '../../api/tasks';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { BackButton } from '../../components/BackButton';
@@ -161,7 +161,7 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
     ...(task.status === 'signup' && task.closeAt ? ([['Hạn đăng kí', formatDateTime(task.closeAt)], ['Số người cần', String(task.need ?? 1)]] as [string, ReactNode][]) : []),
     task.start && task.end
       ? ['Khung thời gian', <span key="when" className={lateClass}>{formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat })}</span>]
-      : ['Hạn chót', task.due ? <span key="when" className={lateClass}>{formatDateTime(task.due)}</span> : <span key="when" className={styles.need}>Chưa có</span>],
+      : ['Hạn chót', task.due ? <span key="when" className={lateClass}>{formatTaskDue(task.due, task.allDay)}</span> : <span key="when" className={styles.need}>Chưa có</span>],
   ];
   if (task.due && assigned && task.status !== 'done') {
     const left = msBetween(now, task.due);

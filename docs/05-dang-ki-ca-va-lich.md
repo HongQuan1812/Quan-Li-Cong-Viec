@@ -2,7 +2,7 @@
 
 ## Việc cho thành viên tự đăng kí
 
-Dùng cho việc theo ca: trực bàn tư vấn, coi thi TOEIC… Người duyệt không chỉ định người, mà mở cho cả nhóm đăng kí rồi chốt.
+Dùng cho việc theo ca (trực bàn tư vấn, coi thi TOEIC…) hoặc việc cần người tự nhận, làm xong trước hạn chót (soạn đề…). Người duyệt không chỉ định người, mà mở cho cả nhóm đăng kí rồi chốt.
 
 ### Mở đăng kí
 
@@ -10,12 +10,12 @@ Dùng cho việc theo ca: trực bàn tư vấn, coi thi TOEIC… Người duy�
 
 | Ô | Luật |
 |---|---|
-| Thời gian | Bắt buộc **Khung thời gian** (để ca hiện trên Lịch) |
+| Thời gian | **Khung thời gian** hoặc **Hạn chót** (khác bản mẫu: bản mẫu bắt buộc Khung thời gian) |
 | Số người cần | 1–30 |
-| Hạn đăng kí | Bắt buộc, sau bây giờ, **trước lúc ca bắt đầu**. Điền sẵn 17:00 ngày trước ca đầu |
+| Hạn đăng kí | Bắt buộc, sau bây giờ. Khung thời gian: **trước lúc ca bắt đầu**, điền sẵn 17:00 ngày trước ca đầu. Hạn chót: **trước hạn chót**, điền sẵn 17:00 ngày trước hạn chót. Ô còn trống thì điền sẵn cả khi nhập thời gian sau |
 | Theo dõi | Vẫn chọn người theo dõi |
 
-Kết quả: việc `status = signup`, `series` = tên việc, `doers = []`. Lặp lại + *mỗi buổi một việc riêng* thì mỗi buổi là một ca.
+Kết quả: việc `status = signup`, `series` = tên việc, `doers = []`. Lặp lại + *mỗi buổi một việc riêng* thì mỗi buổi là một ca. Hạn chót: cả việc là một ca, chốt người tính là 1 buổi ở tháng của hạn chót.
 
 ### Thành viên
 
@@ -58,7 +58,14 @@ Hai nơi: **Lịch của tôi** (gom mọi nhóm) và thẻ **Lịch** của nh�
 | Thêm việc | Việc cá nhân | Cần `create` hoặc `approve` |
 | Chốt người | Không | Có |
 
-Chỉ việc có **Khung thời gian** lên lịch. Việc lặp tách thành từng lần.
+Việc có **Khung thời gian** lên lịch. Việc lặp tách thành từng lần.
+
+**Việc hạn chót cũng lên lịch** (khác bản mẫu: bản mẫu chỉ vẽ việc có Khung thời gian), vẽ một ô theo hạn chót:
+
+| Hạn chót | Ô trên lịch |
+|---|---|
+| Cả ngày (chỉ có ngày) | Ô cả ngày, ở dải **Cả ngày** của ngày hạn chót |
+| Có giờ | Từ hạn chót − 30 phút đến hạn chót + 30 phút |
 
 | Kiểu xem | Đơn vị | Nội dung |
 |---|---|---|

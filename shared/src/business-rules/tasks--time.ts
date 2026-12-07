@@ -1,7 +1,7 @@
 /* Khung thời gian của việc (schedule.js, task-time-field.js của bản mẫu): lặp lại, các lần diễn ra, cách ghi bằng chữ ở dòng việc, trang việc.
    Ngày tính theo lịch, không theo múi giờ: 'YYYY-MM-DD' đổi sang Date UTC để cộng ngày, lấy thứ. */
 import type { TaskRepeat } from '../api-contract/tasks';
-import { formatDate } from './lists--display-text';
+import { formatDate, formatDateTime } from './lists--display-text';
 
 /** Tên thứ, Thứ Hai trước (DOW của bản mẫu). */
 export const WEEKDAY_NAMES = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'] as const;
@@ -113,6 +113,19 @@ export function taskSpanDue(span: { start: string; end: string; repeat: TaskRepe
   return taskOccurrences(span).at(-1)?.end ?? span.end;
 }
 
+/** Giờ của hạn chót Cả ngày: hết ngày đó. */
+export const ALL_DAY_DUE_TIME = '23:59';
+
+/**
+ * Hạn chót đã chuẩn hóa: Cả ngày thì giờ là hết ngày (23:59), không thì giữ nguyên.
+ * @param due     hạn chót 'YYYY-MM-DDTHH:mm' (Cả ngày: giờ bỏ qua)
+ * @param allDay  hạn chót Cả ngày
+ * @returns       'YYYY-MM-DDTHH:mm'
+ */
+export function taskDueOf(due: string, allDay: boolean): string {
+  return allDay ? `${due.slice(0, 10)}T${ALL_DAY_DUE_TIME}` : due;
+}
+
 /**
  * Tuần thứ mấy bằng chữ (nthText của bản mẫu).
  * @param week  1–5
@@ -174,6 +187,16 @@ const dayTime = (moment: string) => `${dayOnly(moment)} ${moment.slice(11, 16)}`
  * @param span  lúc bắt đầu, lúc kết thúc 'YYYY-MM-DDTHH:mm', Cả ngày, kiểu lặp
  * @returns     chữ
  */
+/**
+ * Hạn chót bằng chữ: có giờ "17:00 · 10/12/2026" · Cả ngày "Thứ Năm 10/12/2026 · Cả ngày".
+ * @param due     hạn chót 'YYYY-MM-DDTHH:mm'
+ * @param allDay  hạn chót Cả ngày
+ * @returns       chữ
+ */
+export function formatTaskDue(due: string, allDay: boolean): string {
+  return allDay ? `${dayOnly(due)} · Cả ngày` : formatDateTime(due);
+}
+
 export function formatTaskSpan(span: { start: string; end: string; allDay: boolean; repeat: TaskRepeat | null }): string {
   const hours = `${span.start.slice(11, 16)}–${span.end.slice(11, 16)}`;
   if (span.repeat) return `${repeatText(span.repeat, span.start)}${span.allDay ? '' : ` ${hours}`}, từ ${formatDate(span.start)} đến ${formatDate(span.end)}`;

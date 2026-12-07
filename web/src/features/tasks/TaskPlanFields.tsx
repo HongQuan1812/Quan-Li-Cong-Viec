@@ -19,6 +19,19 @@ import styles from './TaskPlanFields.module.css';
  */
 export type TaskPlanChange = (changes: Partial<TaskPlanDraft>, field: keyof TaskFormErrors) => void;
 
+/**
+ * Điền sẵn hạn đăng kí của việc cho tự đăng kí: 17:00 ngày trước lúc bắt đầu (khung thời gian) hoặc ngày trước hạn chót.
+ * Chỉ điền khi đang chọn tự đăng kí, ô hạn đăng kí còn trống và giờ điền sẵn chưa qua.
+ * @param draft  bản soạn sau khi đổi
+ * @returns      ô hạn đăng kí cần điền; không điền: {}
+ */
+function signupCloseFill(draft: TaskPlanDraft): Partial<TaskPlanDraft> {
+  if (draft.assignMode !== 'signup' || draft.closeAt.date.trim()) return {};
+  const timeDay = draft.timeKind === 'span' ? draft.start.date : draft.due.date;
+  const closeDay = isIsoDate(timeDay) ? dayBefore(timeDay) : '';
+  return closeDay && `${closeDay}T${DEFAULT_TIME}` > vietnamNow() ? { closeAt: { date: closeDay, time: DEFAULT_TIME } } : {};
+}
+
 interface TaskPeopleFieldsProps {
   draft: TaskPlanDraft;
   onChange: TaskPlanChange;
@@ -31,7 +44,7 @@ interface TaskPeopleFieldsProps {
 
 /**
  * Ô Theo dõi và ô Người thực hiện (Giao cho người / Cho thành viên tự đăng kí).
- * Chọn tự đăng kí thì ô Thời gian chuyển sang Khung thời gian, hạn đăng kí điền sẵn 17:00 ngày trước lúc bắt đầu (bindAssignMode của bản mẫu).
+ * Chọn tự đăng kí thì hạn đăng kí điền sẵn 17:00 ngày trước lúc bắt đầu, hoặc ngày trước hạn chót (bindAssignMode của bản mẫu; bản mẫu bắt buộc Khung thời gian, bản thật cho cả Hạn chót).
  * @param props  xem TaskPeopleFieldsProps
  * @returns      các ô
  */
@@ -48,10 +61,7 @@ export function TaskPeopleFields({ draft, onChange, errors, people, peopleRequir
       onChange({ assignMode }, 'need');
       return;
     }
-    const startDay = draft.start.date;
-    const closeDay = isIsoDate(startDay) ? dayBefore(startDay) : '';
-    const fillClose = !draft.closeAt.date && closeDay && `${closeDay}T${DEFAULT_TIME}` > vietnamNow();
-    onChange({ assignMode, timeKind: 'span', ...(fillClose ? { closeAt: { date: closeDay, time: DEFAULT_TIME } } : {}) }, 'when');
+    onChange({ assignMode, ...signupCloseFill({ ...draft, assignMode }) }, 'when');
   }
 
   /**
@@ -141,14 +151,17 @@ const SPLIT_HINTS = {
 } as const;
 
 /**
- * Ô Thời gian (bắt buộc): Hạn chót, hoặc Khung thời gian (Từ, Đến, Cả ngày, Lặp lại) (taskTimeField, spanBox, bindTaskTime của bản mẫu).
+ * Ô Thời gian (bắt buộc): Hạn chót (Cả ngày: hết ngày, khác bản mẫu), hoặc Khung thời gian (Từ, Đến, Cả ngày, Lặp lại) (taskTimeField, spanBox, bindTaskTime của bản mẫu).
  * Điền ngày bắt đầu mà ngày kết thúc còn trống thì điền luôn ngày đó; chữ Hằng năm, lựa chọn Vào đổi theo ngày bắt đầu;
- * chọn Các thứ trong tuần mà chưa tích thứ nào thì tích sẵn thứ của ngày bắt đầu.
+ * chọn Các thứ trong tuần mà chưa tích thứ nào thì tích sẵn thứ của ngày bắt đầu; việc cho tự đăng kí thì điền sẵn hạn đăng kí (signupCloseFill).
  * @param props  xem TaskTimeFieldProps
  * @returns      ô
  */
-export function TaskTimeField({ draft, onChange, error, hideLabel = false, split = false }: TaskTimeFieldProps) {
+export function TaskTimeField({ draft, onChange: changeTime, error, hideLabel = false, split = false }: TaskTimeFieldProps) {
   const name = useId();
+
+  // Đổi thời gian của việc cho tự đăng kí: hạn đăng kí còn trống thì điền sẵn theo thời gian mới
+  const onChange: TaskPlanChange = (changes, field) => changeTime({ ...changes, ...signupCloseFill({ ...draft, ...changes }) }, field);
   const startDay = isIsoDate(draft.start.date) ? draft.start.date : '';
   const monthOptions = monthByOptions(startDay);
   const repeating = draft.repeatKind !== '';
@@ -198,8 +211,11 @@ export function TaskTimeField({ draft, onChange, error, hideLabel = false, split
       />
       {draft.timeKind === 'due' ? (
         <div className={styles.modeBox}>
-          <DateTimeInput label="Hạn chót" value={draft.due} invalid={!!error} onChange={(due) => onChange({ due }, 'when')} />
-          <small>Làm xong trước thời điểm này.</small>
+          <DateTimeInput label="Hạn chót" value={draft.due} hideTime={draft.allDay} invalid={!!error} onChange={(due) => onChange({ due }, 'when')} />
+          <label className={styles.spanCheck}>
+            <input type="checkbox" checked={draft.allDay} onChange={(event) => onChange({ allDay: event.target.checked }, 'when')} /> Cả ngày
+          </label>
+          <small>{draft.allDay ? 'Làm xong trong ngày này.' : 'Làm xong trước thời điểm này.'}</small>
         </div>
       ) : (
         <div className={styles.spanBox}>
