@@ -17,6 +17,8 @@ export const INFO_FIELD_RULE_MESSAGES = {
   optionsMin: 'Ít nhất 2 lựa chọn.',
   optionComma: 'Lựa chọn không được có dấu phẩy.',
   kindUnavailable: 'Kiểu Tệp dùng được từ khi có chỗ lưu tệp (bước Nguồn).',
+  /** Trường đã có thành viên điền thì không đổi kiểu được (ghi chú dưới ô Kiểu, câu lỗi của API) */
+  kindLocked: (answerCount: number) => `${answerCount} thành viên đã điền, không đổi kiểu được.`,
 } as const;
 
 /** Kiểu chọn được khi thêm / sửa trường của nhóm. Tệp mở ở bước Nguồn (như hồ sơ Tôi). */

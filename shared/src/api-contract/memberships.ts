@@ -5,6 +5,7 @@
 import { z } from 'zod';
 import { MEMBER_BLOCKS, MEMBERSHIP_REQUEST_KINDS } from '../aux-schema/teams--requests';
 import { TEAM_INVITE_EMAIL_PATTERN } from '../business-rules/teams--membership';
+import { SaveMemberInfoRequestSchema } from './member-info';
 import { PublicTeamSchema } from './teams';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -12,7 +13,7 @@ import { PublicTeamSchema } from './teams';
 export const MEMBERSHIP_ENDPOINTS = {
   /** GET → MyMembershipRequestsResponse: lời mời gửi tới mình, nhóm mình đã xin vào đang chờ duyệt (Nhóm của tôi). Đặt trước /teams/:teamId */
   mine: '/teams/my-requests',
-  /** POST → JoinTeamResponse: nhận lời mời, hoặc tham gia nhóm công khai. Vào luôn hoặc gửi yêu cầu chờ duyệt */
+  /** POST JoinTeamRequest → JoinTeamResponse: nhận lời mời, hoặc tham gia nhóm công khai, kèm thông tin nhóm yêu cầu (đủ trường bắt buộc). Vào luôn hoặc gửi yêu cầu chờ duyệt */
   join: '/teams/:teamId/join',
   /** DELETE → 204: bỏ việc chờ của mình ở nhóm: từ chối lời mời, hủy yêu cầu vào, hủy yêu cầu rời */
   myRequest: '/teams/:teamId/my-request',
@@ -65,6 +66,10 @@ export type MyJoinRequest = z.infer<typeof MyJoinRequestSchema>;
 /** Trả về từ GET /teams/my-requests. Cũ trước. */
 export const MyMembershipRequestsResponseSchema = z.object({ invites: z.array(InviteToMeSchema), joinRequests: z.array(MyJoinRequestSchema) });
 export type MyMembershipRequestsResponse = z.infer<typeof MyMembershipRequestsResponseSchema>;
+
+/** Body của POST /teams/:teamId/join: thông tin nhóm yêu cầu (như PUT my-info); nhóm không yêu cầu gì thì không cần gửi. */
+export const JoinTeamRequestSchema = z.object({ answers: SaveMemberInfoRequestSchema.shape.answers.default({}) }).default({ answers: {} });
+export type JoinTeamRequest = z.input<typeof JoinTeamRequestSchema>;
 
 /** Trả về từ POST /teams/:teamId/join: joined = đã vào (mở trang nhóm) · pending = đã gửi yêu cầu chờ duyệt. */
 export const JoinTeamResponseSchema = z.object({ status: z.enum(['joined', 'pending']) });

@@ -1,5 +1,6 @@
 /* Hồ sơ Tôi của chính người đang đăng nhập: đọc, đổi họ tên, thêm / sửa / xóa trường và giá trị, đặt giá trị chính.
-   Chỉ làm việc với database và luật của shared/; trường / giá trị không thuộc người gọi thì coi như không có (404). */
+   Chỉ làm việc với database và luật của shared/; trường / giá trị không thuộc người gọi thì coi như không có (404).
+   Mỗi giá trị kèm các nhóm đang dùng (thông tin thành viên Từ trang Tôi); xóa giá trị / trường thì câu trả lời của nhóm xóa theo (nhóm thành thiếu). */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
@@ -23,6 +24,25 @@ import type { Prisma, ProfileField, User } from '../generated/prisma/client';
 /** Đọc trường kèm giá trị theo thứ tự. */
 const WITH_VALUES = { values: { orderBy: { position: 'asc' } } } satisfies Prisma.ProfileFieldInclude;
 
+/**
+ * Đọc trường kèm giá trị theo thứ tự, mỗi giá trị kèm các nhóm mình đang ở đang dùng nó (nhóm cũ trước).
+ * @param userId  id người dùng
+ * @returns       include của Prisma
+ */
+const withValuesAndUses = (userId: string) =>
+  ({
+    values: {
+      orderBy: { position: 'asc' },
+      include: {
+        memberInfos: {
+          where: { team: { members: { some: { userId } } } },
+          select: { team: { select: { id: true, name: true } }, field: { select: { label: true } } },
+          orderBy: { team: { createdAt: 'asc' } },
+        },
+      },
+    },
+  }) satisfies Prisma.ProfileFieldInclude;
+
 @Injectable()
 export class ProfileService {
   /** @param prisma  kết nối database */
@@ -34,7 +54,7 @@ export class ProfileService {
    * @returns       theo MyProfileSchema
    */
   async findProfile(userId: string): Promise<MyProfile> {
-    const fields = await this.prisma.profileField.findMany({ where: { userId }, orderBy: { position: 'asc' }, include: WITH_VALUES });
+    const fields = await this.prisma.profileField.findMany({ where: { userId }, orderBy: { position: 'asc' }, include: withValuesAndUses(userId) });
     return {
       fields: fields.map((field) => ({
         id: field.id,
@@ -43,7 +63,13 @@ export class ProfileService {
         kind: field.kind,
         values: field.values.map((value) => {
           const masked = field.fixedKey === 'cccd';
-          return { id: value.id, value: masked ? maskCccd(value.value)! : value.value, note: value.note, masked };
+          return {
+            id: value.id,
+            value: masked ? maskCccd(value.value)! : value.value,
+            note: value.note,
+            masked,
+            usedBy: value.memberInfos.map((use) => ({ teamId: use.team.id, teamName: use.team.name, fieldLabel: use.field.label })),
+          };
         }),
       })),
     };
@@ -120,8 +146,7 @@ export class ProfileService {
   }
 
   /**
-   * Xóa trường cùng mọi giá trị. Trường cố định không xóa được.
-   * Bước Nhóm thêm: nhóm đang dùng giá trị của trường này thì nhóm thành thiếu.
+   * Xóa trường cùng mọi giá trị. Trường cố định không xóa được. Nhóm đang dùng giá trị của trường này thì nhóm thành thiếu.
    * @param userId   id người dùng
    * @param fieldId  id trường
    * @returns        hồ sơ sau khi xóa
@@ -169,8 +194,7 @@ export class ProfileService {
   }
 
   /**
-   * Xóa giá trị; các giá trị sau dồn lên (xóa giá trị chính thì giá trị kế tiếp thành giá trị chính).
-   * Bước Nhóm thêm: nhóm đang dùng giá trị này thì nhóm thành thiếu.
+   * Xóa giá trị; các giá trị sau dồn lên (xóa giá trị chính thì giá trị kế tiếp thành giá trị chính). Nhóm đang dùng giá trị này thì nhóm thành thiếu.
    * @param userId   id người dùng
    * @param valueId  id giá trị
    * @returns        hồ sơ sau khi xóa

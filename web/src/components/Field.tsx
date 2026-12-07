@@ -1,5 +1,5 @@
 /* Ô nhập có nhãn, ghi chú và câu báo lỗi. */
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import styles from './Field.module.css';
 
 interface FieldProps {
@@ -13,6 +13,8 @@ interface FieldProps {
   error?: string;
   /** Ô nhập (thẻ <input>…) */
   children: ReactNode;
+  /** 'label' (mặc định): bấm vào nhãn thì con trỏ vào ô · 'div': ô gồm nhiều lựa chọn (nút tròn, ô vuông), nhãn đặt tên cho cả nhóm */
+  tag?: 'label' | 'div';
 }
 
 /**
@@ -29,12 +31,13 @@ export function RequiredMark() {
 
 /**
  * Bọc một ô nhập: nhãn ở trên, ô nhập, ghi chú, rồi câu báo lỗi. Bấm vào nhãn thì con trỏ vào ô nhập.
- * @returns  thẻ <label> chứa toàn bộ
+ * @returns  thẻ <label> chứa toàn bộ (tag 'div': nhóm có tên)
  */
-export function Field({ label, required = false, hint, error, children }: FieldProps) {
-  return (
-    <label className={styles.field}>
-      <span>
+export function Field({ label, required = false, hint, error, children, tag = 'label' }: FieldProps) {
+  const labelId = useId();
+  const content = (
+    <>
+      <span id={tag === 'div' ? labelId : undefined}>
         {label}
         {required && <RequiredMark />}
       </span>
@@ -45,6 +48,13 @@ export function Field({ label, required = false, hint, error, children }: FieldP
           {error}
         </span>
       )}
-    </label>
+    </>
+  );
+  return tag === 'div' ? (
+    <div className={styles.field} role="group" aria-labelledby={labelId}>
+      {content}
+    </div>
+  ) : (
+    <label className={styles.field}>{content}</label>
   );
 }

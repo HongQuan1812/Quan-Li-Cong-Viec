@@ -15,4 +15,9 @@
 .hint{font-size:12.5px;color:var(--muted)}
 .error{color:var(--danger);font-size:12.5px;font-weight:500}
 .choice:has(.bullet){align-items:flex-start}
+.invalid{border-color:var(--danger)}
+/* chỉ xem: không đổi màu khi rê chuột, lựa chọn đã chọn tô nền */
+.readOnly .choice{cursor:default}
+.readOnly .choice:hover{background:transparent}
+.readOnly .choice:has(input:checked){background:var(--accent-soft)}
 .choice:has(.bullet) input{margin-top:1px}

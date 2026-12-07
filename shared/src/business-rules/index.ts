@@ -7,3 +7,4 @@ export * from './teams--permissions';
 export * from './teams--basics';
 export * from './teams--membership';
 export * from './teams--settings';
+export * from './teams--member-info';

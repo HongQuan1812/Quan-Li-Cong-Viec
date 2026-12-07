@@ -54,8 +54,8 @@ export class MembersController {
   @Get(MEMBER_ENDPOINTS.list)
   @RequireTeam(canViewMembers, TEAM_PERMISSION_MESSAGES.viewMembers)
   @ApiOkResponse({ schema: openApiSchemaOf(TeamMembersResponseSchema) })
-  list(@CurrentTeam() { team }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<TeamMembersResponse> {
-    return this.membersService.findPage(team, readListQuery(queryParams));
+  list(@CurrentTeam() { team, access }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<TeamMembersResponse> {
+    return this.membersService.findPage(team, access, readListQuery(queryParams));
   }
 
   /**
@@ -67,11 +67,11 @@ export class MembersController {
   @ApiProduces(XLSX_CONTENT_TYPE)
   async export(
     @CurrentUser() user: User,
-    @CurrentTeam() { team }: TeamContext,
+    @CurrentTeam() { team, access }: TeamContext,
     @Query() queryParams: Record<string, string | undefined>,
     @Res({ passthrough: true }) response: Response,
   ): Promise<StreamableFile> {
-    const exportFile = await this.membersService.exportMembers(team, readListQuery(queryParams), user.name);
+    const exportFile = await this.membersService.exportMembers(team, access, readListQuery(queryParams), user.name);
     response.setHeader('Content-Type', XLSX_CONTENT_TYPE);
     response.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(exportFile.fileName)}`);
     return new StreamableFile(exportFile.content);

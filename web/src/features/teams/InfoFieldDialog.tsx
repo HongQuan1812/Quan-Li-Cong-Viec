@@ -1,9 +1,11 @@
 /* Hộp "Thêm trường" / "Sửa trường" của thẻ Thiết lập (theo openTeamFieldForm của bản mẫu, như soạn một câu hỏi):
    Tên trường, Kiểu (Nhập giá trị / Chọn từ danh sách của nhóm), Mô tả ngắn, Chữ gợi ý (kiểu gõ chữ), Các lựa chọn (Chọn một / Chọn nhiều), Bắt buộc trả lời.
-   Kiểu Tệp chưa chọn được (bước Nguồn). Lưu ngay (như bản mẫu), xong thì dòng chớp sáng. */
+   Kiểu Tệp chưa chọn được (bước Nguồn). Trường đã có người điền thì không đổi kiểu được.
+   Lưu ngay (như bản mẫu), xong thì dòng chớp sáng; còn thành viên thiếu thông tin bắt buộc thì báo số người. */
 import { useState, type FormEvent } from 'react';
 import {
   AVAILABLE_TEAM_INFO_FIELD_KINDS,
+  INFO_FIELD_RULE_MESSAGES,
   PLACEHOLDER_INFO_FIELD_KINDS,
   TEAM_INFO_FIELD_KIND_LABEL,
   TEAM_SETTINGS_MESSAGES,
@@ -70,6 +72,8 @@ function InfoFieldForm({ teamId, field, onClose }: Omit<InfoFieldDialogProps, 'o
   const [required, setRequired] = useState(field?.required ?? true);
   const [errors, setErrors] = useState<FieldFormErrors>({});
   const saving = createField.isPending || updateField.isPending;
+  // Đã có người điền: không đổi kiểu được
+  const answerCount = field?.answerCount ?? 0;
 
   /**
    * Bấm Thêm trường / Lưu: kiểm như máy chủ, gửi, xong thì báo, dòng chớp sáng.
@@ -95,8 +99,9 @@ function InfoFieldForm({ teamId, field, onClose }: Omit<InfoFieldDialogProps, 'o
       const saved = field
         ? await updateField.mutateAsync({ teamId, fieldId: field.id, fieldInput })
         : await createField.mutateAsync({ teamId, fieldInput });
-      toast(field ? TEAM_SETTINGS_MESSAGES.fieldSaved : TEAM_SETTINGS_MESSAGES.fieldAdded, 'success');
-      flash([infoFieldUndoKey(teamId, saved.id)]);
+      const doneMessage = field ? TEAM_SETTINGS_MESSAGES.fieldSaved : TEAM_SETTINGS_MESSAGES.fieldAdded;
+      toast(saved.missingMemberCount ? `${doneMessage} ${TEAM_SETTINGS_MESSAGES.membersMissing(saved.missingMemberCount)}` : doneMessage, 'success');
+      flash([infoFieldUndoKey(teamId, saved.field.id)]);
       onClose();
     } catch (error) {
       toast(error instanceof Error ? error.message : TEAM_SETTINGS_MESSAGES[422], 'error');
@@ -116,9 +121,10 @@ function InfoFieldForm({ teamId, field, onClose }: Omit<InfoFieldDialogProps, 'o
             onChange={(event) => setLabel(event.target.value)}
           />
         </Field>
-        <Field label="Kiểu" error={errors.kind}>
+        <Field label="Kiểu" error={errors.kind} hint={answerCount ? INFO_FIELD_RULE_MESSAGES.kindLocked(answerCount) : undefined}>
           <select
             value={kind}
+            disabled={answerCount > 0}
             onChange={(event) => {
               setKind(event.target.value as TeamInfoFieldKind);
               setErrors((current) => ({ ...current, kind: undefined, options: undefined }));

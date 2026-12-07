@@ -16,6 +16,7 @@ import {
 } from '@qlcv/shared';
 import { ACCOUNTS_KEY } from './accounts';
 import { SESSION_KEY } from './auth';
+import { TEAMS_KEY } from './teams';
 import { apiFetch } from './client';
 
 /** Khóa lưu tạm hồ sơ của mình trong TanStack Query. */
@@ -45,7 +46,8 @@ export function useMyCccds(enabled: boolean) {
 }
 
 /**
- * Lệnh sửa hồ sơ: gửi lên, lưu hồ sơ mới vào bộ nhớ tạm; bảng Quản lí tài khoản (SĐT, CCCD) tải lại khi mở.
+ * Lệnh sửa hồ sơ: gửi lên, lưu hồ sơ mới vào bộ nhớ tạm; bảng Quản lí tài khoản (SĐT, CCCD) tải lại khi mở;
+ * dữ liệu nhóm (thông tin đã cung cấp cho nhóm lấy từ hồ sơ) tải lại.
  * @param request  hàm gửi lên, nhận biến của lệnh, trả hồ sơ mới
  * @returns        kết quả useMutation
  */
@@ -57,6 +59,7 @@ function useProfileMutation<Variables>(request: (variables: Variables) => Promis
       queryClient.setQueryData(PROFILE_KEY, profile);
       queryClient.removeQueries({ queryKey: [...PROFILE_KEY, 'cccds'] });
       void queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
+      void queryClient.invalidateQueries({ queryKey: TEAMS_KEY });
     },
   });
 }

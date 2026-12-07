@@ -3,4 +3,8 @@
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 .actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}
 .muted{color:var(--muted)}
+/* dòng ghi chú có biểu tượng (vd Nhóm đang dùng) */
+.note{margin:0;font-size:13px;color:var(--muted)}
+.note svg{vertical-align:-2px;margin-right:4px}
+.note b{color:var(--fg);font-weight:600}
 @media (max-width:620px){.grid2{grid-template-columns:minmax(0,1fr)}}

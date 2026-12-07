@@ -1,6 +1,7 @@
 /* Dữ liệu mẫu: các nhóm (theo bản mẫu artifact, SEED_TEAMS). Seed dev nạp lại mỗi lần bật / restart api.
    Có nhóm, vai trò, thành viên, việc chờ xử lí (lời mời, xin vào, xin rời), thông tin thành viên phải cung cấp.
-   Trường kiểu Tệp (Ảnh CCCD của Cộng tác viên ở bản mẫu) thêm ở bước Nguồn, khi có chỗ lưu tệp; giá trị thành viên đã điền: 3e.
+   Trường kiểu Tệp (Ảnh CCCD của Cộng tác viên ở bản mẫu) thêm ở bước Nguồn, khi có chỗ lưu tệp.
+   Thông tin thành viên đã điền (theo seed-member-info.js của bản mẫu): đều lấy từ trang Tôi, trỏ tới mã giá trị trong SEED_PROFILES.
    Nhóm cá nhân của từng người không nằm ở đây: tạo cùng tài khoản (api/src/teams/personal-team.ts). */
 import type { TeamInfoFieldKind } from '../aux-schema/teams--info-fields';
 import type { TeamPermission, TeamVisibility } from '../aux-schema/teams--permissions';
@@ -35,6 +36,15 @@ export interface SeedTeamInfoField {
   options?: readonly string[];
 }
 
+/** Một câu trả lời thành viên đã điền: nối tới một giá trị trong hồ sơ (SEED_PROFILES). */
+export interface SeedMemberInfo {
+  userId: string;
+  /** key của trường trong nhóm, vd 'tf1' */
+  fieldKey: string;
+  /** id giá trị trong hồ sơ, vd 'v-u1-p2' */
+  profileValueId: string;
+}
+
 export interface SeedTeam {
   id: string;
   name: string;
@@ -53,7 +63,38 @@ export interface SeedTeam {
   requests: readonly SeedMembershipRequest[];
   /** thông tin thành viên phải cung cấp, theo thứ tự */
   infoFields: readonly SeedTeamInfoField[];
+  /** thông tin thành viên đã điền */
+  memberInfo: readonly SeedMemberInfo[];
 }
+
+/**
+ * Thông tin đã điền của các thành viên Phòng Đào tạo: đủ cả, trừ Võ Quốc Huy, Đặng Ngọc Mai (như bản mẫu);
+ * Lê Minh Anh dùng SĐT cơ quan, người khác SĐT cá nhân.
+ * @param userIds  thành viên của nhóm
+ * @returns        các câu trả lời
+ */
+function trainingOfficeInfo(userIds: readonly string[]): SeedMemberInfo[] {
+  return userIds
+    .filter((userId) => !['u5', 'u6'].includes(userId))
+    .flatMap((userId) => [
+      { userId, fieldKey: 'tf1', profileValueId: userId === 'u1' ? 'v-u1-p2' : `v-${userId}-p1` },
+      { userId, fieldKey: 'tf2', profileValueId: `v-${userId}-d` },
+    ]);
+}
+
+/**
+ * SĐT, CCCD, Năm sinh của một thành viên Cộng tác viên (SĐT cá nhân).
+ * @param userId  thành viên
+ * @returns       ba câu trả lời
+ */
+const collaboratorBasics = (userId: string): SeedMemberInfo[] => [
+  { userId, fieldKey: 'tf1', profileValueId: `v-${userId}-p1` },
+  { userId, fieldKey: 'tf2', profileValueId: `v-${userId}-c` },
+  { userId, fieldKey: 'tf3', profileValueId: `v-${userId}-d` },
+];
+
+/** Thành viên Phòng Đào tạo. */
+const TRAINING_OFFICE_MEMBERS = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u9', 'u10', 'u11', 'u12', 'u13', 'u14', 'u15', 'u16'] as const;
 
 /** Hai vai trò "Thành viên" của các nhóm mẫu có cùng quyền. */
 const MEMBER_PERMISSIONS: readonly TeamPermission[] = ['invite', 'viewMembers', 'create', 'postNews'];
@@ -77,27 +118,13 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       },
       { key: 'r3', name: 'Chuyên viên', permissions: ['invite', 'viewMembers', 'create', 'viewSources', 'postNews'] },
     ],
-    members: [
-      ['u1', 'r1'],
-      ['u2', 'r1'],
-      ['u3', 'r2'],
-      ['u4', 'r3'],
-      ['u5', 'r3'],
-      ['u6', 'r3'],
-      ['u9', 'r3'],
-      ['u10', 'r3'],
-      ['u11', 'r3'],
-      ['u12', 'r3'],
-      ['u13', 'r3'],
-      ['u14', 'r3'],
-      ['u15', 'r3'],
-      ['u16', 'r3'],
-    ],
+    members: TRAINING_OFFICE_MEMBERS.map((userId) => [userId, userId === 'u1' || userId === 'u2' ? 'r1' : userId === 'u3' ? 'r2' : 'r3'] as const),
     requests: [{ id: 'q1', kind: 'leave', userId: 'u12', at: '2026-12-06T16:20' }],
     infoFields: [
       { key: 'tf1', label: 'Số điện thoại', kind: 'phone', required: true },
       { key: 'tf2', label: 'Ngày sinh', kind: 'date', required: false },
     ],
+    memberInfo: trainingOfficeInfo(TRAINING_OFFICE_MEMBERS),
   },
   {
     id: 't2',
@@ -131,6 +158,13 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       { key: 'tf5', label: 'Cỡ áo đồng phục', kind: 'choice', required: false, options: ['S', 'M', 'L', 'XL'] },
       { key: 'tf6', label: 'Buổi có thể làm', kind: 'multi', required: false, options: ['Sáng', 'Chiều', 'Tối'] },
     ],
+    // Lê Minh Anh thiếu số tài khoản · Nguyễn Văn Khoa đủ · Bùi Gia Bảo chỉ có SĐT · Hồ Thanh Tâm chưa điền gì
+    memberInfo: [
+      ...collaboratorBasics('u1'),
+      ...collaboratorBasics('u3'),
+      { userId: 'u3', fieldKey: 'tf4', profileValueId: 'v-u3-b' },
+      { userId: 'u7', fieldKey: 'tf1', profileValueId: 'v-u7-p1' },
+    ],
   },
   {
     id: 't3',
@@ -151,6 +185,7 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
     ],
     requests: [{ id: 'q4', kind: 'invite', userId: 'u1', invitedBy: 'u4', at: '2026-12-06T09:00' }],
     infoFields: [],
+    memberInfo: [],
   },
   {
     id: 't4',
@@ -171,5 +206,6 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
     ],
     requests: [],
     infoFields: [],
+    memberInfo: [],
   },
 ];

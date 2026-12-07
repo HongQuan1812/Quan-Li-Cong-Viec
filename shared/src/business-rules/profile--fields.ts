@@ -71,7 +71,7 @@ const PROFILE_FIELD_NAME_ALIASES: Readonly<Record<string, string>> = {
  * @param label  tên trường
  * @returns      khóa, vd "SĐT" → "so dien thoai"
  */
-function profileFieldNameKey(label: string): string {
+export function profileFieldNameKey(label: string): string {
   const key = normalizeText(label).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
   return PROFILE_FIELD_NAME_ALIASES[key] ?? key;
 }
@@ -84,4 +84,16 @@ function profileFieldNameKey(label: string): string {
  */
 export function isSameProfileFieldName(firstLabel: string, secondLabel: string): boolean {
   return profileFieldNameKey(firstLabel) === profileFieldNameKey(secondLabel);
+}
+
+/**
+ * Hai tên trường gần giống nhau không (để gợi ý giá trị khi điền thông tin cho nhóm): cùng ý, hoặc tên này chứa tên kia.
+ * @param firstLabel   tên thứ nhất
+ * @param secondLabel  tên thứ hai
+ * @returns            true nếu gần giống, vd "Năm sinh" và "Ngày sinh", "Số tài khoản" và "Số tài khoản ngân hàng"
+ */
+export function isSimilarFieldName(firstLabel: string, secondLabel: string): boolean {
+  const firstKey = profileFieldNameKey(firstLabel);
+  const secondKey = profileFieldNameKey(secondLabel);
+  return firstKey === secondKey || firstKey.includes(secondKey) || secondKey.includes(firstKey);
 }

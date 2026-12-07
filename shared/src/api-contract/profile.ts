@@ -73,6 +73,8 @@ export const ProfileValueSchema = z.object({
   note: z.string(),
   /** true: value là CCCD đã che (xem số đầy đủ qua PROFILE_ENDPOINTS.cccds) */
   masked: z.boolean(),
+  /** các nhóm mình đang ở đang dùng giá trị này, cho trường nào (xóa thì nhóm đó thiếu trường này) */
+  usedBy: z.array(z.object({ teamId: z.string(), teamName: z.string(), fieldLabel: z.string() })),
 });
 export type ProfileValue = z.infer<typeof ProfileValueSchema>;
 

@@ -1,6 +1,6 @@
 /* Dựng file Excel Danh sách thành viên (docs 08, Xuất Excel) bằng ExcelJS, nội dung theo bản mẫu:
-   đầu sheet (Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi), rồi bảng STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong.
-   Cột thông tin thành viên (Thông tin, mỗi trường một cột) thêm ở bước 3e. */
+   đầu sheet (Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi), rồi bảng STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong;
+   người xuất có quyền Xem thông tin thành viên thì thêm cột Thông tin (Đủ / Thiếu N) và mỗi trường một cột. */
 import ExcelJS from 'exceljs';
 import { formatDateTime, normalizeText, type TeamMember } from '@qlcv/shared';
 
@@ -19,6 +19,17 @@ const COLUMNS: readonly { header: string; width: number }[] = [
 /** Nền xám nhạt của hàng tiêu đề cột. */
 const HEADER_FILL: ExcelJS.Fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF1F4' } };
 
+/** Độ rộng cột Thông tin, cột mỗi trường. */
+const INFO_STATE_WIDTH = 12;
+const INFO_FIELD_WIDTH = 22;
+
+/** Cột thông tin thành viên: tên các trường, chữ trong ô theo người. */
+export interface MembersExportInfo {
+  fieldLabels: string[];
+  /** chữ trong ô của từng trường, theo id người dùng; người chưa điền gì thì không có */
+  cellsByUser: Map<string, string[]>;
+}
+
 /** Những gì cần để dựng file. */
 export interface MembersExportInput {
   teamName: string;
@@ -34,7 +45,16 @@ export interface MembersExportInput {
   exportedBy: string;
   /** lúc xuất, giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
   exportedAt: string;
+  /** cột thông tin thành viên; người xuất không có quyền Xem thông tin thành viên: null */
+  info: MembersExportInfo | null;
 }
+
+/**
+ * Chữ ở cột Thông tin.
+ * @param member  thành viên
+ * @returns       'Đủ' / 'Thiếu N'; nhóm không yêu cầu gì: '—'
+ */
+const infoStateText = (member: TeamMember): string => (member.missingInfo === null ? '—' : member.missingInfo ? `Thiếu ${member.missingInfo}` : 'Đủ');
 
 /**
  * Tên file tải về: thanh-vien-<tên nhóm bỏ dấu, nối bằng gạch ngang>.xlsx.
@@ -57,8 +77,13 @@ export function membersExportFileName(teamName: string): string {
 export async function buildMembersWorkbook(exportInput: MembersExportInput): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet(SHEET_NAME);
-  sheet.columns = COLUMNS.map(({ width }) => ({ width }));
-  const lastColumn = COLUMNS.length;
+  const { info } = exportInput;
+  const columns = [
+    ...COLUMNS,
+    ...(info ? [{ header: 'Thông tin', width: INFO_STATE_WIDTH }, ...info.fieldLabels.map((header) => ({ header, width: INFO_FIELD_WIDTH }))] : []),
+  ];
+  sheet.columns = columns.map(({ width }) => ({ width }));
+  const lastColumn = columns.length;
 
   // Tiêu đề, gộp hết bề ngang bảng
   sheet.addRow(['DANH SÁCH THÀNH VIÊN']).font = { bold: true, size: 14 };
@@ -80,7 +105,7 @@ export async function buildMembersWorkbook(exportInput: MembersExportInput): Pro
   sheet.addRow([]);
 
   // Hàng tiêu đề cột: in đậm, nền xám; cố định khi cuộn
-  const headerRow = sheet.addRow(COLUMNS.map(({ header }) => header));
+  const headerRow = sheet.addRow(columns.map(({ header }) => header));
   headerRow.eachCell((cell) => {
     cell.font = { bold: true };
     cell.fill = HEADER_FILL;
@@ -89,7 +114,8 @@ export async function buildMembersWorkbook(exportInput: MembersExportInput): Pro
 
   // Từng thành viên
   exportInput.members.forEach((member, index) => {
-    sheet.addRow([index + 1, member.isOwner ? `${member.name} (Chủ nhóm)` : member.name, member.email, member.role.name, member.openTasks ?? '']);
+    const infoCells = info ? [infoStateText(member), ...(info.cellsByUser.get(member.id) ?? info.fieldLabels.map(() => ''))] : [];
+    sheet.addRow([index + 1, member.isOwner ? `${member.name} (Chủ nhóm)` : member.name, member.email, member.role.name, member.openTasks ?? '', ...infoCells]);
   });
 
   return Buffer.from(await workbook.xlsx.writeBuffer());

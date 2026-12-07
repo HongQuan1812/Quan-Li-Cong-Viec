@@ -18,7 +18,8 @@ import {
 import { ApiException } from '../common/api-exception';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
-import { TEAM_INFO_FIELD_SELECT } from './team-settings.service';
+import { usableAnswers } from './member-info-rows';
+import { TEAM_INFO_FIELD_SELECT, toTeamInfoField } from './team-settings.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import type { Prisma } from '../generated/prisma/client';
 
@@ -29,19 +30,28 @@ export const PUBLIC_TEAM_INCLUDE = {
   _count: { select: { members: true } },
 } satisfies Prisma.TeamInclude;
 
-/** Đọc nhóm mình đang ở: thêm các vai trò (kèm số người giữ, để đếm người quản lí), trường thông tin, yêu cầu vào / rời đang chờ. */
-const TEAM_INCLUDE = {
-  ...PUBLIC_TEAM_INCLUDE,
-  roles: { orderBy: { position: 'asc' }, select: { id: true, name: true, permissions: true, _count: { select: { members: true } } } },
-  infoFields: { orderBy: { position: 'asc' }, select: TEAM_INFO_FIELD_SELECT },
-  requests: { where: { kind: { in: ['join', 'leave'] } }, select: { userId: true, kind: true, createdAt: true } },
-} satisfies Prisma.TeamInclude;
-
-/** Đọc dòng thành viên kèm vai trò và nhóm (nhóm mình đang ở). */
-const MEMBERSHIP_INCLUDE = { role: true, team: { include: TEAM_INCLUDE } } satisfies Prisma.MemberInclude;
+/**
+ * Đọc dòng thành viên của một người kèm vai trò và nhóm (nhóm mình đang ở): các vai trò (kèm số người giữ, để đếm người quản lí),
+ * trường thông tin, câu trả lời của chính người đó (trường nào đã điền), yêu cầu vào / rời đang chờ.
+ * @param userId  người đang đăng nhập
+ * @returns       include của Prisma
+ */
+const membershipInclude = (userId: string) =>
+  ({
+    role: true,
+    team: {
+      include: {
+        ...PUBLIC_TEAM_INCLUDE,
+        roles: { orderBy: { position: 'asc' }, select: { id: true, name: true, permissions: true, _count: { select: { members: true } } } },
+        infoFields: { orderBy: { position: 'asc' }, select: TEAM_INFO_FIELD_SELECT },
+        memberInfos: { where: { userId }, select: { fieldId: true, ownValue: true, profileValue: { select: { value: true } } } },
+        requests: { where: { kind: { in: ['join', 'leave'] } }, select: { userId: true, kind: true, createdAt: true } },
+      },
+    },
+  }) satisfies Prisma.MemberInclude;
 
 export type PublicTeamRow = Prisma.TeamGetPayload<{ include: typeof PUBLIC_TEAM_INCLUDE }>;
-type MembershipRow = Prisma.MemberGetPayload<{ include: typeof MEMBERSHIP_INCLUDE }>;
+type MembershipRow = Prisma.MemberGetPayload<{ include: ReturnType<typeof membershipInclude> }>;
 
 /**
  * Phần chung của nhóm mọi người thấy được (kết quả tìm, lời mời, yêu cầu đang chờ).
@@ -82,7 +92,8 @@ export class TeamsService {
       memberCount: team._count.members,
       owner: team.owner,
       roles: team.roles.map(({ id, name, permissions, _count }) => ({ id, name, permissions, memberCount: _count.members })),
-      infoFields: team.infoFields,
+      infoFields: team.infoFields.map(toTeamInfoField),
+      myAnsweredFieldIds: [...usableAnswers(team.infoFields, team.memberInfos).keys()],
       myRole: { id: role.id, name: role.name },
       myPermissions: role.permissions,
       managerCount: team.roles.filter((teamRole) => teamRole.permissions.includes('manage')).reduce((sum, teamRole) => sum + teamRole._count.members, 0),
@@ -99,7 +110,7 @@ export class TeamsService {
   async findMyTeams(userId: string): Promise<Team[]> {
     const memberships = await this.prisma.member.findMany({
       where: { userId, team: { personal: false } },
-      include: MEMBERSHIP_INCLUDE,
+      include: membershipInclude(userId),
       orderBy: { team: { createdAt: 'asc' } },
     });
     return memberships.map((membership) => this.toTeam(membership));
@@ -112,7 +123,7 @@ export class TeamsService {
    * @returns       nhóm
    */
   async findTeam(teamId: string, userId: string): Promise<Team> {
-    const membership = await this.prisma.member.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } }, include: MEMBERSHIP_INCLUDE });
+    const membership = await this.prisma.member.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } }, include: membershipInclude(userId) });
     return this.toTeam(membership);
   }
 

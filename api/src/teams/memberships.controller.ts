@@ -3,6 +3,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/co
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   InviteRequestSchema,
+  JoinTeamRequestSchema,
   JoinTeamResponseSchema,
   LeaveTeamResponseSchema,
   MEMBERSHIP_ENDPOINTS,
@@ -20,6 +21,7 @@ import {
   type LeaveTeamResponse,
   type MembershipRequest,
   type MyMembershipRequestsResponse,
+  type SaveMemberInfoRequest,
   type TeamMembershipRequestsResponse,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
@@ -43,12 +45,16 @@ export class MembershipsController {
     return this.membershipsService.findMyRequests(user.id);
   }
 
-  /** @returns vào luôn / chờ duyệt · 404 nhóm riêng tư không được mời · 409 đã ở nhóm, đã xin vào */
+  /** @returns vào luôn / chờ duyệt · 404 nhóm riêng tư không được mời · 409 đã ở nhóm, đã xin vào · 422 thông tin sai, thiếu trường bắt buộc */
   @Post(MEMBERSHIP_ENDPOINTS.join)
   @HttpCode(200)
   @ApiOkResponse({ schema: openApiSchemaOf(JoinTeamResponseSchema) })
-  join(@CurrentUser() user: User, @Param('teamId') teamId: string): Promise<JoinTeamResponse> {
-    return this.membershipsService.join(teamId, user.id);
+  join(
+    @CurrentUser() user: User,
+    @Param('teamId') teamId: string,
+    @Body(new ZodValidationPipe(JoinTeamRequestSchema, MEMBERSHIP_MESSAGES[422])) infoInput: SaveMemberInfoRequest,
+  ): Promise<JoinTeamResponse> {
+    return this.membershipsService.join(teamId, user.id, infoInput);
   }
 
   /** Từ chối lời mời, hủy yêu cầu vào / rời của mình · 404 không có việc chờ */

@@ -8,6 +8,7 @@ import {
   roleEditLeavesNoManager,
   roleRemoveBlock,
   type RoleRequestSchema,
+  type SaveInfoFieldResponse,
   type TeamInfoField,
   type TeamInfoFieldRequestSchema,
   type TeamRole,
@@ -16,8 +17,9 @@ import type { z } from 'zod';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
+import { MEMBER_INFO_INCLUDE, groupAnswersByUser, missingRequiredCount } from './member-info-rows';
 
-/** Các cột của trường thông tin trả về giao diện (theo TeamInfoFieldSchema). */
+/** Các cột của trường thông tin trả về giao diện (theo TeamInfoFieldSchema), kèm số người đã điền. */
 export const TEAM_INFO_FIELD_SELECT = {
   id: true,
   label: true,
@@ -26,7 +28,17 @@ export const TEAM_INFO_FIELD_SELECT = {
   help: true,
   placeholder: true,
   options: true,
+  _count: { select: { answers: true } },
 } satisfies Prisma.TeamInfoFieldSelect;
+
+type InfoFieldRow = Prisma.TeamInfoFieldGetPayload<{ select: typeof TEAM_INFO_FIELD_SELECT }>;
+
+/**
+ * Trường thông tin theo TeamInfoFieldSchema.
+ * @param field  dòng trường kèm số người đã điền
+ * @returns      trường
+ */
+export const toTeamInfoField = ({ _count, ...field }: InfoFieldRow): TeamInfoField => ({ ...field, answerCount: _count.answers });
 
 /** Đọc vai trò kèm số người giữ. */
 const ROLE_SELECT = { id: true, name: true, permissions: true, position: true, _count: { select: { members: true } } } satisfies Prisma.RoleSelect;
@@ -121,34 +133,55 @@ export class TeamSettingsService {
    * Thêm trường thông tin, đứng cuối danh sách.
    * @param teamId      id nhóm
    * @param fieldInput  tên, kiểu, cài đặt
-   * @returns           trường vừa thêm
+   * @returns           trường vừa thêm, số thành viên đang thiếu thông tin
    */
-  createInfoField(teamId: string, fieldInput: InfoFieldInput): Promise<TeamInfoField> {
+  createInfoField(teamId: string, fieldInput: InfoFieldInput): Promise<SaveInfoFieldResponse> {
     return this.prisma.$transaction(async (transaction) => {
       const last = await transaction.teamInfoField.findFirst({ where: { teamId }, orderBy: { position: 'desc' }, select: { position: true } });
-      return transaction.teamInfoField.create({
+      const field = await transaction.teamInfoField.create({
         data: { id: `tf-${randomUUID()}`, teamId, ...fieldInput, position: (last?.position ?? -1) + 1 },
         select: TEAM_INFO_FIELD_SELECT,
       });
+      return { field: toTeamInfoField(field), missingMemberCount: await this.missingMemberCount(transaction, teamId) };
     });
   }
 
   /**
-   * Sửa một trường thông tin. (3e: trường đã có thành viên điền thì không đổi kiểu được.)
+   * Sửa một trường thông tin. Trường đã có người điền thì không đổi kiểu được.
    * @param teamId      id nhóm
    * @param fieldId     trường
    * @param fieldInput  tên, kiểu, cài đặt mới
-   * @returns           trường sau khi sửa
-   * @throws            404 trường không có
+   * @returns           trường sau khi sửa, số thành viên đang thiếu thông tin
+   * @throws            404 trường không có · 422 đổi kiểu trường đã có người điền
    */
-  async updateInfoField(teamId: string, fieldId: string, fieldInput: InfoFieldInput): Promise<TeamInfoField> {
-    const { count } = await this.prisma.teamInfoField.updateMany({ where: { id: fieldId, teamId }, data: fieldInput });
-    if (!count) throw new ApiException(404, TEAM_SETTINGS_MESSAGES.fieldNotFound);
-    return this.prisma.teamInfoField.findUniqueOrThrow({ where: { id: fieldId }, select: TEAM_INFO_FIELD_SELECT });
+  updateInfoField(teamId: string, fieldId: string, fieldInput: InfoFieldInput): Promise<SaveInfoFieldResponse> {
+    return this.prisma.$transaction(async (transaction) => {
+      const current = await transaction.teamInfoField.findFirst({ where: { id: fieldId, teamId }, select: TEAM_INFO_FIELD_SELECT });
+      if (!current) throw new ApiException(404, TEAM_SETTINGS_MESSAGES.fieldNotFound);
+      if (current.kind !== fieldInput.kind && current._count.answers > 0) throw new ApiException(422, TEAM_SETTINGS_MESSAGES.kindLocked(current._count.answers));
+      const field = await transaction.teamInfoField.update({ where: { id: fieldId }, data: fieldInput, select: TEAM_INFO_FIELD_SELECT });
+      return { field: toTeamInfoField(field), missingMemberCount: await this.missingMemberCount(transaction, teamId) };
+    });
   }
 
   /**
-   * Bỏ một trường thông tin. Giá trị trong hồ sơ của thành viên giữ nguyên (3e: chỉ bỏ liên kết với nhóm).
+   * Số thành viên đang thiếu thông tin bắt buộc (báo sau khi thêm / sửa trường).
+   * @param transaction  transaction đang chạy
+   * @param teamId       id nhóm
+   * @returns            số người
+   */
+  private async missingMemberCount(transaction: Transaction, teamId: string): Promise<number> {
+    const [fields, members, answers] = await Promise.all([
+      transaction.teamInfoField.findMany({ where: { teamId } }),
+      transaction.member.findMany({ where: { teamId }, select: { userId: true } }),
+      transaction.memberInfo.findMany({ where: { teamId }, include: MEMBER_INFO_INCLUDE }),
+    ]);
+    const answersByUser = groupAnswersByUser(answers);
+    return members.filter((member) => missingRequiredCount(fields, answersByUser.get(member.userId) ?? []) > 0).length;
+  }
+
+  /**
+   * Bỏ một trường thông tin. Giá trị trong hồ sơ của thành viên giữ nguyên, chỉ bỏ liên kết với nhóm (câu trả lời xóa theo trường).
    * @param teamId   id nhóm
    * @param fieldId  trường
    * @throws         404 trường không có

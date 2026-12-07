@@ -1,5 +1,6 @@
 /* Vào, ra nhóm (docs 08): lời mời, xin vào, xin rời, duyệt, rời nhóm, bỏ khỏi nhóm.
    Route trong nhóm đã qua TeamAccessGuard (là thành viên, có quyền); route của người chưa ở nhóm (tham gia, hủy việc chờ của mình) tự kiểm ở đây.
+   Thông tin thành viên: tham gia thì ghi kèm (đủ trường bắt buộc); rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
    Luật lấy từ shared (memberBlock, defaultJoinRoleId, needsJoinReview), không viết lại. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
@@ -17,12 +18,14 @@ import {
   type MemberBlock,
   type MembershipRequest,
   type MyMembershipRequestsResponse,
+  type SaveMemberInfoRequest,
   type TeamAccess,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import type { Prisma } from '../generated/prisma/client';
+import { MemberInfoService } from './member-info.service';
 import { PUBLIC_TEAM_INCLUDE, toPublicTeam } from './teams.service';
 
 /** Một kết nối database: PrismaService, hoặc transaction đang chạy. */
@@ -41,8 +44,14 @@ const MANAGER_ROLE_WHERE = { permissions: { has: 'manage' } } satisfies Prisma.R
 
 @Injectable()
 export class MembershipsService {
-  /** @param prisma  kết nối database */
-  constructor(private readonly prisma: PrismaService) {}
+  /**
+   * @param prisma             kết nối database
+   * @param memberInfoService  ghi, xóa thông tin thành viên
+   */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly memberInfoService: MemberInfoService,
+  ) {}
 
   /* ---------- Phía người dùng: Nhóm của tôi ---------- */
 
@@ -74,13 +83,14 @@ export class MembershipsService {
   }
 
   /**
-   * Nhận lời mời, hoặc tham gia nhóm công khai. Nhóm duyệt lúc vào (người mời không duyệt được) thì gửi yêu cầu, không thì vào luôn.
-   * @param teamId  nhóm muốn vào
-   * @param userId  id của mình
-   * @returns       joined / pending
-   * @throws        404 nhóm không có, nhóm cá nhân, nhóm riêng tư mà không được mời · 409 đã ở nhóm, đã xin vào
+   * Nhận lời mời, hoặc tham gia nhóm công khai, kèm thông tin nhóm yêu cầu. Nhóm duyệt lúc vào (người mời không duyệt được) thì gửi yêu cầu, không thì vào luôn.
+   * @param teamId     nhóm muốn vào
+   * @param userId     id của mình
+   * @param infoInput  thông tin nhóm yêu cầu (gửi kèm yêu cầu chờ duyệt, hoặc lưu luôn khi vào)
+   * @returns          joined / pending
+   * @throws           404 nhóm không có, nhóm cá nhân, nhóm riêng tư mà không được mời · 409 đã ở nhóm, đã xin vào · 422 thông tin sai, thiếu trường bắt buộc
    */
-  async join(teamId: string, userId: string): Promise<JoinTeamResponse> {
+  async join(teamId: string, userId: string, infoInput: SaveMemberInfoRequest): Promise<JoinTeamResponse> {
     return this.prisma.$transaction(async (transaction) => {
       // Nhóm, việc chờ của mình ở nhóm đó
       const team = await transaction.team.findUnique({ where: { id: teamId }, include: { roles: { orderBy: { position: 'asc' } } } });
@@ -90,6 +100,9 @@ export class MembershipsService {
       if (myRequest?.kind === 'join') throw new ApiException(409, MEMBERSHIP_MESSAGES.joinPending);
       const invite = myRequest?.kind === 'invite' ? myRequest : null;
       if (!invite && team.visibility !== 'public') throw new ApiException(404, MEMBERSHIP_MESSAGES.cannotJoin);
+
+      // Thông tin nhóm yêu cầu: kiểm, ghi (đi kèm yêu cầu chờ duyệt, hoặc của thành viên mới)
+      await this.memberInfoService.writeAnswers(transaction, teamId, userId, infoInput);
 
       // Phải chờ duyệt: lời mời đổi thành yêu cầu vào (giữ người mời, vai trò), hoặc tạo yêu cầu mới
       if (needsJoinReview(team.approveIn, await this.canApprove(transaction, teamId, invite?.invitedById ?? null))) {
@@ -112,8 +125,13 @@ export class MembershipsService {
    * @throws        404 không có việc chờ nào
    */
   async withdrawMyRequest(teamId: string, userId: string): Promise<void> {
-    const { count } = await this.prisma.membershipRequest.deleteMany({ where: { teamId, userId } });
-    if (count === 0) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
+    await this.prisma.$transaction(async (transaction) => {
+      const request = await transaction.membershipRequest.findUnique({ where: { teamId_userId: { teamId, userId } } });
+      if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
+      await transaction.membershipRequest.delete({ where: { id: request.id } });
+      // Hủy yêu cầu vào: bỏ thông tin đã gửi kèm
+      if (request.kind === 'join') await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
+    });
   }
 
   /**
@@ -135,6 +153,7 @@ export class MembershipsService {
         return { status: 'pending' };
       }
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId } } });
+      await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
       return { status: 'left' };
     });
   }
@@ -203,6 +222,7 @@ export class MembershipsService {
       const block = await this.blockOf(transaction, teamId, request.userId, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.approveLeave[block](request.user.name));
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId: request.userId } } });
+      await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
     });
   }
 
@@ -218,7 +238,11 @@ export class MembershipsService {
     const request = await this.prisma.membershipRequest.findFirst({ where: { id: requestId, teamId } });
     if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
     if (!canApproveMembers(access) && !(request.kind === 'invite' && request.invitedById === userId)) throw new ApiException(403, MEMBERSHIP_MESSAGES.onlyOwnInvites);
-    await this.prisma.membershipRequest.delete({ where: { id: request.id } });
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.membershipRequest.delete({ where: { id: request.id } });
+      // Từ chối yêu cầu vào: bỏ thông tin người đó đã gửi kèm
+      if (request.kind === 'join') await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
+    });
   }
 
   /**
@@ -234,6 +258,7 @@ export class MembershipsService {
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.remove[block]);
       await transaction.membershipRequest.deleteMany({ where: { teamId, userId } });
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId } } });
+      await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
     });
   }
 

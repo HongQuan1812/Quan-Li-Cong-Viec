@@ -3,7 +3,7 @@
    Ô tìm (từ 2 kí tự) lọc mọi mục trên trang: lời mời, nhóm của bạn (kể cả riêng tư), đang chờ duyệt, và tìm nhóm công khai bạn chưa ở.
    Gõ tên, "#mã" hoặc cả hai "Phòng Đào tạo #2611" (nhiều nhóm trùng mã khác tên, hoặc trùng tên khác mã).
    Bấm vào ô tìm mà chưa gõ gì: xổ xuống nhóm tìm kiếm gần đây (nhóm đã bấm vào khi đang tìm, lưu trên trình duyệt).
-   Nhận lời, Tham gia, Từ chối, Hủy yêu cầu: lưu ngay (docs 09). Bước 3e thêm điền thông tin trước khi vào; bước 4 thêm số việc trên thẻ nhóm. */
+   Nhận lời, Tham gia, Từ chối, Hủy yêu cầu: lưu ngay (docs 09). Nhóm yêu cầu thông tin thì điền trước khi vào (useJoinFlow); bước 4 thêm số việc trên thẻ nhóm. */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { TEAM_SEARCH_MIN_LENGTH, TEAM_VISIBILITY_LABEL, teamMatchesSearch, type PublicTeam, type Team } from '@qlcv/shared';
@@ -18,6 +18,7 @@ import { SearchField } from '../../components/table/SearchField';
 import { useAuth } from '../../features/auth/useAuth';
 import { useRecentTeams, type RecentTeam } from '../../features/teams/recentTeams';
 import { TeamDialog } from '../../features/teams/TeamDialog';
+import { useJoinFlow } from '../../features/teams/useJoinFlow';
 import { useMembershipActions } from '../../features/teams/useMembershipActions';
 import { useTeamActions } from '../../features/teams/useTeamActions';
 import { formatDate, formatDateTime } from '../../lib/format';
@@ -37,7 +38,9 @@ export function TeamsPage() {
   const searchQuery = useSearchPublicTeams(typed);
   const [creating, setCreating] = useState(false);
   const { scheduleCreate } = useTeamActions();
-  const { join, withdraw, busy } = useMembershipActions();
+  const { withdraw, busy: withdrawing } = useMembershipActions();
+  const { startJoin, joinDialog, joining } = useJoinFlow();
+  const busy = withdrawing || joining;
   const { user } = useAuth();
   const navigate = useNavigate();
   const recentTeams = useRecentTeams(user.id);
@@ -121,7 +124,7 @@ export function TeamsPage() {
                     disabled={busy}
                     onClick={() => {
                       rememberTeam(invite.team);
-                      join(invite.team);
+                      void startJoin(invite.team, invite.needsReview);
                     }}
                   >
                     Nhận lời
@@ -186,7 +189,7 @@ export function TeamsPage() {
                     disabled={busy}
                     onClick={() => {
                       rememberTeam(team);
-                      join(team);
+                      void startJoin(team, team.approveIn);
                     }}
                   >
                     Tham gia
@@ -208,6 +211,7 @@ export function TeamsPage() {
           scheduleCreate(teamInput);
         }}
       />
+      {joinDialog}
     </div>
   );
 }

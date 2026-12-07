@@ -1,7 +1,8 @@
 /* Thẻ Thành viên của nhóm (theo members.js của bản mẫu, docs 08). Bước 3b: khung Chờ xử lí và nút Mời thành viên.
    Chờ xử lí: xin vào, xin rời (người duyệt: Duyệt / Từ chối), lời mời chưa nhận (người mời, người duyệt: Hủy lời mời); chỉ hiện khi có việc chờ.
    Người chỉ mời / duyệt được mà không xem được danh sách: thẻ chỉ có khung Chờ xử lí (không có gì thì báo trống), nút Mời ở khung này.
-   Xem được danh sách: khung Danh sách thành viên (MembersListCard: bảng, nút ⋯, Xuất Excel), nút Mời thành viên ở khung đó. */
+   Xem được danh sách: khung Danh sách thành viên (MembersListCard: bảng, nút ⋯, Xuất Excel), nút Mời thành viên ở khung đó.
+   Thông tin thành viên: Xem thông tin người xin vào (người duyệt, nhóm có yêu cầu thông tin), Xem thông tin / Điền thông tin ở bảng; hai hộp đặt ở đây. */
 import { useState } from 'react';
 import { Navigate } from 'react-router';
 import {
@@ -21,9 +22,12 @@ import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
 import { useAuth } from '../../features/auth/useAuth';
 import { InviteDialog } from '../../features/teams/InviteDialog';
+import { MemberInfoViewDialog } from '../../features/teams/MemberInfoViewDialog';
+import { MyInfoDialog } from '../../features/teams/MyInfoDialog';
 import { requestUndoKey, useMembershipActions } from '../../features/teams/useMembershipActions';
 import { useUndoable } from '../../features/undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
+import tableStyles from '../../components/table/table.module.css';
 import { MembersListCard } from './MembersListCard';
 import styles from './MembersTab.module.css';
 import { TabCard } from './TabCard';
@@ -37,6 +41,9 @@ export function MembersTab() {
   const { team, access } = useTeamOutlet();
   const requestsQuery = useTeamMembershipRequests(team.id);
   const [inviting, setInviting] = useState(false);
+  // Hộp thông tin đang mở: xem thông tin một người · điền thông tin của mình
+  const [viewing, setViewing] = useState<{ id: string; name: string } | null>(null);
+  const [filling, setFilling] = useState(false);
   if (!canMembersTab(access)) return <Navigate to={teamPagePath(team.id)} replace />;
 
   const requests = requestsQuery.data ?? [];
@@ -65,7 +72,13 @@ export function MembersTab() {
           ) : requests.length ? (
             <ul className={styles.list}>
               {requests.map((request) => (
-                <RequestItem key={request.id} teamId={team.id} request={request} approver={canApproveMembers(access)} />
+                <RequestItem
+                  key={request.id}
+                  teamId={team.id}
+                  request={request}
+                  approver={canApproveMembers(access)}
+                  onViewInfo={team.infoFields.length ? () => setViewing(request.user) : undefined}
+                />
               ))}
             </ul>
           ) : (
@@ -75,21 +88,26 @@ export function MembersTab() {
       )}
 
       {/* Danh sách thành viên: nút Mời thành viên đặt ở đây */}
-      {seesList && <MembersListCard team={team} access={access} inviteButton={inviteButton} />}
+      {seesList && (
+        <MembersListCard team={team} access={access} inviteButton={inviteButton} onViewInfo={setViewing} onFillInfo={() => setFilling(true)} />
+      )}
 
       <InviteDialog open={inviting} team={team} access={access} onClose={() => setInviting(false)} />
+      <MemberInfoViewDialog teamId={team.id} teamName={team.name} person={viewing} onClose={() => setViewing(null)} />
+      <MyInfoDialog team={filling ? team : null} purpose={{ kind: 'fill' }} onClose={() => setFilling(false)} onSaved={() => setFilling(false)} />
     </>
   );
 }
 
 /**
  * Một việc chờ: chữ cái đại diện, tên + nhãn loại (+ Bạn), dòng phụ (việc gì, lúc nào), các nút. Đang chờ 10 giây thì mờ đi.
- * @param teamId    id nhóm
- * @param request   việc chờ
- * @param approver  mình duyệt được thành viên
- * @returns         <li>
+ * @param teamId      id nhóm
+ * @param request     việc chờ
+ * @param approver    mình duyệt được thành viên
+ * @param onViewInfo  bấm Xem thông tin người xin vào (nhóm có yêu cầu thông tin); không có = không có link
+ * @returns           <li>
  */
-function RequestItem({ teamId, request, approver }: { teamId: string; request: MembershipRequest; approver: boolean }) {
+function RequestItem({ teamId, request, approver, onViewInfo }: { teamId: string; request: MembershipRequest; approver: boolean; onViewInfo?: () => void }) {
   const { user } = useAuth();
   const undoable = useUndoable();
   const { scheduleApprove, scheduleDismiss } = useMembershipActions();
@@ -115,6 +133,11 @@ function RequestItem({ teamId, request, approver }: { teamId: string; request: M
     ) : (
       approver && (
         <>
+          {request.kind === 'join' && onViewInfo && (
+            <button type="button" className={tableStyles.linkButton} onClick={onViewInfo}>
+              Xem thông tin
+            </button>
+          )}
           <Button size="sm" variant="danger" disabled={pending} onClick={() => scheduleDismiss(teamId, request)}>
             Từ chối
           </Button>

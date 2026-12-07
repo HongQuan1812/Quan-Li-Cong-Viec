@@ -2,6 +2,7 @@
 import { ACCOUNT_ENDPOINTS } from './accounts';
 import { AUTH_ENDPOINTS } from './auth';
 import { HEALTH_ENDPOINTS } from './health';
+import { MEMBER_INFO_ENDPOINTS } from './member-info';
 import { MEMBER_ENDPOINTS } from './members';
 import { MEMBERSHIP_ENDPOINTS } from './memberships';
 import { PROFILE_ENDPOINTS } from './profile';
@@ -12,6 +13,7 @@ export * from './accounts';
 export * from './auth';
 export * from './common';
 export * from './health';
+export * from './member-info';
 export * from './members';
 export * from './memberships';
 export * from './profile';
@@ -23,6 +25,7 @@ export const ENDPOINTS = {
   accounts: ACCOUNT_ENDPOINTS,
   auth: AUTH_ENDPOINTS,
   health: HEALTH_ENDPOINTS,
+  memberInfo: MEMBER_INFO_ENDPOINTS,
   members: MEMBER_ENDPOINTS,
   memberships: MEMBERSHIP_ENDPOINTS,
   profile: PROFILE_ENDPOINTS,

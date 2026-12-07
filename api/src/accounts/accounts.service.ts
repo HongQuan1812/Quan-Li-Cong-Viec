@@ -163,7 +163,7 @@ export class AccountsService {
   /**
    * Ghi giá trị chính của một trường cố định: có giá trị chính thì sửa, chưa có thì thêm; xóa trống thì bỏ giá trị chính,
    * giá trị kế tiếp (nếu có) thành giá trị chính.
-   * Bước Nhóm thêm: giá trị đang cung cấp cho nhóm thì không bỏ (docs 08).
+   * Giá trị đang cung cấp cho nhóm thì không bỏ (docs 08).
    * @param transaction  transaction đang chạy
    * @param userId       id tài khoản
    * @param fixedKey     'phone' | 'cccd'
@@ -190,7 +190,7 @@ export class AccountsService {
       if (mainValue.value !== newValue) await transaction.profileValue.update({ where: { id: mainValue.id }, data: { value: newValue } });
     } else if (newValue) {
       await transaction.profileValue.create({ data: { id: `v-${randomUUID()}`, fieldId, value: newValue, position: 0 } });
-    } else if (mainValue) {
+    } else if (mainValue && !(await transaction.memberInfo.count({ where: { profileValueId: mainValue.id } }))) {
       await transaction.profileValue.delete({ where: { id: mainValue.id } });
       await transaction.profileValue.updateMany({ where: { fieldId }, data: { position: { decrement: 1 } } });
     }

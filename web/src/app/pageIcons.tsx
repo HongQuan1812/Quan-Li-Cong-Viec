@@ -16,6 +16,28 @@ export function Icon({ children, size = 20, strokeWidth = 1.8 }: { children: Rea
   );
 }
 
+/** Nét vẽ biểu tượng nhóm (sơ đồ cây), dùng cho trang Nhóm của tôi và nhãn nhóm nhỏ (vd nhóm đang dùng một giá trị ở trang Tôi). */
+const TEAM_ICON_PATHS = (
+  <>
+    <rect x="9" y="3" width="6" height="5" rx="1" />
+    <rect x="3" y="16" width="6" height="5" rx="1" />
+    <rect x="15" y="16" width="6" height="5" rx="1" />
+    <path d="M12 8v4M6 16v-4h12v4" />
+  </>
+);
+
+/**
+ * Biểu tượng nhóm.
+ * @param size         cỡ (px)
+ * @param strokeWidth  độ dày nét
+ * @returns            thẻ <svg>
+ */
+export const TeamIcon = ({ size, strokeWidth }: { size?: number; strokeWidth?: number }) => (
+  <Icon size={size} strokeWidth={strokeWidth}>
+    {TEAM_ICON_PATHS}
+  </Icon>
+);
+
 /** Biểu tượng của từng trang: menu trượt, dải icon, thẻ trong trang Cấu hình (theo bản mẫu). */
 export const PAGE_ICON: Record<Page, ReactNode> = {
   // Tin của tôi: tờ báo
@@ -42,14 +64,7 @@ export const PAGE_ICON: Record<Page, ReactNode> = {
     </Icon>
   ),
   // Nhóm của tôi: sơ đồ tổ chức
-  myTeams: (
-    <Icon>
-      <rect x="9" y="3" width="6" height="5" rx="1" />
-      <rect x="3" y="16" width="6" height="5" rx="1" />
-      <rect x="15" y="16" width="6" height="5" rx="1" />
-      <path d="M12 8v4M6 16v-4h12v4" />
-    </Icon>
-  ),
+  myTeams: <TeamIcon />,
   // Nguồn của tôi: quyển sách mở
   mySources: (
     <Icon>

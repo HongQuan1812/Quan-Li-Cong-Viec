@@ -11,9 +11,9 @@
 
 /* các giá trị của một trường: khung xám thụt vào dưới tên trường */
 .valueList{list-style:none;margin:-4px 16px 12px 66px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
-.valueRow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;padding:6px 8px 6px 14px;border-top:1px solid var(--line)}
+.valueRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;align-items:center;gap:6px 12px;padding:6px 8px 6px 14px;border-top:1px solid var(--line)}
 .valueRow:first-child{border-top:0}
-.withStar{grid-template-columns:auto minmax(0,1fr) auto}
+.withStar{grid-template-columns:auto minmax(0,1fr) minmax(0,1.2fr) auto}
 .valueMain{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
 .valueText{font-weight:500;white-space:pre-wrap;font-variant-numeric:tabular-nums;overflow-wrap:break-word;min-width:0}
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface);border:1px solid var(--line);color:var(--fg)}
@@ -21,6 +21,11 @@
 .star{border:0;background:none;padding:0 2px;font-size:16px;line-height:1;color:var(--line-2);cursor:pointer}
 .star:hover:not(:disabled),.starOn{color:#E8A400}
 .star:disabled{cursor:default}
+/* các nhóm đang dùng giá trị: nhãn xanh có biểu tượng nhóm, bấm để mở thẻ Thiết lập của nhóm */
+.uses{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.useChip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:500;background:var(--accent-soft);color:var(--accent-ink);text-decoration:none}
+.useChip:hover{text-decoration:underline}
+.useNone{font-size:12.5px;color:var(--faint)}
 .valueActions{opacity:.55;transition:opacity .15s}
 .valueRow:hover .valueActions,.valueRow:focus-within .valueActions{opacity:1}
 
@@ -38,4 +43,9 @@
 @media (max-width:640px){
   .note{margin:6px 16px 12px}
   .valueList{margin:-4px 12px 12px}
+  /* điện thoại: nhóm đang dùng xuống hàng dưới, chiếm hết bề ngang */
+  .valueRow{grid-template-columns:minmax(0,1fr) auto;padding-left:12px}
+  .withStar{grid-template-columns:auto minmax(0,1fr) auto}
+  .uses{grid-column:1/-1;grid-row:2}
+  .valueActions{grid-row:1;grid-column:-2}
 }

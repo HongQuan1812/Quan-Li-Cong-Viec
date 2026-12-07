@@ -5,6 +5,7 @@ import {
   ENDPOINTS,
   membershipPath,
   type InviteRequest,
+  type JoinTeamRequest,
   type JoinTeamResponse,
   type LeaveTeamResponse,
   type MembershipRequest,
@@ -38,9 +39,11 @@ export function useTeamMembershipRequests(teamId: string) {
   });
 }
 
-/** Nhận lời mời / tham gia nhóm công khai: mutateAsync(teamId) → { status: joined | pending }. */
+/** Nhận lời mời / tham gia nhóm công khai, kèm thông tin nhóm yêu cầu: mutateAsync({ teamId, infoInput }) → { status: joined | pending }. */
 export const useJoinTeam = () =>
-  useTeamMutation((teamId: string) => apiFetch<JoinTeamResponse>(membershipPath('join', { teamId }), { method: 'POST' }));
+  useTeamMutation(({ teamId, infoInput }: { teamId: string; infoInput: JoinTeamRequest }) =>
+    apiFetch<JoinTeamResponse>(membershipPath('join', { teamId }), { method: 'POST', body: JSON.stringify(infoInput) }),
+  );
 
 /** Từ chối lời mời, hủy yêu cầu vào / rời của mình: mutateAsync(teamId). */
 export const useWithdrawMyRequest = () =>

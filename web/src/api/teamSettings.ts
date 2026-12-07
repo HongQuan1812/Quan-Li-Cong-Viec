@@ -1,6 +1,6 @@
 /* Hook gọi API Thiết lập: thêm, sửa, xóa vai trò; thêm, sửa, bỏ trường thông tin. Đọc đi cùng nhóm (useTeam: roles, infoFields).
    Xong thì tải lại mọi dữ liệu nhóm (useTeamMutation). */
-import { teamSettingsPath, type RoleRequest, type TeamInfoField, type TeamInfoFieldRequest, type TeamRole } from '@qlcv/shared';
+import { teamSettingsPath, type RoleRequest, type SaveInfoFieldResponse, type TeamInfoFieldRequest, type TeamRole } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { useTeamMutation } from './teams';
 
@@ -23,13 +23,13 @@ export const useDeleteRole = () =>
 /** Thêm trường: mutateAsync({ teamId, fieldInput }) → trường vừa thêm. */
 export const useCreateInfoField = () =>
   useTeamMutation(({ teamId, fieldInput }: { teamId: string; fieldInput: TeamInfoFieldRequest }) =>
-    apiFetch<TeamInfoField>(teamSettingsPath('infoFields', { teamId }), { method: 'POST', body: JSON.stringify(fieldInput) }),
+    apiFetch<SaveInfoFieldResponse>(teamSettingsPath('infoFields', { teamId }), { method: 'POST', body: JSON.stringify(fieldInput) }),
   );
 
 /** Sửa trường: mutateAsync({ teamId, fieldId, fieldInput }) → trường sau khi sửa. */
 export const useUpdateInfoField = () =>
   useTeamMutation(({ teamId, fieldId, fieldInput }: { teamId: string; fieldId: string; fieldInput: TeamInfoFieldRequest }) =>
-    apiFetch<TeamInfoField>(teamSettingsPath('infoField', { teamId, fieldId }), { method: 'PUT', body: JSON.stringify(fieldInput) }),
+    apiFetch<SaveInfoFieldResponse>(teamSettingsPath('infoField', { teamId, fieldId }), { method: 'PUT', body: JSON.stringify(fieldInput) }),
   );
 
 /** Bỏ trường: mutateAsync({ teamId, fieldId }). */

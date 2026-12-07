@@ -18,6 +18,7 @@ const PLACEHOLDER: Partial<Record<ProfileFieldKind, string>> = {
  * @param onChange   gọi với giá trị mới
  * @param invalid    đang báo lỗi (viền đỏ)
  * @param autoFocus  đưa con trỏ vào ô khi mở hộp
+ * @param placeholder  chữ gợi ý riêng (vd của trường nhóm); bỏ trống thì theo kiểu
  * @returns          ô nhập
  */
 export function ProfileValueInput({
@@ -26,15 +27,17 @@ export function ProfileValueInput({
   onChange,
   invalid,
   autoFocus = false,
+  placeholder,
 }: {
   kind: ProfileFieldKind;
   value: string;
   onChange: (nextValue: string) => void;
   invalid: boolean;
   autoFocus?: boolean;
+  placeholder?: string;
 }) {
   if (kind === 'long') {
-    return <textarea rows={4} value={value} aria-invalid={invalid} autoFocus={autoFocus} onChange={(event) => onChange(event.target.value)} />;
+    return <textarea rows={4} value={value} placeholder={placeholder} aria-invalid={invalid} autoFocus={autoFocus} onChange={(event) => onChange(event.target.value)} />;
   }
   if (kind === 'date') {
     return <DateInput value={value} aria-invalid={invalid} autoFocus={autoFocus} onValueChange={onChange} />;
@@ -44,7 +47,7 @@ export function ProfileValueInput({
       type={kind === 'email' ? 'email' : 'text'}
       inputMode={kind === 'phone' || kind === 'number' ? 'numeric' : kind === 'amount' ? 'decimal' : undefined}
       autoComplete="off"
-      placeholder={PLACEHOLDER[kind]}
+      placeholder={placeholder || PLACEHOLDER[kind]}
       value={value}
       aria-invalid={invalid}
       autoFocus={autoFocus}

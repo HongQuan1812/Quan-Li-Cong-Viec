@@ -33,6 +33,7 @@ model User {
   // Việc chờ xử lí của mình ở các nhóm; lời mời mình đã gửi
   membershipRequests MembershipRequest[] @relation("MembershipRequestUser")
   sentInvites        MembershipRequest[] @relation("MembershipRequestInviter")
+  memberInfos        MemberInfo[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -91,6 +92,9 @@ model ProfileValue {
   note     String       @default("")
   position Int
 
+  // Các nhóm đang dùng giá trị này (Từ trang Tôi)
+  memberInfos MemberInfo[]
+
   @@index([fieldId])
 }
 
@@ -139,9 +143,10 @@ model Team {
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
 
   roles      Role[]
-  members    Member[]
-  requests   MembershipRequest[]
-  infoFields TeamInfoField[]
+  members     Member[]
+  requests    MembershipRequest[]
+  infoFields  TeamInfoField[]
+  memberInfos MemberInfo[]
 
   @@index([visibility])
 }
@@ -193,7 +198,34 @@ model TeamInfoField {
   // Thứ tự hiện ở thẻ Thiết lập
   position    Int
 
+  answers MemberInfo[]
+
   @@index([teamId])
+}
+
+// Thông tin một người đã cung cấp cho một trường của nhóm (docs 08): Từ trang Tôi (nối tới một giá trị trong hồ sơ) hoặc Tự điền (chỉ cho nhóm này).
+// Có khi người đó là thành viên, hoặc đang xin vào (gửi kèm yêu cầu). Rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
+// Bỏ trường của nhóm thì xóa (giá trị trong hồ sơ giữ nguyên); xóa giá trị trong hồ sơ thì xóa (nhóm thành thiếu).
+model MemberInfo {
+  fieldId        String
+  field          TeamInfoField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId         String
+  team           Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Từ trang Tôi: giá trị trong hồ sơ của chính người đó; Tự điền: null
+  profileValueId String?
+  profileValue   ProfileValue? @relation(fields: [profileValueId], references: [id], onDelete: Cascade)
+  // Tự điền: giá trị đã chuẩn hóa (ngày 'YYYY-MM-DD', Chọn nhiều nối ", "); Từ trang Tôi: null
+  ownValue       String?
+  // Tự điền kiểu Tệp: thông tin tệp (bước Nguồn); còn lại null
+  ownFile        Json?
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@id([fieldId, userId])
+  @@index([teamId, userId])
+  @@index([userId])
+  @@index([profileValueId])
 }
 
 // Thành viên: mỗi người mỗi nhóm một dòng, một vai trò

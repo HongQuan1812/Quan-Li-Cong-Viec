@@ -1,16 +1,18 @@
 /* Khung Danh sách thành viên ở thẻ Thành viên (theo members.js của bản mẫu, docs 08).
-   Bảng: Họ tên (nhãn Chủ nhóm, Bạn), Vai trò, Việc chưa xong ("—" tới bước 4), nút ⋯; tìm / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định xếp theo vai trò rồi họ tên.
+   Bảng: Họ tên (nhãn Chủ nhóm, Bạn), Vai trò, Việc chưa xong ("—" tới bước 4), Thông tin (Đủ / Thiếu N: quyền Xem thông tin thành viên, nhóm có yêu cầu thông tin),
+   link Điền thông tin (dòng của mình) / Xem thông tin (quyền Xem thông tin thành viên), nút ⋯; tìm / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định xếp theo vai trò rồi họ tên.
    Nút ⋯: Đổi vai trò (Quản lí nhóm), Chuyển chủ nhóm (chủ nhóm, dòng người khác), Bỏ khỏi nhóm (Quản lí nhóm; chủ nhóm, người quản lí cuối cùng thì khóa kèm lí do).
-   Xuất Excel: các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang; không dòng nào khớp thì nút khóa.
-   Bước 3e thêm cột Thông tin, link Xem / Điền thông tin. */
+   Xuất Excel: các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang (có quyền Xem thông tin thành viên: kèm thông tin); không dòng nào khớp thì nút khóa. */
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   MEMBER_BLOCK_MESSAGES,
-  MEMBER_LIST_FIELDS,
   MEMBER_MESSAGES,
   canManageTeam,
   canTransferOwner,
+  canViewInfo,
+  memberListFields,
   type Team,
+  type TableField,
   type TeamAccess,
   type TeamMember,
 } from '@qlcv/shared';
@@ -42,17 +44,28 @@ import { TabCard } from './TabCard';
 /** Số thành viên mỗi trang. */
 const PAGE_SIZE = 10;
 
-/** Số cột: các cột dữ liệu và cột nút ⋯. */
-const COLUMN_COUNT = MEMBER_LIST_FIELDS.length + 1;
-
 /**
  * Khung Danh sách thành viên.
  * @param team          nhóm
  * @param access        quyền của mình ở nhóm
  * @param inviteButton  nút + Mời thành viên (không mời được: không có)
+ * @param onViewInfo    bấm Xem thông tin một thành viên
+ * @param onFillInfo    bấm Điền thông tin (dòng của mình)
  * @returns             khung (TabCard)
  */
-export function MembersListCard({ team, access, inviteButton }: { team: Team; access: TeamAccess; inviteButton: ReactNode }) {
+export function MembersListCard({
+  team,
+  access,
+  inviteButton,
+  onViewInfo,
+  onFillInfo,
+}: {
+  team: Team;
+  access: TeamAccess;
+  inviteButton: ReactNode;
+  onViewInfo: (member: TeamMember) => void;
+  onFillInfo: () => void;
+}) {
   const { user } = useAuth();
   const toast = useToast();
   const source = useMemo(() => teamMembersSource(team.id), [team.id]);
@@ -61,6 +74,11 @@ export function MembersListCard({ team, access, inviteButton }: { team: Team; ac
   const { scheduleChangeRole, scheduleTransferOwner, scheduleRemove } = useMemberActions(team.id);
   const manager = canManageTeam(access);
   const owner = canTransferOwner(access);
+  // Cột Thông tin: có quyền Xem thông tin thành viên và nhóm có yêu cầu thông tin
+  const seeInfo = canViewInfo(access);
+  const fields = memberListFields(seeInfo && team.infoFields.length > 0);
+  // Số cột: các cột dữ liệu và cột link + nút ⋯
+  const columnCount = fields.length + 1;
   // Hộp đang mở: Đổi vai trò / Chuyển chủ nhóm của một thành viên
   const [dialog, setDialog] = useState<{ kind: 'role' | 'owner'; member: TeamMember } | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -135,7 +153,7 @@ export function MembersListCard({ team, access, inviteButton }: { team: Team; ac
       }
     >
       <TableToolbar
-        fields={MEMBER_LIST_FIELDS}
+        fields={fields}
         filterOptions={membersTable.filterOptions}
         query={membersTable.query}
         onQueryChange={membersTable.setQuery}
@@ -154,7 +172,7 @@ export function MembersListCard({ team, access, inviteButton }: { team: Team; ac
         <table className={tableStyles.table} aria-busy={isPageLoading}>
           <thead>
             <tr>
-              {MEMBER_LIST_FIELDS.map((field) => (
+              {fields.map((field) => (
                 <HeaderCell key={field.key} field={field} sorting={sorting} filters={filters} />
               ))}
               <th>
@@ -164,17 +182,31 @@ export function MembersListCard({ team, access, inviteButton }: { team: Team; ac
           </thead>
           <tbody>
             {membersTable.isFirstLoad ? (
-              <MessageRow>Đang tải danh sách thành viên…</MessageRow>
+              <MessageRow columnCount={columnCount}>Đang tải danh sách thành viên…</MessageRow>
             ) : errorMessage ? (
-              <MessageRow>
+              <MessageRow columnCount={columnCount}>
                 <LoadError message={errorMessage} />
               </MessageRow>
             ) : membersTable.rows.length === 0 ? (
-              <MessageRow>{hasCriteria ? MEMBER_MESSAGES.exportEmpty : 'Nhóm chưa có thành viên nào.'}</MessageRow>
+              <MessageRow columnCount={columnCount}>{hasCriteria ? MEMBER_MESSAGES.exportEmpty : 'Nhóm chưa có thành viên nào.'}</MessageRow>
             ) : (
-              membersTable.rows.map((member) => (
-                <MemberRow key={member.id} teamId={team.id} member={member} query={query} isMe={member.id === user.id} menuItems={menuItems(member)} />
-              ))
+              membersTable.rows.map((member) => {
+                const isMe = member.id === user.id;
+                const infoLink = isMe ? (
+                  <button type="button" className={tableStyles.linkButton} onClick={onFillInfo}>
+                    Điền thông tin
+                  </button>
+                ) : (
+                  seeInfo && (
+                    <button type="button" className={tableStyles.linkButton} onClick={() => onViewInfo(member)}>
+                      Xem thông tin
+                    </button>
+                  )
+                );
+                return (
+                  <MemberRow key={member.id} teamId={team.id} member={member} fields={fields} query={query} isMe={isMe} infoLink={infoLink} menuItems={menuItems(member)} />
+                );
+              })
             )}
           </tbody>
         </table>
@@ -218,18 +250,37 @@ export function MembersListCard({ team, access, inviteButton }: { team: Team; ac
  * Một dòng thành viên: đang chờ 10 giây (bỏ khỏi nhóm, đổi vai trò…) thì mờ đi; xong hoặc hoàn tác thì chớp sáng.
  * @param teamId     id nhóm
  * @param member     thành viên của dòng
+ * @param fields     các cột đang hiện (có cột Thông tin hay không)
  * @param query      chữ đang tìm, để tô sáng
  * @param isMe       dòng của mình (nhãn Bạn)
+ * @param infoLink   link Điền thông tin / Xem thông tin (không có quyền: không có)
  * @param menuItems  các mục của nút ⋯
  * @returns          <tr>
  */
-function MemberRow({ teamId, member, query, isMe, menuItems }: { teamId: string; member: TeamMember; query: string; isMe: boolean; menuItems: RowMenuItem[] }) {
+function MemberRow({
+  teamId,
+  member,
+  fields,
+  query,
+  isMe,
+  infoLink,
+  menuItems,
+}: {
+  teamId: string;
+  member: TeamMember;
+  fields: readonly TableField<TeamMember>[];
+  query: string;
+  isMe: boolean;
+  infoLink: ReactNode;
+  menuItems: RowMenuItem[];
+}) {
   const undoable = useUndoable();
   const key = memberUndoKey(teamId, member.id);
   const flashing = useFlashing(key);
   const pending = undoable.isPending(key);
-  const [nameField, roleField, openTasksField] = MEMBER_LIST_FIELDS;
+  const [nameField, roleField, openTasksField] = fields;
   const openTasks = displayText(openTasksField!, member);
+  const showInfo = fields.some((field) => field.key === 'info');
 
   return (
     <tr className={[flashing ? FLASH_CLASS : '', pending ? styles.pending : ''].filter(Boolean).join(' ') || undefined}>
@@ -249,8 +300,20 @@ function MemberRow({ teamId, member, query, isMe, menuItems }: { teamId: string;
         </span>
       </td>
       <td>{openTasks || <span className={tableStyles.dash}>{EMPTY_TEXT}</span>}</td>
+      {showInfo && (
+        <td>
+          {member.missingInfo === null ? (
+            <span className={tableStyles.dash}>{EMPTY_TEXT}</span>
+          ) : (
+            <span className={`${styles.pill} ${member.missingInfo ? styles.missing : styles.complete}`}>{member.missingInfo ? `Thiếu ${member.missingInfo}` : 'Đủ'}</span>
+          )}
+        </td>
+      )}
       <td className={tableStyles.goCell}>
-        <RowMenu label={`Thao tác với ${member.name}`} items={menuItems} />
+        <span className={styles.rowActions}>
+          {infoLink}
+          <RowMenu label={`Thao tác với ${member.name}`} items={menuItems} />
+        </span>
       </td>
     </tr>
   );
@@ -258,13 +321,14 @@ function MemberRow({ teamId, member, query, isMe, menuItems }: { teamId: string;
 
 /**
  * Một dòng chiếm cả bề ngang bảng: đang tải, lỗi, không có thành viên.
- * @param children  nội dung
- * @returns         <tr>
+ * @param columnCount  số cột của bảng
+ * @param children     nội dung
+ * @returns            <tr>
  */
-function MessageRow({ children }: { children: ReactNode }) {
+function MessageRow({ columnCount, children }: { columnCount: number; children: ReactNode }) {
   return (
     <tr>
-      <td colSpan={COLUMN_COUNT} className={tableStyles.messageCell}>
+      <td colSpan={columnCount} className={tableStyles.messageCell}>
         {children}
       </td>
     </tr>

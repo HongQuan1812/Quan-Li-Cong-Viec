@@ -1,21 +1,22 @@
 /* Trang Tôi (#/toi, docs 08): hồ sơ của mình, nhóm lấy thông tin thành viên từ đây.
    Bên trái khung Hồ sơ: Họ tên (sửa được, như Cổng), Email (khóa, lấy từ tài khoản), rồi các trường; mỗi trường nhiều giá trị,
    ★ chọn giá trị chính, nhãn, sửa / xóa. Hai trường Số điện thoại, CCCD luôn có, không đổi tên, không xóa được; CCCD che, bấm Hiện để xem.
-   Bên phải khung Tóm tắt (InfoPanel như Cổng): mục Tài khoản, mục Nhóm (các nhóm mình ở, vai trò của mình).
-   Bước 3e thêm vào mục Nhóm thông tin đã cung cấp (Đủ / Thiếu), và nhóm đang dùng mỗi giá trị;
-   bước Google Drive thêm mục Google Drive.
+   Mỗi giá trị ghi các nhóm đang dùng (bấm để mở thẻ Thiết lập của nhóm); xóa giá trị / trường nhóm đang dùng thì báo nhóm nào sẽ thiếu trường nào.
+   Bên phải khung Tóm tắt (InfoPanel như Cổng): mục Tài khoản, mục Nhóm (các nhóm mình ở, vai trò của mình, thông tin đã cung cấp: Đủ / Thiếu).
+   Bước Google Drive thêm mục Google Drive.
    Thêm, sửa, ★ lưu ngay; xóa trường / giá trị chờ 10 giây hoàn tác (dòng chờ xóa mờ đi, hoàn tác thì chớp sáng). */
 import { useState, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import {
   PROFILE_FIELD_KIND_LABEL,
   PROFILE_MESSAGES,
-  formatDate,
-  formatPhone,
   type ProfileField,
   type ProfileFieldKind,
   type ProfileValue,
 } from '@qlcv/shared';
 import { useDeleteProfileField, useDeleteProfileValue, useMyCccds, useMyProfile, useSetMainProfileValue } from '../../api/profile';
+import { TeamIcon } from '../../app/pageIcons';
+import { teamPagePath } from '../../app/paths';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { EditIcon, FieldList, FieldRow, IconButton, IconButtons, LockBadge, TrashIcon } from '../../components/FieldList';
@@ -31,6 +32,7 @@ import { ProfileFieldDialog } from '../../features/profile/ProfileFieldDialog';
 import { ProfileValueDialog } from '../../features/profile/ProfileValueDialog';
 import { useUndoable } from '../../features/undo/UndoProvider';
 import { FLASH_CLASS, flash, useFlashing } from '../../lib/flash';
+import { formatInfoValue } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import styles from './MePage.module.css';
 import { MyTeamsSection } from './MyTeamsSection';
@@ -45,6 +47,13 @@ const ACCOUNT_SECTION_STORAGE_KEY = 'mePanel.account.collapsed';
 /** Khóa chờ xóa / chớp sáng của một trường, một giá trị. */
 const fieldKey = (fieldId: string) => `ho-so:truong:${fieldId}`;
 const valueKey = (valueId: string) => `ho-so:gia-tri:${valueId}`;
+
+/**
+ * Câu báo khi xóa giá trị nhóm đang dùng: nhóm nào sẽ thiếu trường nào.
+ * @param uses  chỗ nhóm đang dùng các giá trị sắp xóa
+ * @returns     vd " Phòng Đào tạo sẽ thiếu “Số điện thoại”."; không nhóm nào dùng: ''
+ */
+const lostInfoNote = (uses: ProfileValue['usedBy']) => (uses.length ? ` ${uses.map((use) => `${use.teamName} sẽ thiếu “${use.fieldLabel}”`).join(', ')}.` : '');
 
 /* Hộp đang mở: họ tên · thêm / sửa trường · thêm / sửa giá trị */
 type OpenDialog =
@@ -214,7 +223,7 @@ function FieldBlock({
   function scheduleDeleteField() {
     undoable.run({
       key: fieldKey(field.id),
-      message: `Xóa trường “${field.label}”`,
+      message: `Xóa trường “${field.label}”.${lostInfoNote(field.values.flatMap((value) => value.usedBy))}`,
       perform: async () => {
         try {
           await deleteField.mutateAsync(field.id);
@@ -322,7 +331,7 @@ function ValueRow({
   function scheduleDeleteValue() {
     undoable.run({
       key: valueKey(value.id),
-      message: `Xóa giá trị · ${field.label}`,
+      message: `Xóa giá trị · ${field.label}.${lostInfoNote(value.usedBy)}`,
       perform: async () => {
         try {
           await deleteValue.mutateAsync(value.id);
@@ -359,9 +368,26 @@ function ValueRow({
         </button>
       )}
       <div className={styles.valueMain}>
-        <span className={styles.valueText}>{displayValue(field.kind, revealedValue ?? value.value, value.masked && !revealedValue)}</span>
+        <span className={styles.valueText}>{formatInfoValue(field.kind, revealedValue ?? value.value, value.masked && !revealedValue)}</span>
         {value.note && <span className={styles.chip}>{value.note}</span>}
         {pendingDelete && <span className={styles.pendingLabel}>Đang chờ xóa</span>}
+      </div>
+      <div className={styles.uses}>
+        {value.usedBy.length ? (
+          value.usedBy.map((use) => (
+            <Link
+              key={`${use.teamId}-${use.fieldLabel}`}
+              to={teamPagePath(use.teamId, 'settings')}
+              className={styles.useChip}
+              title={`Nhóm ${use.teamName} · trường “${use.fieldLabel}”`}
+            >
+              <TeamIcon size={12} strokeWidth={2.2} />
+              {use.teamName}
+            </Link>
+          ))
+        ) : (
+          <span className={styles.useNone}>Chưa nhóm nào dùng</span>
+        )}
       </div>
       <IconButtons className={styles.valueActions}>
         <IconButton label="Sửa giá trị" onClick={onEdit} disabled={disabled || pendingDelete}>
@@ -373,18 +399,4 @@ function ValueRow({
       </IconButtons>
     </li>
   );
-}
-
-/**
- * Chữ hiện cho một giá trị: ngày dd/mm/yyyy, số điện thoại tách nhóm; CCCD che thì hiện nguyên.
- * @param kind    kiểu trường
- * @param value   giá trị
- * @param masked  CCCD đang che
- * @returns       chữ hiện
- */
-function displayValue(kind: ProfileFieldKind, value: string, masked: boolean): string {
-  if (masked) return value;
-  if (kind === 'date') return formatDate(value);
-  if (kind === 'phone') return formatPhone(value);
-  return value;
 }

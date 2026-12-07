@@ -62,6 +62,8 @@ export const TeamMemberSchema = z.object({
   openTasks: z.number().int().min(0).nullable(),
   /** không bỏ khỏi nhóm được: chủ nhóm, người quản lí cuối cùng (nút Bỏ khỏi nhóm khóa kèm lí do); còn lại null */
   removeBlock: z.enum(MEMBER_BLOCKS).nullable(),
+  /** số trường bắt buộc chưa điền (cột Thông tin: Đủ / Thiếu N); không có quyền Xem thông tin thành viên, hoặc nhóm không yêu cầu gì: null */
+  missingInfo: z.number().int().min(0).nullable(),
 });
 export type TeamMember = z.infer<typeof TeamMemberSchema>;
 
@@ -81,7 +83,26 @@ export const MEMBER_LIST_FIELDS: TableField<TeamMember>[] = [
     getOrder: (member) => member.role.position,
   },
   { key: 'openTasks', label: 'Việc chưa xong', type: 'number', getValue: (member) => member.openTasks },
+  {
+    key: 'info',
+    label: 'Thông tin',
+    type: 'select',
+    getValue: (member) => (member.missingInfo === null ? null : member.missingInfo > 0 ? 'miss' : 'ok'),
+    getLabel: (member) => (member.missingInfo ? 'Thiếu thông tin' : 'Đủ thông tin'),
+    options: [
+      { value: 'miss', label: 'Thiếu thông tin' },
+      { value: 'ok', label: 'Đủ thông tin' },
+    ],
+    getOrder: (member) => member.missingInfo ?? 0,
+  },
 ];
+
+/**
+ * Các cột của bảng thành viên mình thấy: cột Thông tin chỉ khi có quyền Xem thông tin thành viên và nhóm có yêu cầu thông tin.
+ * @param showInfo  có cột Thông tin không
+ * @returns         các cột
+ */
+export const memberListFields = (showInfo: boolean): TableField<TeamMember>[] => (showInfo ? MEMBER_LIST_FIELDS : MEMBER_LIST_FIELDS.filter((field) => field.key !== 'info'));
 
 /** Thứ tự bảng thành viên khi chưa chọn sắp xếp: theo vai trò (thứ tự ở thẻ Thiết lập), rồi họ tên A → Z. */
 export const MEMBER_LIST_DEFAULT_SORTING: ListSortRule[] = [

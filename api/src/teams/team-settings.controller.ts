@@ -6,11 +6,11 @@ import {
   TEAM_PERMISSION_MESSAGES,
   TEAM_SETTINGS_ENDPOINTS,
   TEAM_SETTINGS_MESSAGES,
+  SaveInfoFieldResponseSchema,
   TeamInfoFieldRequestSchema,
-  TeamInfoFieldSchema,
   TeamRoleSchema,
   canEditTeamSettings,
-  type TeamInfoField,
+  type SaveInfoFieldResponse,
   type TeamRole,
 } from '@qlcv/shared';
 import type { z } from 'zod';
@@ -63,20 +63,20 @@ export class TeamSettingsController {
   /** @throws  422 body sai (tên trống, ít lựa chọn, kiểu Tệp) */
   @Post(TEAM_SETTINGS_ENDPOINTS.infoFields)
   @RequireTeam(canEditTeamSettings, TEAM_PERMISSION_MESSAGES.settings)
-  @ApiCreatedResponse({ schema: openApiSchemaOf(TeamInfoFieldSchema) })
-  createInfoField(@CurrentTeam() { team }: TeamContext, @Body(infoFieldBody) fieldInput: z.output<typeof TeamInfoFieldRequestSchema>): Promise<TeamInfoField> {
+  @ApiCreatedResponse({ schema: openApiSchemaOf(SaveInfoFieldResponseSchema) })
+  createInfoField(@CurrentTeam() { team }: TeamContext, @Body(infoFieldBody) fieldInput: z.output<typeof TeamInfoFieldRequestSchema>): Promise<SaveInfoFieldResponse> {
     return this.teamSettingsService.createInfoField(team.id, fieldInput);
   }
 
-  /** @throws  404 trường không có · 422 body sai */
+  /** @throws  404 trường không có · 422 body sai, đổi kiểu trường đã có người điền */
   @Put(TEAM_SETTINGS_ENDPOINTS.infoField)
   @RequireTeam(canEditTeamSettings, TEAM_PERMISSION_MESSAGES.settings)
-  @ApiOkResponse({ schema: openApiSchemaOf(TeamInfoFieldSchema) })
+  @ApiOkResponse({ schema: openApiSchemaOf(SaveInfoFieldResponseSchema) })
   updateInfoField(
     @CurrentTeam() { team }: TeamContext,
     @Param('fieldId') fieldId: string,
     @Body(infoFieldBody) fieldInput: z.output<typeof TeamInfoFieldRequestSchema>,
-  ): Promise<TeamInfoField> {
+  ): Promise<SaveInfoFieldResponse> {
     return this.teamSettingsService.updateInfoField(team.id, fieldId, fieldInput);
   }
 

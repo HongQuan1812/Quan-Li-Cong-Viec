@@ -77,7 +77,7 @@ Nhóm công khai         │                                         │
 - **Xuất Excel**: đúng các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang. Không có dòng nào khớp thì nút khóa.
   - Đầu sheet: Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi.
   - Cột: STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong.
-  - Có `viewInfo`: thêm cột Thông tin và mỗi trường thông tin một cột (ngày dd/mm/yyyy, tệp ghi tên tệp, nhãn trong ngoặc).
+  - Có `viewInfo`: thêm cột Thông tin và mỗi trường thông tin một cột (ngày dd/mm/yyyy, tệp ghi tên tệp, nhãn trong ngoặc; CCCD ghi đủ số).
   - Tên tệp `thanh-vien-<tên nhóm bỏ dấu, nối gạch ngang>.xlsx`, vd `thanh-vien-phong-dao-tao.xlsx`. Bấm là tải về máy (máy chủ dựng file).
 
 **Chờ xử lí** (chỉ hiện khi có việc chờ): xin vào, xin rời (Duyệt / Từ chối), lời mời chưa nhận (Hủy lời mời). Người chỉ mời / duyệt được mà không xem được danh sách thì thẻ chỉ có khung này.
@@ -163,7 +163,9 @@ Câu Chọn một / Chọn nhiều: giá trị trong hồ sơ chỉ dùng đư�
 2. Trường cùng kiểu, tên gần giống trong hồ sơ (bỏ dấu; SĐT ~ Số điện thoại, Căn cước ~ CCCD, Năm sinh ~ Ngày sinh) → giá trị đầu tiên dùng được.
 3. Hồ sơ chỉ có một trường cùng kiểu, và kiểu đó là Số điện thoại / Email → lấy giá trị đầu tiên dùng được. Kiểu khác phải trùng tên (tránh gợi ý CCCD cho Số tài khoản).
 
-**Xem thông tin một thành viên**: như xem lá đơn. Câu trả lời trong khung xám; câu chọn hiện các lựa chọn (khóa). Thông tin của mình ghi nguồn giá trị và có nút Sửa. Thông tin người khác **không ai sửa được**.
+**Xem thông tin một thành viên**: như xem lá đơn. Câu trả lời trong khung xám; câu chọn hiện các lựa chọn (khóa). Thông tin của mình ghi nguồn giá trị và có nút Sửa. Thông tin người khác **không ai sửa được**. CCCD che mặc định (chỉ 4 số cuối), bấm **Hiện CCCD** để xem đủ ([10](10-ban-mau-va-ban-that.md)). Người duyệt xem được thông tin người xin vào (link Xem thông tin ở khung Chờ xử lí).
+
+Rời nhóm, bị bỏ khỏi nhóm, yêu cầu vào bị từ chối / hủy: thông tin đã cung cấp cho nhóm bị xóa (giá trị trong hồ sơ Tôi giữ nguyên).
 
 ## Quản lí tài khoản
 

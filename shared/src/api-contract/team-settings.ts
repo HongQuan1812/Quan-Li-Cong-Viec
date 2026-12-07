@@ -13,9 +13,9 @@ export const TEAM_SETTINGS_ENDPOINTS = {
   roles: '/teams/:teamId/roles',
   /** PUT RoleRequest → TeamRole: sửa tên, quyền · DELETE → 204: xóa vai trò không còn ai (nhóm còn ít nhất một vai trò) */
   role: '/teams/:teamId/roles/:roleId',
-  /** POST TeamInfoFieldRequest → TeamInfoField (201): thêm trường, đứng cuối danh sách */
+  /** POST TeamInfoFieldRequest → SaveInfoFieldResponse (201): thêm trường, đứng cuối danh sách */
   infoFields: '/teams/:teamId/info-fields',
-  /** PUT TeamInfoFieldRequest → TeamInfoField · DELETE → 204: bỏ trường (giá trị trong hồ sơ của thành viên giữ nguyên) */
+  /** PUT TeamInfoFieldRequest → SaveInfoFieldResponse (đã có người điền thì không đổi kiểu được) · DELETE → 204: bỏ trường (giá trị trong hồ sơ của thành viên giữ nguyên, chỉ bỏ liên kết) */
   infoField: '/teams/:teamId/info-fields/:fieldId',
 } as const;
 
@@ -61,6 +61,8 @@ export const TeamInfoFieldSchema = z.object({
   placeholder: z.string(),
   /** các lựa chọn (Chọn một / Chọn nhiều); kiểu khác: [] */
   options: z.array(z.string()),
+  /** số người đã điền trường này (thành viên, người đang xin vào); có người điền thì không đổi kiểu được */
+  answerCount: z.number().int().min(0),
 });
 export type TeamInfoField = z.infer<typeof TeamInfoFieldSchema>;
 
@@ -91,6 +93,10 @@ export const TeamInfoFieldRequestSchema = z
   }));
 export type TeamInfoFieldRequest = z.input<typeof TeamInfoFieldRequestSchema>;
 
+/** Trả về từ POST / PUT trường: trường đã lưu, số thành viên đang thiếu thông tin bắt buộc (báo sau khi lưu). */
+export const SaveInfoFieldResponseSchema = z.object({ field: TeamInfoFieldSchema, missingMemberCount: z.number().int().min(0) });
+export type SaveInfoFieldResponse = z.infer<typeof SaveInfoFieldResponseSchema>;
+
 /* ---------- Câu thông báo ---------- */
 
 export const TEAM_SETTINGS_MESSAGES = {
@@ -104,12 +110,16 @@ export const TEAM_SETTINGS_MESSAGES = {
   fieldAdded: 'Đã thêm trường.',
   /** PUT trường thành công */
   fieldSaved: 'Đã lưu trường.',
+  /** sau khi thêm / sửa trường: còn thành viên thiếu thông tin bắt buộc */
+  membersMissing: (count: number) => `${count} thành viên đang thiếu thông tin.`,
   /** DELETE trường thành công (hết 10 giây hoàn tác) */
   fieldRemoved: (label: string) => `Đã bỏ trường ${label}.`,
   /** Vai trò không có trong nhóm (404) */
   roleNotFound: 'Không có vai trò này.',
   /** Trường không có trong nhóm (404) */
   fieldNotFound: 'Không có trường này.',
+  /** Đổi kiểu trường đã có người điền (422) */
+  kindLocked: INFO_FIELD_RULE_MESSAGES.kindLocked,
   /** Tên vai trò trùng (422) */
   roleNameTaken: ROLE_RULE_MESSAGES.nameTaken,
   /** Bỏ Quản lí nhóm ở vai trò quản lí cuối cùng còn người (422) */

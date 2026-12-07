@@ -74,6 +74,8 @@ export const TeamSchema = PublicTeamSchema.extend({
   roles: z.array(TeamRoleSchema).min(1),
   /** thông tin thành viên phải cung cấp (ngoài Họ tên, Email luôn có), theo thứ tự ở thẻ Thiết lập */
   infoFields: z.array(TeamInfoFieldSchema),
+  /** id các trường mình đã điền (giá trị còn dùng được): thiếu trường bắt buộc thì trang nhóm bị chặn, trang Tôi ghi Đủ / Thiếu */
+  myAnsweredFieldIds: z.array(z.string()),
   myRole: z.object({ id: z.string(), name: z.string() }),
   myPermissions: z.array(z.enum(TEAM_PERMISSION_IDS)),
   /** số thành viên có quyền Quản lí nhóm (biết mình có phải người quản lí cuối cùng không) */

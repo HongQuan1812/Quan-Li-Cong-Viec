@@ -1,21 +1,40 @@
 /* Danh sách lựa chọn có dòng mô tả (như hộp Sao lưu ngay của Cổng, .choiceList của bản mẫu): khung viền, mỗi lựa chọn một dòng.
-   Dùng cho nút tròn (chọn một) lẫn ô tích (chọn nhiều), vd form nhóm: Hiển thị, Duyệt vào, ra nhóm. */
+   Dùng cho nút tròn (chọn một) lẫn ô tích (chọn nhiều), vd form nhóm: Hiển thị, Duyệt vào, ra nhóm; câu Chọn một / Chọn nhiều khi điền thông tin cho nhóm. */
 import type { ComponentProps, ReactNode } from 'react';
 import styles from './ChoiceList.module.css';
 
 /**
  * Khung danh sách lựa chọn kèm tên nhóm lựa chọn và ghi chú.
- * @param label     tên nhóm lựa chọn, vd "Hiển thị"
- * @param hint      ghi chú dưới khung, vd "Không chọn: vào, ra tự do."
- * @param error     câu báo lỗi dưới khung (màu đỏ, như Field), vd "Nhóm phải còn ít nhất một người có quyền Quản lí nhóm."
- * @param children  các ChoiceOption
- * @returns         <fieldset>
+ * @param label      tên nhóm lựa chọn, vd "Hiển thị"
+ * @param hideLabel  true: tên nhóm chỉ cho trình đọc màn hình (tên đã hiện ở chỗ khác, vd đầu câu hỏi)
+ * @param readOnly   chỉ xem: các lựa chọn khóa, lựa chọn đã chọn tô nền (như .choicesRO của bản mẫu)
+ * @param invalid    đang báo lỗi: khung viền đỏ
+ * @param hint       ghi chú dưới khung, vd "Không chọn: vào, ra tự do."
+ * @param error      câu báo lỗi dưới khung (màu đỏ, như Field), vd "Nhóm phải còn ít nhất một người có quyền Quản lí nhóm."
+ * @param children   các ChoiceOption
+ * @returns          <fieldset>
  */
-export function ChoiceList({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: ReactNode }) {
+export function ChoiceList({
+  label,
+  hideLabel = false,
+  readOnly = false,
+  invalid = false,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hideLabel?: boolean;
+  readOnly?: boolean;
+  invalid?: boolean;
+  hint?: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
-    <fieldset className={styles.group}>
-      <legend>{label}</legend>
-      <div className={styles.list}>{children}</div>
+    <fieldset className={`${styles.group} ${readOnly ? styles.readOnly : ''}`} disabled={readOnly}>
+      <legend className={hideLabel ? 'sr-only' : undefined}>{label}</legend>
+      <div className={`${styles.list} ${invalid ? styles.invalid : ''}`}>{children}</div>
       {hint && <small className={styles.hint}>{hint}</small>}
       {error && (
         <span className={styles.error} role="alert">

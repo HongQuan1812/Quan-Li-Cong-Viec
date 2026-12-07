@@ -1,9 +1,9 @@
-/* Vào, ra nhóm (docs 08, 09). Lưu ngay: nhận lời, tham gia, từ chối lời mời, hủy yêu cầu của mình, rời nhóm.
+/* Vào, ra nhóm (docs 08, 09). Lưu ngay: từ chối lời mời, hủy yêu cầu của mình, rời nhóm (nhận lời, tham gia: useJoinFlow).
    Chờ 10 giây hoàn tác: duyệt, từ chối, hủy lời mời ở khung Chờ xử lí. */
 import { useNavigate } from 'react-router';
-import { MEMBERSHIP_MESSAGES, type MembershipRequest, type MembershipRequestKind, type PublicTeam } from '@qlcv/shared';
-import { useApproveMembershipRequest, useDismissMembershipRequest, useJoinTeam, useLeaveTeam, useWithdrawMyRequest } from '../../api/memberships';
-import { PAGE_PATH, teamPagePath } from '../../app/paths';
+import { MEMBERSHIP_MESSAGES, type MembershipRequest, type MembershipRequestKind } from '@qlcv/shared';
+import { useApproveMembershipRequest, useDismissMembershipRequest, useLeaveTeam, useWithdrawMyRequest } from '../../api/memberships';
+import { PAGE_PATH } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { useUndoable } from '../undo/UndoProvider';
 
@@ -23,13 +23,12 @@ const WITHDRAWN_MESSAGE: Record<MembershipRequestKind, (teamName: string) => str
 
 /**
  * Lệnh vào, ra nhóm.
- * @returns  join, withdraw, leave (lưu ngay) · scheduleApprove, scheduleDismiss (chờ 10 giây)
+ * @returns  withdraw, leave (lưu ngay) · scheduleApprove, scheduleDismiss (chờ 10 giây)
  */
 export function useMembershipActions() {
   const toast = useToast();
   const undoable = useUndoable();
   const navigate = useNavigate();
-  const joinTeam = useJoinTeam();
   const withdrawMyRequest = useWithdrawMyRequest();
   const leaveTeam = useLeaveTeam();
   const approveRequest = useApproveMembershipRequest();
@@ -40,21 +39,6 @@ export function useMembershipActions() {
    * @param error  lỗi bắt được
    */
   const toastError = (error: unknown) => toast(error instanceof Error ? error.message : MEMBERSHIP_MESSAGES[422], 'error');
-
-  /**
-   * Nhận lời mời / tham gia nhóm công khai: vào luôn thì mở trang nhóm, phải chờ duyệt thì báo.
-   * @param team  nhóm muốn vào
-   */
-  async function join(team: PublicTeam) {
-    try {
-      const { status } = await joinTeam.mutateAsync(team.id);
-      if (status === 'pending') return toast(MEMBERSHIP_MESSAGES.joinRequested(team.name), 'success');
-      toast(MEMBERSHIP_MESSAGES.joined(team.name), 'success');
-      navigate(teamPagePath(team.id));
-    } catch (error) {
-      toastError(error);
-    }
-  }
 
   /**
    * Bỏ việc chờ của mình: từ chối lời mời, hủy yêu cầu vào, hủy yêu cầu rời.
@@ -127,5 +111,5 @@ export function useMembershipActions() {
     });
   }
 
-  return { join, withdraw, leave, scheduleApprove, scheduleDismiss, busy: joinTeam.isPending || withdrawMyRequest.isPending || leaveTeam.isPending };
+  return { withdraw, leave, scheduleApprove, scheduleDismiss, busy: withdrawMyRequest.isPending || leaveTeam.isPending };
 }

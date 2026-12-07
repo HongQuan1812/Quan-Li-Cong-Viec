@@ -1,7 +1,21 @@
 /* Định dạng dữ liệu để hiện trên giao diện. Ngày, giờ, SĐT dùng chung với máy chủ (tìm kiếm trên đúng chữ đang hiện) nên nằm ở @qlcv/shared. */
-import { formatDate } from '@qlcv/shared';
+import { formatDate, formatPhone, type TeamInfoFieldKind } from '@qlcv/shared';
 
 export { EMPTY_TEXT, formatDate, formatDateTime, formatPhone } from '@qlcv/shared';
+
+/**
+ * Chữ hiện cho một giá trị của hồ sơ / thông tin thành viên: ngày dd/mm/yyyy, số điện thoại tách nhóm; CCCD che thì hiện nguyên.
+ * @param kind    kiểu trường (của hồ sơ, hoặc của nhóm)
+ * @param value   giá trị
+ * @param masked  CCCD đang che
+ * @returns       chữ hiện
+ */
+export function formatInfoValue(kind: TeamInfoFieldKind, value: string, masked = false): string {
+  if (masked) return value;
+  if (kind === 'date') return formatDate(value);
+  if (kind === 'phone') return formatPhone(value);
+  return value;
+}
 
 /**
  * Chèn dấu "/" khi gõ ngày: chỉ giữ chữ số (tối đa 8), thêm "/" sau ngày và tháng khi đã gõ sang phần sau,

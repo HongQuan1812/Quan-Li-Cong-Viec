@@ -8,7 +8,7 @@ import {
   ROLE_RULE_MESSAGES,
   TEAM_PERMISSION_MESSAGES,
   TEAM_SETTINGS_MESSAGES,
-  TeamInfoFieldSchema,
+  SaveInfoFieldResponseSchema,
   TeamRoleSchema,
   TeamSchema,
   teamSettingsPath,
@@ -121,13 +121,13 @@ describe('team-settings', () => {
     await call(joiner.cookie, 'post', fieldsPath).send({ ...blank, label: 'MSSV', kind: 'number', required: true }).expect(403);
 
     // Thêm câu Chọn một: lựa chọn được dọn (cắt khoảng trắng, bỏ trống, bỏ trùng); chữ gợi ý không giữ với kiểu chọn
-    const shirt = TeamInfoFieldSchema.parse(
+    const shirt = SaveInfoFieldResponseSchema.parse(
       (
         await call(owner.cookie, 'post', fieldsPath)
           .send({ label: ' Cỡ áo ', kind: 'choice', required: false, help: 'Áo đồng phục', placeholder: 'bỏ', options: [' S ', '', 'M', 'S'] })
           .expect(201)
       ).body,
-    );
+    ).field;
     expect(shirt).toMatchObject({ label: 'Cỡ áo', kind: 'choice', required: false, help: 'Áo đồng phục', placeholder: '', options: ['S', 'M'] });
 
     // Lỗi: ít lựa chọn, lựa chọn có dấu phẩy, tên trống, kiểu Tệp
@@ -138,10 +138,10 @@ describe('team-settings', () => {
     expect(await reject({ kind: 'file' })).toBe(INFO_FIELD_RULE_MESSAGES.kindUnavailable);
 
     // Sửa sang kiểu gõ chữ: bỏ các lựa chọn, giữ chữ gợi ý; trường lạ 404
-    const edited = TeamInfoFieldSchema.parse(
+    const edited = SaveInfoFieldResponseSchema.parse(
       (await call(owner.cookie, 'put', fieldPath(shirt.id)).send({ label: 'Chiều cao', kind: 'amount', required: true, help: '', placeholder: 'VD: 1,7', options: ['S', 'M'] }).expect(200))
         .body,
-    );
+    ).field;
     expect(edited).toMatchObject({ kind: 'amount', placeholder: 'VD: 1,7', options: [] });
     expect((await call(owner.cookie, 'put', fieldPath('khong-co')).send({ ...blank, label: 'X', kind: 'text', required: true }).expect(404)).body.message).toBe(
       TEAM_SETTINGS_MESSAGES.fieldNotFound,
