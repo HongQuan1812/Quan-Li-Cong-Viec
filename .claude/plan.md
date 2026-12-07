@@ -31,6 +31,22 @@ Mỗi bước một nhánh. Dữ liệu mẫu (người dùng, nhóm, việc, ng
 
 Chưa có trong bản mẫu, làm sau khi đủ các bước trên (hỏi lại trước khi làm): tin chưa đọc, tải thêm khi cuộn, ngày nghỉ khi tính hạn, AI trích việc qua MCP.
 
+### Bước 3: Nhóm, vai trò, quyền
+
+Nhánh `nhom` (tách từ `dang-nhap`). Làm **từng phần một**: mỗi phần đủ `shared` → `api` → `web`, chạy test, cậu bấm thử, cậu cho phép thì mới commit, rồi mới sang phần sau.
+
+Đã chọn cơ chế: khung Thông tin nhóm theo Cổng (`InfoPanel` như trang Tôi); Xuất Excel dùng exceljs của Cổng, nội dung theo bản mẫu (cột đang thấy, đầu sheet ghi tìm kiếm, bộ lọc).
+
+| # | Phần | Gồm | |
+|---|---|---|---|
+| 3a | Nhóm cơ bản | Bảng `Team`, `Role`, `Member` · 14 quyền, `can(user, quyền, nhóm)` và quyền gộp (`canInvite`, `canViewMembers`…) trong `shared/`, guard theo nhóm ở API · nhóm cá nhân (mỗi tài khoản một nhóm, tự tạo khi tạo tài khoản) · **Nhóm của tôi**: danh sách, tạo nhóm (tên + mã `#`, Riêng tư / Công khai, Duyệt lúc vào / ra), tìm nhóm công khai · trang nhóm: đầu trang `Tên #mã`, các thẻ, nhóm riêng tư người ngoài mở thì 404 · sửa nhóm, chuyển chủ nhóm, xóa nhóm · menu tài khoản thêm vai trò ở từng nhóm | |
+| 3b | Vào, ra nhóm | Bảng `TeamRequest` · mời bằng Gmail, nhận lời / từ chối, tham gia / xin vào nhóm công khai, duyệt / từ chối, hủy lời mời · rời nhóm (duyệt lúc ra thì có Hủy yêu cầu), bỏ khỏi nhóm (hoàn tác 10 giây) · khung **Chờ xử lí** · luật giữ nhóm dùng được (chủ nhóm, người quản lí cuối cùng) | |
+| 3c | Thẻ Thành viên | Bảng thành viên (tìm, lọc, sắp xếp, phân trang) · nút ⋯: Đổi vai trò, Chuyển chủ nhóm, Bỏ khỏi nhóm · Xuất Excel | |
+| 3d | Thẻ Thiết lập | Vai trò: thêm, sửa, xóa, chọn quyền theo ba mục · Thông tin thành viên phải cung cấp: bảng `TeamInfoField`, 10 kiểu (kiểu Tệp khóa đến bước 6) | |
+| 3e | Điền thông tin cho nhóm | Bảng `MemberInfo` · nguồn giá trị: Từ trang Tôi / Tự điền / + Thêm mới · gợi ý lần đầu (`suggestInfo`) · hộp chặn trang nhóm khi thiếu thông tin bắt buộc · xem thông tin một thành viên · trang Tôi: mục **Cung cấp cho nhóm**, mỗi giá trị ghi nhóm đang dùng, xóa giá trị đang dùng thì báo trước | |
+
+Để sang bước sau (cần Công việc / Nguồn): cột **Việc chưa xong** (bước 3 ghi "—"), khung **Công việc theo thành viên**, rời nhóm thì việc về Chờ duyệt (bước 4) · rời nhóm thì chép tệp Drive lên máy chủ (bước 7).
+
 ## Giai đoạn 2: Triển khai
 
 Khung Docker, CI/CD đã có từ bước 0 (chép Cổng). Làm khi app đủ dùng.
