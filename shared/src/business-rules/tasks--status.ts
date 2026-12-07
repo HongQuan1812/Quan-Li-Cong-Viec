@@ -133,3 +133,36 @@ export function taskEventTone(kind: TaskEventKind, task: Pick<TaskRuleInput, 'du
       return null;
   }
 }
+
+/** Người theo dõi, người thực hiện sau khi đổi người, và trạng thái mới. */
+export interface ReassignedTaskPeople<Doer extends TaskDoerRef> {
+  /** lúc người theo dõi tiếp nhận: giữ nếu vẫn là người cũ, người mới thì null */
+  followerAcceptedAt: string | null;
+  /** người thực hiện mới theo thứ tự chọn; người còn giữ giữ mốc tiếp nhận, báo xong */
+  doers: Doer[];
+  /** chưa đủ người tiếp nhận → Đã giao; đủ mà đang Đã giao → Đang làm; còn lại giữ nguyên */
+  status: TaskStoredStatus;
+}
+
+/**
+ * Đổi người của việc đã giao (docs 04, mục Sửa, đổi người, xóa; nhánh reassign của openForm ở bản mẫu):
+ * người còn giữ giữ mốc tiếp nhận, xong phần việc; người mới phải tiếp nhận; người theo dõi đổi thì người mới phải tiếp nhận lại.
+ * @param task        việc trước khi đổi
+ * @param followerId  người theo dõi mới
+ * @param doers       người thực hiện mới (chưa có mốc), theo thứ tự chọn
+ * @returns           mốc, trạng thái sau khi đổi
+ */
+export function reassignTaskPeople<Doer extends TaskDoerRef>(
+  task: Pick<TaskRuleInput, 'status' | 'follower' | 'followerAcceptedAt' | 'doers'>,
+  followerId: string,
+  doers: readonly Doer[],
+): ReassignedTaskPeople<Doer> {
+  const followerAcceptedAt = task.follower?.id === followerId ? task.followerAcceptedAt : null;
+  const keptDoers = doers.map((doer) => {
+    const before = task.doers.find((old) => old.user.id === doer.user.id);
+    return { ...doer, acceptedAt: before?.acceptedAt ?? null, finishedAt: before?.finishedAt ?? null };
+  });
+  const accepted = allTaskPeopleAccepted({ followerAcceptedAt, doers: keptDoers });
+  const status: TaskStoredStatus = !accepted ? 'assigned' : task.status === 'assigned' ? 'doing' : task.status;
+  return { followerAcceptedAt, doers: keptDoers, status };
+}

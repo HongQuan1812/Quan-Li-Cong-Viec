@@ -1,5 +1,6 @@
-/* Ô phân công, ô thời gian của việc (assignModeField, doerChecks, taskTimeField của bản mẫu): dùng chung cho form Thêm việc và khung Phân công của việc Chờ duyệt.
-   Phân công: Theo dõi · Người thực hiện: Giao cho người (Thực hiện) / Cho thành viên tự đăng kí (Số người cần, Hạn đăng kí).
+/* Ô phân công, ô thời gian của việc (assignModeField, doerChecks, taskTimeField của bản mẫu): dùng chung cho form Thêm việc, khung Phân công của việc Chờ duyệt,
+   hộp Sửa công việc, hộp Đổi người.
+   Phân công: Theo dõi · Người thực hiện: Giao cho người (Thực hiện) / Cho thành viên tự đăng kí (Số người cần, Hạn đăng kí); việc đã giao chỉ có Theo dõi, Thực hiện.
    Thời gian: Hạn chót / Khung thời gian (Từ, Đến, Cả ngày, Lặp lại; việc mới lặp lại thì chọn Tạo thành một việc / mỗi buổi một việc). */
 import { useId } from 'react';
 import { WEEKDAY_NAMES, monthByOptions, repeatYearLabel, vietnamNow, weekdayOf, type Person, type TaskFormErrors, type TaskRepeatKind } from '@qlcv/shared';
@@ -40,6 +41,8 @@ interface TaskPeopleFieldsProps {
   people: readonly Person[];
   /** giao cho người thì phải chọn đủ người (thêm và giao) */
   peopleRequired: boolean;
+  /** có nút chọn Giao cho người / Cho thành viên tự đăng kí; việc đã giao (Sửa, Đổi người) thì không, chỉ Theo dõi, Thực hiện */
+  modeSwitch?: boolean;
 }
 
 /**
@@ -48,7 +51,7 @@ interface TaskPeopleFieldsProps {
  * @param props  xem TaskPeopleFieldsProps
  * @returns      các ô
  */
-export function TaskPeopleFields({ draft, onChange, errors, people, peopleRequired }: TaskPeopleFieldsProps) {
+export function TaskPeopleFields({ draft, onChange, errors, people, peopleRequired, modeSwitch = true }: TaskPeopleFieldsProps) {
   const name = useId();
   const signup = draft.assignMode === 'signup';
 
@@ -74,6 +77,23 @@ export function TaskPeopleFields({ draft, onChange, errors, people, peopleRequir
     onChange({ doerIds }, 'doerIds');
   }
 
+  // Ô Thực hiện: tích một hoặc nhiều người (doerChecks của bản mẫu)
+  const doerChecks = (
+    <Field label="Thực hiện" required={peopleRequired} hint="Chọn một hoặc nhiều người" error={errors.doerIds} tag="div">
+      <ChoiceList label="Thực hiện" hideLabel invalid={!!errors.doerIds}>
+        {people.map((person) => (
+          <ChoiceOption
+            key={person.id}
+            type="checkbox"
+            title={person.name}
+            checked={draft.doerIds.includes(person.id)}
+            onChange={(event) => toggleDoer(person.id, event.target.checked)}
+          />
+        ))}
+      </ChoiceList>
+    </Field>
+  );
+
   return (
     <>
       <Field label="Theo dõi" required={peopleRequired && !signup} error={errors.followerId}>
@@ -86,49 +106,47 @@ export function TaskPeopleFields({ draft, onChange, errors, people, peopleRequir
           ))}
         </select>
       </Field>
-      <Field label="Người thực hiện" tag="div">
-        <Segmented
-          name={name}
-          label="Cách chọn người thực hiện"
-          options={[
-            ['assign', 'Giao cho người'],
-            ['signup', 'Cho thành viên tự đăng kí'],
-          ]}
-          value={draft.assignMode}
-          onChange={changeMode}
-          fill
-        />
-        {signup ? (
-          <div className={styles.modeBox}>
-            <small>
-              Việc hiện trên Lịch của nhóm, thành viên bấm Đăng kí. Hết hạn đăng kí, bấm Chốt người ở trang Lịch: ai ít buổi trong tháng được chọn trước, bằng nhau thì ai đăng
-              kí trước.
-            </small>
-            <Field label="Số người cần" required error={errors.need}>
-              <input type="number" min="1" max="30" inputMode="numeric" value={draft.need} aria-invalid={!!errors.need} onChange={(event) => onChange({ need: event.target.value }, 'need')} />
-            </Field>
-            <Field label="Hạn đăng kí" required error={errors.closeAt} tag="div">
-              <DateTimeInput label="Hạn đăng kí" value={draft.closeAt} invalid={!!errors.closeAt} onChange={(closeAt) => onChange({ closeAt }, 'closeAt')} />
-            </Field>
-          </div>
-        ) : (
-          <div className={styles.modeBox}>
-            <Field label="Thực hiện" required={peopleRequired} hint="Chọn một hoặc nhiều người" error={errors.doerIds} tag="div">
-              <ChoiceList label="Thực hiện" hideLabel invalid={!!errors.doerIds}>
-                {people.map((person) => (
-                  <ChoiceOption
-                    key={person.id}
-                    type="checkbox"
-                    title={person.name}
-                    checked={draft.doerIds.includes(person.id)}
-                    onChange={(event) => toggleDoer(person.id, event.target.checked)}
-                  />
-                ))}
-              </ChoiceList>
-            </Field>
-          </div>
-        )}
-      </Field>
+      {!modeSwitch ? (
+        doerChecks
+      ) : (
+        <Field label="Người thực hiện" tag="div">
+          <Segmented
+            name={name}
+            label="Cách chọn người thực hiện"
+            options={[
+              ['assign', 'Giao cho người'],
+              ['signup', 'Cho thành viên tự đăng kí'],
+            ]}
+            value={draft.assignMode}
+            onChange={changeMode}
+            fill
+          />
+          {signup ? (
+            <div className={styles.modeBox}>
+              <small>
+                Việc hiện trên Lịch của nhóm, thành viên bấm Đăng kí. Hết hạn đăng kí, bấm Chốt người ở trang Lịch: ai ít buổi trong tháng được chọn trước, bằng nhau thì ai đăng kí
+                trước.
+              </small>
+              <Field label="Số người cần" required error={errors.need}>
+                <input
+                  type="number"
+                  min="1"
+                  max="30"
+                  inputMode="numeric"
+                  value={draft.need}
+                  aria-invalid={!!errors.need}
+                  onChange={(event) => onChange({ need: event.target.value }, 'need')}
+                />
+              </Field>
+              <Field label="Hạn đăng kí" required error={errors.closeAt} tag="div">
+                <DateTimeInput label="Hạn đăng kí" value={draft.closeAt} invalid={!!errors.closeAt} onChange={(closeAt) => onChange({ closeAt }, 'closeAt')} />
+              </Field>
+            </div>
+          ) : (
+            <div className={styles.modeBox}>{doerChecks}</div>
+          )}
+        </Field>
+      )}
     </>
   );
 }

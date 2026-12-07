@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
-import { TASK_MESSAGES, taskCreateErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
+import { EMPTY_RICH_TEXT_DOC, type RichTextDoc } from '../aux-schema/rich-text';
+import { TASK_MESSAGES, taskCreateErrors, taskEditErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
-import { canAcceptTask, canCompleteTask, canEditTaskPlan, canFinishAndCompleteTask, canFinishTask, canSeeTask, isMyTask, showsCompleteTask, taskCreateMode } from './tasks--access';
+import { canAcceptTask, canCompleteTask, canDeleteTask, canEditTask, canEditTaskPlan, canReassignTask, canFinishAndCompleteTask, canFinishTask, canSeeTask, isMyTask, showsCompleteTask, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
-import { allTaskPeopleAccepted, allTaskDoersFinished, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
+import { allTaskPeopleAccepted, allTaskDoersFinished, reassignTaskPeople, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
 
 const NOW = '2026-12-07T10:00';
@@ -270,5 +270,70 @@ describe('danh sách việc', () => {
     expect(taskTickOf(onlyBinhLeft, 'binh', false)).toMatchObject({ kind: 'both', action: 'both' });
     expect(taskTickOf({ ...doing, status: 'proposed' }, 'em', true).tip).toBe('Vào trang để duyệt');
     expect(taskTickOf({ ...doing, status: 'done' }, 'em', false).kind).toBe('checked');
+  });
+});
+
+describe('sửa, đổi người, xóa việc', () => {
+  it('sửa: việc chưa xong; người duyệt, người theo dõi, người thêm việc (không phải việc AI)', () => {
+    expect(canEditTask(false, doing, 'an')).toBe(true);
+    expect(canEditTask(false, { ...doing, follower: { id: 'dung' } }, 'an')).toBe(true);
+    expect(canEditTask(true, doing, 'dung')).toBe(true);
+    expect(canEditTask(false, doing, 'binh')).toBe(false);
+    expect(canEditTask(false, { ...doing, ai: true, follower: null }, 'an')).toBe(false);
+    expect(canEditTask(true, { ...doing, status: 'done' }, 'an')).toBe(false);
+  });
+
+  it('đổi người: quyền Duyệt và giao việc, việc Đã giao / Đang làm', () => {
+    expect(canReassignTask(true, doing)).toBe(true);
+    expect(canReassignTask(true, { status: 'assigned' })).toBe(true);
+    expect(canReassignTask(false, doing)).toBe(false);
+    expect(canReassignTask(true, { status: 'proposed' })).toBe(false);
+    expect(canReassignTask(true, { status: 'signup' })).toBe(false);
+    expect(canReassignTask(true, { status: 'done' })).toBe(false);
+  });
+
+  it('xóa: người duyệt, hoặc người thêm việc (không phải việc AI)', () => {
+    expect(canDeleteTask(false, doing, 'an')).toBe(true);
+    expect(canDeleteTask(true, doing, 'dung')).toBe(true);
+    expect(canDeleteTask(false, doing, 'binh')).toBe(false);
+    expect(canDeleteTask(false, { ...doing, ai: true }, 'an')).toBe(false);
+  });
+
+  const person = (id: string) => ({ user: { id }, acceptedAt: null, finishedAt: null });
+
+  it('đổi người: người còn giữ giữ mốc, người mới phải tiếp nhận → Đã giao', () => {
+    const finished = { ...doing, doers: [{ ...doing.doers[0]!, finishedAt: '2026-12-05T08:00' }, doing.doers[1]!] };
+    const result = reassignTaskPeople(finished, 'an', [person('binh'), person('dung')]);
+    expect(result.followerAcceptedAt).toBe(finished.followerAcceptedAt);
+    expect(result.doers).toEqual([
+      { user: { id: 'binh' }, acceptedAt: '2026-12-01T09:00', finishedAt: '2026-12-05T08:00' },
+      { user: { id: 'dung' }, acceptedAt: null, finishedAt: null },
+    ]);
+    expect(result.status).toBe('assigned');
+  });
+
+  it('đổi người theo dõi: người mới phải tiếp nhận lại', () => {
+    const result = reassignTaskPeople(doing, 'dung', [person('binh'), person('chi')]);
+    expect(result.followerAcceptedAt).toBeNull();
+    expect(result.status).toBe('assigned');
+  });
+
+  it('bỏ người chưa tiếp nhận: còn lại đã tiếp nhận hết thì Đã giao → Đang làm; Đang làm giữ nguyên', () => {
+    const assigned = { ...doing, status: 'assigned' as const, doers: [doing.doers[0]!, person('chi')] };
+    expect(reassignTaskPeople(assigned, 'an', [person('binh')]).status).toBe('doing');
+    expect(reassignTaskPeople(doing, 'an', [person('chi')]).status).toBe('doing');
+  });
+
+  it('hộp Sửa: kiểm tên, nội dung, thời gian; có ô Phân công thì phải đủ người', () => {
+    const time = { timeKind: 'due' as const, due: '2026-12-20T17:00', start: '', end: '', allDay: false, repeat: null };
+    const content: RichTextDoc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Làm' }] }] };
+    expect(taskEditErrors({ ...time, title: 'Việc', content, people: null })).toEqual({});
+    expect(taskEditErrors({ ...time, title: ' ', content: EMPTY_RICH_TEXT_DOC, due: '', people: { followerId: '', doerIds: [] } })).toEqual({
+      title: TASK_MESSAGES.titleRequired,
+      content: TASK_MESSAGES.contentRequired,
+      when: TASK_MESSAGES.dueRequired,
+      followerId: TASK_MESSAGES.followerRequired,
+      doerIds: TASK_MESSAGES.doersRequired,
+    });
   });
 });

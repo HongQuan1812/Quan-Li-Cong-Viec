@@ -1,0 +1,118 @@
+/* Hộp Sửa công việc (openForm 'full' / 'edit' của bản mẫu): mở như lúc thêm việc, điền sẵn mọi thông tin.
+   Công việc (tên, nội dung) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
+   Việc Chờ duyệt đổi người ở khung Dự kiến giao việc. Bấm Lưu thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi.
+   Nhóm công việc (4e), Nguồn (bước Nguồn) thêm sau. */
+import { useState, type FormEvent } from 'react';
+import { canReassignTask, taskEditErrors, type EditTaskRequest, type RichTextDoc, type TaskDetail, type TaskFormErrors } from '@qlcv/shared';
+import { useTaskAssignees } from '../../api/tasks';
+import { Button } from '../../components/Button';
+import { FieldGroup } from '../../components/FieldGroup';
+import { Modal } from '../../components/Modal';
+import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
+import { taskPlanDraftOf, taskPlanOf } from './taskPlanDraft';
+import { TaskTextFields } from './TaskTextFields';
+import { useTaskActions } from './useTaskActions';
+import styles from './TaskFormDialog.module.css';
+
+/** Tên hộp: nút Sửa ở đầu trang · nút Sửa ở mục Nội dung của việc Chờ duyệt (như bản mẫu). */
+export type TaskEditTitle = 'Sửa công việc' | 'Sửa nội dung';
+
+interface TaskEditDialogProps {
+  /** việc đang sửa; đóng: null */
+  task: TaskDetail | null;
+  title: TaskEditTitle;
+  onClose: () => void;
+}
+
+/**
+ * Hộp Sửa công việc.
+ * @param props  xem TaskEditDialogProps
+ * @returns      hộp thoại
+ */
+export function TaskEditDialog({ task, title, onClose }: TaskEditDialogProps) {
+  return (
+    <Modal open={!!task} onClose={onClose} title={title}>
+      {task && <TaskEditForm task={task} onClose={onClose} />}
+    </Modal>
+  );
+}
+
+/**
+ * Form trong hộp Sửa công việc.
+ * @param task     việc đang sửa
+ * @param onClose  đóng hộp
+ * @returns        form
+ */
+function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void }) {
+  const { scheduleEdit } = useTaskActions();
+  const withPeople = canReassignTask(task.canApprove, task);
+  const assignees = useTaskAssignees(task.team.id, withPeople);
+  const [title, setTitle] = useState(task.title);
+  const [content, setContent] = useState<RichTextDoc | null>(task.content);
+  const [plan, setPlan] = useState(() => taskPlanDraftOf(task));
+  const [errors, setErrors] = useState<TaskFormErrors>({});
+
+  /**
+   * Bỏ lỗi của một ô khi người dùng sửa ô đó.
+   * @param field  tên ô
+   */
+  const clearError = (field: keyof TaskFormErrors) => setErrors((current) => ({ ...current, [field]: undefined }));
+
+  /** Đổi ô phân công, thời gian. */
+  const changePlan: TaskPlanChange = (changes, field) => {
+    setPlan((current) => ({ ...current, ...changes }));
+    clearError(field);
+  };
+
+  /**
+   * Bấm Lưu: kiểm các ô như máy chủ, đóng hộp, hẹn gửi sau 10 giây.
+   * @param event  sự kiện gửi form
+   */
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const { followerId, doerIds, timeKind, due, start, end, allDay, repeat } = taskPlanOf(plan);
+    const taskInput: EditTaskRequest = { title, content: content ?? task.content, timeKind, due, start, end, allDay, repeat, people: withPeople ? { followerId, doerIds } : null };
+    const found = taskEditErrors(taskInput);
+    setErrors(found);
+    if (Object.values(found).some(Boolean)) return;
+    scheduleEdit(task, taskInput);
+    onClose();
+  }
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate>
+      <TaskTextFields
+        title={title}
+        content={content}
+        errors={errors}
+        onTitleChange={(nextTitle) => {
+          setTitle(nextTitle);
+          clearError('title');
+        }}
+        onContentChange={(nextContent) => {
+          setContent(nextContent);
+          clearError('content');
+        }}
+      />
+
+      {withPeople && (
+        <FieldGroup title="Phân công">
+          <TaskPeopleFields draft={plan} onChange={changePlan} errors={errors} people={assignees.data ?? []} peopleRequired modeSwitch={false} />
+        </FieldGroup>
+      )}
+
+      <FieldGroup title="Thời gian" required>
+        <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} hideLabel />
+      </FieldGroup>
+
+      <div className={styles.actions}>
+        <Button variant="ghost" onClick={onClose}>
+          Hủy
+        </Button>
+        <Button variant="primary" type="submit">
+          Lưu
+        </Button>
+      </div>
+    </form>
+  );
+}

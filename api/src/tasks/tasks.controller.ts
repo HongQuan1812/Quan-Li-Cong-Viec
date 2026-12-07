@@ -1,21 +1,27 @@
-/* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận.
+/* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận,
+   báo xong, xác nhận hoàn thành, sửa, đổi người, xóa.
    GET /tasks/mine khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
-import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AcceptTaskRequestSchema,
   CreateTaskResponseSchema,
   CreateTaskRequestSchema,
+  EditTaskRequestSchema,
   TASK_ENDPOINTS,
   TASK_MESSAGES,
   TaskAssigneesResponseSchema,
   TaskDetailSchema,
+  TaskPeopleSchema,
   TaskPlanSchema,
   TaskSummarySchema,
   canCreateTask,
+  canPickTaskPeople,
   type AcceptTaskRequest,
   type CreateTaskRequest,
   type CreateTaskResponse,
+  type EditTaskRequest,
+  type TaskPeople,
   type TaskPlan,
   type TaskAssigneesResponse,
   type TaskDetail,
@@ -36,6 +42,12 @@ const createTaskBody = new ZodValidationPipe(CreateTaskRequestSchema, TASK_MESSA
 
 /** Kiểm body phân công (lưu, Duyệt và giao); các ô bắt buộc kiểm ở WorkflowService. */
 const taskPlanBody = new ZodValidationPipe(TaskPlanSchema, TASK_MESSAGES[422]);
+
+/** Kiểm body sửa việc; các ô bắt buộc kiểm ở WorkflowService. */
+const editTaskBody = new ZodValidationPipe(EditTaskRequestSchema, TASK_MESSAGES[422]);
+
+/** Kiểm body đổi người. */
+const taskPeopleBody = new ZodValidationPipe(TaskPeopleSchema, TASK_MESSAGES[422]);
 
 /** Kiểm body tiếp nhận. */
 const acceptTaskBody = new ZodValidationPipe(AcceptTaskRequestSchema, TASK_MESSAGES[422]);
@@ -84,9 +96,9 @@ export class TasksController {
     return this.workflowService.createTask(team.id, access, user.id, taskInput);
   }
 
-  /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc */
+  /** @throws  404 không ở nhóm · 403 không có quyền Thêm việc, Duyệt và giao việc */
   @Get(TASK_ENDPOINTS.assignees)
-  @RequireTeam(canCreateTask, TASK_MESSAGES.createForbidden)
+  @RequireTeam(canPickTaskPeople, TASK_MESSAGES.pickPeopleForbidden)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskAssigneesResponseSchema) })
   listAssignees(@CurrentTeam() { team }: TeamContext): Promise<TaskAssigneesResponse> {
     return this.tasksService.listAssignees(team.id);
@@ -110,6 +122,28 @@ export class TasksController {
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
   getTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
     return this.tasksService.getTask(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 403 không sửa được, có người mà không đổi người được · 422 ô sai, người không ở nhóm */
+  @Put(TASK_ENDPOINTS.task)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  editTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(editTaskBody) taskInput: EditTaskRequest): Promise<TaskDetail> {
+    return this.workflowService.editTask(parseTaskId(taskId), user.id, taskInput);
+  }
+
+  /** @throws  404 không thấy việc · 403 không xóa được */
+  @Delete(TASK_ENDPOINTS.task)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async deleteTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<void> {
+    await this.workflowService.deleteTask(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 403 không đổi người được · 422 thiếu người, người không ở nhóm */
+  @Put(TASK_ENDPOINTS.taskPeople)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  reassignTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(taskPeopleBody) people: TaskPeople): Promise<TaskDetail> {
+    return this.workflowService.reassignTask(parseTaskId(taskId), user.id, people);
   }
 
   /** @throws  404 không thấy việc · 409 việc không còn Chờ duyệt · 403 không phải người thêm, không có quyền Duyệt và giao việc · 422 ô sai */

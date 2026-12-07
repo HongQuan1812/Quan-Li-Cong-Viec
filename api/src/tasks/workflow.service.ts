@@ -1,7 +1,7 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
    Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
-   báo xong, xác nhận hoàn thành. Sửa, đổi người, xóa (4c); giao lại khi người rời nhóm (4g). */
+   báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu). Giao lại khi người rời nhóm (4g). */
 import { Injectable } from '@nestjs/common';
 import {
   TASK_ACCEPT_EVENT,
@@ -11,22 +11,31 @@ import {
   canAcceptTask,
   canApproveTask,
   canCompleteTask,
+  canDeleteTask,
+  canEditTask,
   canFinishAndCompleteTask,
   canEditTaskPlan,
   canFinishTask,
+  canReassignTask,
+  reassignTaskPeople,
   taskCreateErrors,
   taskCreateMode,
   taskDueOf,
+  taskEditErrors,
   taskOccurrences,
+  taskPeopleErrors,
   taskPlanErrors,
   taskSpanDue,
   type CreateTaskRequest,
   type CreateTaskResponse,
+  type EditTaskRequest,
   type TaskAcceptRole,
   type TaskDetail,
   type TaskEventKind,
+  type TaskPeople,
   type TaskPlan,
   type TaskStoredStatus,
+  type TaskTime,
   type TaskSummary,
   type TeamAccess,
 } from '@qlcv/shared';
@@ -58,26 +67,64 @@ interface PlanColumns {
   closeAt: Date | null;
 }
 
+/** Cột thời gian của việc. */
+type TimeColumns = Pick<PlanColumns, 'due' | 'start' | 'end' | 'allDay' | 'repeat'>;
+
+/**
+ * Đổi ô Thời gian (đã kiểm) sang cột của việc: khung thời gian thì hạn chót là lúc kết thúc (lặp lại: lúc kết thúc của lần cuối);
+ * hạn chót Cả ngày: hết ngày đó (23:59).
+ * @param time  ô Thời gian
+ * @returns     cột thời gian
+ */
+function timeColumns(time: TaskTime): TimeColumns {
+  const span = time.timeKind === 'span';
+  return {
+    due: fromVietnamTime(span ? taskSpanDue(time) : taskDueOf(time.due, time.allDay)),
+    start: span ? fromVietnamTime(time.start) : null,
+    end: span ? fromVietnamTime(time.end) : null,
+    allDay: time.allDay,
+    repeat: span && time.repeat ? time.repeat : Prisma.DbNull,
+  };
+}
+
 /**
  * Đổi phân công, thời gian (đã kiểm) sang cột của việc: ô của cách không chọn bỏ đi.
- * Cho tự đăng kí: không có người thực hiện (thành viên đăng kí sau khi duyệt); khung thời gian: hạn chót là lúc kết thúc (lặp lại: lúc kết thúc của lần cuối);
- * hạn chót Cả ngày: hết ngày đó (23:59).
+ * Cho tự đăng kí: không có người thực hiện (thành viên đăng kí sau khi duyệt).
  * @param plan  phân công, thời gian
  * @returns     cột của việc
  */
 function planColumns(plan: TaskPlan): PlanColumns {
-  const span = plan.timeKind === 'span';
   const signup = plan.assignMode === 'signup';
   return {
     followerId: plan.followerId || null,
     doerIds: signup ? [] : plan.doerIds,
-    due: fromVietnamTime(span ? taskSpanDue(plan) : taskDueOf(plan.due, plan.allDay)),
-    start: span ? fromVietnamTime(plan.start) : null,
-    end: span ? fromVietnamTime(plan.end) : null,
-    allDay: plan.allDay,
-    repeat: span && plan.repeat ? plan.repeat : Prisma.DbNull,
+    ...timeColumns(plan),
     need: signup ? plan.need : null,
     closeAt: signup ? fromVietnamTime(plan.closeAt) : null,
+  };
+}
+
+/**
+ * Cột đổi khi đổi người của việc đã giao (reassignTaskPeople): người theo dõi vẫn là người cũ thì giữ mốc tiếp nhận, người mới thì bỏ;
+ * người thực hiện còn giữ giữ nguyên dòng (mốc tiếp nhận, báo xong), chỉ đổi thứ tự; người bị bỏ xóa; người mới thêm, chưa tiếp nhận.
+ * @param task    việc vừa đọc lại (trong khóa)
+ * @param people  người mới (đã kiểm đủ người, đều ở nhóm)
+ * @returns       cột đổi, kèm trạng thái mới
+ */
+function reassignData(task: TaskSummary, people: TaskPeople): Prisma.TaskUpdateInput {
+  const { status } = reassignTaskPeople(
+    task,
+    people.followerId,
+    people.doerIds.map((doerId) => ({ user: { id: doerId }, acceptedAt: null, finishedAt: null })),
+  );
+  return {
+    follower: { connect: { id: people.followerId } },
+    ...(task.follower?.id === people.followerId ? {} : { followerAcceptedAt: null }),
+    status,
+    doers: {
+      deleteMany: { userId: { notIn: people.doerIds } },
+      upsert: people.doerIds.map((userId, position) => ({ where: { taskId_userId: { taskId: task.id, userId } }, update: { position }, create: { user: { connect: { id: userId } }, position } })),
+    },
   };
 }
 
@@ -283,6 +330,73 @@ export class WorkflowService {
         events: { create: finishToo ? [{ kind: 'finish', byId: userId, at: now }, complete] : complete },
       };
     });
+  }
+
+  /**
+   * Sửa việc (hộp Sửa công việc; openForm 'full' của bản mẫu): tên, nội dung, thời gian; kèm người (việc đã giao, người sửa có quyền Duyệt và giao việc) thì đổi người như reassignTask.
+   * @param taskId     id việc
+   * @param userId     người sửa
+   * @param taskInput  dữ liệu form
+   * @returns          việc sau khi sửa
+   * @throws           ApiException 404 không thấy việc · 403 không sửa được (canEditTask), có người mà không đổi người được (canReassignTask) · 422 ô sai, người không ở nhóm
+   */
+  async editTask(taskId: number, userId: string, taskInput: EditTaskRequest): Promise<TaskDetail> {
+    const { people } = taskInput;
+    const firstError = Object.values(taskEditErrors(taskInput))[0];
+    if (firstError) throw new ApiException(422, firstError);
+    if (people) await this.assertTaskMembers(taskId, userId, people);
+    return this.changeLockedTask(taskId, userId, (task) => {
+      if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
+      if (people && !canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
+      return {
+        title: taskInput.title.trim(),
+        content: taskInput.content as unknown as Prisma.InputJsonValue,
+        ...timeColumns(taskInput),
+        ...(people ? reassignData(task, people) : {}),
+      };
+    });
+  }
+
+  /**
+   * Đổi người của việc đã giao chưa xong (hộp Đổi người; docs 04): người còn giữ giữ mốc, người mới phải tiếp nhận; chưa đủ người tiếp nhận thì về Đã giao.
+   * @param taskId  id việc
+   * @param userId  người đổi (quyền Duyệt và giao việc)
+   * @param people  người theo dõi, người thực hiện mới
+   * @returns       việc sau khi đổi
+   * @throws        ApiException 404 không thấy việc · 403 không đổi người được (canReassignTask) · 422 thiếu người, người không ở nhóm
+   */
+  async reassignTask(taskId: number, userId: string, people: TaskPeople): Promise<TaskDetail> {
+    const firstError = Object.values(taskPeopleErrors(people))[0];
+    if (firstError) throw new ApiException(422, firstError);
+    await this.assertTaskMembers(taskId, userId, people);
+    return this.changeLockedTask(taskId, userId, (task) => {
+      if (!canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
+      return reassignData(task, people);
+    });
+  }
+
+  /**
+   * Xóa việc (nút Xóa ở trang việc; đã chờ 10 giây ở giao diện): xóa luôn người thực hiện, Lịch sử của việc.
+   * @param taskId  id việc
+   * @param userId  người xóa (người thêm việc, hoặc có quyền Duyệt và giao việc)
+   * @throws        ApiException 404 không thấy việc · 403 không xóa được (canDeleteTask)
+   */
+  async deleteTask(taskId: number, userId: string): Promise<void> {
+    const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
+    if (!canDeleteTask(canApproveTask(access), toTaskSummary(row, access), userId)) throw new ApiException(403, TASK_MESSAGES.deleteForbidden);
+    await this.prisma.task.delete({ where: { id: taskId } });
+  }
+
+  /**
+   * Kiểm người được chọn đều ở nhóm của việc (việc mình thấy được).
+   * @param taskId  id việc
+   * @param userId  người thao tác
+   * @param people  người theo dõi, người thực hiện
+   * @throws        ApiException 404 không thấy việc · 422 có người không ở nhóm
+   */
+  private async assertTaskMembers(taskId: number, userId: string, people: TaskPeople): Promise<void> {
+    const { row } = await this.tasksService.findVisibleTask(taskId, userId);
+    await this.assertMembers(row.teamId, people);
   }
 
   /**

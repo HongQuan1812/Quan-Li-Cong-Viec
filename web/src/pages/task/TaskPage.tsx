@@ -1,27 +1,47 @@
-/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Tiếp nhận) ·
-   thông báo theo trạng thái · Nội dung · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) ·
-   hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) · khung Thông tin công việc (Thông tin chung, Người liên quan, Lịch sử).
-   Thêm ở các phần sau: đầu trang dính (4b5) · Sửa, Xóa, Đổi người, Báo cáo tiến độ (4c) ·
-   Nhóm công việc (4e) · Nguồn (bước Nguồn). */
-import { useEffect, type ReactNode } from 'react';
+/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Tiếp nhận) ·
+   thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) ·
+   hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) · khung Thông tin công việc (Thông tin chung, Người liên quan có nút Đổi người, Lịch sử).
+   Thêm ở các phần sau: Báo cáo tiến độ (4c2) · Nhóm công việc (4e) · Nguồn (bước Nguồn). */
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { TASK_ACCEPT_LABEL, TASK_ACCEPT_ROLES, TASK_MESSAGES, canAcceptTask, canCompleteTask, canFinishTask, formatTaskDue, formatTaskSpan, msBetween, showsCompleteTask, taskStatusOf, vietnamNow, type TaskDetail, type TaskStatus } from '@qlcv/shared';
+import {
+  TASK_ACCEPT_LABEL,
+  TASK_ACCEPT_ROLES,
+  TASK_MESSAGES,
+  canAcceptTask,
+  canCompleteTask,
+  canDeleteTask,
+  canEditTask,
+  canFinishTask,
+  canReassignTask,
+  formatTaskDue,
+  formatTaskSpan,
+  msBetween,
+  showsCompleteTask,
+  taskStatusOf,
+  vietnamNow,
+  type TaskDetail,
+  type TaskStatus,
+} from '@qlcv/shared';
 import { useTask } from '../../api/tasks';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { ActionBar } from '../../components/ActionBar';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
+import { EditIcon, TrashIcon } from '../../components/FieldList';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
 import { Timeline } from '../../components/Timeline';
 import { useAuth } from '../../features/auth/useAuth';
 import { StatusPill } from '../../features/tasks/StatusPill';
+import { TaskEditDialog, type TaskEditTitle } from '../../features/tasks/TaskEditDialog';
+import { TaskReassignDialog } from '../../features/tasks/TaskReassignDialog';
 import { useTaskBackTarget } from '../../features/tasks/taskBack';
 import { taskHistoryEvents } from '../../features/tasks/taskHistory';
 import { taskKey } from '../../features/tasks/taskKey';
-import { useTaskActions } from '../../features/tasks/useTaskActions';
+import { useTaskActions, useTaskDeleting } from '../../features/tasks/useTaskActions';
 import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
@@ -58,7 +78,7 @@ export function TaskPage() {
       </div>
     );
   }
-  return <TaskLoaded task={taskQuery.data} backButton={backButton} />;
+  return <TaskLoaded task={taskQuery.data} backButton={backButton} backPath={backTarget.path} />;
 }
 
 /**
@@ -149,15 +169,21 @@ function PersonCard({ name, rows }: { name: string; rows: readonly (readonly [st
   );
 }
 
+/** Hộp đang mở: Sửa (tên hộp theo nút đã bấm) · Đổi người. */
+type OpenDialog = { kind: 'edit'; title: TaskEditTitle } | { kind: 'reassign' } | null;
+
 /**
  * Trang việc khi đã tải xong.
  * @param task        việc
  * @param backButton  nút ‹ Quay lại
+ * @param backPath    trang sang khi xóa xong việc (trang của nút ‹ Quay lại)
  * @returns           khung trang
  */
-function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactNode }) {
+function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButton: ReactNode; backPath: string }) {
   const { user } = useAuth();
-  const { scheduleAccept, scheduleFinish, scheduleComplete, isPending } = useTaskActions();
+  const { scheduleAccept, scheduleFinish, scheduleComplete, scheduleDelete, isPending } = useTaskActions();
+  const deleting = useTaskDeleting(task.id);
+  const [dialog, setDialog] = useState<OpenDialog>(null);
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const now = vietnamNow();
   const status = taskStatusOf(task, now);
@@ -180,11 +206,28 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
     generalRows.push(left < 0 ? ['Quá hạn', <span key="late" className={styles.lateText}>{formatDuration(-left)}</span>] : ['Còn lại', formatDuration(left)]);
   }
 
-  // Nút ở đầu trang: mở khung Thông tin công việc; Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
+  // Nút ở đầu trang: mở khung Thông tin công việc · Sửa (việc chưa xong; người duyệt, theo dõi, thêm việc) · Xóa (người duyệt, người thêm việc; đang chờ xóa thì ghi "Đang chờ xóa") ·
+  // Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
   const pending = isPending(task.id);
   const headActions = (
     <>
       <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
+      {canEditTask(task.canApprove, task, user.id) && (
+        <Button disabled={pending} onClick={() => setDialog({ kind: 'edit', title: 'Sửa công việc' })}>
+          <EditIcon size={16} />
+          Sửa
+        </Button>
+      )}
+      {deleting ? (
+        <span className={styles.pendingLabel}>Đang chờ xóa</span>
+      ) : (
+        canDeleteTask(task.canApprove, task, user.id) && (
+          <Button variant="danger" disabled={pending} aria-label={`Xóa công việc ${task.title}`} onClick={() => scheduleDelete(task, backPath)}>
+            <TrashIcon size={16} />
+            Xóa
+          </Button>
+        )
+      )}
       {TASK_ACCEPT_ROLES.filter((role) => canAcceptTask(task, user.id, role)).map((role) => (
         <Button key={role} variant="primary" disabled={pending} onClick={() => scheduleAccept(task, role)}>
           {TASK_ACCEPT_LABEL[role]}
@@ -228,17 +271,37 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
       <InfoPanelColumns panel={sidePanel}>
         <div className={styles.main}>
           <section className={styles.section}>
-            <h2>Nội dung</h2>
+            {proposed && task.canApprove ? (
+              <div className={styles.sectionHeadRow}>
+                <h2>Nội dung</h2>
+                <button type="button" className={styles.sectionAction} disabled={pending} onClick={() => setDialog({ kind: 'edit', title: 'Sửa nội dung' })}>
+                  Sửa
+                </button>
+              </div>
+            ) : (
+              <h2>Nội dung</h2>
+            )}
             <RichTextView value={task.content} />
           </section>
-          {proposed && <TaskPlanSection task={task} />}
+          {/* Sửa thời gian ở hộp Sửa thì khung vẽ lại theo thời gian mới */}
+          {proposed && <TaskPlanSection key={[task.due, task.start, task.end, task.allDay, JSON.stringify(task.repeat)].join('|')} task={task} />}
           {bottomBar}
         </div>
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={SECTION_STORAGE_KEY.general} rows={generalRows} />
           {assigned && (
-            <PanelSection title="Người liên quan" storageKey={SECTION_STORAGE_KEY.people}>
+            <PanelSection
+              title="Người liên quan"
+              storageKey={SECTION_STORAGE_KEY.people}
+              action={
+                canReassignTask(task.canApprove, task) && (
+                  <button type="button" disabled={pending} onClick={() => setDialog({ kind: 'reassign' })}>
+                    Đổi người
+                  </button>
+                )
+              }
+            >
               {task.approvedBy && task.approvedAt && (
                 <>
                   <p className={styles.peopleGroup}>Người phê duyệt</p>
@@ -282,6 +345,9 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
           </PanelSection>
         </InfoPanel>
       </InfoPanelColumns>
+
+      <TaskEditDialog task={dialog?.kind === 'edit' ? task : null} title={dialog?.kind === 'edit' ? dialog.title : 'Sửa công việc'} onClose={() => setDialog(null)} />
+      <TaskReassignDialog task={dialog?.kind === 'reassign' ? task : null} onClose={() => setDialog(null)} />
     </div>
   );
 }

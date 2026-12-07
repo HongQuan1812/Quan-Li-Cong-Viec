@@ -1,6 +1,6 @@
 /* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, người chọn được khi giao, thêm việc,
-   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành.
-   Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc). */
+   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa.
+   Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
@@ -10,13 +10,16 @@ import {
   finishTaskPath,
   taskAssigneesPath,
   taskPath,
+  taskPeoplePath,
   taskPlanPath,
   teamTasksPath,
   type CreateTaskRequest,
   type TaskAcceptRole,
   type CreateTaskResponse,
+  type EditTaskRequest,
   type TaskAssigneesResponse,
   type TaskDetail,
+  type TaskPeople,
   type TaskPlan,
   type TaskSummary,
 } from '@qlcv/shared';
@@ -141,5 +144,41 @@ function useTaskStepMutation(pathOf: (taskId: number) => string) {
   return useMutation({
     mutationFn: (taskId: number) => apiFetch<TaskDetail>(pathOf(taskId), { method: 'POST' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}
+
+/**
+ * Sửa việc (hộp Sửa công việc): mutateAsync({ taskId, taskInput }) → việc sau khi sửa.
+ * @returns  kết quả useMutation
+ */
+export function useEditTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, taskInput }: { taskId: number; taskInput: EditTaskRequest }) => apiFetch<TaskDetail>(taskPath(taskId), { method: 'PUT', body: JSON.stringify(taskInput) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}
+
+/**
+ * Đổi người của việc đã giao: mutateAsync({ taskId, people }) → việc sau khi đổi.
+ * @returns  kết quả useMutation
+ */
+export function useReassignTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, people }: { taskId: number; people: TaskPeople }) => apiFetch<TaskDetail>(taskPeoplePath(taskId), { method: 'PUT', body: JSON.stringify(people) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}
+
+/**
+ * Xóa việc: mutateAsync(taskId). Tải lại danh sách; trang của việc vừa xóa giữ dữ liệu cũ tới khi rời trang (tải lại thì 404).
+ * @returns  kết quả useMutation
+ */
+export function useDeleteTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (taskId: number) => apiFetch<void>(taskPath(taskId), { method: 'DELETE' }),
+    onSuccess: (_, taskId) => queryClient.invalidateQueries({ queryKey: TASKS_KEY, predicate: (query) => !(query.queryKey[1] === 'task' && query.queryKey[2] === taskId) }),
   });
 }

@@ -102,6 +102,10 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 | Đổi người | `approve`, việc đã giao chưa xong | Người còn giữ thì giữ mốc tiếp nhận, xong phần việc. Người mới phải tiếp nhận; chưa đủ thì về Đã giao. Đổi người theo dõi thì người mới phải tiếp nhận lại |
 | Xóa | `approve`, hoặc người thêm (không phải việc AI) | Có 10 giây hoàn tác |
 
+- Nút **Sửa**, **Xóa** ở đầu trang việc; **Đổi người** ở mục Người liên quan (việc Đã giao, Đang làm). Việc Chờ duyệt: người duyệt có thêm nút Sửa ở mục Nội dung; đổi người ở khung Dự kiến giao việc.
+- Hộp Sửa: tên, nội dung, thời gian; người duyệt sửa việc đã giao thì có thêm ô Theo dõi, Thực hiện (như Đổi người). Cách chọn người làm, số người cần, hạn đăng kí không sửa ở đây.
+- Sửa, đổi người không ghi vào Lịch sử (như bản mẫu). Xóa là xóa hẳn việc, kể cả Lịch sử.
+
 ## Nhóm công việc
 
 Gom các việc cùng một mảng (VD: Khảo thí, Tốt nghiệp, Đăng ký học phần) để lọc cho dễ. Mỗi việc thuộc **tối đa một** nhóm công việc; bỏ trống được.

@@ -1,4 +1,5 @@
-/* Test nhóm API tasks (docs 04): ai thấy việc nào, Việc của tôi, trang việc, thêm việc, khung Phân công của việc Chờ duyệt, tiếp nhận, báo xong, xác nhận hoàn thành. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–18).
+/* Test nhóm API tasks (docs 04): ai thấy việc nào, Việc của tôi, trang việc, thêm việc, khung Phân công của việc Chờ duyệt, tiếp nhận, báo xong, xác nhận hoàn thành,
+   sửa, đổi người, xóa. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–18).
    Việc mẫu chỉ đọc; thêm việc thử trên nhóm do tài khoản test tạo (xóa khi xong, việc xóa theo nhóm). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -18,9 +19,11 @@ import {
   plainTextToRichText,
   taskAssigneesPath,
   taskPath,
+  taskPeoplePath,
   taskPlanPath,
   teamTasksPath,
   type CreateTaskRequest,
+  type EditTaskRequest,
   type TaskPlan,
 } from '@qlcv/shared';
 import { z } from 'zod';
@@ -73,7 +76,7 @@ describe('tasks', () => {
    * Gọi một API dưới /api.
    * @returns  request Supertest đã gắn cookie
    */
-  const call = (cookie: string, method: 'get' | 'post' | 'put', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
+  const call = (cookie: string, method: 'get' | 'post' | 'put' | 'delete', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
 
   /**
    * Id các việc mẫu một người thấy ở một đường dẫn danh sách (bỏ qua việc thêm tay khi bấm thử).
@@ -152,7 +155,7 @@ describe('tasks', () => {
     await call(cookie, 'get', '/tasks/abc').expect(404);
   });
 
-  it('người chọn được khi thêm việc: mọi thành viên theo thứ tự vào nhóm; cần quyền Thêm việc', async () => {
+  it('người chọn được khi thêm việc, duyệt, đổi người: mọi thành viên theo thứ tự vào nhóm; cần quyền Thêm việc hoặc Duyệt và giao việc', async () => {
     const people = TaskAssigneesResponseSchema.parse((await call(await loginAs(app, 'u1'), 'get', taskAssigneesPath('t2')).expect(200)).body).people;
     expect(people.map((person) => person.id)).toEqual(['u1', 'u3', 'u7', 'u8']);
     await call(await loginAs(app, 'u3'), 'get', taskAssigneesPath('t2')).expect(403);
@@ -357,6 +360,68 @@ describe('tasks', () => {
       ['finish', owner.userId],
       ['complete', owner.userId],
     ]);
+  });
+
+  it('sửa việc: người theo dõi, người thêm, người duyệt; sửa tên, nội dung, thời gian; kèm người thì đổi người', async () => {
+    const { owner, first, second, giveTask } = await teamWithTwoDoers();
+    const task = await giveTask();
+    const edit = (cookie: string, changes: Partial<EditTaskRequest> = {}) =>
+      call(cookie, 'put', taskPath(task.id)).send({ ...filledTask({ title: 'Việc đã sửa', due: '2099-11-30T09:00' }), people: null, ...changes });
+
+    // Người thực hiện (không theo dõi, không thêm, không duyệt): không sửa được
+    expect((await edit(first.cookie).expect(403)).body.message).toBe(TASK_MESSAGES.editForbidden);
+    expect((await edit(owner.cookie, { title: ' ' }).expect(422)).body.message).toBe(TASK_MESSAGES.titleRequired);
+
+    // Người theo dõi kiêm người duyệt: sửa tên, hạn chót; trạng thái, người giữ nguyên
+    const edited = TaskDetailSchema.parse((await edit(owner.cookie).expect(200)).body);
+    expect([edited.title, edited.due, edited.status, edited.doers.length]).toEqual(['Việc đã sửa', '2099-11-30T09:00', 'assigned', 2]);
+
+    // Kèm người: đổi người như hộp Đổi người
+    const withPeople = TaskDetailSchema.parse((await edit(owner.cookie, { people: { followerId: owner.userId, doerIds: [second.userId] } }).expect(200)).body);
+    expect(withPeople.doers.map((doer) => doer.user.id)).toEqual([second.userId]);
+  });
+
+  it('đổi người: người còn giữ giữ mốc, người mới phải tiếp nhận; chưa đủ người tiếp nhận thì về Đã giao', async () => {
+    const { owner, first, second, giveTask } = await teamWithTwoDoers();
+    const task = await giveTask();
+    const reassign = (cookie: string, followerId: string, doerIds: string[]) => call(cookie, 'put', taskPeoplePath(task.id)).send({ followerId, doerIds });
+    await accept(first.cookie, task.id, 'do').expect(200);
+    await accept(second.cookie, task.id, 'do').expect(200);
+    await call(first.cookie, 'post', finishTaskPath(task.id)).expect(200);
+
+    // Thiếu quyền Duyệt và giao việc, thiếu người, người ngoài nhóm
+    expect((await reassign(first.cookie, owner.userId, [first.userId]).expect(403)).body.message).toBe(TASK_MESSAGES.reassignForbidden);
+    expect((await reassign(owner.cookie, owner.userId, []).expect(422)).body.message).toBe(TASK_MESSAGES.doersRequired);
+    expect((await reassign(owner.cookie, 'u2', [first.userId]).expect(422)).body.message).toBe(TASK_MESSAGES.personNotMember);
+
+    // Bỏ Chi (second), thêm chủ nhóm làm người thực hiện: Bình (first) giữ mốc, chủ nhóm phải tiếp nhận → Đã giao
+    const changed = TaskDetailSchema.parse((await reassign(owner.cookie, owner.userId, [owner.userId, first.userId]).expect(200)).body);
+    expect(changed.status).toBe('assigned');
+    expect(changed.doers.map((doer) => [doer.user.id, !!doer.acceptedAt, !!doer.finishedAt])).toEqual([
+      [owner.userId, false, false],
+      [first.userId, true, true],
+    ]);
+    expect(!!changed.followerAcceptedAt).toBe(true);
+
+    // Bỏ người chưa tiếp nhận: còn lại đã tiếp nhận hết → Đang làm
+    expect(TaskDetailSchema.parse((await reassign(owner.cookie, owner.userId, [first.userId]).expect(200)).body).status).toBe('doing');
+
+    // Đổi người theo dõi: người mới phải tiếp nhận lại → Đã giao
+    const newFollower = TaskDetailSchema.parse((await reassign(owner.cookie, second.userId, [first.userId]).expect(200)).body);
+    expect([newFollower.status, newFollower.followerAcceptedAt]).toEqual(['assigned', null]);
+  });
+
+  it('xóa việc: người duyệt, người thêm việc; xóa xong không còn việc', async () => {
+    const { owner, first, giveTask } = await teamWithTwoDoers();
+    const task = await giveTask();
+    expect((await call(first.cookie, 'delete', taskPath(task.id)).expect(403)).body.message).toBe(TASK_MESSAGES.deleteForbidden);
+    await call(owner.cookie, 'delete', taskPath(task.id)).expect(204);
+    await call(owner.cookie, 'get', taskPath(task.id)).expect(404);
+
+    // Người thêm việc (chỉ có quyền Thêm việc) xóa được việc mình thêm
+    const proposed = createdTask((await call(first.cookie, 'post', teamTasksPath(task.team.id)).send(filledTask()).expect(201)).body);
+    expect(proposed.status).toBe('proposed');
+    await call(first.cookie, 'delete', taskPath(proposed.id)).expect(204);
   });
 
   it('thêm việc cá nhân: mình làm, mình theo dõi, vào thẳng Đang làm; chỉ mình thấy', async () => {

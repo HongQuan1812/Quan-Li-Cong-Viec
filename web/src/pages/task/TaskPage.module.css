@@ -19,6 +19,15 @@
 .section{display:grid;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;min-width:0}
 .section h2{margin:0;font-size:17px;font-weight:600}
 
+/* đầu mục có nút bên phải (.dsecHead của bản mẫu), vd Nội dung · Sửa; nút chữ như .psecAction */
+.sectionHeadRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sectionAction{flex:none;border:0;background:none;color:var(--accent);font:inherit;font-weight:500;font-size:13px;padding:6px 8px;border-radius:8px;white-space:nowrap;cursor:pointer}
+.sectionAction:hover{background:var(--hover)}
+.sectionAction:disabled{opacity:.5;cursor:default}
+
+/* nút Xóa đang chờ 10 giây (như bản mẫu) */
+.pendingLabel{align-self:center;color:var(--danger);font-weight:500;font-size:13px;white-space:nowrap}
+
 /* đầu mục: tên, câu giải thích (.hint của bản mẫu) */
 .sectionHead{display:grid;gap:4px}
 .hint{margin:0;font-size:13px;color:var(--muted)}

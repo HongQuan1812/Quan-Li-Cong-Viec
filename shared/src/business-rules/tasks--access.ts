@@ -13,6 +13,9 @@ export const canCreateTask = (access: TeamAccess) => can(access, 'create');
 /** Duyệt và giao việc: quyền Duyệt và giao việc. */
 export const canApproveTask = (access: TeamAccess) => can(access, 'approve');
 
+/** Xem được danh sách người chọn làm người theo dõi, người thực hiện: thêm việc, hoặc duyệt (Duyệt và giao, Đổi người). */
+export const canPickTaskPeople = (access: TeamAccess) => canCreateTask(access) || canApproveTask(access);
+
 /**
  * Thêm việc thì việc vào đâu (docs 04, mục Thêm việc): nhóm cá nhân → mình làm, mình theo dõi, vào thẳng Đang làm ·
  * có quyền Duyệt và giao → chọn người, giao ngay · chỉ Thêm việc → Chờ duyệt, chọn trước người được (không bắt buộc), duyệt là giao cho họ.
@@ -114,4 +117,38 @@ export function canCompleteTask(task: Pick<TaskRuleInput, 'status' | 'follower' 
  */
 export function canFinishAndCompleteTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 'doers'>, userId: string): boolean {
   return canFinishTask(task, userId) && isTaskFollower(task, userId) && task.doers.filter((doer) => !doer.finishedAt).length === 1;
+}
+
+/**
+ * Người này sửa được việc không (nút Sửa ở đầu trang việc; canEditCites của bản mẫu): việc chưa Hoàn thành;
+ * người có quyền Duyệt và giao việc, người theo dõi, hoặc người thêm việc. Giao lại khi người rời nhóm (4g): lúc chờ giao lại chỉ người duyệt.
+ * @param canApprove  người đó có quyền Duyệt và giao việc ở nhóm của việc (giao diện: task.canApprove)
+ * @param task        việc
+ * @param userId      id người đó
+ * @returns           true nếu sửa được
+ */
+export function canEditTask(canApprove: boolean, task: Pick<TaskRuleInput, 'status' | 'ai' | 'createdBy' | 'follower'>, userId: string): boolean {
+  return task.status !== 'done' && (canApprove || isTaskFollower(task, userId) || isTaskCreator(task, userId));
+}
+
+/**
+ * Người này đổi được người theo dõi, người thực hiện của việc không (nút Đổi người; ô Phân công của hộp Sửa):
+ * quyền Duyệt và giao việc, việc đã giao chưa xong (Đã giao, Đang làm). Việc Chờ duyệt đổi ở khung Dự kiến giao việc; việc mở đăng kí chốt người ở Lịch.
+ * @param canApprove  người đó có quyền Duyệt và giao việc ở nhóm của việc
+ * @param task        việc
+ * @returns           true nếu đổi được
+ */
+export function canReassignTask(canApprove: boolean, task: Pick<TaskRuleInput, 'status'>): boolean {
+  return canApprove && (task.status === 'assigned' || task.status === 'doing');
+}
+
+/**
+ * Người này xóa được việc không (nút Xóa ở đầu trang việc): quyền Duyệt và giao việc, hoặc người thêm việc (việc AI đề xuất thì không có người thêm).
+ * @param canApprove  người đó có quyền Duyệt và giao việc ở nhóm của việc
+ * @param task        việc
+ * @param userId      id người đó
+ * @returns           true nếu xóa được
+ */
+export function canDeleteTask(canApprove: boolean, task: Pick<TaskRuleInput, 'ai' | 'createdBy'>, userId: string): boolean {
+  return canApprove || isTaskCreator(task, userId);
 }

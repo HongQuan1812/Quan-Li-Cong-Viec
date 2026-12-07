@@ -6,16 +6,15 @@ import { useState, type FormEvent } from 'react';
 import { EMPTY_RICH_TEXT_DOC, TASK_MESSAGES, taskCreateErrors, taskCreatedMessage, vietnamNow, type CreateTaskRequest, type RichTextDoc, type TaskFormErrors } from '@qlcv/shared';
 import { useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
-import { Field } from '../../components/Field';
 import { FieldGroup } from '../../components/FieldGroup';
 import { Modal } from '../../components/Modal';
-import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
 import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
 import { useAuth } from '../auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
 import { taskKey } from './taskKey';
+import { TaskTextFields } from './TaskTextFields';
 import styles from './TaskFormDialog.module.css';
 
 /** Thêm việc vào đâu: nhóm (kèm cách thêm theo quyền) hoặc nhóm cá nhân (Việc của tôi). */
@@ -101,34 +100,19 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
         <p className={styles.note}>Việc bạn thêm nằm ở Chờ duyệt. Phân công bạn chọn chưa có hiệu lực: người có quyền Duyệt và giao việc xem lại, đổi được, duyệt xong mới giao.</p>
       )}
 
-      <FieldGroup title="Công việc">
-        <Field label="Tên công việc" required error={errors.title}>
-          <input
-            autoComplete="off"
-            placeholder="VD: Rà soát danh sách sinh viên dự thi"
-            value={title}
-            aria-invalid={!!errors.title}
-            autoFocus
-            onChange={(event) => {
-              setTitle(event.target.value);
-              clearError('title');
-            }}
-          />
-        </Field>
-        <Field label="Nội dung" required error={errors.content} tag="div">
-          <RichTextEditor
-            label="Nội dung"
-            placeholder="Mô tả cần làm gì, kết quả cần có. Gõ - để gạch đầu dòng, Ctrl+B để in đậm…"
-            value={content}
-            invalid={!!errors.content}
-            tall
-            onChange={(nextContent) => {
-              setContent(nextContent);
-              clearError('content');
-            }}
-          />
-        </Field>
-      </FieldGroup>
+      <TaskTextFields
+        title={title}
+        content={content}
+        errors={errors}
+        onTitleChange={(nextTitle) => {
+          setTitle(nextTitle);
+          clearError('title');
+        }}
+        onContentChange={(nextContent) => {
+          setContent(nextContent);
+          clearError('content');
+        }}
+      />
 
       {withPeople && (
         <FieldGroup title="Phân công">
