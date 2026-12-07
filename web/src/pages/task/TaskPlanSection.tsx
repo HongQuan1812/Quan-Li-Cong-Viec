@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react';
 import { TASK_MESSAGES, canEditTaskPlan, taskPlanErrors, vietnamNow, type Person, type TaskDetail, type TaskFormErrors } from '@qlcv/shared';
 import { useApproveTask, useSaveTaskPlan, useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
+import { FieldGroup } from '../../components/FieldGroup';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../features/auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from '../../features/tasks/TaskPlanFields';
@@ -72,15 +73,19 @@ export function TaskPlanSection({ task }: { task: TaskDetail }) {
   return (
     <section className={styles.section}>
       <div className={styles.sectionHead}>
-        <h2>Phân công</h2>
+        <h2>Dự kiến giao việc</h2>
         <p className={styles.hint}>
-          {canEdit ? 'Chọn người theo dõi, người thực hiện và thời gian. Còn Chờ duyệt thì đổi được; duyệt xong mới giao.' : 'Người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.'}
+          {canEdit ? 'Người làm và thời gian dự kiến, đổi được tới khi duyệt. Người được chọn chỉ nhận việc sau khi việc được duyệt.' : 'Người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.'}
         </p>
       </div>
       <form className={styles.planForm} onSubmit={submit} noValidate>
         <fieldset className={styles.planFields} disabled={!canEdit || pending}>
-          <TaskPeopleFields draft={plan} onChange={changePlan} errors={errors} people={people} peopleRequired={false} />
-          <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} />
+          <FieldGroup title="Phân công">
+            <TaskPeopleFields draft={plan} onChange={changePlan} errors={errors} people={people} peopleRequired={false} />
+          </FieldGroup>
+          <FieldGroup title="Thời gian" required>
+            <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} hideLabel />
+          </FieldGroup>
         </fieldset>
         {canEdit && (
           <div className={styles.planActions}>
