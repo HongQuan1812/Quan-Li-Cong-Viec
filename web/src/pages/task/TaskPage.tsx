@@ -1,14 +1,15 @@
-/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc) · thông báo theo trạng thái ·
-   Nội dung · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · khung Thông tin công việc (Thông tin chung, Người liên quan,
-   Lịch sử).
-   Thêm ở các phần sau: nút Tiếp nhận, Báo xong, Xác nhận hoàn thành, đầu trang dính (4b) · Sửa, Xóa, Đổi người, Báo cáo tiến độ (4c) ·
+/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Tiếp nhận) ·
+   thông báo theo trạng thái · Nội dung · khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · khung Thông tin công việc
+   (Thông tin chung, Người liên quan, Lịch sử).
+   Thêm ở các phần sau: Báo xong, Xác nhận hoàn thành (4b3), đầu trang dính (4b5) · Sửa, Xóa, Đổi người, Báo cáo tiến độ (4c) ·
    Nhóm công việc (4e) · Nguồn (bước Nguồn). */
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { allTaskDoersFinished, formatTaskDue, formatTaskSpan, isTaskFollower, msBetween, taskStatusOf, vietnamNow, type TaskDetail, type TaskStatus } from '@qlcv/shared';
+import { TASK_ACCEPT_LABEL, TASK_ACCEPT_ROLES, allTaskDoersFinished, canAcceptTask, formatTaskDue, formatTaskSpan, isTaskFollower, msBetween, taskStatusOf, vietnamNow, type TaskDetail, type TaskStatus } from '@qlcv/shared';
 import { useTask } from '../../api/tasks';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { BackButton } from '../../components/BackButton';
+import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
@@ -18,6 +19,9 @@ import { useAuth } from '../../features/auth/useAuth';
 import { StatusPill } from '../../features/tasks/StatusPill';
 import { useTaskBackTarget } from '../../features/tasks/taskBack';
 import { taskHistoryEvents } from '../../features/tasks/taskHistory';
+import { taskKey } from '../../features/tasks/TaskRow';
+import { useTaskActions } from '../../features/tasks/useTaskActions';
+import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TaskPlanSection } from './TaskPlanSection';
@@ -41,6 +45,9 @@ export function TaskPage() {
   const backTarget = useTaskBackTarget(taskQuery.data ?? null);
   const loadError = loadErrorMessage(taskQuery);
   const backButton = <BackButton label={backTarget.label} onClick={() => navigate(backTarget.path)} />;
+
+  // Rời trang việc: việc vừa xem chớp ở trang mới và cuộn tới (như route() của bản mẫu); sang việc khác thì trang việc không có dòng việc nên không thấy gì
+  useEffect(() => () => flash([taskKey(taskId)], true), [taskId]);
 
   if (!taskQuery.data) {
     return (
@@ -149,6 +156,7 @@ function PersonCard({ name, rows }: { name: string; rows: readonly (readonly [st
  */
 function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactNode }) {
   const { user } = useAuth();
+  const { scheduleAccept, isPending } = useTaskActions();
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const now = vietnamNow();
   const status = taskStatusOf(task, now);
@@ -171,13 +179,26 @@ function TaskLoaded({ task, backButton }: { task: TaskDetail; backButton: ReactN
     generalRows.push(left < 0 ? ['Quá hạn', <span key="late" className={styles.lateText}>{formatDuration(-left)}</span>] : ['Còn lại', formatDuration(left)]);
   }
 
+  // Nút ở đầu trang: mở khung Thông tin công việc; Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
+  const pending = isPending(task.id);
+  const headActions = (
+    <>
+      <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
+      {TASK_ACCEPT_ROLES.filter((role) => canAcceptTask(task, user.id, role)).map((role) => (
+        <Button key={role} variant="primary" disabled={pending} onClick={() => scheduleAccept(task, role)}>
+          {TASK_ACCEPT_LABEL[role]}
+        </Button>
+      ))}
+    </>
+  );
+
   // Người theo dõi chờ người làm: nhắc nút Xác nhận hoàn thành mở khi nào
   const waitingDoers = ['doing', 'soon', 'late'].includes(status) && isTaskFollower(task, user.id) && !allTaskDoersFinished(task);
 
   return (
     <div className={pageStyles.page}>
       {backButton}
-      <DetailHead kind="task" icon={PAGE_ICON.myTasks} label={`Công việc #${task.id}`} title={task.title} actions={<InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />} />
+      <DetailHead kind="task" icon={PAGE_ICON.myTasks} label={`Công việc #${task.id}`} title={task.title} actions={headActions} />
 
       <div className={`${styles.notice} ${styles[`notice_${status}`] ?? ''}`} role="status">
         <p>{noticeText(task, status, now)}</p>

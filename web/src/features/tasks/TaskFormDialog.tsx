@@ -15,7 +15,7 @@ import { flash } from '../../lib/flash';
 import { useAuth } from '../auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
-import { taskFlashKey } from './TaskRow';
+import { taskKey } from './TaskRow';
 import styles from './TaskFormDialog.module.css';
 
 /** Thêm việc vào đâu: nhóm (kèm cách thêm theo quyền) hoặc nhóm cá nhân (Việc của tôi). */
@@ -84,7 +84,7 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
     try {
       const { tasks } = await createTask.mutateAsync({ teamId: target.teamId, taskInput });
       toast(taskCreatedMessage(tasks[0]!.status as keyof typeof TASK_MESSAGES.created, tasks.length), 'success');
-      flash(tasks.map((task) => taskFlashKey(task.id)));
+      flash(tasks.map((task) => taskKey(task.id)));
       onClose();
     } catch (error) {
       toast(error instanceof Error ? error.message : TASK_MESSAGES[422], 'error');

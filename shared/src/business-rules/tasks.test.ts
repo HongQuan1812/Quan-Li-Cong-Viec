@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
 import { TASK_MESSAGES, taskCreateErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
-import { canEditTaskPlan, canSeeTask, isMyTask, taskCreateMode } from './tasks--access';
+import { canAcceptTask, canEditTaskPlan, canSeeTask, isMyTask, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
 import { allTaskPeopleAccepted, allTaskDoersFinished, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
@@ -52,6 +52,25 @@ describe('trạng thái hiện của việc', () => {
     expect(allTaskPeopleAccepted({ ...doing, doers: [] })).toBe(false);
     expect(allTaskDoersFinished(doing)).toBe(false);
     expect(allTaskDoersFinished({ ...doing, doers: doing.doers.map((doer) => ({ ...doer, finishedAt: NOW })) })).toBe(true);
+  });
+});
+
+describe('tiếp nhận', () => {
+  /** Việc Đã giao: An theo dõi, Bình đã tiếp nhận, Chi chưa. */
+  const assigned: TaskRuleInput = {
+    ...doing,
+    status: 'assigned',
+    followerAcceptedAt: null,
+    doers: [doing.doers[0]!, { user: { id: 'chi' }, acceptedAt: null, finishedAt: null }],
+  };
+
+  it('mỗi người tiếp nhận phần của mình, một lần, khi việc Đã giao', () => {
+    expect(canAcceptTask(assigned, 'an', 'follow')).toBe(true);
+    expect(canAcceptTask(assigned, 'an', 'do')).toBe(false);
+    expect(canAcceptTask(assigned, 'chi', 'do')).toBe(true);
+    expect(canAcceptTask(assigned, 'chi', 'follow')).toBe(false);
+    expect(canAcceptTask(assigned, 'binh', 'do')).toBe(false);
+    expect(canAcceptTask({ ...assigned, status: 'doing' }, 'chi', 'do')).toBe(false);
   });
 });
 

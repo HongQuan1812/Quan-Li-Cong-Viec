@@ -1,5 +1,6 @@
 /* Luật quyền với công việc (docs 03, 04; permissions.js của bản mẫu): ai thấy việc nào, ai thêm, duyệt được.
    Máy chủ lọc danh sách, chặn trang việc theo các hàm này; giao diện ẩn / hiện nút theo cùng các hàm. */
+import type { TaskAcceptRole } from '../aux-schema/tasks--status';
 import { can, type TeamAccess } from './teams--permissions';
 import { isTaskCreator, isTaskDoer, isTaskFollower, type TaskRuleInput } from './tasks--status';
 
@@ -59,4 +60,17 @@ export function isMyTask(access: TeamAccess, task: TaskRuleInput, userId: string
  */
 export function canEditTaskPlan(canApprove: boolean, task: Pick<TaskRuleInput, 'status' | 'ai' | 'createdBy'>, userId: string): boolean {
   return task.status === 'proposed' && (canApprove || isTaskCreator(task, userId));
+}
+
+/**
+ * Người này tiếp nhận được phần này không (nút Tiếp nhận ở đầu trang việc): việc Đã giao, người đó là người theo dõi / người thực hiện, chưa tiếp nhận.
+ * @param task    việc
+ * @param userId  id người đó
+ * @param role    phần tiếp nhận: theo dõi / thực hiện
+ * @returns       true nếu tiếp nhận được
+ */
+export function canAcceptTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 'followerAcceptedAt' | 'doers'>, userId: string, role: TaskAcceptRole): boolean {
+  if (task.status !== 'assigned') return false;
+  if (role === 'follow') return isTaskFollower(task, userId) && !task.followerAcceptedAt;
+  return task.doers.some((doer) => doer.user.id === userId && !doer.acceptedAt);
 }

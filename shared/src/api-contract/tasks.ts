@@ -1,11 +1,11 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
-   phân công của việc Chờ duyệt (lưu, Duyệt và giao).
+   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận.
    Danh sách không phân trang ở máy chủ (như bản mẫu): giao diện chia nhóm, sau này tìm, lọc, sắp xếp trong trình duyệt.
    Máy chủ chỉ trả việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
 import { TASK_EVENT_KINDS } from '../aux-schema/tasks--events';
-import { TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
+import { TASK_ACCEPT_ROLES, TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
 import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
 import { PersonSchema } from './common';
 
@@ -26,6 +26,8 @@ export const TASK_ENDPOINTS = {
   taskPlan: '/tasks/:taskId/plan',
   /** POST TaskPlan → TaskDetail: Duyệt và giao (quyền Duyệt và giao việc): lưu phân công rồi giao cho người / mở đăng kí */
   approveTask: '/tasks/:taskId/approve',
+  /** POST AcceptTaskRequest → TaskDetail: tiếp nhận phần của mình (người theo dõi / người thực hiện, việc Đã giao); đủ người thì Đang làm */
+  acceptTask: '/tasks/:taskId/accept',
 } as const;
 
 /**
@@ -71,6 +73,15 @@ export function taskPlanPath(taskId: number): string {
  */
 export function approveTaskPath(taskId: number): string {
   return TASK_ENDPOINTS.approveTask.replace(':taskId', String(taskId));
+}
+
+/**
+ * Đường dẫn API tiếp nhận một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/accept'
+ */
+export function acceptTaskPath(taskId: number): string {
+  return TASK_ENDPOINTS.acceptTask.replace(':taskId', String(taskId));
 }
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
@@ -235,6 +246,10 @@ export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 export const CreateTaskResponseSchema = z.object({ tasks: z.array(TaskSummarySchema).min(1) });
 export type CreateTaskResponse = z.infer<typeof CreateTaskResponseSchema>;
 
+/** Body của POST tiếp nhận: phần của mình muốn tiếp nhận (một người vừa theo dõi vừa thực hiện thì bấm hai nút). */
+export const AcceptTaskRequestSchema = z.object({ role: z.enum(TASK_ACCEPT_ROLES) });
+export type AcceptTaskRequest = z.infer<typeof AcceptTaskRequestSchema>;
+
 /** Lỗi theo ô của form Thêm việc, khung Phân công. when: ô Thời gian. */
 export type TaskFormErrors = Partial<Record<'title' | 'content' | 'when' | 'followerId' | 'doerIds' | 'need' | 'closeAt', string>>;
 
@@ -322,6 +337,8 @@ export const TASK_MESSAGES = {
   planSaved: 'Đã lưu phân công',
   /** POST Duyệt và giao, theo trạng thái sau khi duyệt */
   approved: { assigned: 'Đã duyệt và giao', signup: 'Đã duyệt, mở đăng kí' },
+  /** POST tiếp nhận (như bản mẫu) */
+  accepted: 'Đã tiếp nhận công việc',
   titleRequired: 'Nhập tên công việc.',
   contentRequired: 'Nhập nội dung công việc.',
   dueRequired: 'Nhập hạn chót.',
@@ -350,6 +367,8 @@ export const TASK_MESSAGES = {
   planForbidden: 'Chỉ người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.',
   /** Lưu phân công, Duyệt và giao việc không còn Chờ duyệt (409) */
   notProposed: 'Việc này đã được duyệt.',
+  /** Tiếp nhận mà không phải người theo dõi / người thực hiện, hoặc đã tiếp nhận, hoặc việc không còn Đã giao (409) */
+  cannotAccept: 'Bạn không còn phần nào cần tiếp nhận ở việc này.',
   /** Việc không có, hoặc mình không thấy được (404) */
   404: 'Không có công việc này, hoặc bạn không xem được.',
   /** Body sai định dạng (422) */

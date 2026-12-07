@@ -1,11 +1,13 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
-   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao.
-   Tiếp nhận, báo xong, hoàn thành (4b); sửa, đổi người, xóa (4c); giao lại khi người rời nhóm (4g). */
+   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận.
+   Báo xong, hoàn thành (4b3); sửa, đổi người, xóa (4c); giao lại khi người rời nhóm (4g). */
 import { Injectable } from '@nestjs/common';
 import {
+  TASK_ACCEPT_EVENT,
   TASK_MESSAGES,
   allTaskPeopleAccepted,
+  canAcceptTask,
   canApproveTask,
   canEditTaskPlan,
   taskCreateErrors,
@@ -16,6 +18,7 @@ import {
   taskSpanDue,
   type CreateTaskRequest,
   type CreateTaskResponse,
+  type TaskAcceptRole,
   type TaskDetail,
   type TaskEventKind,
   type TaskPlan,
@@ -30,7 +33,6 @@ import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 import { TasksService } from './tasks.service';
 
-/** Cột của việc lấy từ phân công, thời gian (người thực hiện ghi riêng ở bảng TaskDoer). */
 /** Một sự kiện sắp ghi vào Lịch sử. */
 interface TaskEventInput {
   kind: TaskEventKind;
@@ -38,6 +40,7 @@ interface TaskEventInput {
   at: Date;
 }
 
+/** Cột của việc lấy từ phân công, thời gian (người thực hiện ghi riêng ở bảng TaskDoer). */
 interface PlanColumns {
   followerId: string | null;
   doerIds: string[];
@@ -210,6 +213,44 @@ export class WorkflowService {
       { status: signup ? 'signup' : 'assigned', approvedById: userId, approvedAt: now, assignedAt: signup ? null : now },
       { kind: signup ? 'approveSignup' : 'approveAssign', byId: userId, at: now },
     );
+  }
+
+  /**
+   * Tiếp nhận phần của mình ở việc Đã giao (docs 04, mục Tiếp nhận): ghi mốc tiếp nhận, sự kiện vào Lịch sử; người theo dõi và mọi người thực hiện đã tiếp nhận thì Đang làm.
+   * Khóa dòng việc trong transaction để hai người tiếp nhận cùng lúc vẫn thấy nhau (người sau chuyển việc sang Đang làm).
+   * @param taskId  id việc
+   * @param userId  người tiếp nhận
+   * @param role    phần tiếp nhận: theo dõi / thực hiện
+   * @returns       việc sau khi tiếp nhận
+   * @throws        ApiException 404 không thấy việc · 409 không còn phần đó cần tiếp nhận (không phải người đó, đã tiếp nhận, việc không còn Đã giao)
+   */
+  async acceptTask(taskId: number, userId: string, role: TaskAcceptRole): Promise<TaskDetail> {
+    const { access } = await this.tasksService.findVisibleTask(taskId, userId);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      // Đọc lại việc sau khi khóa: trạng thái, mốc tiếp nhận mới nhất
+      await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${taskId} FOR UPDATE`;
+      const row = await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_INCLUDE });
+      const task = toTaskSummary(row, access);
+      if (!canAcceptTask(task, userId, role)) throw new ApiException(409, TASK_MESSAGES.cannotAccept);
+
+      // Mốc tiếp nhận; đủ người thì Đang làm
+      const now = new Date();
+      const nowText = toVietnamTime(now);
+      const accepted = allTaskPeopleAccepted({
+        followerAcceptedAt: role === 'follow' ? nowText : task.followerAcceptedAt,
+        doers: task.doers.map((doer) => (role === 'do' && doer.user.id === userId ? { ...doer, acceptedAt: nowText } : doer)),
+      });
+      return tx.task.update({
+        where: { id: taskId },
+        data: {
+          ...(role === 'follow' ? { followerAcceptedAt: now } : { doers: { update: { where: { taskId_userId: { taskId, userId } }, data: { acceptedAt: now } } } }),
+          ...(accepted ? { status: 'doing' } : {}),
+          events: { create: { kind: TASK_ACCEPT_EVENT[role], byId: userId, at: now } },
+        },
+        include: TASK_DETAIL_INCLUDE,
+      });
+    });
+    return toTaskDetail(updated, access);
   }
 
   /**

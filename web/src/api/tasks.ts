@@ -1,15 +1,17 @@
 /* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, người chọn được khi giao, thêm việc,
-   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao).
+   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận.
    Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
+  acceptTaskPath,
   approveTaskPath,
   taskAssigneesPath,
   taskPath,
   taskPlanPath,
   teamTasksPath,
   type CreateTaskRequest,
+  type TaskAcceptRole,
   type CreateTaskResponse,
   type TaskAssigneesResponse,
   type TaskDetail,
@@ -95,6 +97,18 @@ export function useApproveTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, plan }: { taskId: number; plan: TaskPlan }) => apiFetch<TaskDetail>(approveTaskPath(taskId), { method: 'POST', body: JSON.stringify(plan) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+  });
+}
+
+/**
+ * Tiếp nhận phần của mình: mutateAsync({ taskId, role }) → việc sau khi tiếp nhận (đủ người thì Đang làm).
+ * @returns  kết quả useMutation
+ */
+export function useAcceptTask() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ taskId, role }: { taskId: number; role: TaskAcceptRole }) => apiFetch<TaskDetail>(acceptTaskPath(taskId), { method: 'POST', body: JSON.stringify({ role }) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   });
 }

@@ -1,6 +1,7 @@
 /* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi), trạng thái, hạn chót, người tạo / theo dõi / thực hiện, Chi tiết ›.
    Bấm dòng mở trang việc. Ô đánh dấu bấm được (báo xong, xác nhận hoàn thành) làm ở bước 4b; giờ bấm ô cũng mở trang việc.
    Dòng nguồn của việc (tên nguồn, loại nguồn) thêm ở bước Nguồn. */
+import { useRef } from 'react';
 import { Link } from 'react-router';
 import { formatTaskDue, formatTaskSpan, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
@@ -25,11 +26,11 @@ const DASH_ICON = (
 );
 
 /**
- * Khóa chớp sáng của một dòng việc (vừa thêm, vừa đổi).
+ * Khóa của một việc (khóa 't<mã>' của bản mẫu): chớp sáng dòng việc (vừa thêm, vừa đổi, vừa hoàn tác), mỗi việc chờ một thao tác một lúc.
  * @param taskId  id việc
  * @returns       vd 'viec:5'
  */
-export const taskFlashKey = (taskId: number) => `viec:${taskId}`;
+export const taskKey = (taskId: number) => `viec:${taskId}`;
 
 interface TaskRowProps {
   task: TaskSummary;
@@ -56,10 +57,11 @@ export function TaskRow({ task, userId, now, showTeam, backTo }: TaskRowProps) {
   const when = task.start && task.end ? formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat }) : task.due ? formatTaskDue(task.due, task.allDay) : 'Chưa có hạn';
   const doers = task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
   const linkProps = { to: taskPagePath(task.id), state: { backTo } };
-  const flashing = useFlashing(taskFlashKey(task.id));
+  const rowRef = useRef<HTMLDivElement>(null);
+  const flashing = useFlashing(taskKey(task.id), rowRef);
 
   return (
-    <div className={`${styles.item} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.struck : ''} ${flashing ? FLASH_CLASS : ''}`}>
+    <div ref={rowRef} className={`${styles.item} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.struck : ''} ${flashing ? FLASH_CLASS : ''}`}>
       <Link {...linkProps} className={`${styles.check} ${styles[tick.kind]}`} title={tick.tip} aria-label={`${tick.tip}: ${task.title}`} tabIndex={-1}>
         {tick.kind === 'checked' || tick.mineDone ? TICK_ICON : tick.kind === 'go' ? DASH_ICON : null}
       </Link>

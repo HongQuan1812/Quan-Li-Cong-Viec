@@ -20,3 +20,13 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   ontime: 'Hoàn thành đúng hạn',
   overdone: 'Hoàn thành trễ hạn',
 };
+
+/** Phần tiếp nhận (docs 04, mục Tiếp nhận): theo dõi · thực hiện. */
+export const TASK_ACCEPT_ROLES = ['follow', 'do'] as const;
+export type TaskAcceptRole = (typeof TASK_ACCEPT_ROLES)[number];
+
+/** Chữ trên nút tiếp nhận, cũng là chữ ở Lịch sử. */
+export const TASK_ACCEPT_LABEL: Record<TaskAcceptRole, string> = {
+  follow: 'Tiếp nhận (theo dõi)',
+  do: 'Tiếp nhận (thực hiện)',
+};

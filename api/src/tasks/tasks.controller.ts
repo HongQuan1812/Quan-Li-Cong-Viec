@@ -1,8 +1,9 @@
-/* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao).
+/* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận.
    GET /tasks/mine khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
 import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  AcceptTaskRequestSchema,
   CreateTaskResponseSchema,
   CreateTaskRequestSchema,
   TASK_ENDPOINTS,
@@ -12,6 +13,7 @@ import {
   TaskPlanSchema,
   TaskSummarySchema,
   canCreateTask,
+  type AcceptTaskRequest,
   type CreateTaskRequest,
   type CreateTaskResponse,
   type TaskPlan,
@@ -34,6 +36,9 @@ const createTaskBody = new ZodValidationPipe(CreateTaskRequestSchema, TASK_MESSA
 
 /** Kiểm body phân công (lưu, Duyệt và giao); các ô bắt buộc kiểm ở WorkflowService. */
 const taskPlanBody = new ZodValidationPipe(TaskPlanSchema, TASK_MESSAGES[422]);
+
+/** Kiểm body tiếp nhận. */
+const acceptTaskBody = new ZodValidationPipe(AcceptTaskRequestSchema, TASK_MESSAGES[422]);
 
 /**
  * Đọc id việc trên đường dẫn.
@@ -120,5 +125,13 @@ export class TasksController {
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
   approveTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(taskPlanBody) plan: TaskPlan): Promise<TaskDetail> {
     return this.workflowService.approveTask(parseTaskId(taskId), user.id, plan);
+  }
+
+  /** @throws  404 không thấy việc · 409 không còn phần đó cần tiếp nhận · 422 body sai */
+  @Post(TASK_ENDPOINTS.acceptTask)
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  acceptTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(acceptTaskBody) { role }: AcceptTaskRequest): Promise<TaskDetail> {
+    return this.workflowService.acceptTask(parseTaskId(taskId), user.id, role);
   }
 }

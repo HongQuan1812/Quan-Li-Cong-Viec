@@ -1,4 +1,4 @@
-/* Test nhóm API tasks (docs 04): ai thấy việc nào, Việc của tôi, trang việc, thêm việc, khung Phân công của việc Chờ duyệt. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–18).
+/* Test nhóm API tasks (docs 04): ai thấy việc nào, Việc của tôi, trang việc, thêm việc, khung Phân công của việc Chờ duyệt, tiếp nhận. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–18).
    Việc mẫu chỉ đọc; thêm việc thử trên nhóm do tài khoản test tạo (xóa khi xong, việc xóa theo nhóm). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -6,6 +6,7 @@ import request from 'supertest';
 import {
   TASK_MESSAGES,
   TaskAssigneesResponseSchema,
+  acceptTaskPath,
   TaskDetailSchema,
   SEED_TASKS,
   approveTaskPath,
@@ -251,6 +252,53 @@ describe('tasks', () => {
       ['propose', creator.userId],
       ['approveSignup', owner.userId],
     ]);
+  });
+
+  it('tiếp nhận: mỗi người tiếp nhận phần của mình một lần; đủ người thì Đang làm, kể cả khi tiếp nhận cùng lúc', async () => {
+    // Nhóm mới: chủ nhóm theo dõi (tự tiếp nhận lúc giao), hai thành viên thực hiện
+    const owner = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const first = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const second = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const team = TeamSchema.parse(
+      (
+        await call(owner.cookie, 'post', '/teams')
+          .send({ name: 'Nhóm tiếp nhận', tag: `T${Math.random().toString(36).slice(2, 8)}`, visibility: 'public', approveIn: false, approveOut: false })
+          .expect(201)
+      ).body,
+    );
+    await call(first.cookie, 'post', `/teams/${team.id}/join`).expect(200);
+    await call(second.cookie, 'post', `/teams/${team.id}/join`).expect(200);
+    const giveTask = async () =>
+      createdTask((await call(owner.cookie, 'post', teamTasksPath(team.id)).send(filledTask({ followerId: owner.userId, doerIds: [first.userId, second.userId] })).expect(201)).body);
+    const accept = (cookie: string, taskId: number, role: string) => call(cookie, 'post', acceptTaskPath(taskId)).send({ role });
+
+    // Một người tiếp nhận: còn Đã giao; không tiếp nhận lại được, không tiếp nhận phần không phải của mình
+    const task = await giveTask();
+    const once = TaskDetailSchema.parse((await accept(first.cookie, task.id, 'do').expect(200)).body);
+    expect([once.status, once.doers.map((doer) => !!doer.acceptedAt)]).toEqual(['assigned', [true, false]]);
+    expect((await accept(first.cookie, task.id, 'do').expect(409)).body.message).toBe(TASK_MESSAGES.cannotAccept);
+    await accept(first.cookie, task.id, 'follow').expect(409);
+    await accept(owner.cookie, task.id, 'follow').expect(409);
+    await accept(first.cookie, task.id, 'lead').expect(422);
+
+    // Người cuối tiếp nhận: Đang làm; Lịch sử ghi từng lần
+    const all = TaskDetailSchema.parse((await accept(second.cookie, task.id, 'do').expect(200)).body);
+    expect(all.status).toBe('doing');
+    expect(all.history.map((event) => [event.kind, event.by?.id])).toEqual([
+      ['createAssign', owner.userId],
+      ['acceptFollow', owner.userId],
+      ['acceptDo', first.userId],
+      ['acceptDo', second.userId],
+    ]);
+    await accept(first.cookie, task.id, 'do').expect(409);
+
+    // Hai người tiếp nhận cùng lúc: vẫn Đang làm
+    const raced = await giveTask();
+    await Promise.all([accept(first.cookie, raced.id, 'do').expect(200), accept(second.cookie, raced.id, 'do').expect(200)]);
+    expect(TaskDetailSchema.parse((await call(owner.cookie, 'get', taskPath(raced.id)).expect(200)).body).status).toBe('doing');
+
+    // Người ngoài: không thấy việc
+    await accept(await loginAs(app, 'u1'), task.id, 'do').expect(404);
   });
 
   it('thêm việc cá nhân: mình làm, mình theo dõi, vào thẳng Đang làm; chỉ mình thấy', async () => {
