@@ -1,9 +1,10 @@
 /* Module gốc: gom cấu hình, database và các nhóm API. Thêm nhóm API mới thì thêm module vào imports. */
 import { Module } from '@nestjs/common';
+import { AccountsModule } from './accounts/accounts.module';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './common/prisma.module';
 import { ConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
 
-@Module({ imports: [ConfigModule, PrismaModule, AuthModule, HealthModule] })
+@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, HealthModule] })
 export class AppModule {}

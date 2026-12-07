@@ -1,2 +1,3 @@
 /* DỮ LIỆU MẪU dùng chung: seed dev của backend đọc từ đây. */
 export * from './users';
+export * from './profiles';

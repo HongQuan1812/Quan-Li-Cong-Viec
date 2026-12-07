@@ -2,6 +2,7 @@
    Trang Đăng nhập nằm ngoài khung; các trang còn lại nằm trong AppLayout (thanh menu, phải đăng nhập). */
 import { createHashRouter, Navigate } from 'react-router';
 import { ComingSoon } from '../components/ComingSoon';
+import { AccountsPage } from '../pages/accounts/AccountsPage';
 import { AppearancePage } from '../pages/appearance/AppearancePage';
 import { LoginPage } from '../pages/login/LoginPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
@@ -23,6 +24,8 @@ export const router = createHashRouter([
       { path: PAGE_PATH.me, element: <ComingSoon title={PAGE_LABEL.me} step={2} /> },
       // Cấu hình: thẻ dẫn tới các trang bên dưới
       { path: PAGE_PATH.settings, element: <SettingsPage /> },
+      // Quản lí tài khoản: chỉ Admin
+      { path: PAGE_PATH.accounts, element: <AccountsPage /> },
       // Giao diện: lưu trên trình duyệt
       { path: PAGE_PATH.appearance, element: <AppearancePage /> },
       { path: '*', element: <Navigate to={HOME_PATH} replace /> },

@@ -68,9 +68,11 @@ export type FilterNode = FilterRule | FilterGroup;
  * @returns     danh sách [điều kiện, tên hiện]
  */
 export function filterOperators(type: FieldType): [FilterOperator, string][] {
-  if (type === 'date' || type === 'datetime' || type === 'number') return [['equals', '='], ['range', 'Trong khoảng']];
-  if (type === 'text') return [['contains', 'Chứa'], ['startsWith', 'Bắt đầu bằng'], ['endsWith', 'Kết thúc bằng'], ['equals', '=']];
-  return [['equals', '=']];
+  // "Trống" có ở mọi kiểu cột, đứng cuối
+  const emptyOperator: [FilterOperator, string] = ['empty', 'Trống'];
+  if (type === 'date' || type === 'datetime' || type === 'number') return [['equals', '='], ['range', 'Trong khoảng'], emptyOperator];
+  if (type === 'text') return [['contains', 'Chứa'], ['startsWith', 'Bắt đầu bằng'], ['endsWith', 'Kết thúc bằng'], ['equals', '='], emptyOperator];
+  return [['equals', '='], emptyOperator];
 }
 
 /**

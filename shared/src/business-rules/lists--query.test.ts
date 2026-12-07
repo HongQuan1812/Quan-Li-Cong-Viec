@@ -102,6 +102,14 @@ describe('filterRows', () => {
     expect(codesWhere('endsWith', 'A')).toEqual([]);
   });
 
+  it('Trống: chỉ giữ dòng có ô trống, ở mọi kiểu cột; không cần nhập giá trị vẫn có tác dụng', () => {
+    const codesWhereEmpty = (fieldKey: string) => codesOf(filterRows(ROWS, FIELDS, '', groupOf('and', ruleOf(fieldKey, 'empty', ''))));
+    expect(codesWhereEmpty('credits')).toEqual(['A-10']);
+    expect(codesWhereEmpty('handler')).toEqual(['A-10']);
+    expect(codesWhereEmpty('code')).toEqual([]);
+    expect(activeFilterRules(groupOf('and', ruleOf('credits', 'empty', '')))).toHaveLength(1);
+  });
+
   it('Và: thỏa tất cả; Hoặc: thỏa ít nhất một', () => {
     expect(codesOf(filterRows(ROWS, FIELDS, '', groupOf('and', equals('status', 'xet'), equals('handler', 'cb-1'))))).toEqual(['A-2']);
     expect(codesOf(filterRows(ROWS, FIELDS, '', groupOf('or', equals('status', 'nop'), equals('status', 'duyet'))))).toEqual(['A-10', 'A-1']);

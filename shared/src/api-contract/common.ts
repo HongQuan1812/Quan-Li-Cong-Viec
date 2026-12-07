@@ -125,7 +125,7 @@ function readFilters(text: string | undefined, fieldTypes: ReadonlyMap<string, F
       if (isFilterGroup(node)) return depth < MAX_FILTER_GROUP_DEPTH && isValidGroup(node, depth + 1);
       const type = fieldTypes.get(node.fieldKey);
       if (!type) return false;
-      if (node.operator === 'equals') return true;
+      if (node.operator === 'equals' || node.operator === 'empty') return true;
       if (node.operator === 'range') return type === 'number' || type === 'date' || type === 'datetime';
       return type === 'text';
     });

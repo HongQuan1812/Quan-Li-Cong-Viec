@@ -134,6 +134,7 @@ export function sortRows<Row>(rows: readonly Row[], fields: readonly TableField<
  */
 export function isFilterActive(node: ListFilterNode): boolean {
   if (isFilterGroup(node)) return node.children.some(isFilterActive);
+  if (node.operator === 'empty') return true;
   return node.operator === 'range' ? Boolean(node.from || node.to) : node.value !== '';
 }
 
@@ -147,7 +148,7 @@ export function activeFilterRules(group: ListFilterGroup): ListFilter[] {
 }
 
 /**
- * Một dòng có thỏa một điều kiện lọc không. Ô trống không thỏa điều kiện nào.
+ * Một dòng có thỏa một điều kiện lọc không. Ô trống chỉ thỏa điều kiện "Trống".
  * Chữ so khớp nguyên ô, chứa, bắt đầu hoặc kết thúc bằng chữ đã gõ, không phân biệt hoa thường và dấu; ngày so theo ngày (bỏ giờ).
  * @param field   cột của điều kiện
  * @param filter  điều kiện lọc (đã có tác dụng)
@@ -156,7 +157,9 @@ export function activeFilterRules(group: ListFilterGroup): ListFilter[] {
  */
 function matchesFilter<Row>(field: TableField<Row>, filter: ListFilter, row: Row): boolean {
   const rawValue = field.getValue(row);
-  if (rawValue === null || rawValue === '') return false;
+  const isEmpty = rawValue === null || rawValue === '';
+  if (filter.operator === 'empty') return isEmpty;
+  if (isEmpty) return false;
 
   // Lựa chọn: phải bằng
   if (field.type === 'select') return String(rawValue) === filter.value;

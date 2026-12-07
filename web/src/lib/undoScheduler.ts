@@ -12,6 +12,8 @@ export interface UndoableTask {
   message: string;
   /** Việc làm thật, chạy khi hết 10 giây mà chưa hoàn tác. */
   perform: () => void;
+  /** Gọi khi người dùng bấm Hoàn tác (vd chớp lại dòng vừa được giữ nguyên); không bắt buộc. */
+  onUndo?: () => void;
 }
 
 /** Việc đang chờ. */
@@ -34,6 +36,7 @@ export function createUndoScheduler() {
   let pending: PendingTask[] = [];
   const timers = new Map<number, ReturnType<typeof setTimeout>>();
   const performers = new Map<number, () => void>();
+  const undoHandlers = new Map<number, () => void>();
   const listeners = new Set<() => void>();
 
   /** Đổi danh sách chờ rồi báo cho người nghe. */
@@ -46,6 +49,7 @@ export function createUndoScheduler() {
   const remove = (id: number) => {
     timers.delete(id);
     performers.delete(id);
+    undoHandlers.delete(id);
     setPending(pending.filter((task) => task.id !== id));
   };
 
@@ -65,12 +69,16 @@ export function createUndoScheduler() {
       const id = nextId++;
       setPending([...pending, { id, key: task.key, message: task.message, endsAt: Date.now() + UNDO_WINDOW_MS }]);
       performers.set(id, task.perform);
+      if (task.onUndo) undoHandlers.set(id, task.onUndo);
       timers.set(id, setTimeout(() => performNow(id), UNDO_WINDOW_MS));
       return id;
     },
     undo(id: number) {
       clearTimeout(timers.get(id));
-      if (timers.has(id)) remove(id);
+      if (!timers.has(id)) return;
+      const onUndo = undoHandlers.get(id);
+      remove(id);
+      onUndo?.();
     },
     isPending: (key: string) => pending.some((task) => task.key === key),
     getPending: () => pending,

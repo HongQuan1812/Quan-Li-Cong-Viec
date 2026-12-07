@@ -25,7 +25,8 @@ model User {
   role      AppRole  @default(user)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  authSessions AuthSession[]
+  authSessions  AuthSession[]
+  profileFields ProfileField[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -37,4 +38,52 @@ model AuthSession {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([userId])
+}
+
+// Kiểu của trường trong hồ sơ Tôi (PROFILE_FIELD_KINDS của shared)
+enum ProfileFieldKind {
+  text
+  long
+  amount
+  number
+  date
+  phone
+  email
+  file
+}
+
+// Trường trong hồ sơ Tôi: mỗi người các trường riêng (mỗi trường một dòng). Hai trường cố định Số điện thoại, CCCD tạo cùng tài khoản
+model ProfileField {
+  id       String           @id
+  userId   String
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // 'phone' | 'cccd' cho hai trường cố định (không xóa được); null = trường người dùng tự thêm
+  fixedKey String?
+  label    String
+  kind     ProfileFieldKind
+  // Cấu hình riêng theo kiểu (vd định dạng, dung lượng của trường Tệp); null = không có
+  settings Json?
+  // Thứ tự hiện trong hồ sơ
+  position Int
+
+  values ProfileValue[]
+
+  @@unique([userId, fixedKey])
+  @@index([userId])
+}
+
+// Giá trị của một trường; mỗi trường nhiều giá trị (vd 2 số điện thoại). position 0 = giá trị chính ★
+model ProfileValue {
+  id       String       @id
+  fieldId  String
+  field    ProfileField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  // Giá trị dạng chữ (số điện thoại chỉ chữ số, ngày 'YYYY-MM-DD'); trường Tệp: tên tệp
+  value    String
+  // Thông tin tệp (kiểu Tệp); null với các kiểu khác
+  file     Json?
+  // Nhãn, vd 'Cá nhân'; '' = không có
+  note     String       @default("")
+  position Int
+
+  @@index([fieldId])
 }

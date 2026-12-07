@@ -1,7 +1,8 @@
 /* Nội dung bảng nổi "Lọc": cây điều kiện lọc.
    Nhóm gốc gồm các điều kiện và nhóm con (lồng tối đa MAX_FILTER_GROUP_DEPTH tầng); mỗi nhóm nối các mục bằng Và hoặc Hoặc.
    Mỗi nhóm một đường dọc bên trái, nhánh ngang vào từng mục; Và màu xanh, Hoặc màu cam. Giữa hai mục là nút ghi cách nối, bấm để đổi cả nhóm.
-   Mỗi điều kiện: cột · điều kiện ("=", "Trong khoảng" ở cột số / ngày, "Chứa" / "Bắt đầu bằng" / "Kết thúc bằng" ở cột chữ) · giá trị. */
+   Mỗi điều kiện: cột · điều kiện ("=", "Trong khoảng" ở cột số / ngày, "Chứa" / "Bắt đầu bằng" / "Kết thúc bằng" ở cột chữ,
+   "Trống" ở mọi cột, không có ô giá trị) · giá trị. */
 import { Fragment } from 'react';
 import {
   MAX_FILTER_GROUP_DEPTH,
@@ -161,9 +162,9 @@ export function FilterPanel<Row>({ fields, filterOptions, filters, onChange, def
             aria-label="Điều kiện"
             value={rule.operator}
             onChange={(event) => {
-              // Đổi giữa các điều kiện một ô (=, Chứa…) thì giữ chữ đã gõ; sang / bỏ "Trong khoảng" thì xóa
+              // Đổi giữa các điều kiện một ô (=, Chứa…) thì giữ chữ đã gõ; sang / bỏ "Trong khoảng", sang "Trống" thì xóa
               const operator = event.target.value as FilterOperator;
-              const keepValue = operator !== 'range' && rule.operator !== 'range';
+              const keepValue = operator !== 'range' && rule.operator !== 'range' && operator !== 'empty';
               changeRule(rule.id, keepValue ? { operator } : { operator, ...clearedValues });
             }}
           >
@@ -200,7 +201,7 @@ export function FilterPanel<Row>({ fields, filterOptions, filters, onChange, def
 
 /**
  * Ô nhập giá trị của một điều kiện lọc, theo kiểu cột và điều kiện:
- * select → danh sách chọn · chữ → ô chữ · số / ngày → một ô, hoặc hai ô "Từ … đến …" khi lọc trong khoảng.
+ * select → danh sách chọn · chữ → ô chữ · số / ngày → một ô, hoặc hai ô "Từ … đến …" khi lọc trong khoảng · "Trống" → không có ô.
  * @param field          cột của điều kiện
  * @param filterOptions  lựa chọn của các cột select không có lựa chọn cố định
  * @param rule           điều kiện đang sửa
@@ -218,6 +219,9 @@ function FilterValueInputs<Row>({
   rule: FilterRule;
   onChange: (changes: Partial<FilterRule>) => void;
 }) {
+  // "Trống": không cần nhập giá trị
+  if (rule.operator === 'empty') return null;
+
   if (field.type === 'select') {
     return (
       <select aria-label="Giá trị" value={rule.value} onChange={(event) => onChange({ value: event.target.value })}>

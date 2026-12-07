@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabaseAdapter } from '../src/common/database-adapter';
 import { loadDevEnvFile } from '../src/config/env-file';
 import { PrismaClient } from '../src/generated/prisma/client';
+import { fixedProfileFieldsInput } from '../src/users/fixed-profile-fields';
 
 // Biến môi trường: .env.dev khi chạy trên máy, compose truyền vào khi chạy container
 loadDevEnvFile();
@@ -23,7 +24,10 @@ try {
   // Chưa có: tạo · đã có mà chưa là Admin: đổi vai trò · đã là Admin: giữ nguyên
   const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (!existing) {
-    await prisma.user.create({ data: { id: `tk-${randomUUID()}`, email: adminEmail, name: adminName, role: 'admin' } });
+    const adminId = `tk-${randomUUID()}`;
+    await prisma.user.create({
+      data: { id: adminId, email: adminEmail, name: adminName, role: 'admin', profileFields: { create: fixedProfileFieldsInput(adminId) } },
+    });
     console.log(`Admin ${adminEmail}: đã tạo.`);
   } else if (existing.role !== 'admin') {
     await prisma.user.update({ where: { id: existing.id }, data: { role: 'admin' } });
