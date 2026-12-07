@@ -1,0 +1,8 @@
+/* Đầu khung (theo .sectionHead, .titleGroup, .listActions trong page.css của bản mẫu). */
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 24px 0}
+/* tên khung không giãn: hết chỗ thì các nút xuống hàng dưới, tên khung xuống dòng chứ không đẩy nút ↻ ra ngoài */
+.titleGroup{display:flex;align-items:center;gap:10px;flex:0 1 auto;max-width:100%;min-width:0}
+.title{font-size:17px;font-weight:600;min-width:0}
+.count{font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:620px){.head{padding:20px 16px 0}}

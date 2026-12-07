@@ -2,9 +2,6 @@
 
 /* khung Hồ sơ: không đệm, danh sách sát lề trong */
 .profileCard{padding:0}
-.sectionHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 24px 0}
-.sectionHead h2{font-size:17px;font-weight:600;min-width:0}
-.titleGroup{display:flex;align-items:center;gap:10px;flex:0 1 auto;max-width:100%;min-width:0}
 .note{margin:6px 24px 12px;font-size:13px;color:var(--muted)}
 .message{margin:16px 24px 24px;color:var(--muted)}
 
@@ -39,7 +36,6 @@
 
 @media (prefers-reduced-motion:reduce){.valueActions{transition:none}}
 @media (max-width:640px){
-  .sectionHead{padding:20px 16px 0}
   .note{margin:6px 16px 12px}
-  .valueList{margin-left:16px}
+  .valueList{margin:-4px 12px 12px}
 }

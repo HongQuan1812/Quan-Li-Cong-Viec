@@ -1,4 +1,5 @@
 /* Khung trang chung: cột giữa, khung (card). Dùng cho các trang chưa có kiểu riêng. */
-.page{display:grid;gap:24px;max-width:1320px;margin:0 auto;padding:40px 16px 64px}
+.page{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;max-width:1320px;margin:0 auto;padding:40px 16px 64px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;min-width:0}
 @media (min-width:961px){.page{padding-left:32px;padding-right:32px}}
+@media (max-width:620px){.page{padding-top:24px}}

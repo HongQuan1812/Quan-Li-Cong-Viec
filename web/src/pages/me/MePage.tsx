@@ -23,6 +23,7 @@ import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoRowList, PanelSection
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { PageHead } from '../../components/PageHead';
 import { RefreshButton } from '../../components/RefreshButton';
+import { SectionHead } from '../../components/SectionHead';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../../features/auth/useAuth';
 import { NameDialog } from '../../features/profile/NameDialog';
@@ -76,15 +77,16 @@ export function MePage() {
       <InfoPanelColumns panel={sidePanel}>
         {/* Khung Hồ sơ */}
         <section className={`${pageStyles.card} ${styles.profileCard}`} aria-labelledby="profile-title">
-          <div className={styles.sectionHead}>
-            <div className={styles.titleGroup}>
-              <h2 id="profile-title">Hồ sơ</h2>
-              <RefreshButton query={profileQuery} label="hồ sơ" size="small" />
-            </div>
-            <Button variant="primary" onClick={() => setDialog({ kind: 'field', field: null })} disabled={!profileQuery.data}>
-              + Thêm trường
-            </Button>
-          </div>
+          <SectionHead
+            title="Hồ sơ"
+            titleId="profile-title"
+            refresh={<RefreshButton query={profileQuery} label="hồ sơ" size="small" />}
+            actions={
+              <Button variant="primary" onClick={() => setDialog({ kind: 'field', field: null })} disabled={!profileQuery.data}>
+                + Thêm trường
+              </Button>
+            }
+          />
           {loadError ? (
             <div className={styles.message}>
               <LoadError message={loadError} />
@@ -96,7 +98,7 @@ export function MePage() {
               <p className={styles.note}>
                 {fields.length} trường · {valueCount} giá trị. Mỗi trường có thể có nhiều giá trị; nhóm chỉ thấy giá trị được chọn gửi.
               </p>
-              <FieldList>
+              <FieldList sideFullWidth>
                 <AccountRow
                   kind="text"
                   label="Họ tên"

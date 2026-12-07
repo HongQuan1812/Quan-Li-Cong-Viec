@@ -1,6 +1,7 @@
-/* Khung của thẻ trong trang nhóm (theo listCard của bản mẫu): tiêu đề + số + nút ↻, các nút bên phải, nội dung.
-   Dùng ở thẻ Thành viên: khung Chờ xử lí, khung Danh sách thành viên. */
+/* Khung của thẻ trong trang nhóm (theo listCard của bản mẫu): đầu khung (SectionHead), nội dung.
+   Dùng ở thẻ Thành viên (Chờ xử lí, Danh sách thành viên), thẻ Thiết lập (Danh sách vai trò, Thông tin thành viên phải cung cấp). */
 import type { ReactNode } from 'react';
+import { SectionHead } from '../../components/SectionHead';
 import styles from './MembersTab.module.css';
 
 interface TabCardProps {
@@ -24,16 +25,7 @@ interface TabCardProps {
 export function TabCard({ title, titleId, count, refresh, actions, children }: TabCardProps) {
   return (
     <section className={styles.card} aria-labelledby={titleId}>
-      <div className={styles.head}>
-        <div className={styles.titleGroup}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          {count !== undefined && <span className={styles.count}>{count}</span>}
-          {refresh}
-        </div>
-        {actions}
-      </div>
+      <SectionHead title={title} titleId={titleId} count={count} refresh={refresh} actions={actions} />
       {children}
     </section>
   );

@@ -45,11 +45,12 @@ const KIND_GLYPH: Record<TeamInfoFieldKind, ReactNode> = {
 
 /**
  * Khung danh sách trường.
- * @param children  các FieldRow
- * @returns         <ul>
+ * @param sideFullWidth  màn hình hẹp: phần bên phải mỗi dòng chiếm cả hàng, dồn phải (khung Hồ sơ); mặc định nhãn bên trái, nút dồn phải
+ * @param children       các FieldRow
+ * @returns              <ul>
  */
-export function FieldList({ children }: { children: ReactNode }) {
-  return <ul className={styles.list}>{children}</ul>;
+export function FieldList({ sideFullWidth = false, children }: { sideFullWidth?: boolean; children: ReactNode }) {
+  return <ul className={`${styles.list} ${sideFullWidth ? styles.sideFullWidth : ''}`}>{children}</ul>;
 }
 
 interface FieldRowProps {
@@ -142,18 +143,28 @@ export function LockBadge({ title, children }: { title?: string; children: React
   );
 }
 
-export function EditIcon() {
+/**
+ * Biểu tượng bút (sửa).
+ * @param size  cỡ, mặc định 15 (nút tròn); nút có chữ ở đầu trang dùng 16
+ * @returns      <svg>
+ */
+export function EditIcon({ size = 15 }: { size?: number }) {
   return (
-    <Icon size={15} strokeWidth={2}>
+    <Icon size={size} strokeWidth={2}>
       <path d="M12 20h9" />
       <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
     </Icon>
   );
 }
 
-export function TrashIcon() {
+/**
+ * Biểu tượng thùng rác (xóa).
+ * @param size  cỡ, mặc định 15 (nút tròn); nút có chữ ở đầu trang dùng 16
+ * @returns      <svg>
+ */
+export function TrashIcon({ size = 15 }: { size?: number }) {
   return (
-    <Icon size={15} strokeWidth={2}>
+    <Icon size={size} strokeWidth={2}>
       <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
     </Icon>
   );

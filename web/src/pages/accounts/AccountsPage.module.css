@@ -1,9 +1,5 @@
 /* Trang Quản lí tài khoản (chép từ Cổng): thẻ không đệm, bảng sát mép; tiêu đề nằm trong thẻ. */
 .tableCard{padding:0}
-.sectionHead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:24px 24px 0}
-/* tiêu đề + nút ↻ tải lại ngay bên phải, chiếm phần còn lại của hàng (nút + Tạo tài khoản dồn sang phải) */
-.titleGroup{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.title{font-size:17px;font-weight:600;min-width:0}
 /* SĐT, CCCD: chữ số thẳng cột */
 .numberText{font-variant-numeric:tabular-nums;letter-spacing:.02em}
 /* nhãn "Bạn" cạnh họ tên của chính mình, màu xanh lá (--ok) để dễ nhận ra dòng của mình */
@@ -14,4 +10,3 @@
 .role_admin{background:var(--accent);color:var(--on-accent)}
 /* không phải Admin mở thẳng đường dẫn */
 .adminOnly{color:var(--muted)}
-@media (max-width:620px){.sectionHead{padding:20px 16px 0}}

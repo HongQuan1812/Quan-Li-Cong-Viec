@@ -25,6 +25,7 @@ import { PAGE_LABEL, PAGE_PATH, TEAM_TABS, teamPagePath, type TeamTab } from '..
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
+import { EditIcon, TrashIcon } from '../../components/FieldList';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { TabBar } from '../../components/TabBar';
@@ -150,11 +151,13 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
       )}
       {canManageTeam(access) && (
         <Button onClick={() => setDialog('edit')} disabled={pending}>
+          <EditIcon size={16} />
           Sửa
         </Button>
       )}
       {canDeleteTeam(access) && (
         <Button variant="danger" onClick={() => setDialog('delete')} disabled={pending}>
+          <TrashIcon size={16} />
           Xóa
         </Button>
       )}

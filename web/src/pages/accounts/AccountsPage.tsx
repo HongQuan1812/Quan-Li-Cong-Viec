@@ -8,6 +8,7 @@ import { ACCOUNTS_SOURCE, useAccountCccds, useCreateAccount, useUpdateAccount } 
 import { Button } from '../../components/Button';
 import { LoadError } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
+import { SectionHead } from '../../components/SectionHead';
 import { useCccdToggle } from '../../components/table/CccdToggleButton';
 import { HeaderCell } from '../../components/table/HeaderCell';
 import { Highlight } from '../../components/table/Highlight';
@@ -120,17 +121,17 @@ function AccountsCard() {
 
   return (
     <section className={`${pageStyles.card} ${styles.tableCard}`} aria-labelledby="accounts-title">
-      <div className={styles.sectionHead}>
-        <div className={styles.titleGroup}>
-          <h1 id="accounts-title" className={styles.title}>
-            Quản lí tài khoản
-          </h1>
-          <RefreshButton query={accountsTable.pageQuery} label="danh sách tài khoản" size="small" />
-        </div>
-        <Button variant="primary" onClick={() => setDialog({ account: null })}>
-          + Tạo tài khoản
-        </Button>
-      </div>
+      <SectionHead
+        as="h1"
+        title="Quản lí tài khoản"
+        titleId="accounts-title"
+        refresh={<RefreshButton query={accountsTable.pageQuery} label="danh sách tài khoản" size="small" />}
+        actions={
+          <Button variant="primary" onClick={() => setDialog({ account: null })}>
+            + Tạo tài khoản
+          </Button>
+        }
+      />
 
       <TableToolbar
         fields={ACCOUNT_LIST_FIELDS}

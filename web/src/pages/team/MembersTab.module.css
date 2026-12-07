@@ -1,9 +1,5 @@
-/* Thẻ Thành viên (theo member-info.css, teams.css của bản mẫu): khung có tiêu đề, danh sách Chờ xử lí, bảng thành viên. */
+/* Thẻ Thành viên (theo member-info.css, teams.css của bản mẫu): khung (đầu khung: SectionHead), danh sách Chờ xử lí, bảng thành viên. */
 .card{display:grid;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);min-width:0}
-.head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:24px 24px 0}
-.titleGroup{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.title{font-size:17px;font-weight:600;min-width:0}
-.count{font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
 .empty{margin:16px 24px 24px;padding:14px 16px;border:1px dashed var(--line-2);border-radius:12px;font-size:13px;color:var(--muted);text-align:center}
 
 /* danh sách việc chờ: khung viền, mỗi việc một dòng */
@@ -30,7 +26,6 @@
 .foot{margin:0;padding:14px 24px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 
 @media (max-width:640px){
-  .head{padding:20px 16px 0}
   .list{margin:16px 16px 20px}
   .empty{margin:16px 16px 20px}
   .foot{padding:14px 16px}
