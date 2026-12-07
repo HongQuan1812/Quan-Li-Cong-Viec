@@ -9,6 +9,10 @@ Bản mẫu đã chốt nghiệp vụ là artifact "Quản lý công việc" (c�
 
 Xem @plan.md
 
+## Cách làm việc
+
+Xem @cach-lam-viec.md
+
 ## Nghiệp vụ
 
 Chi tiết: `docs/01` → `docs/12` (đọc theo bảng trong `README.md`). **Docs là nguồn đúng**: code theo docs; nghiệp vụ đổi thì sửa docs trước.
