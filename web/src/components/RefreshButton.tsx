@@ -1,5 +1,5 @@
 /* Nút ↻ ngay bên phải tiêu đề mỗi khung: tải lại riêng dữ liệu của khung đó, không phải tải lại cả trang. */
-import type { UseQueryResult } from '@tanstack/react-query';
+import type { LoadResult } from './LoadError';
 import { useToast } from './Toast';
 import styles from './RefreshButton.module.css';
 
@@ -7,7 +7,7 @@ import styles from './RefreshButton.module.css';
  * Nút tải lại. Đang tải thì biểu tượng xoay và nút bị khóa; dữ liệu cũ vẫn hiện trong lúc chờ.
  * Tải lại bị lỗi mà khung đang có dữ liệu thì giữ dữ liệu cũ và hiện toast đỏ;
  * khung chưa có dữ liệu thì câu báo lỗi đã nằm sẵn trong khung (LoadError), không hiện toast.
- * @param query  kết quả useQuery của khung
+ * @param query  kết quả useQuery của khung (hoặc thứ có isFetching, refetch như vậy, vd useScrollList)
  * @param label  tên khung, cho trình đọc màn hình và chữ khi rê chuột, vd "Đơn đã nộp"
  * @param size   'small': nút nhỏ đặt ngay bên phải tiêu đề khung · 'normal' (mặc định): cạnh câu báo lỗi
  * @param onRefresh  việc làm thêm khi bấm (vd kiểm tra lại, tải lại dữ liệu khác của khung); bỏ trống = chỉ tải lại query
@@ -19,7 +19,7 @@ export function RefreshButton({
   size = 'normal',
   onRefresh,
 }: {
-  query: UseQueryResult<unknown>;
+  query: { isFetching: boolean; refetch: () => Promise<LoadResult> };
   label: string;
   size?: 'normal' | 'small';
   onRefresh?: () => void;
@@ -31,7 +31,7 @@ export function RefreshButton({
   const refresh = async () => {
     onRefresh?.();
     const result = await query.refetch();
-    if (result.isError && result.data !== undefined) toast(result.error.message, 'error');
+    if (result.isError && result.data !== undefined && result.error) toast(result.error.message, 'error');
   };
 
   return (

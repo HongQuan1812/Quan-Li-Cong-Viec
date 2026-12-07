@@ -7,7 +7,7 @@ import { MEMBER_BLOCKS, MEMBERSHIP_REQUEST_KINDS } from '../aux-schema/teams--re
 import { TEAM_INVITE_EMAIL_PATTERN } from '../business-rules/teams--membership';
 import { SaveMemberInfoRequestSchema } from './member-info';
 import { PublicTeamSchema } from './teams';
-import { PersonSchema } from './common';
+import { ListPageMetaSchema, PersonSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -20,7 +20,8 @@ export const MEMBERSHIP_ENDPOINTS = {
   myRequest: '/teams/:teamId/my-request',
   /** POST → LeaveTeamResponse: rời nhóm, hoặc gửi yêu cầu rời (nhóm duyệt lúc ra) */
   leave: '/teams/:teamId/leave',
-  /** GET → TeamMembershipRequestsResponse: khung Chờ xử lí (người duyệt thấy hết; người mời thấy lời mời mình gửi) */
+  /** GET ?<một trang> (listQueryParams ở common.ts; chỉ page, pageSize) → TeamMembershipRequestsResponse: một trang của khung Chờ xử lí, cũ trước
+      (người duyệt thấy hết; người mời thấy lời mời mình gửi) */
   requests: '/teams/:teamId/requests',
   /** POST InviteRequest → MembershipRequest (201): mời một người bằng Gmail (quyền Mời thành viên hoặc Quản lí nhóm) */
   invites: '/teams/:teamId/invites',
@@ -93,8 +94,8 @@ export const MembershipRequestSchema = z.object({
 });
 export type MembershipRequest = z.infer<typeof MembershipRequestSchema>;
 
-/** Trả về từ GET /teams/:teamId/requests. Cũ trước. */
-export const TeamMembershipRequestsResponseSchema = z.object({ requests: z.array(MembershipRequestSchema) });
+/** Trả về từ GET /teams/:teamId/requests: một trang, cũ trước. */
+export const TeamMembershipRequestsResponseSchema = ListPageMetaSchema.extend({ requests: z.array(MembershipRequestSchema) });
 export type TeamMembershipRequestsResponse = z.infer<typeof TeamMembershipRequestsResponseSchema>;
 
 /* ---------- Câu thông báo ---------- */

@@ -12,6 +12,7 @@ import {
   taskPath,
   taskPeoplePath,
   taskPlanPath,
+  teamTaskCountsPath,
   teamTasksPath,
   type CreateTaskRequest,
   type TaskAcceptRole,
@@ -19,30 +20,60 @@ import {
   type EditTaskRequest,
   type TaskAssigneesResponse,
   type TaskDetail,
+  type TaskGroupCountsResponse,
+  type TaskPageResponse,
   type TaskPeople,
   type TaskPlan,
   type TaskSummary,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
+import { listPath, toListPage, type ListSource } from './lists';
 
 /** Khóa lưu tạm mọi dữ liệu việc trong TanStack Query. */
 export const TASKS_KEY = ['tasks'] as const;
 
+/** Danh sách việc nào: việc của một nhóm (thẻ Phân công) · Việc của tôi (gom mọi nhóm của mình, kèm việc cá nhân). */
+export type TaskListScope = { teamId: string } | 'mine';
+
 /**
- * Việc của một nhóm mình thấy được (thẻ Phân công), mới tạo lên trên.
- * @param teamId  id nhóm
- * @returns       kết quả useQuery; data = các việc
+ * Khóa lưu tạm, đường dẫn API của một danh sách việc.
+ * @param scope  danh sách nào
+ * @returns      khóa gốc; đường dẫn một trang; đường dẫn số việc từng nhóm
  */
-export function useTeamTasks(teamId: string) {
-  return useQuery({ queryKey: [...TASKS_KEY, 'team', teamId], queryFn: () => apiFetch<TaskSummary[]>(teamTasksPath(teamId)) });
+function taskListApi(scope: TaskListScope) {
+  return scope === 'mine'
+    ? { queryKey: [...TASKS_KEY, 'mine'], listPath: ENDPOINTS.tasks.myTasks, countsPath: ENDPOINTS.tasks.myTaskCounts }
+    : { queryKey: [...TASKS_KEY, 'team', scope.teamId], listPath: teamTasksPath(scope.teamId), countsPath: teamTaskCountsPath(scope.teamId) };
 }
 
 /**
- * Việc của tôi: gom mọi nhóm của mình, kèm việc cá nhân.
- * @returns  kết quả useQuery; data = các việc
+ * Nguồn các trang của một danh sách việc (mới tạo lên trên); mỗi nhóm của danh sách là một bộ lọc (taskListGroupFilters).
+ * @param scope  danh sách nào
+ * @returns      ListSource; dùng useMemo để giữ nguyên tham chiếu
  */
-export function useMyTasks() {
-  return useQuery({ queryKey: [...TASKS_KEY, 'mine'], queryFn: () => apiFetch<TaskSummary[]>(ENDPOINTS.tasks.myTasks) });
+export function taskListSource(scope: TaskListScope): ListSource<TaskSummary> {
+  const { queryKey, listPath: path } = taskListApi(scope);
+  return {
+    queryKey: [...queryKey, 'list'],
+    fetchPage: async (listQuery) => {
+      const page = await apiFetch<TaskPageResponse>(listPath(path, listQuery));
+      return toListPage(page.tasks, page);
+    },
+  };
+}
+
+/**
+ * Số việc ở từng nhóm của một danh sách việc.
+ * @param scope  danh sách nào
+ * @returns      kết quả useQuery; data = số việc theo nhóm
+ */
+export function useTaskGroupCounts(scope: TaskListScope) {
+  const { queryKey, countsPath } = taskListApi(scope);
+  return useQuery({
+    queryKey: [...queryKey, 'counts'],
+    queryFn: () => apiFetch<TaskGroupCountsResponse>(countsPath),
+    select: (response) => response.counts,
+  });
 }
 
 /**

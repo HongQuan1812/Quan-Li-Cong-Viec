@@ -1,9 +1,14 @@
 /* Khung Danh sách công việc (taskListCard, renderTodoGroups của bản mẫu): thẻ Phân công, Việc của tôi.
    Hai phần: Trạng thái việc, Riêng bạn; mỗi nhóm một hàng tên bấm để mở / đóng. Mở trang thì mọi nhóm đều đóng; nhóm đã mở / đóng được nhớ tới khi tải lại trang.
+   Phân trang ở máy chủ (docs 09): tên nhóm ghi số việc máy chủ đếm; mở nhóm thì tải từng trang, cuộn gần hết thì tải tiếp (useScrollList).
    Tìm, sắp xếp, lọc làm ở bước 4f. */
-import { useRef, useState, type ReactNode } from 'react';
-import type { UseQueryResult } from '@tanstack/react-query';
-import { TASK_LIST_GROUP_LABEL, TASK_LIST_PARTS, taskListGroupOf, vietnamNow, type TaskListGroup, type TaskSummary } from '@qlcv/shared';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { SCROLL_PAGE_SIZE, TASK_LIST_GROUP_LABEL, TASK_LIST_PARTS, taskListGroupFilters, vietnamNow, type TaskListGroup, type TaskSummary } from '@qlcv/shared';
+import { taskListSource, useTaskGroupCounts, type TaskListScope } from '../../api/tasks';
+import type { ListSource } from '../../api/lists';
+import { LoadMore } from '../../components/list/LoadMore';
+import { NO_LIST_CRITERIA, useScrollList } from '../../components/list/useScrollList';
 import { ListCard } from '../../components/ListCard';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
@@ -30,8 +35,8 @@ const GROUP_COLOR: Record<TaskListGroup, string> = {
 const openGroups = new Set<TaskListGroup>();
 
 interface TaskListCardProps {
-  /** kết quả useQuery của danh sách việc */
-  query: UseQueryResult<TaskSummary[]>;
+  /** danh sách nào: việc của một nhóm, Việc của tôi */
+  scope: TaskListScope;
   /** các nút bên phải tiêu đề (Thêm việc) */
   actions?: ReactNode;
   /** ghi nhóm của việc cạnh tên (Việc của tôi) */
@@ -45,15 +50,21 @@ interface TaskListCardProps {
  * @param props  xem TaskListCardProps
  * @returns      <section>
  */
-export function TaskListCard({ query, actions, showTeam = false, backTo }: TaskListCardProps) {
+export function TaskListCard({ scope, actions, showTeam = false, backTo }: TaskListCardProps) {
   const { user } = useAuth();
-  const loadError = loadErrorMessage(query);
+  const queryClient = useQueryClient();
+  const countsQuery = useTaskGroupCounts(scope);
+  // Giữ nguồn theo danh sách (scope dựng lại mỗi lần vẽ, scopeKey đại diện cho nó)
+  const scopeKey = scope === 'mine' ? scope : scope.teamId;
+  const source = useMemo(() => taskListSource(scope), [scopeKey]);
+  const loadError = loadErrorMessage(countsQuery);
   const now = vietnamNow();
-  const groupOf = (task: TaskSummary) => taskListGroupOf(task, user.id, now);
+  // ↻: tải lại số việc và mọi trang đang hiện của các nhóm đang mở
+  const refresh = <RefreshButton query={countsQuery} label="danh sách công việc" size="small" onRefresh={() => void queryClient.invalidateQueries({ queryKey: source.queryKey })} />;
 
   return (
-    <ListCard title="Danh sách công việc" refresh={<RefreshButton query={query} label="danh sách công việc" size="small" />} actions={actions}>
-      {!query.data ? (
+    <ListCard title="Danh sách công việc" refresh={refresh} actions={actions}>
+      {!countsQuery.data ? (
         <div className={styles.groups}>{loadError ? <LoadError message={loadError} /> : <p className={styles.groupEmpty}>Đang tải danh sách công việc…</p>}</div>
       ) : (
         <div className={styles.groups}>
@@ -62,7 +73,7 @@ export function TaskListCard({ query, actions, showTeam = false, backTo }: TaskL
               <h2 className={styles.partTitle}>{part.title}</h2>
               <div className={styles.box}>
                 {part.groups.map((group) => (
-                  <TaskGroup key={group} group={group} tasks={query.data.filter((task) => groupOf(task) === group)} userId={user.id} now={now} showTeam={showTeam} backTo={backTo} />
+                  <TaskGroup key={group} group={group} count={countsQuery.data[group]} source={source} userId={user.id} now={now} showTeam={showTeam} backTo={backTo} />
                 ))}
               </div>
             </section>
@@ -75,8 +86,10 @@ export function TaskListCard({ query, actions, showTeam = false, backTo }: TaskL
 
 interface TaskGroupProps {
   group: TaskListGroup;
-  /** các việc của nhóm, đã sắp xếp */
-  tasks: readonly TaskSummary[];
+  /** số việc của nhóm (máy chủ đếm) */
+  count: number;
+  /** nguồn các trang của danh sách */
+  source: ListSource<TaskSummary>;
   userId: string;
   now: string;
   showTeam: boolean;
@@ -85,11 +98,15 @@ interface TaskGroupProps {
 
 /**
  * Một nhóm: hàng tên (chấm màu, tên, số việc), các dòng việc cuộn riêng; lăn chuột tới đáy nhóm thì cuộn tiếp ra trang.
+ * Mở nhóm mới tải việc của nhóm, cuộn gần hết thì tải tiếp.
  * @param props  xem TaskGroupProps
  * @returns      <details>
  */
-function TaskGroup({ group, tasks, userId, now, showTeam, backTo }: TaskGroupProps) {
+function TaskGroup({ group, count, source, userId, now, showTeam, backTo }: TaskGroupProps) {
   const [open, setOpen] = useState(() => openGroups.has(group));
+  const criteria = useMemo(() => ({ ...NO_LIST_CRITERIA, filters: taskListGroupFilters(group) }), [group]);
+  const list = useScrollList({ source, criteria, pageSize: SCROLL_PAGE_SIZE, getRowId: (task) => task.id, enabled: open && count > 0 });
+  const listError = loadErrorMessage(list.query);
   const [scrolled, setScrolled] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   useWheelPassThrough(listRef, open);
@@ -107,7 +124,7 @@ function TaskGroup({ group, tasks, userId, now, showTeam, backTo }: TaskGroupPro
 
   return (
     <details
-      className={`${styles.group} ${tasks.length ? '' : styles.emptyGroup} ${scrolled ? styles.scrolled : ''}`}
+      className={`${styles.group} ${count ? '' : styles.emptyGroup} ${scrolled ? styles.scrolled : ''}`}
       open={open}
       onToggle={(event) => toggle(event.currentTarget.open)}
     >
@@ -117,13 +134,22 @@ function TaskGroup({ group, tasks, userId, now, showTeam, backTo }: TaskGroupPro
         </svg>
         <span className={styles.dot} style={{ background: GROUP_COLOR[group] }} aria-hidden="true" />
         <h3>{label}</h3>
-        <span className={styles.count}>{tasks.length}</span>
+        <span className={styles.count}>{count}</span>
       </summary>
       <div ref={listRef} className={styles.list} role="region" aria-label={`Danh sách ${label}`} tabIndex={0} onScroll={(event) => setScrolled(event.currentTarget.scrollTop > 0)}>
-        {tasks.length ? (
-          tasks.map((task) => <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} backTo={backTo} />)
-        ) : (
+        {!count ? (
           <div className={styles.groupEmpty}>Không có công việc trong nhóm này.</div>
+        ) : listError ? (
+          <LoadError message={listError} compact />
+        ) : list.rows.length ? (
+          <>
+            {list.rows.map((task) => (
+              <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} backTo={backTo} />
+            ))}
+            <LoadMore hasMore={list.hasMore} loading={list.isLoadingMore} onLoadMore={list.loadMore} shownCount={list.rows.length} />
+          </>
+        ) : (
+          <div className={styles.groupEmpty}>Đang tải…</div>
         )}
       </div>
     </details>

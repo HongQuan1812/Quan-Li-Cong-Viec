@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FilterJoin, ListFilter, ListFilterGroup, ListFilterNode, ListQuery } from '../aux-schema/lists';
-import { activeFilterRules, applyListQuery, filterOptionsOf, filterRows, sortRows, type TableField } from './lists--query';
+import type { FilterJoin, ListFilter, ListFilterGroup, ListFilterNode } from '../aux-schema/lists';
+import { activeFilterRules, filterOptionsOf, filterRows, listPageOf, sortRows, type TableField } from './lists--query';
 
 /* Dữ liệu thử: một bảng đơn nhỏ, có ô trống ở cột số tín chỉ và cột người xử lí. */
 interface TestRow {
@@ -39,13 +39,6 @@ const ROWS: TestRow[] = [
  * @returns     mã đơn theo thứ tự
  */
 const codesOf = (rows: readonly TestRow[]) => rows.map((row) => row.code);
-
-/**
- * Một lần hỏi trang, mặc định trang 1, 2 dòng mỗi trang, không tìm, không xếp, không lọc.
- * @param changes  phần khác mặc định
- * @returns        lần hỏi trang
- */
-const listQueryOf = (changes: Partial<ListQuery>): ListQuery => ({ page: 1, pageSize: 2, search: '', sort: [], filters: NO_FILTERS, ...changes });
 
 /** Nhóm lọc không có mục nào (không lọc). */
 const NO_FILTERS: ListFilterGroup = { join: 'and', children: [] };
@@ -144,31 +137,13 @@ describe('filterOptionsOf', () => {
   });
 });
 
-describe('applyListQuery', () => {
-  const defaultSorting = [{ id: 'submittedAt', desc: true }, { id: 'code', desc: true }];
-
-  it('trả đúng trang theo thứ tự mặc định, kèm tổng số dòng khớp', () => {
-    const secondPage = applyListQuery(ROWS, FIELDS, listQueryOf({ page: 2 }), defaultSorting);
-    expect(codesOf(secondPage.rows)).toEqual(['A-10', 'A-1']);
-    expect(secondPage.total).toBe(4);
-    expect(secondPage.page).toBe(2);
-  });
-
-  it('tìm, lọc trước rồi mới chia trang; lựa chọn lọc lấy trên mọi dòng, không theo bộ lọc', () => {
-    const filtered = applyListQuery(
-      ROWS,
-      FIELDS,
-      listQueryOf({ search: 'dang xet', filters: groupOf('and', equals('handler', 'cb-2')) }),
-      defaultSorting,
-    );
-    expect(codesOf(filtered.rows)).toEqual(['A-3']);
-    expect(filtered.total).toBe(1);
-    expect(filtered.filterOptions.handler).toHaveLength(2);
+describe('listPageOf', () => {
+  it('trả trang đã hỏi và số dòng bỏ qua', () => {
+    expect(listPageOf(4, { page: 2, pageSize: 2 })).toEqual({ page: 2, offset: 2 });
   });
 
   it('hỏi quá trang cuối thì trả trang cuối; không có dòng nào thì trang 1', () => {
-    expect(applyListQuery(ROWS, FIELDS, listQueryOf({ page: 9 }), defaultSorting).page).toBe(2);
-    const empty = applyListQuery(ROWS, FIELDS, listQueryOf({ page: 3, search: 'không có' }), defaultSorting);
-    expect(empty).toMatchObject({ rows: [], total: 0, page: 1 });
+    expect(listPageOf(4, { page: 9, pageSize: 2 })).toEqual({ page: 2, offset: 2 });
+    expect(listPageOf(0, { page: 3, pageSize: 2 })).toEqual({ page: 1, offset: 0 });
   });
 });

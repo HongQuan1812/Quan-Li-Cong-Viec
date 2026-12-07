@@ -11,7 +11,6 @@ import {
   COMMON_MESSAGES,
   CreateAccountRequestSchema,
   UpdateAccountRequestSchema,
-  parseListQuery,
   parseUserIdsParam,
   type Account,
   type AccountCccdsResponse,
@@ -21,6 +20,7 @@ import {
 } from '@qlcv/shared';
 import { CurrentUser, RequireAdmin } from '../auth/require-permission.decorator';
 import { ApiException } from '../common/api-exception';
+import { readListQuery } from '../common/list-page';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
@@ -40,9 +40,7 @@ export class AccountsController {
   @Get(ACCOUNT_ENDPOINTS.list)
   @ApiOkResponse({ schema: openApiSchemaOf(AccountsResponseSchema) })
   list(@Query() queryParams: Record<string, string | undefined>): Promise<AccountsResponse> {
-    const listQuery = parseListQuery(queryParams, ACCOUNT_LIST_FIELDS);
-    if (!listQuery) throw new ApiException(422, COMMON_MESSAGES.listQuery);
-    return this.accountsService.findPage(listQuery);
+    return this.accountsService.findPage(readListQuery(queryParams, ACCOUNT_LIST_FIELDS));
   }
 
   /**

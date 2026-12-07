@@ -26,9 +26,6 @@ export const TASK_DETAIL_INCLUDE = {
 
 export type TaskDetailRow = Prisma.TaskGetPayload<{ include: typeof TASK_DETAIL_INCLUDE }>;
 
-/** Thứ tự mặc định của danh sách: việc mới tạo lên trên (như bản mẫu). */
-export const TASK_ORDER_BY = [{ createdAt: 'desc' }, { id: 'desc' }] satisfies Prisma.TaskOrderByWithRelationInput[];
-
 /** Một thành viên kèm nhóm, vai trò: đủ để dựng quyền của người đó ở nhóm. */
 export interface MemberWithRole {
   team: { ownerId: string; personal: boolean };

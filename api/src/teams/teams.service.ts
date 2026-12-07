@@ -8,20 +8,23 @@ import {
   TEAM_MESSAGES,
   TEAM_SEARCH_MIN_LENGTH,
   canApproveMembers,
-  teamMatchesSearch,
+  teamSearchParts,
   teamNameTagKey,
+  type ListQuery,
   type PublicTeam,
+  type PublicTeamsResponse,
   type Team,
   type TeamAccess,
   type TeamRequest,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
+import { findListPage, sortByIds, textMatches, type ListSource } from '../common/list-page';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
 import { usableAnswers } from './member-info-rows';
 import { TEAM_INFO_FIELD_SELECT, toTeamInfoField } from './team-settings.service';
 import { toVietnamTime } from '../common/vietnam-time';
-import type { Prisma } from '../generated/prisma/client';
+import { Prisma } from '../generated/prisma/client';
 
 /** Đọc phần chung của nhóm: người tạo, chủ nhóm, số thành viên. */
 export const PUBLIC_TEAM_INCLUDE = {
@@ -128,20 +131,33 @@ export class TeamsService {
   }
 
   /**
-   * Tìm nhóm công khai mình chưa ở, chưa được mời, chưa xin vào (hai loại sau hiện ở mục Lời mời, Đang chờ duyệt). Nhóm riêng tư không bao giờ có ở đây.
-   * @param userId  id người dùng
-   * @param typed   chữ gõ: tên, "tên#mã" hoặc "#mã"; dưới 2 kí tự thì không tìm
-   * @returns       các nhóm khớp, cũ trước
+   * Một trang nhóm công khai mình chưa ở, chưa được mời, chưa xin vào (hai loại sau hiện ở mục Lời mời, Đang chờ duyệt), khớp chữ gõ, cũ trước.
+   * Nhóm riêng tư không bao giờ có ở đây.
+   * @param userId     id người dùng
+   * @param listQuery  trang, số dòng; search là chữ gõ: tên, "tên#mã" hoặc "#mã" (teamSearchParts), dưới 2 kí tự thì không tìm
+   * @returns          theo PublicTeamsResponseSchema
    */
-  async searchPublicTeams(userId: string, typed: string): Promise<PublicTeam[]> {
-    if (typed.trim().length < TEAM_SEARCH_MIN_LENGTH) return [];
-    const teams = await this.prisma.team.findMany({
-      where: { personal: false, visibility: 'public', members: { none: { userId } }, requests: { none: { userId } } },
-      include: PUBLIC_TEAM_INCLUDE,
-      orderBy: { createdAt: 'asc' },
-    });
-    return teams.filter((team) => teamMatchesSearch({ name: team.name, tag: team.tag ?? '' }, typed)).map(toPublicTeam);
+  async searchPublicTeams(userId: string, listQuery: ListQuery): Promise<PublicTeamsResponse> {
+    if (listQuery.search.trim().length < TEAM_SEARCH_MIN_LENGTH) return { teams: [], total: 0, page: 1, filterOptions: {} };
+    const source: ListSource = {
+      from: Prisma.sql`"Team" t`,
+      where: Prisma.sql`NOT t.personal AND t.visibility = 'public'
+        AND NOT EXISTS (SELECT 1 FROM "Member" m WHERE m."teamId" = t.id AND m."userId" = ${userId})
+        AND NOT EXISTS (SELECT 1 FROM "MembershipRequest" q WHERE q."teamId" = t.id AND q."userId" = ${userId})`,
+      id: Prisma.sql`t.id`,
+      fields: [],
+      searchWhere: (typed) => {
+        const parts = teamSearchParts(typed);
+        const tag = parts.tag === null ? Prisma.sql`TRUE` : textMatches(Prisma.sql`t.tag`, parts.tag, 'startsWith');
+        return Prisma.sql`${textMatches(Prisma.sql`t.name`, parts.name, 'contains')} AND ${tag}`;
+      },
+      tieBreak: Prisma.sql`t."createdAt", t.id`,
+    };
+    const { ids, ...pageMeta } = await findListPage<string>(this.prisma, source, listQuery);
+    const teams = await this.prisma.team.findMany({ where: { id: { in: ids } }, include: PUBLIC_TEAM_INCLUDE });
+    return { teams: sortByIds(ids, teams, (team) => team.id).map(toPublicTeam), ...pageMeta };
   }
+
 
   /**
    * Tạo nhóm: người tạo là chủ nhóm, vai trò đầu tiên (Trưởng nhóm, đủ mọi quyền).

@@ -60,12 +60,15 @@ describe('teams', () => {
   it('tìm nhóm công khai: chỉ nhóm mình chưa ở, từ 2 kí tự; nhóm riêng tư không bao giờ hiện', async () => {
     const cookie = await loginAs(app, 'u7');
     const search = async (typed: string) =>
-      PublicTeamsResponseSchema.parse((await call(cookie, 'get', `/search?q=${encodeURIComponent(typed)}`).expect(200)).body).teams.map((team) => team.id);
+      PublicTeamsResponseSchema.parse((await call(cookie, 'get', `/search?search=${encodeURIComponent(typed)}`).expect(200)).body).teams.map((team) => team.id);
     expect(await search('tuyen sinh')).toEqual(['t3']);
     expect(await search('#cl')).toEqual(['t4']);
     expect(await search('cộng')).toEqual(['t4']);
     expect(await search('phong dao tao')).toEqual([]);
     expect(await search('t')).toEqual([]);
+    // Một trang như mọi danh sách, kèm tổng
+    const page = PublicTeamsResponseSchema.parse((await call(cookie, 'get', '/search?search=%23cl&page=3&pageSize=1').expect(200)).body);
+    expect(page).toMatchObject({ page: 1, total: 1, teams: [{ id: 't4' }] });
   });
 
   it('người ngoài, nhóm cá nhân: 404', async () => {

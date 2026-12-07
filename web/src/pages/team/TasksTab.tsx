@@ -2,7 +2,6 @@
    Khung Theo trạng thái, Theo nhóm công việc, nút Thống kê thêm ở bước 4e, 4f. */
 import { useState } from 'react';
 import { canCreateTask, taskCreateMode } from '@qlcv/shared';
-import { useTeamTasks } from '../../api/tasks';
 import { teamPagePath } from '../../app/paths';
 import { Button } from '../../components/Button';
 import { TEAM_TASKS_BACK_LABEL } from '../../features/tasks/taskBack';
@@ -16,7 +15,6 @@ import { useTeamOutlet } from './teamOutlet';
  */
 export function TasksTab() {
   const { team, access } = useTeamOutlet();
-  const tasksQuery = useTeamTasks(team.id);
   const [formOpen, setFormOpen] = useState(false);
   // Nhóm thường: có quyền Duyệt và giao thì thêm và giao, không thì chờ duyệt
   const mode = taskCreateMode(access) === 'assign' ? 'assign' : 'propose';
@@ -24,7 +22,7 @@ export function TasksTab() {
   return (
     <>
       <TaskListCard
-        query={tasksQuery}
+        scope={{ teamId: team.id }}
         backTo={{ label: TEAM_TASKS_BACK_LABEL, path: teamPagePath(team.id) }}
         actions={
           canCreateTask(access) && (

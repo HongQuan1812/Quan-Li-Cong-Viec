@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   ACCOUNT_LIST_DEFAULT_SORTING,
-  ACCOUNT_LIST_FIELDS,
   ACCOUNT_MESSAGES,
+  APP_ROLE_IDS,
+  APP_ROLE_LABEL,
   accountRoleLockReason,
-  applyListQuery,
   maskCccd,
   type Account,
   type AccountCccdsResponse,
@@ -18,9 +18,10 @@ import {
   type UpdateAccountRequest,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
+import { findListPage, sortByIds, sqlCase, type ListSource } from '../common/list-page';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
-import type { Prisma, User } from '../generated/prisma/client';
+import { Prisma, type User } from '../generated/prisma/client';
 import { createPersonalTeam } from '../teams/personal-team';
 import { fixedProfileFieldsInput } from '../users/fixed-profile-fields';
 
@@ -33,11 +34,44 @@ const WITH_FIXED_VALUES = {
 } satisfies Prisma.UserInclude;
 type UserWithFixedValues = Prisma.UserGetPayload<{ include: typeof WITH_FIXED_VALUES }>;
 
-/** Tài khoản đã đọc: dòng bảng (CCCD che) và CCCD đầy đủ (để tìm, để Hiện CCCD). */
-interface LoadedAccount {
-  account: Account;
-  fullCccd: string | null;
-}
+/**
+ * Giá trị chính của một trường cố định, đọc trong SQL (như WITH_FIXED_VALUES).
+ * @param fixedKey  'phone' | 'cccd'
+ * @returns         biểu thức chữ; chưa có: NULL
+ */
+const fixedValueSql = (fixedKey: FixedProfileFieldKey) => Prisma.sql`(
+  SELECT v.value FROM "ProfileField" f JOIN "ProfileValue" v ON v."fieldId" = f.id
+  WHERE f."userId" = u.id AND f."fixedKey" = ${fixedKey} ORDER BY v.position LIMIT 1)`;
+
+/** Bảng tài khoản (cột theo ACCOUNT_LIST_FIELDS của shared): SĐT hiện như formatPhone, CCCD che như maskCccd nhưng tìm được theo số đầy đủ. */
+const ACCOUNT_LIST_SOURCE: ListSource = (() => {
+  const phone = fixedValueSql('phone');
+  const cccd = fixedValueSql('cccd');
+  return {
+    from: Prisma.sql`"User" u`,
+    id: Prisma.sql`u.id`,
+    fields: [
+      { key: 'name', type: 'text', value: Prisma.sql`u.name` },
+      { key: 'email', type: 'text', value: Prisma.sql`u.email` },
+      {
+        key: 'role',
+        type: 'select',
+        value: Prisma.sql`u.role`,
+        label: sqlCase(Prisma.sql`u.role`, APP_ROLE_LABEL),
+        order: sqlCase(Prisma.sql`u.role`, Object.fromEntries(APP_ROLE_IDS.map((roleId, index) => [roleId, index]))),
+      },
+      {
+        key: 'phone',
+        type: 'text',
+        value: Prisma.sql`regexp_replace(regexp_replace(${phone}, ${String.raw`^(\d{4})(\d{3})(\d{3})$`}, ${String.raw`\1 \2 \3`}), ${String.raw`^(\d{3})(\d{4})(\d{4})$`}, ${String.raw`\1 \2 \3`})`,
+      },
+      { key: 'cccd', type: 'text', value: Prisma.sql`(SELECT CASE WHEN c = '' THEN NULL ELSE repeat('•', greatest(0, length(c) - 4)) || right(c, 4) END FROM (SELECT ${cccd} AS c) AS cccd)` },
+    ],
+    extraSearch: [cccd],
+    defaultSorting: ACCOUNT_LIST_DEFAULT_SORTING,
+    tieBreak: Prisma.sql`u.id`,
+  };
+})();
 
 @Injectable()
 export class AccountsService {
@@ -57,14 +91,10 @@ export class AccountsService {
   /**
    * Dựng một dòng của bảng tài khoản.
    * @param user  người dùng kèm trường cố định
-   * @returns     dòng bảng (CCCD che) và CCCD đầy đủ
+   * @returns     dòng bảng (CCCD che)
    */
-  private toLoadedAccount(user: UserWithFixedValues): LoadedAccount {
-    const fullCccd = this.fixedValueOf(user, 'cccd');
-    return {
-      account: { id: user.id, name: user.name, email: user.email, role: user.role, phone: this.fixedValueOf(user, 'phone'), maskedCccd: maskCccd(fullCccd) },
-      fullCccd,
-    };
+  private toAccount(user: UserWithFixedValues): Account {
+    return { id: user.id, name: user.name, email: user.email, role: user.role, phone: this.fixedValueOf(user, 'phone'), maskedCccd: maskCccd(this.fixedValueOf(user, 'cccd')) };
   }
 
   /**
@@ -73,17 +103,11 @@ export class AccountsService {
    * @returns          theo AccountsResponseSchema
    */
   async findPage(listQuery: ListQuery): Promise<AccountsResponse> {
-    const loaded = (await this.prisma.user.findMany({ include: WITH_FIXED_VALUES })).map((user) => this.toLoadedAccount(user));
-    const fullCccdById = new Map(loaded.map(({ account, fullCccd }) => [account.id, fullCccd ?? '']));
-    const { rows, ...pageMeta } = applyListQuery(
-      loaded.map(({ account }) => account),
-      ACCOUNT_LIST_FIELDS,
-      listQuery,
-      ACCOUNT_LIST_DEFAULT_SORTING,
-      (account) => [fullCccdById.get(account.id) ?? ''],
-    );
-    return { accounts: rows, ...pageMeta };
+    const { ids, ...pageMeta } = await findListPage<string>(this.prisma, ACCOUNT_LIST_SOURCE, listQuery);
+    const users = await this.prisma.user.findMany({ where: { id: { in: ids } }, include: WITH_FIXED_VALUES });
+    return { accounts: sortByIds(ids, users, (user) => user.id).map((user) => this.toAccount(user)), ...pageMeta };
   }
+
 
   /**
    * CCCD đầy đủ của các tài khoản được hỏi.
@@ -127,7 +151,7 @@ export class AccountsService {
         await createPersonalTeam(transaction, userId);
         return createdUser;
       });
-      return this.toLoadedAccount(user).account;
+      return this.toAccount(user);
     } catch (error) {
       if (isUniqueViolation(error)) throw new ApiException(409, ACCOUNT_MESSAGES.emailTaken);
       throw error;
@@ -156,7 +180,7 @@ export class AccountsService {
       await this.setMainFixedValue(transaction, userId, 'cccd', accountInput.cccd);
 
       const updated = await transaction.user.findUniqueOrThrow({ where: { id: userId }, include: WITH_FIXED_VALUES });
-      return this.toLoadedAccount(updated).account;
+      return this.toAccount(updated);
     });
   }
 

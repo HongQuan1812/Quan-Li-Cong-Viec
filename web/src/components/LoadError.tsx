@@ -5,15 +5,18 @@ import styles from './LoadError.module.css';
 /** Câu báo khi lỗi không kèm câu nào (vd mất mạng giữa chừng). */
 const DEFAULT_LOAD_ERROR_TEXT = 'Không tải được dữ liệu.';
 
+/** Kết quả một lần tải: useQuery, hoặc gộp nhiều trang (useScrollList). */
+export type LoadResult = Pick<UseQueryResult<unknown>, 'isError' | 'data' | 'error'>;
+
 /**
  * Câu báo lỗi của một lần tải dữ liệu, chỉ khi khung chưa có dữ liệu nào để hiện.
  * Đã có dữ liệu (tải lại bị lỗi) thì khung giữ dữ liệu cũ, lỗi báo bằng toast (xem RefreshButton).
  * @param query  kết quả useQuery của khung
  * @returns      câu báo lỗi; không lỗi, hoặc vẫn còn dữ liệu cũ, thì null
  */
-export function loadErrorMessage(query: UseQueryResult<unknown>): string | null {
+export function loadErrorMessage(query: LoadResult): string | null {
   if (!query.isError || query.data !== undefined) return null;
-  return query.error.message || DEFAULT_LOAD_ERROR_TEXT;
+  return query.error?.message || DEFAULT_LOAD_ERROR_TEXT;
 }
 
 /**

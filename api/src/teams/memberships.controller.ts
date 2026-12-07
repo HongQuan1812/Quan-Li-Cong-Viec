@@ -1,5 +1,5 @@
 /* Nhóm API memberships: vào, ra nhóm (lời mời, xin vào, xin rời, duyệt, rời nhóm, bỏ khỏi nhóm). */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   InviteRequestSchema,
@@ -25,6 +25,7 @@ import {
   type TeamMembershipRequestsResponse,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
+import { readListQuery } from '../common/list-page';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
@@ -74,12 +75,17 @@ export class MembershipsController {
     return this.membershipsService.leave(team.id, user.id, access);
   }
 
-  /** @returns khung Chờ xử lí · 403 không xem thẻ Thành viên được · 404 */
+  /** @returns một trang của khung Chờ xử lí · 422 tham số trang sai · 403 không xem thẻ Thành viên được · 404 */
   @Get(MEMBERSHIP_ENDPOINTS.requests)
   @RequireTeam(canMembersTab, TEAM_PERMISSION_MESSAGES.membersTab)
   @ApiOkResponse({ schema: openApiSchemaOf(TeamMembershipRequestsResponseSchema) })
-  async teamRequests(@CurrentUser() user: User, @CurrentTeam() { team, access }: TeamContext): Promise<TeamMembershipRequestsResponse> {
-    return { requests: await this.membershipsService.findTeamRequests(team.id, user.id, access) };
+  teamRequests(
+    @CurrentUser() user: User,
+    @CurrentTeam() { team, access }: TeamContext,
+    @Query() queryParams: Record<string, string | undefined>,
+  ): Promise<TeamMembershipRequestsResponse> {
+    // Khung Chờ xử lí không tìm, lọc, sắp xếp: không có cột nào
+    return this.membershipsService.findTeamRequests(team.id, user.id, access, readListQuery(queryParams, []));
   }
 
   /** @returns lời mời vừa tạo · 403 · 404 · 409 đã ở nhóm, đã được mời, đang xin vào · 422 Gmail sai, chưa có tài khoản, vai trò không có */

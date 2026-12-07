@@ -1,7 +1,7 @@
 /* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận,
    báo xong, xác nhận hoàn thành, sửa, đổi người, xóa.
-   GET /tasks/mine khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+   GET /tasks/mine, /tasks/mine/counts khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AcceptTaskRequestSchema,
@@ -14,7 +14,9 @@ import {
   TaskDetailSchema,
   TaskPeopleSchema,
   TaskPlanSchema,
-  TaskSummarySchema,
+  TASK_LIST_QUERY_FIELDS,
+  TaskGroupCountsResponseSchema,
+  TaskPageResponseSchema,
   canCreateTask,
   canPickTaskPeople,
   type AcceptTaskRequest,
@@ -25,11 +27,12 @@ import {
   type TaskPlan,
   type TaskAssigneesResponse,
   type TaskDetail,
-  type TaskSummary,
+  type TaskGroupCountsResponse,
+  type TaskPageResponse,
 } from '@qlcv/shared';
-import { z } from 'zod';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { ApiException } from '../common/api-exception';
+import { readListQuery } from '../common/list-page';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
@@ -65,7 +68,6 @@ function parseTaskId(taskId: string): number {
 }
 
 /** Danh sách việc trên Swagger. */
-const TaskListSchema = z.array(TaskSummarySchema);
 
 @ApiTags('tasks')
 @Controller()
@@ -80,12 +82,20 @@ export class TasksController {
     private readonly workflowService: WorkflowService,
   ) {}
 
-  /** @throws  404 không ở nhóm */
+  /** @throws  404 không ở nhóm · 422 tham số trang sai */
   @Get(TASK_ENDPOINTS.teamTasks)
   @RequireTeam()
-  @ApiOkResponse({ schema: openApiSchemaOf(TaskListSchema) })
-  listTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User): Promise<TaskSummary[]> {
-    return this.tasksService.listTeamTasks(team.id, access, user.id);
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskPageResponseSchema) })
+  listTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskPageResponse> {
+    return this.tasksService.listTeamTasks(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
+  }
+
+  /** @throws  404 không ở nhóm */
+  @Get(TASK_ENDPOINTS.teamTaskCounts)
+  @RequireTeam()
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskGroupCountsResponseSchema) })
+  countTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User): Promise<TaskGroupCountsResponse> {
+    return this.tasksService.countTeamTasks(team.id, access, user.id);
   }
 
   /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc · 422 ô sai, người được chọn không ở nhóm */
@@ -104,10 +114,17 @@ export class TasksController {
     return this.tasksService.listAssignees(team.id);
   }
 
+  /** @throws  422 tham số trang sai */
   @Get(TASK_ENDPOINTS.myTasks)
-  @ApiOkResponse({ schema: openApiSchemaOf(TaskListSchema) })
-  listMyTasks(@CurrentUser() user: User): Promise<TaskSummary[]> {
-    return this.tasksService.listMyTasks(user.id);
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskPageResponseSchema) })
+  listMyTasks(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskPageResponse> {
+    return this.tasksService.listMyTasks(user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
+  }
+
+  @Get(TASK_ENDPOINTS.myTaskCounts)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskGroupCountsResponseSchema) })
+  countMyTasks(@CurrentUser() user: User): Promise<TaskGroupCountsResponse> {
+    return this.tasksService.countMyTasks(user.id);
   }
 
   /** @throws  422 ô sai */

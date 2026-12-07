@@ -68,6 +68,9 @@ describe('memberships', () => {
     expect(approver.requests).toMatchObject([{ id: 'q1', kind: 'leave', user: { id: 'u12' }, leaveBlock: null }]);
     const inviter = TeamMembershipRequestsResponseSchema.parse((await call(await loginAs(app, 'u7'), 'get', '/t2/requests').expect(200)).body);
     expect(inviter.requests.map((pending) => pending.id)).toEqual(['q3']);
+    // Một trang như mọi danh sách: hỏi quá trang cuối thì trả trang cuối, kèm tổng
+    const pastLast = TeamMembershipRequestsResponseSchema.parse((await call(await loginAs(app, 'u3'), 'get', '/t1/requests?page=5&pageSize=1').expect(200)).body);
+    expect(pastLast).toMatchObject({ page: 1, total: 1, requests: [{ id: 'q1' }] });
   });
 
   it('tham gia nhóm duyệt lúc vào: chờ duyệt; duyệt xong là thành viên; rời nhóm duyệt lúc ra: chờ duyệt, hủy được', async () => {
@@ -78,7 +81,7 @@ describe('memberships', () => {
     // Xin vào: chờ duyệt, xin lại thì 409; không còn hiện ở tìm nhóm
     expect(JoinTeamResponseSchema.parse((await call(joiner.cookie, 'post', `/${team.id}/join`).expect(200)).body).status).toBe('pending');
     expect((await call(joiner.cookie, 'post', `/${team.id}/join`).expect(409)).body.message).toBe(MEMBERSHIP_MESSAGES.joinPending);
-    const found = PublicTeamsResponseSchema.parse((await call(joiner.cookie, 'get', `/search?q=${encodeURIComponent(`#${team.tag}`)}`).expect(200)).body);
+    const found = PublicTeamsResponseSchema.parse((await call(joiner.cookie, 'get', `/search?search=${encodeURIComponent(`#${team.tag}`)}`).expect(200)).body);
     expect(found.teams).toEqual([]);
 
     // Chủ nhóm thấy số chờ duyệt, duyệt → thành viên với vai trò mặc định (Thành viên, vai trò cuối)

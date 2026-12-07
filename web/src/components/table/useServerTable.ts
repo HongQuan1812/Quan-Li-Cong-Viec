@@ -7,16 +7,13 @@
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { listQueryParams, type FieldOption, type ListQuery } from '@qlcv/shared';
-import type { ListPage, ListSource } from '../../api/lists';
+import { pageQueryOptions, usePrefetchNextPage, type ListPage, type ListSource } from '../../api/lists';
 import { loadErrorMessage } from '../LoadError';
 import { readTableState, saveTableState } from './tableStateStore';
 import { createFilterGroup, isFilterActive, toListFilters, type FilterGroup, type SortRules } from './tableTools';
 
 /** Thời gian chờ sau lần gõ cuối rồi mới tìm trên máy chủ. */
 const SEARCH_DEBOUNCE_MS = 300;
-
-/** Một trang đã tải được coi là còn mới trong khoảng này: quay lại trang đó thì hiện ngay, không tải lại. */
-const PAGE_STALE_TIME_MS = 30_000;
 
 /** Giá trị rỗng dùng chung khi chưa tải xong, để bảng không bị tính lại mỗi lần vẽ. */
 const NO_FILTER_OPTIONS: Record<string, FieldOption[]> = {};
@@ -67,16 +64,6 @@ export interface ServerTable<Row> {
   isPageLoading: boolean;
   /** Câu báo khi chưa tải được trang nào; null = không lỗi */
   errorMessage: string | null;
-}
-
-/**
- * Khóa lưu tạm một trang: khóa gốc của nguồn, rồi các tham số của trang.
- * @param source     nguồn của bảng
- * @param listQuery  trang, số dòng, chữ tìm, sắp xếp, lọc
- * @returns          vd ['forms', 'mine', 'page', { page: '2', pageSize: '8' }]
- */
-function pageQueryKey<Row>(source: ListSource<Row>, listQuery: ListQuery): readonly unknown[] {
-  return [...source.queryKey, 'page', listQueryParams(listQuery)];
 }
 
 /**
@@ -142,12 +129,7 @@ export function useServerTable<Row>({
     filters: toListFilters(filters),
   };
   const listQueryKey = JSON.stringify(listQueryParams(listQuery));
-  const pageQuery = useQuery({
-    queryKey: pageQueryKey(source, listQuery),
-    queryFn: () => source.fetchPage(listQuery),
-    placeholderData: keepPreviousData,
-    staleTime: PAGE_STALE_TIME_MS,
-  });
+  const pageQuery = useQuery({ ...pageQueryOptions(source, listQuery), placeholderData: keepPreviousData });
   const pageData = pageQuery.data;
   const isPageLoading = pageQuery.isPlaceholderData;
 
@@ -156,22 +138,13 @@ export function useServerTable<Row>({
   useEffect(() => {
     if (!pageData || isPageLoading || pageData.page === pageIndex + 1) return;
     const correctedQuery: ListQuery = { ...listQuery, page: pageData.page };
-    queryClient.setQueryData(pageQueryKey(source, correctedQuery), pageData);
+    queryClient.setQueryData(pageQueryOptions(source, correctedQuery).queryKey, pageData);
     setPageChoice({ pageIndex: pageData.page - 1, criteriaKey });
     // listQuery dựng lại mỗi lần vẽ nên không đưa vào danh sách theo dõi; listQueryKey đại diện cho nó
   }, [pageData, isPageLoading, pageIndex, listQueryKey, criteriaKey, queryClient, source]);
 
   // Đang lật trang (không gõ dở, không vừa đổi bộ lọc) và trang hiện tại đã tải xong: tải trước trang sau
-  const canPrefetch = isBrowsingPages && query === searchText && pageData !== undefined && !isPageLoading;
-  useEffect(() => {
-    if (!canPrefetch || !pageData || pageData.page * pageSize >= pageData.total) return;
-    const nextPageQuery: ListQuery = { ...listQuery, page: pageData.page + 1 };
-    void queryClient.prefetchQuery({
-      queryKey: pageQueryKey(source, nextPageQuery),
-      queryFn: () => source.fetchPage(nextPageQuery),
-      staleTime: PAGE_STALE_TIME_MS,
-    });
-  }, [canPrefetch, pageData, pageSize, listQueryKey, queryClient, source]);
+  usePrefetchNextPage(source, listQuery, isPageLoading ? undefined : pageData, isBrowsingPages && query === searchText);
 
   // Đổi lọc: báo nơi giữ điều kiện lọc (nếu có), không thì tự giữ
   const setFilters = (nextFilters: FilterGroup) => {

@@ -13,6 +13,7 @@ import {
   type TeamMembershipRequestsResponse,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
+import { listPath, toListPage, type ListSource } from './lists';
 import { TEAMS_KEY, useTeamMutation } from './teams';
 
 /**
@@ -27,16 +28,18 @@ export function useMyMembershipRequests() {
 }
 
 /**
- * Khung Chờ xử lí của một nhóm.
+ * Nguồn các trang của khung Chờ xử lí của một nhóm (cũ trước).
  * @param teamId  id nhóm
- * @returns       kết quả useQuery; data = các việc chờ, cũ trước
+ * @returns       ListSource; dùng useMemo để giữ nguyên tham chiếu
  */
-export function useTeamMembershipRequests(teamId: string) {
-  return useQuery({
+export function teamRequestsSource(teamId: string): ListSource<MembershipRequest> {
+  return {
     queryKey: [...TEAMS_KEY, 'team', teamId, 'requests'],
-    queryFn: () => apiFetch<TeamMembershipRequestsResponse>(membershipPath('requests', { teamId })),
-    select: (response) => response.requests,
-  });
+    fetchPage: async (listQuery) => {
+      const page = await apiFetch<TeamMembershipRequestsResponse>(listPath(membershipPath('requests', { teamId }), listQuery));
+      return toListPage(page.requests, page);
+    },
+  };
 }
 
 /** Nhận lời mời / tham gia nhóm công khai, kèm thông tin nhóm yêu cầu: mutateAsync({ teamId, infoInput }) → { status: joined | pending }. */

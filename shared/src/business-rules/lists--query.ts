@@ -1,6 +1,6 @@
 /* Tìm kiếm, lọc, sắp xếp, chia trang một bảng danh sách.
-   Máy chủ (API giả và backend) dùng applyListQuery() để trả một trang; trình duyệt dùng các hàm nhỏ để hiện ô,
-   lấy lựa chọn lọc (bảng còn tải hết một lượt, vd Quản lí loại đơn). Chỉ có hàm thuần, không có giao diện. */
+   Bảng tải hết một lượt (vd Danh sách vai trò) tìm, lọc, sắp xếp ở trình duyệt bằng các hàm này; bảng phân trang ở máy chủ thì database làm
+   (api/src/common/list-page.ts, cùng cách so khớp), máy chủ chỉ dùng listPageOf để tính trang. Chỉ có hàm thuần, không có giao diện. */
 import {
   isFilterGroup,
   type FieldOption,
@@ -229,47 +229,14 @@ export function filterRows<Row>(
 
 /* ---------- Một trang ---------- */
 
-/** Một trang của bảng, máy chủ trả về. */
-export interface ListPageResult<Row> {
-  /** Các dòng của trang */
-  rows: Row[];
-  /** Số dòng khớp tìm kiếm và bộ lọc (tất cả các trang) */
-  total: number;
-  /** Trang thật sự trả về, đếm từ 1: hỏi quá trang cuối thì là trang cuối */
-  page: number;
-  /** Lựa chọn lọc của các cột select không có lựa chọn cố định */
-  filterOptions: Record<string, FieldOption[]>;
-}
-
 /**
- * Tìm, lọc, sắp xếp rồi lấy một trang (máy chủ gọi khi trả danh sách).
- * @param rows            mọi dòng người xem được thấy
- * @param fields          các cột của bảng
- * @param listQuery       trang, số dòng mỗi trang, chữ tìm, sắp xếp, lọc
- * @param defaultSorting  thứ tự khi người dùng chưa chọn sắp xếp
- * @param extraSearchText tùy chọn: chữ tìm được dù không hiện (xem filterRows)
- * @returns               các dòng của trang, tổng số dòng khớp, trang thật sự, lựa chọn lọc
+ * Trang thật sự trả về và số dòng bỏ qua (máy chủ gọi sau khi đếm số dòng khớp): hỏi quá trang cuối (vd vừa có dòng bị lọc ra) thì trả trang cuối.
+ * @param total      số dòng khớp tìm kiếm và bộ lọc
+ * @param listQuery  trang, số dòng mỗi trang
+ * @returns          page: trang thật sự, đếm từ 1 · offset: số dòng bỏ qua
  */
-export function applyListQuery<Row>(
-  rows: readonly Row[],
-  fields: readonly TableField<Row>[],
-  listQuery: ListQuery,
-  defaultSorting: readonly ListSortRule[],
-  extraSearchText?: (row: Row) => readonly string[],
-): ListPageResult<Row> {
-  // Tìm, lọc, rồi sắp xếp (chưa chọn thì theo thứ tự mặc định)
-  const matchedRows = filterRows(rows, fields, listQuery.search, listQuery.filters, extraSearchText);
-  const sortedRows = sortRows(matchedRows, fields, listQuery.sort.length ? listQuery.sort : defaultSorting);
-
-  // Hỏi quá trang cuối (vd vừa có đơn bị lọc ra) thì trả trang cuối
-  const pageCount = Math.max(1, Math.ceil(sortedRows.length / listQuery.pageSize));
+export function listPageOf(total: number, listQuery: Pick<ListQuery, 'page' | 'pageSize'>): { page: number; offset: number } {
+  const pageCount = Math.max(1, Math.ceil(total / listQuery.pageSize));
   const page = Math.min(listQuery.page, pageCount);
-  const start = (page - 1) * listQuery.pageSize;
-
-  return {
-    rows: sortedRows.slice(start, start + listQuery.pageSize),
-    total: sortedRows.length,
-    page,
-    filterOptions: filterOptionsOf(fields, rows),
-  };
+  return { page, offset: (page - 1) * listQuery.pageSize };
 }

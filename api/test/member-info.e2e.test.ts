@@ -122,6 +122,15 @@ describe('member-info', () => {
     // Bảng thành viên của chủ nhóm (có quyền Xem thông tin thành viên): chủ nhóm thiếu 1, người vào đủ
     const page = TeamMembersResponseSchema.parse((await call(owner.cookie, 'get', memberPath('list', { teamId: team.id })).expect(200)).body);
     expect(Object.fromEntries(page.members.map((member) => [member.id, member.missingInfo]))).toEqual({ [owner.userId]: 1, [joiner.userId]: 0 });
+    // Lọc, sắp xếp theo cột Thông tin (database tính cùng luật với missingInfo)
+    const listIds = async (params: Record<string, string>) =>
+      TeamMembersResponseSchema.parse((await call(owner.cookie, 'get', `${memberPath('list', { teamId: team.id })}?${new URLSearchParams(params)}`).expect(200)).body).members.map(
+        (member) => member.id,
+      );
+    const infoIs = (value: string) => JSON.stringify({ join: 'and', children: [{ fieldKey: 'info', operator: 'equals', value, from: '', to: '' }] });
+    expect(await listIds({ filters: infoIs('miss') })).toEqual([owner.userId]);
+    expect(await listIds({ filters: infoIs('ok') })).toEqual([joiner.userId]);
+    expect(await listIds({ sort: 'info:asc' })).toEqual([joiner.userId, owner.userId]);
     // Người vào không có quyền đó: cột trống
     const joinerPage = TeamMembersResponseSchema.parse((await call(joiner.cookie, 'get', memberPath('list', { teamId: team.id })).expect(200)).body);
     expect(joinerPage.members.every((member) => member.missingInfo === null)).toBe(true);

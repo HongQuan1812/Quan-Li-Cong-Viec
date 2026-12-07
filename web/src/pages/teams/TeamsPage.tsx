@@ -1,17 +1,19 @@
 /* Trang Nhóm của tôi (#/nhom, theo teams-list.js của bản mẫu, docs 08):
    hàng đầu trang ô tìm nhóm (dài hết trang) + nút Tạo nhóm; lời mời; các nhóm của bạn; đang chờ duyệt; nhóm công khai khác (chỉ hiện khi tìm).
-   Ô tìm (từ 2 kí tự) lọc mọi mục trên trang: lời mời, nhóm của bạn (kể cả riêng tư), đang chờ duyệt, và tìm nhóm công khai bạn chưa ở.
+   Ô tìm (từ 2 kí tự) lọc mọi mục trên trang: lời mời, nhóm của bạn (kể cả riêng tư), đang chờ duyệt, và tìm nhóm công khai bạn chưa ở (máy chủ tìm, cuộn tới đâu tải tới đó).
    Gõ tên, "#mã" hoặc cả hai "Phòng Đào tạo #2611" (nhiều nhóm trùng mã khác tên, hoặc trùng tên khác mã).
    Bấm vào ô tìm mà chưa gõ gì: xổ xuống nhóm tìm kiếm gần đây (nhóm đã bấm vào khi đang tìm, lưu trên trình duyệt).
    Nhận lời, Tham gia, Từ chối, Hủy yêu cầu: lưu ngay (docs 09). Nhóm yêu cầu thông tin thì điền trước khi vào (useJoinFlow); bước 4 thêm số việc trên thẻ nhóm. */
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { TEAM_SEARCH_MIN_LENGTH, TEAM_VISIBILITY_LABEL, teamMatchesSearch, type PublicTeam, type Team } from '@qlcv/shared';
+import { SCROLL_PAGE_SIZE, TEAM_SEARCH_MIN_LENGTH, TEAM_VISIBILITY_LABEL, teamMatchesSearch, type PublicTeam, type Team } from '@qlcv/shared';
 import { useMyMembershipRequests } from '../../api/memberships';
-import { useMyTeams, useSearchPublicTeams } from '../../api/teams';
+import { PUBLIC_TEAM_SEARCH_SOURCE, useMyTeams } from '../../api/teams';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { teamPagePath } from '../../app/paths';
 import { Button } from '../../components/Button';
+import { LoadMore } from '../../components/list/LoadMore';
+import { NO_LIST_CRITERIA, useScrollList } from '../../components/list/useScrollList';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { PageHead } from '../../components/PageHead';
 import { SearchField } from '../../components/table/SearchField';
@@ -35,7 +37,6 @@ export function TeamsPage() {
   const myTeamsQuery = useMyTeams();
   const myRequestsQuery = useMyMembershipRequests();
   const [typed, setTyped] = useState('');
-  const searchQuery = useSearchPublicTeams(typed);
   const [creating, setCreating] = useState(false);
   const { scheduleCreate } = useTeamActions();
   const { withdraw, busy: withdrawing } = useMembershipActions();
@@ -46,9 +47,17 @@ export function TeamsPage() {
   const recentTeams = useRecentTeams(user.id);
   const [searchFocused, setSearchFocused] = useState(false);
   const searching = typed.trim().length >= TEAM_SEARCH_MIN_LENGTH;
+  // Nhóm công khai khớp chữ gõ: máy chủ tìm, cuộn tới đâu tải tới đó; đang tìm thì giữ kết quả cũ cho khỏi nháy
+  const searchList = useScrollList({
+    source: PUBLIC_TEAM_SEARCH_SOURCE,
+    criteria: { ...NO_LIST_CRITERIA, search: typed.trim() },
+    pageSize: SCROLL_PAGE_SIZE,
+    getRowId: (team) => team.id,
+    enabled: searching,
+  });
   const myTeamsError = loadErrorMessage(myTeamsQuery);
-  const searchError = loadErrorMessage(searchQuery);
-  const publicFound = searchQuery.data ?? [];
+  const searchError = loadErrorMessage(searchList.query);
+  const publicFound = searchList.rows;
 
   // Đang tìm thì mỗi mục chỉ còn nhóm khớp
   const matches = (team: PublicTeam) => !searching || teamMatchesSearch(team, typed);
@@ -175,31 +184,34 @@ export function TeamsPage() {
         (searchError ? (
           <LoadError message={searchError} />
         ) : publicFound.length ? (
-          <TeamSection title="Nhóm công khai" count={publicFound.length}>
-            {publicFound.map((team) => (
-              <JoinCard
-                key={team.id}
-                team={team}
-                description={[memberCountText(team), `tạo bởi ${team.createdBy.name}`].filter(Boolean).join(' · ')}
-                foot={formatDate(team.createdAt)}
-                actions={
-                  <Button
-                    size="sm"
-                    variant={team.approveIn ? 'default' : 'primary'}
-                    disabled={busy}
-                    onClick={() => {
-                      rememberTeam(team);
-                      void startJoin(team, team.approveIn);
-                    }}
-                  >
-                    Tham gia
-                  </Button>
-                }
-              />
-            ))}
-          </TeamSection>
+          <>
+            <TeamSection title="Nhóm công khai" count={searchList.total ?? publicFound.length}>
+              {publicFound.map((team) => (
+                <JoinCard
+                  key={team.id}
+                  team={team}
+                  description={[memberCountText(team), `tạo bởi ${team.createdBy.name}`].filter(Boolean).join(' · ')}
+                  foot={formatDate(team.createdAt)}
+                  actions={
+                    <Button
+                      size="sm"
+                      variant={team.approveIn ? 'default' : 'primary'}
+                      disabled={busy}
+                      onClick={() => {
+                        rememberTeam(team);
+                        void startJoin(team, team.approveIn);
+                      }}
+                    >
+                      Tham gia
+                    </Button>
+                  }
+                />
+              ))}
+            </TeamSection>
+            <LoadMore hasMore={searchList.hasMore} loading={searchList.isLoadingMore} onLoadMore={searchList.loadMore} shownCount={publicFound.length} />
+          </>
         ) : (
-          searchQuery.isSuccess && nothingMatches && <p className={styles.empty}>Không có nhóm nào khớp tìm kiếm.</p>
+          searchList.total !== undefined && nothingMatches && <p className={styles.empty}>Không có nhóm nào khớp tìm kiếm.</p>
         ))}
 
       <TeamDialog

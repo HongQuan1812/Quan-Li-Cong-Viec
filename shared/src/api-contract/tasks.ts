@@ -1,23 +1,31 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
    phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa.
-   Danh sách không phân trang ở máy chủ (như bản mẫu): giao diện chia nhóm, sau này tìm, lọc, sắp xếp trong trình duyệt.
-   Máy chủ chỉ trả việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
+   Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…) là một bộ lọc cột group, tải từng trang khi cuộn;
+   số việc của từng nhóm hỏi riêng (counts). Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask);
+   trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
 import { TASK_EVENT_KINDS } from '../aux-schema/tasks--events';
 import { TASK_ACCEPT_ROLES, TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
 import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
-import { PersonSchema } from './common';
+import { TASK_LIST_GROUPS, type TaskListGroup } from '../business-rules/tasks--list';
+import type { FieldType, ListFilterGroup } from '../aux-schema/lists';
+import { ListPageMetaSchema, PersonSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
 export const TASK_ENDPOINTS = {
-  /** GET → TaskSummary[]: việc của nhóm mình thấy được (thẻ Phân công) · POST CreateTaskRequest → CreateTaskResponse (201): thêm việc (quyền Thêm việc) */
+  /** GET ?<một trang> (listQueryParams ở common.ts, cột TASK_LIST_QUERY_FIELDS) → TaskPageResponse: một trang việc của nhóm mình thấy được (thẻ Phân công), mới tạo lên trên ·
+   *  POST CreateTaskRequest → CreateTaskResponse (201): thêm việc (quyền Thêm việc) */
   teamTasks: '/teams/:teamId/tasks',
+  /** GET → TaskGroupCountsResponse: số việc mình thấy được ở từng nhóm của danh sách (thẻ Phân công) */
+  teamTaskCounts: '/teams/:teamId/tasks/counts',
   /** GET → TaskAssigneesResponse: người chọn được làm người theo dõi, người thực hiện (mọi thành viên nhóm; quyền Thêm việc hoặc Duyệt và giao việc) */
   assignees: '/teams/:teamId/tasks/assignees',
-  /** GET → TaskSummary[]: Việc của tôi, gom từ mọi nhóm của mình, kèm việc cá nhân */
+  /** GET ?<một trang> (như teamTasks) → TaskPageResponse: một trang Việc của tôi, gom từ mọi nhóm của mình, kèm việc cá nhân */
   myTasks: '/tasks/mine',
+  /** GET → TaskGroupCountsResponse: số việc ở từng nhóm của danh sách Việc của tôi */
+  myTaskCounts: '/tasks/mine/counts',
   /** POST CreateTaskRequest → CreateTaskResponse (201): thêm việc cá nhân (Việc của tôi), mình làm, mình theo dõi */
   personalTasks: '/tasks/personal',
   /** GET → TaskDetail: trang việc; không thấy được thì 404 · PUT EditTaskRequest → TaskDetail: sửa việc (canEditTask; kèm đổi người: canReassignTask) ·
@@ -44,6 +52,15 @@ export const TASK_ENDPOINTS = {
  */
 export function teamTasksPath(teamId: string): string {
   return TASK_ENDPOINTS.teamTasks.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API số việc ở từng nhóm của danh sách việc của một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/tasks/counts'
+ */
+export function teamTaskCountsPath(teamId: string): string {
+  return TASK_ENDPOINTS.teamTaskCounts.replace(':teamId', encodeURIComponent(teamId));
 }
 
 /**
@@ -235,6 +252,28 @@ export const TaskDetailSchema = TaskSummarySchema.extend({
   history: z.array(TaskEventSchema),
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
+
+/* ---------- Danh sách việc: một trang, số việc từng nhóm ---------- */
+
+/** Các cột hỏi trang được của danh sách việc: group = nhóm của danh sách (taskListGroupOf), lọc "=" để lấy một nhóm. Bảng việc (4f) thêm cột. */
+export const TASK_LIST_QUERY_FIELDS = [{ key: 'group', type: 'select' }] as const satisfies readonly { key: string; type: FieldType }[];
+
+/**
+ * Bộ lọc lấy một nhóm của danh sách việc.
+ * @param group  nhóm, vd 'late'
+ * @returns      nhóm lọc gốc: group = nhóm đó
+ */
+export function taskListGroupFilters(group: TaskListGroup): ListFilterGroup {
+  return { join: 'and', children: [{ fieldKey: 'group', operator: 'equals', value: group, from: '', to: '' }] };
+}
+
+/** Trả về từ GET teamTasks, myTasks: một trang việc. */
+export const TaskPageResponseSchema = ListPageMetaSchema.extend({ tasks: z.array(TaskSummarySchema) });
+export type TaskPageResponse = z.infer<typeof TaskPageResponseSchema>;
+
+/** Trả về từ GET teamTaskCounts, myTaskCounts: số việc ở từng nhóm của danh sách. */
+export const TaskGroupCountsResponseSchema = z.object({ counts: z.record(z.enum(TASK_LIST_GROUPS), z.number().int().min(0)) });
+export type TaskGroupCountsResponse = z.infer<typeof TaskGroupCountsResponseSchema>;
 
 /** Trả về từ GET assignees: thành viên theo thứ tự vào nhóm. */
 export const TaskAssigneesResponseSchema = z.object({ people: z.array(PersonSchema) });

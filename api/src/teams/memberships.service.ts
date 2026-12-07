@@ -15,16 +15,19 @@ import {
   type InviteRequest,
   type JoinTeamResponse,
   type LeaveTeamResponse,
+  type ListQuery,
   type MemberBlock,
   type MembershipRequest,
   type MyMembershipRequestsResponse,
   type SaveMemberInfoRequest,
   type TeamAccess,
+  type TeamMembershipRequestsResponse,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
+import { findListPage, sortByIds, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
-import type { Prisma } from '../generated/prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { MemberInfoService } from './member-info.service';
 import { PUBLIC_TEAM_INCLUDE, toPublicTeam } from './teams.service';
 
@@ -161,17 +164,28 @@ export class MembershipsService {
   /* ---------- Phía nhóm: khung Chờ xử lí, mời, duyệt, bỏ khỏi nhóm ---------- */
 
   /**
-   * Việc chờ mình thấy ở khung Chờ xử lí: người duyệt thấy hết; người khác thấy lời mời mình gửi. Cũ trước.
-   * @param teamId  id nhóm
-   * @param userId  id của mình
-   * @param access  quyền của mình ở nhóm
-   * @returns       các việc chờ
+   * Một trang của khung Chờ xử lí: người duyệt thấy hết; người khác thấy lời mời mình gửi. Cũ trước.
+   * @param teamId     id nhóm
+   * @param userId     id của mình
+   * @param access     quyền của mình ở nhóm
+   * @param listQuery  trang, số dòng (không tìm, lọc, sắp xếp)
+   * @returns          theo TeamMembershipRequestsResponseSchema
    */
-  async findTeamRequests(teamId: string, userId: string, access: TeamAccess): Promise<MembershipRequest[]> {
-    const where: Prisma.MembershipRequestWhereInput = canApproveMembers(access) ? { teamId } : { teamId, kind: 'invite', invitedById: userId };
-    const requests = await this.prisma.membershipRequest.findMany({ where, include: REQUEST_INCLUDE, orderBy: { createdAt: 'asc' } });
-    const managerCount = await this.managerCount(this.prisma, teamId);
-    return Promise.all(requests.map(async (request) => this.toMembershipRequest(request, request.kind === 'leave' ? await this.blockOf(this.prisma, teamId, request.userId, managerCount) : null)));
+  async findTeamRequests(teamId: string, userId: string, access: TeamAccess, listQuery: ListQuery): Promise<TeamMembershipRequestsResponse> {
+    const where = canApproveMembers(access) ? Prisma.sql`q."teamId" = ${teamId}` : Prisma.sql`q."teamId" = ${teamId} AND q.kind = 'invite' AND q."invitedById" = ${userId}`;
+    const source: ListSource = { from: Prisma.sql`"MembershipRequest" q`, where, id: Prisma.sql`q.id`, fields: [], tieBreak: Prisma.sql`q."createdAt", q.id` };
+    const { ids, ...pageMeta } = await findListPage<string>(this.prisma, source, listQuery);
+    const [rows, managerCount] = await Promise.all([
+      this.prisma.membershipRequest.findMany({ where: { id: { in: ids } }, include: REQUEST_INCLUDE }),
+      this.managerCount(this.prisma, teamId),
+    ]);
+    const requests = sortByIds(ids, rows, (request) => request.id);
+    return {
+      requests: await Promise.all(
+        requests.map(async (request) => this.toMembershipRequest(request, request.kind === 'leave' ? await this.blockOf(this.prisma, teamId, request.userId, managerCount) : null)),
+      ),
+      ...pageMeta,
+    };
   }
 
   /**

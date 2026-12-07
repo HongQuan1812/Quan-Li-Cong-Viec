@@ -42,6 +42,9 @@ export const COMMON_MESSAGES = {
 /** Số dòng mỗi trang lớn nhất máy chủ chịu trả. */
 export const LIST_PAGE_SIZE_MAX = 100;
 
+/** Số dòng mỗi lần tải của danh sách cuộn tới đâu tải tới đó (danh sách việc, khung Chờ xử lí, kết quả tìm nhóm): mỗi lần là một trang. */
+export const SCROLL_PAGE_SIZE = 20;
+
 /** Số dòng mỗi trang khi không gửi pageSize. */
 const LIST_PAGE_SIZE_DEFAULT = 20;
 

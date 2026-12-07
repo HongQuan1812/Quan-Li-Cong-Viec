@@ -8,7 +8,7 @@ import { memberBlock } from '../business-rules/teams--membership';
 import { TeamInfoFieldSchema, TeamRoleSchema } from './team-settings';
 import { canManageTeam, type TeamAccess } from '../business-rules/teams--permissions';
 import { TEAM_FIELD_MESSAGES, TEAM_TAG_PATTERN } from '../business-rules/teams--basics';
-import { PersonSchema } from './common';
+import { ListPageMetaSchema, PersonSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -16,7 +16,8 @@ export const TEAM_ENDPOINTS = {
   /** GET → MyTeamsResponse: các nhóm mình đang ở (trừ nhóm cá nhân), cũ trước.
       POST TeamRequest → Team (201): tạo nhóm, mình là chủ nhóm, vai trò Trưởng nhóm */
   list: '/teams',
-  /** GET ?q=<chữ gõ> → PublicTeamsResponse: nhóm công khai mình chưa ở, khớp tên, "tên#mã" hoặc "#mã" (từ 2 kí tự). Đặt trước /teams/:teamId */
+  /** GET ?<một trang> (listQueryParams ở common.ts; search là chữ gõ) → PublicTeamsResponse: một trang nhóm công khai mình chưa ở,
+      khớp tên, "tên#mã" hoặc "#mã" (từ 2 kí tự), cũ trước. Đặt trước /teams/:teamId */
   search: '/teams/search',
   /** GET → Team · PUT TeamRequest → Team (quyền Quản lí nhóm) · DELETE → 204 (chủ nhóm) */
   team: '/teams/:teamId',
@@ -90,8 +91,8 @@ export type Team = z.infer<typeof TeamSchema>;
 export const MyTeamsResponseSchema = z.object({ teams: z.array(TeamSchema) });
 export type MyTeamsResponse = z.infer<typeof MyTeamsResponseSchema>;
 
-/** Trả về từ GET /teams/search. */
-export const PublicTeamsResponseSchema = z.object({ teams: z.array(PublicTeamSchema) });
+/** Trả về từ GET /teams/search: một trang. */
+export const PublicTeamsResponseSchema = ListPageMetaSchema.extend({ teams: z.array(PublicTeamSchema) });
 export type PublicTeamsResponse = z.infer<typeof PublicTeamsResponseSchema>;
 
 /** Body của POST /teams, PUT /teams/:teamId (form Tạo nhóm / Sửa nhóm). */

@@ -21,6 +21,7 @@ import {
 } from '@qlcv/shared';
 import type { z } from 'zod';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
+import { readListQuery } from '../common/list-page';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
@@ -48,11 +49,12 @@ export class TeamsController {
     return { teams: await this.teamsService.findMyTeams(user.id) };
   }
 
-  /** @returns nhóm công khai mình chưa ở, khớp chữ gõ (từ 2 kí tự) */
+  /** @returns một trang nhóm công khai mình chưa ở, khớp chữ gõ (từ 2 kí tự) · 422 tham số trang sai */
   @Get(TEAM_ENDPOINTS.search)
   @ApiOkResponse({ schema: openApiSchemaOf(PublicTeamsResponseSchema) })
-  async search(@CurrentUser() user: User, @Query('q') typed?: string): Promise<PublicTeamsResponse> {
-    return { teams: await this.teamsService.searchPublicTeams(user.id, typed ?? '') };
+  search(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<PublicTeamsResponse> {
+    // Chỉ tìm theo chữ gõ (tên, mã), không lọc, sắp xếp theo cột
+    return this.teamsService.searchPublicTeams(user.id, readListQuery(queryParams, []));
   }
 
   /** @returns nhóm vừa tạo · 409 trùng tên + mã · 422 */

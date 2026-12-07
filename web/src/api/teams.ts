@@ -1,15 +1,16 @@
 /* Hook gọi API Nhóm: nhóm của tôi, một nhóm, tìm nhóm công khai, tạo, sửa, xóa. */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
-  TEAM_SEARCH_MIN_LENGTH,
   teamPath,
   type MyTeamsResponse,
+  type PublicTeam,
   type PublicTeamsResponse,
   type Team,
   type TeamRequest,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
+import { listPath, toListPage, type ListSource } from './lists';
 
 /** Khóa lưu tạm mọi dữ liệu nhóm trong TanStack Query. */
 export const TEAMS_KEY = ['teams'] as const;
@@ -38,21 +39,14 @@ export function useTeam(teamId: string) {
   return useQuery({ queryKey: teamKey(teamId), queryFn: () => apiFetch<Team>(teamPath(teamId)) });
 }
 
-/**
- * Tìm nhóm công khai mình chưa ở. Chỉ hỏi máy chủ khi gõ từ 2 kí tự; đang tìm thì giữ kết quả cũ cho khỏi nháy.
- * @param typed  chữ gõ ở ô tìm
- * @returns      kết quả useQuery; data = các nhóm khớp
- */
-export function useSearchPublicTeams(typed: string) {
-  const query = typed.trim();
-  return useQuery({
-    queryKey: [...TEAMS_KEY, 'search', query],
-    queryFn: () => apiFetch<PublicTeamsResponse>(`${ENDPOINTS.teams.search}?${new URLSearchParams({ q: query })}`),
-    select: (response) => response.teams,
-    enabled: query.length >= TEAM_SEARCH_MIN_LENGTH,
-    placeholderData: keepPreviousData,
-  });
-}
+/** Nguồn các trang kết quả tìm nhóm công khai mình chưa ở (cũ trước); chữ gõ là search của lần hỏi trang, máy chủ chỉ tìm khi từ 2 kí tự. */
+export const PUBLIC_TEAM_SEARCH_SOURCE: ListSource<PublicTeam> = {
+  queryKey: [...TEAMS_KEY, 'search'],
+  fetchPage: async (listQuery) => {
+    const page = await apiFetch<PublicTeamsResponse>(listPath(ENDPOINTS.teams.search, listQuery));
+    return toListPage(page.teams, page);
+  },
+};
 
 /**
  * Lệnh đổi nhóm: xong thì tải lại mọi dữ liệu nhóm (nhóm của tôi, trang nhóm, việc chờ vào / ra nhóm, trang Tôi).

@@ -66,4 +66,6 @@ Việc chia theo nhóm, mỗi nhóm thu / mở được:
 | Trạng thái việc | Cần thực hiện · Quá hạn · Đang mở đăng kí · Chờ duyệt · Hoàn thành |
 | Riêng bạn | Cần giao lại (người duyệt) · Đã đăng kí · Đã đọc · Xong phần mình |
 
+Tên nhóm ghi số việc của nhóm (máy chủ đếm). Mở nhóm thì tải 20 việc đầu, cuộn gần hết thì tải tiếp (phân trang ở máy chủ, [09](09-quy-uoc-giao-dien.md)).
+
 Ô tích đầu dòng làm thao tác hợp với mình: người thực hiện **báo xong phần mình**; người theo dõi **xác nhận hoàn thành** khi mọi người đã xong; vừa là người làm cuối cùng vừa theo dõi thì **đánh dấu hoàn thành** luôn. Việc chưa tích được (Chờ duyệt, chưa tiếp nhận…) thì ô dẫn vào trang việc.

@@ -48,14 +48,24 @@ export const DEFAULT_TEAM_ROLES: readonly DefaultTeamRole[] = [
 ];
 
 /**
- * Nhóm có khớp chữ gõ ở ô tìm nhóm không: "tên", "tên#mã" hoặc "#mã" (mã khớp phần đầu); không phân biệt hoa thường, dấu.
+ * Tách chữ gõ ở ô tìm nhóm: "tên", "tên#mã" hoặc "#mã" (máy chủ tìm nhóm công khai trong database theo hai phần này).
+ * @param typed  chữ gõ (chưa chuẩn hóa)
+ * @returns      name: phần tên đã chuẩn hóa (tên nhóm phải chứa) · tag: phần mã đã chuẩn hóa (mã phải bắt đầu bằng); không gõ # thì null
+ */
+export function teamSearchParts(typed: string): { name: string; tag: string | null } {
+  const [namePart = '', tagPart] = normalizeText(typed).split('#');
+  return { name: namePart.trim(), tag: tagPart === undefined ? null : tagPart.trim() };
+}
+
+/**
+ * Nhóm có khớp chữ gõ ở ô tìm nhóm không: tên chứa phần tên, mã bắt đầu bằng phần mã (teamSearchParts); không phân biệt hoa thường, dấu.
  * @param team   tên, mã của nhóm
  * @param typed  chữ gõ (chưa chuẩn hóa)
  * @returns      true nếu khớp
  */
 export function teamMatchesSearch(team: { name: string; tag: string }, typed: string): boolean {
-  const [namePart = '', tagPart] = normalizeText(typed).split('#');
-  return normalizeText(team.name).includes(namePart.trim()) && (tagPart === undefined || normalizeText(team.tag).startsWith(tagPart.trim()));
+  const parts = teamSearchParts(typed);
+  return normalizeText(team.name).includes(parts.name) && (parts.tag === null || normalizeText(team.tag).startsWith(parts.tag));
 }
 
 /**
