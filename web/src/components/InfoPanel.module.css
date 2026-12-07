@@ -57,3 +57,7 @@
 @media (max-width:620px){
   .meta>div{grid-template-columns:100px minmax(0,1fr)}
 }
+
+/* nội dung + khung bên phải (như trang Sao lưu của Cổng); khung ẩn hoặc màn hình hẹp thì nội dung hết bề ngang */
+.columns{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
+.withSide{grid-template-columns:minmax(0,1fr) 340px}

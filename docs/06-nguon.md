@@ -109,7 +109,7 @@ Tệp gốc                                            [Thay tệp]
 
 #### Trang Tôi, rời nhóm
 
-**Trang Tôi**, khung bên phải, mục **Google Drive** (luôn có), cùng kiểu với mục Cung cấp cho nhóm (không viền khung, các tài khoản cách nhau bằng đường kẻ ngang): mỗi tài khoản một mục, không liệt kê từng nguồn.
+**Trang Tôi**, khung bên phải, mục **Google Drive** (luôn có), cùng kiểu với mục Nhóm (không viền khung, các tài khoản cách nhau bằng đường kẻ ngang): mỗi tài khoản một mục, không liệt kê từng nguồn.
 
 ```
 ▾ GOOGLE DRIVE  2                     + Thêm tài khoản

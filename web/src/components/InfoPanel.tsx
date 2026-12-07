@@ -78,6 +78,16 @@ export function useInfoPanel(storageKey: string): InfoPanelState {
 }
 
 /**
+ * Hai cột: nội dung bên trái, khung bên phải (màn hình rộng, khung đang hiện); còn lại nội dung hết bề ngang.
+ * @param panel     trạng thái khung (useInfoPanel)
+ * @param children  nội dung, rồi <InfoPanel>
+ * @returns         khung lưới hai cột
+ */
+export function InfoPanelColumns({ panel, children }: { panel: InfoPanelState; children: ReactNode }) {
+  return <div className={`${styles.columns} ${!panel.isNarrow && panel.isOpen ? styles.withSide : ''}`}>{children}</div>;
+}
+
+/**
  * Nút mở khung ở đầu trang: hiện khi khung đang ẩn (màn hình rộng) hoặc luôn hiện (màn hình hẹp).
  * @param panel  trạng thái khung (useInfoPanel)
  * @param label  chữ trên nút, trùng tiêu đề khung, vd "Tóm tắt"

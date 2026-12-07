@@ -20,7 +20,8 @@ export const PAGE_PATH: Record<Page, string> = {
   myNews: '/tin-cua-toi',
   myTasks: '/viec-cua-toi',
   myCalendar: '/lich-cua-toi',
-  myTeams: '/nhom-cua-toi',
+  // Trang của từng nhóm nằm dưới /nhom (teamPagePath), nên mục Nhóm của tôi trên menu sáng khi đang ở trang nhóm
+  myTeams: '/nhom',
   mySources: '/nguon-cua-toi',
   me: '/toi',
   // Các trang trong Cấu hình nằm dưới /cau-hinh, nên mục Cấu hình trên menu sáng khi đang ở các trang này
@@ -43,3 +44,31 @@ export const PAGE_LABEL: Record<Page, string> = {
 
 /** Trang mở ra khi vào app (như bản mẫu). */
 export const HOME_PATH = PAGE_PATH.myTasks;
+
+/** Các thẻ của trang nhóm, theo thứ tự trên hàng thẻ (như bản mẫu). */
+export const TEAM_TABS = ['news', 'tasks', 'calendar', 'members', 'sources', 'settings'] as const;
+export type TeamTab = (typeof TEAM_TABS)[number];
+
+/** Đoạn đường dẫn của từng thẻ sau /nhom/<id>; Phân công là trang chính của nhóm (không có đoạn). */
+export const TEAM_TAB_SEGMENT: Record<TeamTab, string> = {
+  news: 'tin-tuc',
+  tasks: '',
+  calendar: 'lich',
+  members: 'thanh-vien',
+  sources: 'nguon',
+  settings: 'thiet-lap',
+};
+
+/** Đường dẫn khai báo trong router của trang nhóm. */
+export const TEAM_ROUTE = `${PAGE_PATH.myTeams}/:teamId`;
+
+/**
+ * Đường dẫn trang của một nhóm.
+ * @param teamId  id nhóm
+ * @param tab     thẻ đang mở, mặc định Phân công
+ * @returns       vd '/nhom/t1', '/nhom/t1/thanh-vien'
+ */
+export function teamPagePath(teamId: string, tab: TeamTab = 'tasks'): string {
+  const segment = TEAM_TAB_SEGMENT[tab];
+  return `${PAGE_PATH.myTeams}/${encodeURIComponent(teamId)}${segment ? `/${segment}` : ''}`;
+}

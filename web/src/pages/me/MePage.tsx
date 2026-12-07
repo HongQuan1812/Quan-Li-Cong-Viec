@@ -1,7 +1,8 @@
 /* Trang Tôi (#/toi, docs 08): hồ sơ của mình, nhóm lấy thông tin thành viên từ đây.
    Bên trái khung Hồ sơ: Họ tên (sửa được, như Cổng), Email (khóa, lấy từ tài khoản), rồi các trường; mỗi trường nhiều giá trị,
    ★ chọn giá trị chính, nhãn, sửa / xóa. Hai trường Số điện thoại, CCCD luôn có, không đổi tên, không xóa được; CCCD che, bấm Hiện để xem.
-   Bên phải khung Tóm tắt (InfoPanel như Cổng): mục Tài khoản. Bước Nhóm thêm mục Cung cấp cho nhóm và nhóm đang dùng mỗi giá trị;
+   Bên phải khung Tóm tắt (InfoPanel như Cổng): mục Tài khoản, mục Nhóm (các nhóm mình ở, vai trò của mình).
+   Bước 3e thêm vào mục Nhóm thông tin đã cung cấp (Đủ / Thiếu), và nhóm đang dùng mỗi giá trị;
    bước Google Drive thêm mục Google Drive.
    Thêm, sửa, ★ lưu ngay; xóa trường / giá trị chờ 10 giây hoàn tác (dòng chờ xóa mờ đi, hoàn tác thì chớp sáng). */
 import { useState, type ReactNode } from 'react';
@@ -18,7 +19,7 @@ import { useDeleteProfileField, useDeleteProfileValue, useMyCccds, useMyProfile,
 import { Icon } from '../../app/pageIcons';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
-import { InfoPanel, InfoPanelToggle, InfoRowList, PanelSection, useInfoPanel } from '../../components/InfoPanel';
+import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoRowList, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { PageHead } from '../../components/PageHead';
 import { RefreshButton } from '../../components/RefreshButton';
@@ -31,6 +32,7 @@ import { useUndoable } from '../../features/undo/UndoProvider';
 import { FLASH_CLASS, flash, useFlashing } from '../../lib/flash';
 import pageStyles from '../../styles/page.module.css';
 import styles from './MePage.module.css';
+import { MyTeamsSection } from './MyTeamsSection';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
 const SIDE_PANEL_TITLE = 'Tóm tắt';
@@ -71,7 +73,7 @@ export function MePage() {
         actions={<InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />}
       />
 
-      <div className={`${styles.columns} ${!sidePanel.isNarrow && sidePanel.isOpen ? styles.withSide : ''}`}>
+      <InfoPanelColumns panel={sidePanel}>
         {/* Khung Hồ sơ */}
         <section className={`${pageStyles.card} ${styles.profileCard}`} aria-labelledby="profile-title">
           <div className={styles.sectionHead}>
@@ -148,8 +150,9 @@ export function MePage() {
               ]}
             />
           </PanelSection>
+          <MyTeamsSection />
         </InfoPanel>
-      </div>
+      </InfoPanelColumns>
 
       <NameDialog open={dialog?.kind === 'name'} currentName={user.name} onClose={() => setDialog(null)} />
       <ProfileFieldDialog

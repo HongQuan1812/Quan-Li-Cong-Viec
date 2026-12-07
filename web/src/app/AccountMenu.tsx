@@ -1,7 +1,7 @@
 /* Menu tài khoản: bấm vào hình tròn có chữ cái đại diện thì thả xuống tên, email, vai trò,
    đổi người dùng (JUST FOR DEMO) và nút đăng xuất. Nằm cuối menu ngang, hoặc trên thanh trên cùng khi dùng menu trượt.
    Mở / đóng do AppLayout giữ, nên đổi kiểu menu (ngang ↔ trượt) thì menu đang mở vẫn mở.
-   Bước Nhóm thêm: vai trò của mình ở từng nhóm. */
+   Không ghi vai trò ở từng nhóm (ở nhiều nhóm thì menu dài); vai trò ở nhóm xem trên thẻ nhóm ở Nhóm của tôi. */
 import { useEffect, useId, useRef } from 'react';
 import { APP_ROLE_LABEL, type Session } from '@qlcv/shared';
 import { Avatar } from '../components/Avatar';

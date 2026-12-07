@@ -1,0 +1,11 @@
+/* Hộp thoại tạo / sửa nhóm (theo teams.css của bản mẫu). */
+.form{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.note{font-size:12.5px;color:var(--muted)}
+.nameRow{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:12px}
+/* điện thoại: Tên nhóm và Mã mỗi ô một dòng, để tên nhóm không bị ép hẹp */
+@media(max-width:480px){.nameRow{grid-template-columns:minmax(0,1fr)}}
+/* ô mã có dấu # mờ đứng trước */
+.tagInput{position:relative;display:block}
+.tagInput::before{content:'#';position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.tagInput input{width:100%;padding-left:24px}
+.actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:4px}

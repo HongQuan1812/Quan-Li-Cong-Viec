@@ -1,0 +1,78 @@
+/* Hook gọi API Nhóm: nhóm của tôi, một nhóm, tìm nhóm công khai, tạo, sửa, xóa. */
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ENDPOINTS,
+  TEAM_SEARCH_MIN_LENGTH,
+  teamPath,
+  type MyTeamsResponse,
+  type PublicTeamsResponse,
+  type Team,
+  type TeamRequest,
+} from '@qlcv/shared';
+import { apiFetch } from './client';
+
+/** Khóa lưu tạm mọi dữ liệu nhóm trong TanStack Query. */
+export const TEAMS_KEY = ['teams'] as const;
+
+/** Khóa một nhóm. */
+const teamKey = (teamId: string) => [...TEAMS_KEY, 'team', teamId] as const;
+
+/**
+ * Các nhóm mình đang ở (trừ nhóm cá nhân), cũ trước. Dùng ở Nhóm của tôi.
+ * @returns  kết quả useQuery; data = các nhóm
+ */
+export function useMyTeams() {
+  return useQuery({
+    queryKey: [...TEAMS_KEY, 'mine'],
+    queryFn: () => apiFetch<MyTeamsResponse>(ENDPOINTS.teams.list),
+    select: (response) => response.teams,
+  });
+}
+
+/**
+ * Một nhóm mình đang ở.
+ * @param teamId  id nhóm
+ * @returns       kết quả useQuery; lỗi 404 khi không ở nhóm, nhóm không có
+ */
+export function useTeam(teamId: string) {
+  return useQuery({ queryKey: teamKey(teamId), queryFn: () => apiFetch<Team>(teamPath(teamId)) });
+}
+
+/**
+ * Tìm nhóm công khai mình chưa ở. Chỉ hỏi máy chủ khi gõ từ 2 kí tự; đang tìm thì giữ kết quả cũ cho khỏi nháy.
+ * @param typed  chữ gõ ở ô tìm
+ * @returns      kết quả useQuery; data = các nhóm khớp
+ */
+export function useSearchPublicTeams(typed: string) {
+  const query = typed.trim();
+  return useQuery({
+    queryKey: [...TEAMS_KEY, 'search', query],
+    queryFn: () => apiFetch<PublicTeamsResponse>(`${ENDPOINTS.teams.search}?${new URLSearchParams({ q: query })}`),
+    select: (response) => response.teams,
+    enabled: query.length >= TEAM_SEARCH_MIN_LENGTH,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Lệnh đổi nhóm: xong thì tải lại mọi dữ liệu nhóm (nhóm của tôi, trang nhóm, menu tài khoản).
+ * @param request  hàm gửi lên
+ * @returns        kết quả useMutation
+ */
+function useTeamMutation<Variables, Result>(request: (variables: Variables) => Promise<Result>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: request, onSuccess: () => queryClient.invalidateQueries({ queryKey: TEAMS_KEY }) });
+}
+
+/** Tạo nhóm: mutateAsync(TeamRequest) → nhóm vừa tạo. */
+export const useCreateTeam = () =>
+  useTeamMutation((teamInput: TeamRequest) => apiFetch<Team>(ENDPOINTS.teams.list, { method: 'POST', body: JSON.stringify(teamInput) }));
+
+/** Sửa nhóm: mutateAsync({ teamId, teamInput }) → nhóm sau khi sửa. */
+export const useUpdateTeam = () =>
+  useTeamMutation(({ teamId, teamInput }: { teamId: string; teamInput: TeamRequest }) =>
+    apiFetch<Team>(teamPath(teamId), { method: 'PUT', body: JSON.stringify(teamInput) }),
+  );
+
+/** Xóa nhóm: mutateAsync(teamId). */
+export const useDeleteTeam = () => useTeamMutation((teamId: string) => apiFetch<void>(teamPath(teamId), { method: 'DELETE' }));

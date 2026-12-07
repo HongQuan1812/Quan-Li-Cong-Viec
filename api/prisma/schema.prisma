@@ -27,6 +27,9 @@ model User {
 
   authSessions  AuthSession[]
   profileFields ProfileField[]
+  createdTeams  Team[]         @relation("TeamCreatedBy")
+  ownedTeams    Team[]         @relation("TeamOwner")
+  memberships   Member[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -86,4 +89,85 @@ model ProfileValue {
   position Int
 
   @@index([fieldId])
+}
+
+// Hiển thị của nhóm (TEAM_VISIBILITIES của shared): private chỉ vào khi được mời, chỉ thành viên thấy · public ai cũng tìm thấy
+enum TeamVisibility {
+  private
+  public
+}
+
+// Quyền trong nhóm (TEAM_PERMISSION_IDS của shared)
+enum TeamPermission {
+  manage
+  invite
+  approveMembers
+  viewMembers
+  viewInfo
+  settings
+  seeAll
+  create
+  approve
+  viewSources
+  editSources
+  shareSources
+  postNews
+  manageNews
+}
+
+// Nhóm. Nhóm cá nhân: mỗi người một nhóm (personal = true, id 'p-<id người dùng>'), không mã, chỉ mình mình, đủ mọi quyền
+model Team {
+  id          String         @id
+  name        String
+  // Mã sau dấu #, vd '2611'; nhóm cá nhân: null
+  tag         String?
+  // Khóa chặn trùng tên + mã (teamNameTagKey của shared, chữ thường); nhóm cá nhân: null
+  nameTagKey  String?        @unique
+  personal    Boolean        @default(false)
+  visibility  TeamVisibility @default(private)
+  // Vào / rời nhóm phải chờ duyệt
+  approveIn   Boolean        @default(false)
+  approveOut  Boolean        @default(false)
+  createdById String
+  createdBy   User           @relation("TeamCreatedBy", fields: [createdById], references: [id])
+  // Chủ nhóm: mặc định người tạo, chuyển được cho thành viên khác; xóa nhóm, chuyển chủ nhóm
+  ownerId     String
+  owner       User           @relation("TeamOwner", fields: [ownerId], references: [id])
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  roles   Role[]
+  members Member[]
+
+  @@index([visibility])
+}
+
+// Vai trò trong nhóm: nhóm tự đặt tên, chọn quyền; nhóm còn ít nhất một vai trò
+model Role {
+  id          String           @id
+  teamId      String
+  team        Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name        String
+  permissions TeamPermission[]
+  // Thứ tự hiện ở thẻ Thiết lập
+  position    Int
+
+  members Member[]
+
+  @@index([teamId])
+}
+
+// Thành viên: mỗi người mỗi nhóm một dòng, một vai trò
+model Member {
+  teamId   String
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // NoAction (kiểm cuối câu lệnh): xóa nhóm thì xóa cả vai trò lẫn thành viên trong một lần, không vướng thứ tự
+  roleId   String
+  role     Role     @relation(fields: [roleId], references: [id], onDelete: NoAction)
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@index([roleId])
 }

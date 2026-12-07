@@ -11,9 +11,8 @@ import {
   VALIDATION_MESSAGES,
   type MyProfile,
 } from '@qlcv/shared';
-import { PrismaService } from '../src/common/prisma.service';
-import { fixedProfileFieldsInput } from '../src/users/fixed-profile-fields';
 import { createTestApp } from './create-test-app';
+import { createTestUser, deleteTestUsers, loginAs } from './test-users';
 
 /** Email của các tài khoản test tạo ra (xóa sau khi xong) */
 const TEST_EMAIL_PREFIX = 'thu-ho-so-';
@@ -25,20 +24,7 @@ describe('profile', () => {
    * Tạo một tài khoản mới (có hai trường cố định, SĐT 0911111111, CCCD 079204011111) rồi đăng nhập thử.
    * @returns  cookie và id tài khoản
    */
-  async function newUser(): Promise<{ cookie: string; userId: string }> {
-    const userId = `thu-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    await app.get(PrismaService).user.create({
-      data: {
-        id: userId,
-        email: `${TEST_EMAIL_PREFIX}${userId}@gmail.com`,
-        name: 'Người Thử Hồ Sơ',
-        profileFields: { create: fixedProfileFieldsInput(userId, { phone: '0911111111', cccd: '079204011111' }) },
-      },
-    });
-    const response = await request(app.getHttpServer()).post('/api/auth/login').send({ userId }).expect(200);
-    const cookie = (response.headers['set-cookie'] as unknown as string[]).map((setCookie) => setCookie.split(';')[0]).join('; ');
-    return { cookie, userId };
-  }
+  const newUser = () => createTestUser(app, TEST_EMAIL_PREFIX, { phone: '0911111111', cccd: '079204011111' });
 
   /**
    * Gọi một API hồ sơ.
@@ -55,7 +41,7 @@ describe('profile', () => {
   });
 
   afterAll(async () => {
-    await app.get(PrismaService).user.deleteMany({ where: { email: { startsWith: TEST_EMAIL_PREFIX } } });
+    await deleteTestUsers(app, TEST_EMAIL_PREFIX);
     await app.close();
   });
 
@@ -64,8 +50,7 @@ describe('profile', () => {
   });
 
   it('hồ sơ mẫu của Lê Minh Anh: SĐT hai giá trị (chính là số cá nhân), CCCD che; Hiện thì ra số đầy đủ', async () => {
-    const login = await request(app.getHttpServer()).post('/api/auth/login').send({ userId: 'u1' }).expect(200);
-    const cookie = (login.headers['set-cookie'] as unknown as string[])[0]!.split(';')[0]!;
+    const cookie = await loginAs(app, 'u1');
     const { fields } = profileOf((await call(cookie, 'get', '').expect(200)).body);
     expect(fields.map((field) => field.label)).toEqual(['Số điện thoại', 'CCCD', 'Ngày sinh', 'Địa chỉ thường trú']);
     expect(fields[0]!.values.map((value) => [value.value, value.note])).toEqual([['0911234567', 'Cá nhân'], ['02838291234', 'Cơ quan']]);

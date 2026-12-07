@@ -18,7 +18,7 @@ So ngày 07/12/2026: bản mẫu bản `1796574129-09b4`, Cổng ở `main`.
 | 10 | **Xuất Excel** | exceljs, xuất danh sách đơn theo **mẫu đã lưu** (so mã với câu hỏi) | Tự viết bộ ghi `.xlsx`, xuất thẳng bảng Thành viên (cột đang thấy) | 3 || Gộp: exceljs của Cổng, nội dung theo bản mẫu (cột đang thấy, đầu sheet ghi tìm kiếm, bộ lọc) |
 | 11 | **Biểu đồ vành khuyên** | Bấm lát hoặc chú thích thì lọc bảng | Rê chuột nổi cùng lát ở hình và chú thích · bấm **ô thống kê** thì thêm điều kiện `=` vào bảng lọc · có thêm heatmap, thanh tải theo nhóm, ô số | 4 | |
 | 12 | **Thử với người dùng mẫu** | Ô đổi **vai trò** (Người nộp đơn / Người xử lí / Admin), đăng nhập lại theo vai trò | Ô chọn **người dùng** mẫu (mỗi người quyền khác nhau ở từng nhóm) | 2 | Bản mẫu (ô chọn người dùng mẫu) |
-| 13 | **Menu tài khoản** (avatar) | Tên, email, nút Đăng xuất | Vai trò của mình ở **từng nhóm** · lối tắt: Tôi, Giao diện, Thông báo · Khôi phục dữ liệu mẫu (chỉ bản mẫu) | 2 | Gộp: tên, email, vai trò ứng dụng, đổi người dùng, Đăng xuất (không có lối tắt Tôi / Giao diện / Thông báo); vai trò ở từng nhóm thêm ở bước 3; không có Khôi phục dữ liệu mẫu |
+| 13 | **Menu tài khoản** (avatar) | Tên, email, nút Đăng xuất | Vai trò của mình ở **từng nhóm** · lối tắt: Tôi, Giao diện, Thông báo · Khôi phục dữ liệu mẫu (chỉ bản mẫu) | 2 | Gộp: tên, email, vai trò ứng dụng, đổi người dùng, Đăng xuất (không có lối tắt Tôi / Giao diện / Thông báo); không ghi vai trò ở từng nhóm (ở nhiều nhóm thì menu dài; xem trên thẻ nhóm ở Nhóm của tôi); không có Khôi phục dữ liệu mẫu |
 
 Giống nhau, chép thẳng được: thanh menu và cách thu gọn, Cấu hình › Giao diện, ô tìm kiếm, ô ngày `dd/mm/yyyy`, nút ↻, Sắp xếp nhiều cột, phân trang, nút lên đầu trang.
 

@@ -1,9 +1,5 @@
 /* Trang Tôi (theo member-info.css của bản mẫu). */
 
-/* nội dung + khung Tóm tắt bên phải (như trang Sao lưu của Cổng) */
-.columns{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start}
-.withSide{grid-template-columns:minmax(0,1fr) 340px}
-
 /* khung Hồ sơ: không đệm, danh sách sát lề trong */
 .profileCard{padding:0}
 .sectionHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:24px 24px 0}

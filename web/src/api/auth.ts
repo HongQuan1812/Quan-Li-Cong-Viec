@@ -28,6 +28,32 @@ export function useSession() {
   return useQuery({ queryKey: SESSION_KEY, queryFn: fetchSession, staleTime: Infinity });
 }
 
+/** Dữ liệu không thuộc riêng người nào (phiên, danh sách tài khoản đăng nhập thử): giữ lại khi đổi người. */
+const SHARED_QUERY_ROOTS: readonly unknown[] = [SESSION_KEY[0], 'demo-users'];
+
+/** Dữ liệu của riêng người đang dùng (hồ sơ, nhóm, bảng…). */
+const isUserQuery = (query: { queryKey: readonly unknown[] }) => !SHARED_QUERY_ROOTS.includes(query.queryKey[0]);
+
+/**
+ * Bỏ dữ liệu đã tải của người vừa dùng: đăng xuất, phiên hết hạn (trang chuyển về Đăng nhập, không ai đang xem dữ liệu đó).
+ * Không dùng clear(): nó gỡ luôn phiên đang được theo dõi, nên trang không nhận được phiên mới và đứng yên.
+ * @param queryClient  nơi lưu tạm kết quả gọi API
+ */
+function removeUserData(queryClient: QueryClient): void {
+  queryClient.removeQueries({ predicate: isUserQuery });
+  clearTableStates();
+}
+
+/**
+ * Đổi sang người khác mà vẫn ở trang đang mở: xóa dữ liệu của người trước và tải lại ngay phần trang đang hiện
+ * (removeQueries không làm trang đang mở tải lại, nên trang vẫn hiện dữ liệu cũ).
+ * @param queryClient  nơi lưu tạm kết quả gọi API
+ */
+function resetUserData(queryClient: QueryClient): void {
+  clearTableStates();
+  void queryClient.resetQueries({ predicate: isUserQuery });
+}
+
 /**
  * Xử lí lỗi của mọi lần gọi API: máy chủ báo chưa đăng nhập (401, vd phiên hết hạn) thì coi như đã đăng xuất.
  * Khung ứng dụng thấy phiên null sẽ chuyển về trang Đăng nhập, nhớ trang đang mở để quay lại sau khi đăng nhập.
@@ -39,7 +65,7 @@ export function handleUnauthorized(queryClient: QueryClient, error: unknown): vo
 
   // Đánh dấu chưa đăng nhập, rồi bỏ dữ liệu của phiên cũ (đăng nhập lại có thể là người khác)
   queryClient.setQueryData(SESSION_KEY, null);
-  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
+  removeUserData(queryClient);
 }
 
 /**
@@ -60,9 +86,9 @@ export function useLogin() {
         return;
       }
 
-      // Đã đăng nhập: lưu phiên để cả ứng dụng thấy ngay; các bảng bắt đầu lại từ đầu
-      clearTableStates();
+      // Đã đăng nhập (có thể là người khác, vd đổi người dùng thử): lưu phiên để cả ứng dụng thấy ngay, tải lại dữ liệu theo người mới
       queryClient.setQueryData(SESSION_KEY, loginResponse.session);
+      resetUserData(queryClient);
     },
   });
 }
@@ -89,13 +115,10 @@ export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiFetch<void>(ENDPOINTS.auth.logout, { method: 'POST' }),
-    // Đánh dấu chưa đăng nhập (trang đang theo dõi phiên thấy ngay và chuyển về Đăng nhập),
-    // rồi xóa mọi dữ liệu khác của người vừa đăng xuất (kể cả cách xem các bảng). Không dùng clear(): nó gỡ luôn phiên
-    // đang được theo dõi, nên trang không nhận được giá trị null và đứng yên.
+    // Đánh dấu chưa đăng nhập (trang đang theo dõi phiên thấy ngay và chuyển về Đăng nhập), rồi xóa dữ liệu của người vừa đăng xuất
     onSuccess: () => {
       queryClient.setQueryData(SESSION_KEY, null);
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== SESSION_KEY[0] });
-      clearTableStates();
+      removeUserData(queryClient);
     },
   });
 }

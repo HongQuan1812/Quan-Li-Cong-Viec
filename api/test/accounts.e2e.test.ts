@@ -16,6 +16,7 @@ import {
 } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
+import { deleteTestUsers } from './test-users';
 
 /** Tài khoản mẫu: Admin, Người dùng */
 const ADMIN_ID = 'u1';
@@ -67,7 +68,7 @@ describe('accounts', () => {
   });
 
   afterAll(async () => {
-    await app.get(PrismaService).user.deleteMany({ where: { email: { startsWith: TEST_EMAIL_PREFIX } } });
+    await deleteTestUsers(app, TEST_EMAIL_PREFIX);
     await app.close();
   });
 
@@ -109,11 +110,14 @@ describe('accounts', () => {
     await request(app.getHttpServer()).get('/api/accounts/cccds').set('Cookie', adminCookie).expect(422);
   });
 
-  it('tạo: email đổi về chữ thường, SĐT bỏ khoảng trắng, có hai trường cố định trong hồ sơ', async () => {
+  it('tạo: email đổi về chữ thường, SĐT bỏ khoảng trắng, có hai trường cố định trong hồ sơ, có nhóm cá nhân', async () => {
     const created = await createTestAccount({ email: `${TEST_EMAIL_PREFIX}HOA@Gmail.com`, phone: '028 3829 1234', cccd: '079204099999' });
     expect(created).toMatchObject({ email: `${TEST_EMAIL_PREFIX}hoa@gmail.com`, phone: '02838291234', maskedCccd: '••••••••9999', role: 'user' });
-    const fields = await app.get(PrismaService).profileField.findMany({ where: { userId: created.id }, orderBy: { position: 'asc' } });
+    const prisma = app.get(PrismaService);
+    const fields = await prisma.profileField.findMany({ where: { userId: created.id }, orderBy: { position: 'asc' } });
     expect(fields.map((field) => field.fixedKey)).toEqual(['phone', 'cccd']);
+    const personalTeam = await prisma.team.findUnique({ where: { id: `p-${created.id}` }, include: { members: true } });
+    expect(personalTeam).toMatchObject({ personal: true, ownerId: created.id, members: [{ userId: created.id }] });
   });
 
   it('tạo: email trùng 409; họ tên một chữ, CCCD, SĐT sai dạng 422 kèm câu báo của ô', async () => {

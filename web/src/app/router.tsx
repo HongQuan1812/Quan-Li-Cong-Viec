@@ -7,8 +7,10 @@ import { AppearancePage } from '../pages/appearance/AppearancePage';
 import { LoginPage } from '../pages/login/LoginPage';
 import { MePage } from '../pages/me/MePage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
+import { TeamPage, TeamTabPlaceholder } from '../pages/team/TeamPage';
+import { TeamsPage } from '../pages/teams/TeamsPage';
 import { AppLayout } from './AppLayout';
-import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH } from './paths';
+import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, TEAM_ROUTE, TEAM_TAB_SEGMENT, TEAM_TABS } from './paths';
 
 export const router = createHashRouter([
   { path: LOGIN_PATH, element: <LoginPage /> },
@@ -20,7 +22,15 @@ export const router = createHashRouter([
       { path: PAGE_PATH.myNews, element: <ComingSoon title={PAGE_LABEL.myNews} step={8} /> },
       { path: PAGE_PATH.myTasks, element: <ComingSoon title={PAGE_LABEL.myTasks} step={4} /> },
       { path: PAGE_PATH.myCalendar, element: <ComingSoon title={PAGE_LABEL.myCalendar} step={5} /> },
-      { path: PAGE_PATH.myTeams, element: <ComingSoon title={PAGE_LABEL.myTeams} step={3} /> },
+      { path: PAGE_PATH.myTeams, element: <TeamsPage /> },
+      // Trang nhóm: Phân công là trang chính (index), các thẻ khác là trang con
+      {
+        path: TEAM_ROUTE,
+        element: <TeamPage />,
+        children: TEAM_TABS.map((tab) =>
+          TEAM_TAB_SEGMENT[tab] ? { path: TEAM_TAB_SEGMENT[tab], element: <TeamTabPlaceholder tab={tab} /> } : { index: true, element: <TeamTabPlaceholder tab={tab} /> },
+        ),
+      },
       { path: PAGE_PATH.mySources, element: <ComingSoon title={PAGE_LABEL.mySources} step={6} /> },
       { path: PAGE_PATH.me, element: <MePage /> },
       // Cấu hình: thẻ dẫn tới các trang bên dưới

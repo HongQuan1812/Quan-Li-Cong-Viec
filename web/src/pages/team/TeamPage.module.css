@@ -1,0 +1,6 @@
+/* Trang nhóm. */
+.muted{color:var(--muted)}
+.main{display:grid;gap:18px;min-width:0}
+/* đầu trang: bo góc để lớp chớp sáng không vuông; đang chờ xóa thì mờ đi */
+.headWrap{border-radius:var(--r-lg)}
+.pending{opacity:.5}

@@ -1,0 +1,26 @@
+/* Trang Nhóm của tôi (theo teams.css, groups.css của bản mẫu). */
+.section{display:grid;gap:12px}
+.sectionTitle{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.count{font-size:11.5px;font-weight:500;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);letter-spacing:0}
+.empty{padding:28px 24px;color:var(--muted);font-size:13.5px;text-align:center}
+
+/* ô tìm dài hết trang, nút Tạo nhóm bên phải; ô nằm thẳng trên nền trang: nền trắng, viền mảnh, bấm vào chỉ đổi màu viền */
+.searchBar{display:flex;gap:10px;align-items:center}
+.searchBar>:first-child{flex:1;min-width:0}
+.searchBar>button{flex:none;height:44px}
+.searchBar input{height:44px;background:var(--surface);border-color:var(--line)}
+.searchBar input:focus{border-color:var(--accent);box-shadow:none}
+
+/* lưới thẻ: đầu thẻ, mô tả, chân thẻ thẳng hàng giữa các thẻ cùng hàng (subgrid) */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{display:grid;grid-row:span 3;grid-template-rows:subgrid;gap:14px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);color:var(--fg);text-decoration:none;min-width:0}
+.link{transition:border-color .15s,box-shadow .15s}
+.link:hover{border-color:var(--line-2);box-shadow:var(--shadow)}
+.link:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.cardHead{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;align-items:start}
+.icon{grid-row:1/span 2;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.cardTitle{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.chips{grid-column:2;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted)}
+.description{font-size:13px;color:var(--muted)}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}

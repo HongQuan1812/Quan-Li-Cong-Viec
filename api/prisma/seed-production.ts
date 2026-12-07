@@ -1,4 +1,4 @@
-/* Seed bản thật: tạo Admin đầu tiên. Không xóa dữ liệu nào, chạy lại vẫn an toàn.
+/* Seed bản thật: tạo Admin đầu tiên (kèm nhóm cá nhân). Không xóa dữ liệu nào, chạy lại vẫn an toàn.
    Container bản thật tự chạy mỗi lần bật / restart (api/Dockerfile), email lấy từ FIRST_ADMIN_EMAIL trong .env.prod,
    họ tên từ FIRST_ADMIN_NAME (trống thì lấy phần trước @ của email).
    Chạy tay: pnpm --filter api seed:production [email Google của Admin], bỏ trống thì lấy FIRST_ADMIN_EMAIL */
@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabaseAdapter } from '../src/common/database-adapter';
 import { loadDevEnvFile } from '../src/config/env-file';
 import { PrismaClient } from '../src/generated/prisma/client';
+import { createPersonalTeam } from '../src/teams/personal-team';
 import { fixedProfileFieldsInput } from '../src/users/fixed-profile-fields';
 
 // Biến môi trường: .env.dev khi chạy trên máy, compose truyền vào khi chạy container
@@ -25,8 +26,11 @@ try {
   const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
   if (!existing) {
     const adminId = `tk-${randomUUID()}`;
-    await prisma.user.create({
-      data: { id: adminId, email: adminEmail, name: adminName, role: 'admin', profileFields: { create: fixedProfileFieldsInput(adminId) } },
+    await prisma.$transaction(async (transaction) => {
+      await transaction.user.create({
+        data: { id: adminId, email: adminEmail, name: adminName, role: 'admin', profileFields: { create: fixedProfileFieldsInput(adminId) } },
+      });
+      await createPersonalTeam(transaction, adminId);
     });
     console.log(`Admin ${adminEmail}: đã tạo.`);
   } else if (existing.role !== 'admin') {

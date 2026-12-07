@@ -1,0 +1,101 @@
+/* Nhóm API teams: nhóm của tôi, tìm nhóm công khai, tạo, sửa, xóa nhóm, chuyển chủ nhóm. Mọi người dùng đều tạo được nhóm. */
+import { Body, Controller, Delete, Get, HttpCode, Post, Put, Query } from '@nestjs/common';
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  MyTeamsResponseSchema,
+  PublicTeamsResponseSchema,
+  TEAM_ENDPOINTS,
+  TEAM_MESSAGES,
+  TEAM_PERMISSION_MESSAGES,
+  TeamRequestSchema,
+  TeamSchema,
+  TransferOwnerRequestSchema,
+  canDeleteTeam,
+  canManageTeam,
+  canTransferOwner,
+  type MyTeamsResponse,
+  type PublicTeamsResponse,
+  type Team,
+  type TeamRequest,
+  type TransferOwnerRequest,
+} from '@qlcv/shared';
+import type { z } from 'zod';
+import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
+import { openApiSchemaOf } from '../common/swagger';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { User } from '../generated/prisma/client';
+import { CurrentTeam, RequireTeam, type TeamContext } from './team-access.guard';
+import { TeamsService } from './teams.service';
+
+/**
+ * Kiểm tra body theo schema của hợp đồng nhóm.
+ * @param schema  schema của body
+ * @returns       pipe: sai thì 422 với câu báo của ô đầu tiên bị sai
+ */
+const bodyOf = <Schema extends z.ZodType>(schema: Schema) => new ZodValidationPipe(schema, TEAM_MESSAGES[422]);
+
+@ApiTags('teams')
+@Controller()
+@RequireLogin()
+export class TeamsController {
+  /** @param teamsService  đọc, ghi nhóm */
+  constructor(private readonly teamsService: TeamsService) {}
+
+  /** @returns các nhóm mình đang ở (trừ nhóm cá nhân) */
+  @Get(TEAM_ENDPOINTS.list)
+  @ApiOkResponse({ schema: openApiSchemaOf(MyTeamsResponseSchema) })
+  async myTeams(@CurrentUser() user: User): Promise<MyTeamsResponse> {
+    return { teams: await this.teamsService.findMyTeams(user.id) };
+  }
+
+  /** @returns nhóm công khai mình chưa ở, khớp chữ gõ (từ 2 kí tự) */
+  @Get(TEAM_ENDPOINTS.search)
+  @ApiOkResponse({ schema: openApiSchemaOf(PublicTeamsResponseSchema) })
+  async search(@CurrentUser() user: User, @Query('q') typed?: string): Promise<PublicTeamsResponse> {
+    return { teams: await this.teamsService.searchPublicTeams(user.id, typed ?? '') };
+  }
+
+  /** @returns nhóm vừa tạo · 409 trùng tên + mã · 422 */
+  @Post(TEAM_ENDPOINTS.list)
+  @ApiCreatedResponse({ schema: openApiSchemaOf(TeamSchema) })
+  create(@CurrentUser() user: User, @Body(bodyOf(TeamRequestSchema)) teamInput: TeamRequest): Promise<Team> {
+    return this.teamsService.createTeam(user.id, teamInput);
+  }
+
+  /** @returns nhóm mình đang ở · 404 không ở nhóm, nhóm cá nhân */
+  @Get(TEAM_ENDPOINTS.team)
+  @RequireTeam()
+  @ApiOkResponse({ schema: openApiSchemaOf(TeamSchema) })
+  team(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext): Promise<Team> {
+    return this.teamsService.findTeam(team.id, user.id);
+  }
+
+  /** @returns nhóm sau khi sửa · 403 thiếu quyền Quản lí nhóm · 404 · 409 trùng tên + mã · 422 */
+  @Put(TEAM_ENDPOINTS.team)
+  @RequireTeam(canManageTeam, TEAM_PERMISSION_MESSAGES.manage)
+  @ApiOkResponse({ schema: openApiSchemaOf(TeamSchema) })
+  update(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Body(bodyOf(TeamRequestSchema)) teamInput: TeamRequest): Promise<Team> {
+    return this.teamsService.updateTeam(team.id, user.id, teamInput);
+  }
+
+  /** Xóa nhóm · 403 không phải chủ nhóm · 404 */
+  @Delete(TEAM_ENDPOINTS.team)
+  @RequireTeam(canDeleteTeam, TEAM_PERMISSION_MESSAGES.owner)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async remove(@CurrentTeam() { team }: TeamContext): Promise<void> {
+    await this.teamsService.deleteTeam(team.id);
+  }
+
+  /** @returns nhóm sau khi chuyển chủ nhóm · 403 không phải chủ nhóm · 404 · 422 người nhận không ở nhóm */
+  @Put(TEAM_ENDPOINTS.owner)
+  @RequireTeam(canTransferOwner, TEAM_PERMISSION_MESSAGES.owner)
+  @ApiOkResponse({ schema: openApiSchemaOf(TeamSchema) })
+  transferOwner(
+    @CurrentUser() user: User,
+    @CurrentTeam() { team }: TeamContext,
+    @Body(bodyOf(TransferOwnerRequestSchema)) ownerInput: TransferOwnerRequest,
+  ): Promise<Team> {
+    return this.teamsService.transferOwner(team.id, user.id, ownerInput.userId);
+  }
+}

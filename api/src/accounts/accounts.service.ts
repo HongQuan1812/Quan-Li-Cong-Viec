@@ -21,6 +21,7 @@ import { ApiException } from '../common/api-exception';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
 import type { Prisma, User } from '../generated/prisma/client';
+import { createPersonalTeam } from '../teams/personal-team';
 import { fixedProfileFieldsInput } from '../users/fixed-profile-fields';
 
 /** Đọc người dùng kèm giá trị chính của hai trường cố định. */
@@ -99,7 +100,7 @@ export class AccountsService {
   }
 
   /**
-   * Tạo tài khoản mới, kèm hai trường cố định của hồ sơ (SĐT, CCCD nếu có nhập).
+   * Tạo tài khoản mới, kèm hai trường cố định của hồ sơ (SĐT, CCCD nếu có nhập) và nhóm cá nhân.
    * @param accountInput  dữ liệu đã kiểm tra (email chữ thường); cccd, phone rỗng = chưa có
    * @returns             tài khoản vừa tạo
    * @throws              409 email đã có tài khoản
@@ -112,15 +113,19 @@ export class AccountsService {
     // Ghi; hai người tạo cùng lúc thì ràng buộc duy nhất của database chặn người đến sau
     const userId = `tk-${randomUUID()}`;
     try {
-      const user = await this.prisma.user.create({
-        data: {
-          id: userId,
-          email: accountInput.email,
-          name: accountInput.name,
-          role: accountInput.role,
-          profileFields: { create: fixedProfileFieldsInput(userId, { phone: accountInput.phone, cccd: accountInput.cccd }) },
-        },
-        include: WITH_FIXED_VALUES,
+      const user = await this.prisma.$transaction(async (transaction) => {
+        const createdUser = await transaction.user.create({
+          data: {
+            id: userId,
+            email: accountInput.email,
+            name: accountInput.name,
+            role: accountInput.role,
+            profileFields: { create: fixedProfileFieldsInput(userId, { phone: accountInput.phone, cccd: accountInput.cccd }) },
+          },
+          include: WITH_FIXED_VALUES,
+        });
+        await createPersonalTeam(transaction, userId);
+        return createdUser;
       });
       return this.toLoadedAccount(user).account;
     } catch (error) {

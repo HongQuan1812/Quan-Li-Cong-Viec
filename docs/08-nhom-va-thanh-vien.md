@@ -40,7 +40,7 @@ Nhóm công khai         │                                         │
 | Bước | Luật |
 |---|---|
 | Mời | `invite` hoặc `manage`, không ở nhóm cá nhân. Gõ địa chỉ **Gmail**: đúng dạng, có tài khoản, chưa ở nhóm / chưa được mời / chưa xin vào. Người có `manage` chọn luôn vai trò |
-| Nhóm của tôi | Hiện lời mời (Nhận lời · Từ chối), yêu cầu đang chờ duyệt. Nhóm công khai chỉ hiện khi **tìm** (từ 2 kí tự) theo tên, `tên#mã` hoặc `#mã` (mã khớp phần đầu) |
+| Nhóm của tôi | Hiện lời mời (Nhận lời · Từ chối), yêu cầu đang chờ duyệt. Ô **tìm nhóm** (từ 2 kí tự) lọc cả nhóm mình đang ở (kể cả riêng tư) lẫn nhóm công khai mình chưa ở; nhóm riêng tư chỉ thành viên tìm thấy. Gõ tên, `#mã` hoặc cả hai `Phòng Đào tạo #2611` (tên chứa chữ gõ, mã khớp phần đầu; không phân biệt hoa thường, dấu). Nhóm công khai mình chưa ở chỉ hiện khi tìm |
 | Vai trò người mới | Vai trò người mời chọn; không có thì vai trò chưa có quyền nào; không có nữa thì vai trò cuối |
 | Hủy lời mời | Người mời (lời mời của mình), người duyệt (mọi lời mời) |
 | Duyệt / Từ chối | `approveMembers` hoặc `manage`. Người duyệt xem được thông tin người xin vào đã điền |
@@ -115,13 +115,15 @@ Bỏ trường: giá trị trong hồ sơ của thành viên giữ nguyên, ch�
 - Các trường, mỗi trường nhiều giá trị (vd 2 số điện thoại), có **nhãn** (Cá nhân, Công việc). ★ chọn **giá trị chính**.
 - Mỗi giá trị ghi nhóm nào đang dùng.
 - Xóa giá trị / trường đang được nhóm dùng thì báo trường nào ở nhóm nào sẽ thiếu.
-- Khung bên phải, mục **Cung cấp cho nhóm**: mỗi nhóm một mục, các mục cách nhau bằng đường kẻ ngang, **không viền khung**; không có thanh tiến độ, không ghi số x/y.
+- Khung bên phải, mục **Nhóm**: các nhóm mình đang ở (không có nhóm cá nhân), mỗi nhóm một mục: tên nhóm (bấm để mở trang nhóm), vai trò của mình, thông tin đã cung cấp cho nhóm. Các mục cách nhau bằng đường kẻ ngang, **không viền khung**; không có thanh tiến độ, không ghi số x/y. Vai trò ở từng nhóm chỉ hiện ở đây, không hiện ở menu tài khoản (ở nhiều nhóm thì menu dài).
 
 ```
 Phòng Đào tạo                 Xem / đổi
+Trưởng phòng                                vai trò của mình
 ● Đủ 1 trường bắt buộc                      chấm xanh
 ───────────────────────────────────────
 Cộng tác viên                 Điền ngay
+Điều phối
 ● Thiếu Số tài khoản nhận thù lao           chấm đỏ, kể tên trường thiếu
 Chưa điền 3 trường không bắt buộc           chỉ khi có
 ```

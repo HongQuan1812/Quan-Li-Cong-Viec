@@ -3,12 +3,14 @@ import { ACCOUNT_ENDPOINTS } from './accounts';
 import { AUTH_ENDPOINTS } from './auth';
 import { HEALTH_ENDPOINTS } from './health';
 import { PROFILE_ENDPOINTS } from './profile';
+import { TEAM_ENDPOINTS } from './teams';
 
 export * from './accounts';
 export * from './auth';
 export * from './common';
 export * from './health';
 export * from './profile';
+export * from './teams';
 
 /** Mọi đường dẫn API, theo nhóm. Vd ENDPOINTS.health.check */
 export const ENDPOINTS = {
@@ -16,4 +18,5 @@ export const ENDPOINTS = {
   auth: AUTH_ENDPOINTS,
   health: HEALTH_ENDPOINTS,
   profile: PROFILE_ENDPOINTS,
+  teams: TEAM_ENDPOINTS,
 } as const;

@@ -1,0 +1,125 @@
+/* Dữ liệu mẫu: các nhóm (theo bản mẫu artifact, SEED_TEAMS). Seed dev nạp lại mỗi lần bật / restart api.
+   Bước 3a có nhóm, vai trò, thành viên; lời mời, yêu cầu (3b), thông tin thành viên phải cung cấp (3d) thêm sau.
+   Nhóm cá nhân của từng người không nằm ở đây: tạo cùng tài khoản (api/src/teams/personal-team.ts). */
+import type { TeamPermission, TeamVisibility } from '../aux-schema/teams--permissions';
+import { ALL_TEAM_PERMISSIONS } from '../business-rules/teams--permissions';
+
+export interface SeedTeamRole {
+  /** id trong nhóm, vd 'r1'; id thật trong database ghép thêm id nhóm */
+  key: string;
+  name: string;
+  permissions: readonly TeamPermission[];
+}
+
+export interface SeedTeam {
+  id: string;
+  name: string;
+  tag: string;
+  /** người tạo nhóm, cũng là chủ nhóm */
+  createdBy: string;
+  /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
+  createdAt: string;
+  visibility: TeamVisibility;
+  approveIn: boolean;
+  approveOut: boolean;
+  roles: readonly SeedTeamRole[];
+  /** [id người dùng, key vai trò], theo thứ tự vào nhóm */
+  members: readonly (readonly [string, string])[];
+}
+
+/** Hai vai trò "Thành viên" của các nhóm mẫu có cùng quyền. */
+const MEMBER_PERMISSIONS: readonly TeamPermission[] = ['invite', 'viewMembers', 'create', 'postNews'];
+
+export const SEED_TEAMS: readonly SeedTeam[] = [
+  {
+    id: 't1',
+    name: 'Phòng Đào tạo',
+    tag: '2611',
+    createdBy: 'u2',
+    createdAt: '2026-11-01T08:00',
+    visibility: 'private',
+    approveIn: true,
+    approveOut: true,
+    roles: [
+      { key: 'r1', name: 'Trưởng phòng', permissions: ALL_TEAM_PERMISSIONS },
+      {
+        key: 'r2',
+        name: 'Người phê duyệt',
+        permissions: ['invite', 'approveMembers', 'viewMembers', 'create', 'approve', 'viewSources', 'editSources', 'shareSources', 'postNews', 'manageNews'],
+      },
+      { key: 'r3', name: 'Chuyên viên', permissions: ['invite', 'viewMembers', 'create', 'viewSources', 'postNews'] },
+    ],
+    members: [
+      ['u1', 'r1'],
+      ['u2', 'r1'],
+      ['u3', 'r2'],
+      ['u4', 'r3'],
+      ['u5', 'r3'],
+      ['u6', 'r3'],
+      ['u9', 'r3'],
+      ['u10', 'r3'],
+      ['u11', 'r3'],
+      ['u12', 'r3'],
+      ['u13', 'r3'],
+      ['u14', 'r3'],
+      ['u15', 'r3'],
+      ['u16', 'r3'],
+    ],
+  },
+  {
+    id: 't2',
+    name: 'Cộng tác viên',
+    tag: '1120',
+    createdBy: 'u1',
+    createdAt: '2026-11-20T09:00',
+    visibility: 'public',
+    approveIn: true,
+    approveOut: false,
+    roles: [
+      { key: 'r1', name: 'Điều phối', permissions: ALL_TEAM_PERMISSIONS },
+      { key: 'r2', name: 'Cộng tác viên', permissions: ['invite', 'viewMembers', 'postNews'] },
+    ],
+    members: [
+      ['u1', 'r1'],
+      ['u3', 'r2'],
+      ['u7', 'r2'],
+      ['u8', 'r2'],
+    ],
+  },
+  {
+    id: 't3',
+    name: 'Tình nguyện viên tuyển sinh',
+    tag: '2511',
+    createdBy: 'u4',
+    createdAt: '2026-11-25T14:00',
+    visibility: 'public',
+    approveIn: false,
+    approveOut: false,
+    roles: [
+      { key: 'r1', name: 'Trưởng nhóm', permissions: ALL_TEAM_PERMISSIONS },
+      { key: 'r2', name: 'Thành viên', permissions: MEMBER_PERMISSIONS },
+    ],
+    members: [
+      ['u4', 'r1'],
+      ['u6', 'r2'],
+    ],
+  },
+  {
+    id: 't4',
+    name: 'CLB Pháp luật cộng đồng',
+    tag: 'CLB',
+    createdBy: 'u13',
+    createdAt: '2026-11-28T10:00',
+    visibility: 'public',
+    approveIn: true,
+    approveOut: true,
+    roles: [
+      { key: 'r1', name: 'Chủ nhiệm', permissions: ALL_TEAM_PERMISSIONS },
+      { key: 'r2', name: 'Thành viên', permissions: MEMBER_PERMISSIONS },
+    ],
+    members: [
+      ['u13', 'r1'],
+      ['u14', 'r2'],
+    ],
+  },
+];

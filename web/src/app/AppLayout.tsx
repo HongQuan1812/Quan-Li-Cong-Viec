@@ -39,7 +39,7 @@ export function AppLayout() {
   const [drawerForced, setDrawerForced] = useState(false);
 
   // Không đủ chỗ thì thu gọn dần: menu ngang gọn → menu trượt → ẩn dải icon → ẩn tên ứng dụng
-  const { navRef, iconNavRef, appNameRef, stage: measuredStage } = useMenuStage(drawerForced);
+  const { navRef, iconNavRef, appNameRef, stage: measuredStage } = useMenuStage(drawerForced, !!session.data);
   const stage = drawerForced && !DRAWER_STAGES.includes(measuredStage) ? 'drawer' : measuredStage;
   const narrow = DRAWER_STAGES.includes(stage);
   const menuMode = narrow ? 'drawer' : stage === 'compact' ? 'compact' : 'bar';
@@ -250,22 +250,25 @@ const DRAWER_STAGES: readonly MenuStage[] = ['drawer', 'drawerNoIcons', 'drawerM
  * Đổi bề ngang cửa sổ thì thử lại từ mức "đủ cả" rồi đo;
  * việc thử chạy trước khi vẽ nên không nháy.
  * @param drawerForced  menu ngang đang tạm dùng kiểu menu trượt (mở bằng nút ☰): không đo, đóng lại thì đo tiếp
+ * @param shown         thanh menu đã vẽ chưa (đang kiểm tra phiên, chưa đăng nhập thì chưa có gì để đo); vẽ xong thì đo
  * @returns             navRef gắn vào nav các trang; iconNavRef, appNameRef gắn vào dải icon và tên ứng dụng trên thanh trên cùng;
  *                      stage = mức thu gọn hiện tại
  */
-function useMenuStage(drawerForced: boolean) {
+function useMenuStage(drawerForced: boolean, shown: boolean) {
   const navRef = useRef<HTMLElement>(null);
   const iconNavRef = useRef<HTMLElement>(null);
   const appNameRef = useRef<HTMLElement>(null);
   const [stage, setStage] = useState<MenuStage>('full');
   const measuredWidthRef = useRef(window.innerWidth);
 
-  // Đo khi mới vẽ, khi đổi bề ngang cửa sổ và khi font tải xong (chữ rộng ra)
+  // Đo khi mới vẽ, khi đổi bề ngang cửa sổ, khi font tải xong (chữ rộng ra), khi phần đang đo hẹp lại
   useLayoutEffect(() => {
+    // Phần sẽ bị ẩn ở mức sau: menu ngang đo nav các trang; menu trượt đo dải icon, rồi tên ứng dụng
+    const measuredElement = { full: navRef, compact: navRef, drawer: iconNavRef, drawerNoIcons: appNameRef, drawerMinimal: null }[stage]?.current;
+
     // Phần đang đo bị tràn: xuống mức tiếp theo (mức cuối thì thôi, không còn gì để ẩn)
     const check = () => {
       if (drawerForced) return;
-      const measuredElement = { full: navRef, compact: navRef, drawer: iconNavRef, drawerNoIcons: appNameRef, drawerMinimal: null }[stage]?.current;
       const nextStage = MENU_STAGES[MENU_STAGES.indexOf(stage) + 1];
       if (nextStage && measuredElement && measuredElement.scrollWidth > measuredElement.clientWidth) setStage(nextStage);
     };
@@ -279,11 +282,18 @@ function useMenuStage(drawerForced: boolean) {
       else setStage('full');
     };
 
+    // Phần đang đo hẹp lại mà cửa sổ không đổi (vd ô đổi người dùng thử hiện ra sau khi tải xong danh sách): đo lại
+    const resizeObserver = new ResizeObserver(check);
+    if (measuredElement) resizeObserver.observe(measuredElement);
+
     check();
     window.addEventListener('resize', retry);
     document.fonts?.ready.then(check);
-    return () => window.removeEventListener('resize', retry);
-  }, [stage, drawerForced]);
+    return () => {
+      window.removeEventListener('resize', retry);
+      resizeObserver.disconnect();
+    };
+  }, [stage, drawerForced, shown]);
 
   return { navRef, iconNavRef, appNameRef, stage };
 }
