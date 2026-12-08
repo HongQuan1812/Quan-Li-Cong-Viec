@@ -97,11 +97,12 @@ export const MemberWorkColumnSchema = z.object({
 });
 export type MemberWorkColumn = z.infer<typeof MemberWorkColumnSchema>;
 
-/** Một hàng: thành viên, số việc từng cột, tổng. */
+/** Một hàng: thành viên, số việc từng cột, tổng, lượt đăng kí (số việc tự đăng kí trong kì người đó đã đăng kí; không đếm thì 0). */
 export const MemberWorkRowSchema = z.object({
   user: z.object({ id: z.string(), name: z.string() }),
   cells: z.array(z.number().int().min(0)),
   total: z.number().int().min(0),
+  regs: z.number().int().min(0),
 });
 export type MemberWorkRow = z.infer<typeof MemberWorkRowSchema>;
 
@@ -116,7 +117,9 @@ export const MemberWorkResponseSchema = z.object({
   /** đơn vị của một ô: tháng · tuần · ngày */
   unit: z.enum(['tháng', 'tuần', 'ngày']),
   cols: z.array(MemberWorkColumnSchema),
-  /** nhiều việc lên trước, bằng nhau thì theo tên */
+  /** có cột Lượt đăng kí: khi đếm Thực hiện hoặc Cả hai */
+  showRegs: z.boolean(),
+  /** nhiều việc lên trước, bằng nhau thì nhiều lượt đăng kí lên trước, rồi theo tên */
   rows: z.array(MemberWorkRowSchema),
 });
 export type MemberWorkResponse = z.infer<typeof MemberWorkResponseSchema>;

@@ -16,6 +16,7 @@ const task = (extra: Partial<MemberWorkTask> = {}): MemberWorkTask => ({
   status: 'doing',
   followerId: 'binh',
   doerIds: ['an'],
+  registrantIds: [],
   due: '2026-12-10T17:00',
   span: null,
   ...extra,
@@ -67,6 +68,26 @@ describe('khung Công việc theo thành viên', () => {
     expect(memberWorkTable(tasks, MEMBERS, { ...QUERY, tasks: ['Họp'] }).picks).toEqual(['Họp']);
     expect(memberWorkTable(tasks, MEMBERS, QUERY, 'Trực').rows[0]!.total).toBe(1);
     expect(doer).toMatchObject({ period: 'tháng 12/2026', unit: 'tuần' });
+  });
+
+  it('lượt đăng kí: việc tự đăng kí trong kì mình đã đăng kí, khi đếm Thực hiện / Cả hai; xếp sau Tổng việc', () => {
+    const tasks = [
+      task({ title: 'Mở', status: 'signup', doerIds: [], followerId: null, registrantIds: ['binh', 'an'] }),
+      task({ title: 'Đã chốt', status: 'assigned', doerIds: ['binh'], followerId: null, registrantIds: ['binh'] }),
+      // ngoài kì
+      task({ title: 'Mở', status: 'signup', doerIds: [], followerId: null, registrantIds: ['binh'], due: '2027-01-10T17:00' }),
+    ];
+    const doer = memberWorkTable(tasks, MEMBERS, QUERY);
+    expect(doer.showRegs).toBe(true);
+    expect(doer.rows.map((row) => [row.user.id, row.total, row.regs])).toEqual([
+      ['binh', 1, 2],
+      ['an', 0, 1],
+    ]);
+    expect(memberWorkTable(tasks, MEMBERS, { ...QUERY, tasks: ['Mở'] }).rows.map((row) => row.regs)).toEqual([1, 1]);
+    expect(memberWorkTable(tasks, MEMBERS, { ...QUERY, status: 'done' }).rows.map((row) => row.regs)).toEqual([0, 0]);
+    const follower = memberWorkTable(tasks, MEMBERS, { ...QUERY, role: 'follower' });
+    expect(follower.showRegs).toBe(false);
+    expect(follower.rows.map((row) => row.regs)).toEqual([0, 0]);
   });
 
   it('mức đậm theo ô nhiều nhất', () => {

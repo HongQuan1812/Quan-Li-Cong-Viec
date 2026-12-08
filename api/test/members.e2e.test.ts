@@ -178,6 +178,11 @@ describe('members', () => {
     expect(table.rows).toHaveLength(await app.get(PrismaService).member.count({ where: { teamId: 't1' } }));
     expect(table.names.length).toBeGreaterThan(0);
     expect(table.rows.map((row) => row.total)).toEqual(table.rows.map((row) => row.total).sort((first, second) => second - first));
+    // Cả hai: có cột Lượt đăng kí; seed có việc tự đăng kí trong năm nên có người có lượt đăng kí; Theo dõi thì không
+    expect(table.showRegs).toBe(true);
+    expect(table.rows.some((row) => row.regs > 0)).toBe(true);
+    const following = MemberWorkResponseSchema.parse((await download(viewer, memberWorkPath('table', 't1', { ...query, role: 'follower' })).expect(200)).body);
+    expect(following.showRegs).toBe(false);
 
     // Xuất Excel một việc: sheet Tổng và sheet của việc đó
     const [name] = table.names;

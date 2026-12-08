@@ -15,7 +15,7 @@ export class MemberWorkService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Việc và thành viên của nhóm, dạng memberWorkTable cần: việc đã giao (Đã giao, Đang làm, Hoàn thành) và việc đang mở đăng kí (chỉ để có tên ở ô Việc).
+   * Việc và thành viên của nhóm, dạng memberWorkTable cần: việc đã giao (Đã giao, Đang làm, Hoàn thành) và việc đang mở đăng kí, kèm người đã đăng kí (cột Lượt đăng kí).
    * @param teamId  id nhóm
    * @returns       các việc, các thành viên
    */
@@ -23,7 +23,7 @@ export class MemberWorkService {
     const [rows, members] = await Promise.all([
       this.prisma.task.findMany({
         where: { teamId, status: { in: ['assigned', 'doing', 'done', 'signup'] } },
-        select: { title: true, status: true, followerId: true, due: true, start: true, end: true, repeat: true, doers: { select: { userId: true } } },
+        select: { title: true, status: true, followerId: true, due: true, start: true, end: true, repeat: true, doers: { select: { userId: true } }, registrations: { select: { userId: true } } },
       }),
       this.prisma.member.findMany({ where: { teamId }, select: { user: { select: { id: true, name: true } } } }),
     ]);
@@ -32,6 +32,7 @@ export class MemberWorkService {
       status: row.status,
       followerId: row.followerId,
       doerIds: row.doers.map((doer) => doer.userId),
+      registrantIds: row.registrations.map((registration) => registration.userId),
       due: row.due ? toVietnamTime(row.due) : null,
       span: row.start && row.end ? { start: toVietnamTime(row.start), end: toVietnamTime(row.end), repeat: TaskRepeatSchema.nullable().parse(row.repeat) } : null,
     }));

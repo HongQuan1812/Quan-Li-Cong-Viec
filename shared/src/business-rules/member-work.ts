@@ -6,12 +6,13 @@ import type { TaskStoredStatus } from '../aux-schema/tasks--status';
 import { addDays, dayMonth, periodRange, weeksOfMonth, type PeriodView } from './periods';
 import { taskOccurrences, weekdayOf } from './tasks--time';
 
-/** Một việc đem đếm: tên, trạng thái lưu, người theo dõi, người thực hiện, hạn chót hoặc khung thời gian (giờ Việt Nam 'YYYY-MM-DDTHH:mm'). */
+/** Một việc đem đếm: tên, trạng thái lưu, người theo dõi, người thực hiện, người đã đăng kí (việc tự đăng kí), hạn chót hoặc khung thời gian (giờ Việt Nam 'YYYY-MM-DDTHH:mm'). */
 export interface MemberWorkTask {
   title: string;
   status: TaskStoredStatus;
   followerId: string | null;
   doerIds: string[];
+  registrantIds: string[];
   due: string | null;
   span: { start: string; end: string; repeat: TaskRepeat | null } | null;
 }
@@ -98,7 +99,8 @@ const matchesWorkStatus = (task: MemberWorkTask, status: MemberWorkStatus) => st
 
 /**
  * Số liệu của khung Công việc theo thành viên (memberWorkData của bản mẫu).
- * Chỉ đếm việc đã giao người (Đã giao, Đang làm, Hoàn thành); việc đang mở đăng kí chỉ có tên ở ô Việc (lượt đăng kí: bước 5).
+ * Ô, Tổng việc đếm việc đã giao người (Đã giao, Đang làm, Hoàn thành). Lượt đăng kí (khi đếm Thực hiện / Cả hai): việc đang xem mà người đó đã đăng kí,
+ * có lần trong kì, kể cả việc đang mở đăng kí và việc đã chốt người.
  * @param tasks    các việc của nhóm (đã giao, đang mở đăng kí)
  * @param members  thành viên của nhóm
  * @param query    các lựa chọn
@@ -118,18 +120,23 @@ export function memberWorkTable(
 
   // các cột; các lần làm của việc đã giao người, theo tên việc và trạng thái
   const cols = memberWorkColumns(query.view, query.date, query.view === 'month' && query.byDay);
-  const works = tasks
-    .filter((task) => task.status !== 'signup' && task.status !== 'proposed' && picked.has(task.title) && matchesWorkStatus(task, query.status))
-    .flatMap((task) => memberWorkDays(task).map((day) => ({ task, day })));
+  const shown = tasks.filter((task) => task.status !== 'proposed' && picked.has(task.title) && matchesWorkStatus(task, query.status));
+  const works = shown.filter((task) => task.status !== 'signup').flatMap((task) => memberWorkDays(task).map((day) => ({ task, day })));
 
-  // số lần mỗi người mỗi cột; nhiều việc lên trước, bằng nhau thì theo tên
+  // việc tự đăng kí có lần trong kì (lượt đăng kí: khi đếm Thực hiện / Cả hai)
+  const showRegs = query.role !== 'follower';
+  const inPeriod = (day: string) => day >= cols[0]!.from && day < cols[cols.length - 1]!.to;
+  const signups = showRegs ? shown.filter((task) => task.registrantIds.length && memberWorkDays(task).some(inPeriod)) : [];
+
+  // số lần mỗi người mỗi cột, lượt đăng kí; nhiều việc lên trước, rồi nhiều lượt đăng kí, rồi theo tên
   const rows = members
     .map((user) => {
       const mine = works.filter((work) => hasWorkRole(work.task, user.id, query.role));
       const cells = cols.map((col) => mine.filter((work) => work.day >= col.from && work.day < col.to).length);
-      return { user: { id: user.id, name: user.name }, cells, total: cells.reduce((sum, count) => sum + count, 0) };
+      const regs = signups.filter((task) => task.registrantIds.includes(user.id)).length;
+      return { user: { id: user.id, name: user.name }, cells, total: cells.reduce((sum, count) => sum + count, 0), regs };
     })
-    .sort((first, second) => second.total - first.total || first.user.name.localeCompare(second.user.name, 'vi'));
+    .sort((first, second) => second.total - first.total || second.regs - first.regs || first.user.name.localeCompare(second.user.name, 'vi'));
 
   // chữ của kì, đơn vị của ô
   const { from, to } = periodRange(query.view, query.date);
@@ -137,5 +144,5 @@ export function memberWorkTable(
   const period =
     query.view === 'year' ? `năm ${from.slice(0, 4)}` : query.view === 'week' ? `tuần ${dayMonth(from)} – ${dayMonth(last)}/${last.slice(0, 4)}` : `tháng ${Number(from.slice(5, 7))}/${from.slice(0, 4)}`;
   const unit = query.view === 'year' ? 'tháng' : query.view === 'month' && !query.byDay ? 'tuần' : 'ngày';
-  return { names, picks, period, unit, cols, rows };
+  return { names, picks, period, unit, cols, showRegs, rows };
 }

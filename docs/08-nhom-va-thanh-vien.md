@@ -87,7 +87,8 @@ Nhóm công khai         │                                         │
 - Đếm vai trò: Thực hiện · Theo dõi · Cả hai (vừa làm vừa theo dõi một việc tính 1).
 - Trạng thái: Tất cả · Chưa xong · Đã xong. Chọn được từng tên việc.
 - Việc tính theo ngày kết thúc (hạn chót, hoặc lúc kết thúc của khung thời gian). Việc lặp mỗi lần tính một, nên "một việc cả đợt" hay "mỗi buổi một việc" ra cùng số.
-- Đếm thêm lượt đăng kí khi đếm Thực hiện / Cả hai.
+- Cột **Lượt đăng kí** sau Tổng việc (chỉ khi đếm Thực hiện / Cả hai): số việc tự đăng kí đang xem (theo Trạng thái, ô Việc) mà người đó đã bấm Đăng kí, có lần (ngày kết thúc) trong kì; kể cả việc đã chốt người.
+- Hàng xếp: nhiều việc trước, bằng nhau thì nhiều lượt đăng kí trước, rồi theo tên.
 - Chỉ là số liệu, đếm mọi việc của nhóm. Mở được việc nào vẫn theo quyền xem việc.
 - Bấm tên một người: sang Phân công, lọc việc của người đó.
 - Xuất Excel: sheet đầu là tổng, mỗi việc đang chọn một sheet; ô tô màu như lưới nhiệt.

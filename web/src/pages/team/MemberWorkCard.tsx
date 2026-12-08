@@ -1,7 +1,7 @@
 /* Khung Công việc theo thành viên ở thẻ Thành viên (member-work.js của bản mẫu, docs 08; quyền Xem thành viên):
    thanh chọn kì (Năm / Tháng / Tuần, tab Tháng có ô Xem theo ngày) · Vai trò · Trạng thái · ô Việc · câu "Đang đếm" và cách tính · lưới nhiệt · dòng chú thích.
    Bấm tên một người: sang Phân công, lọc việc người đó theo dõi hoặc thực hiện. Xuất Excel: sheet Tổng, rồi mỗi việc đang chọn một sheet.
-   Máy chủ đếm; khi chưa có lượt đăng kí (bước 5) thì không có cột Lượt đăng kí. */
+   Máy chủ đếm; cột Lượt đăng kí chỉ có khi đếm Thực hiện / Cả hai. */
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
@@ -127,7 +127,7 @@ function WorkBody({
 }) {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { names, picks, cols, rows, unit } = table;
+  const { names, picks, cols, rows, unit, showRegs } = table;
   const allPicked = picks.length === names.length;
 
   // Câu "Đang đếm" ghép từ các lựa chọn
@@ -221,6 +221,11 @@ function WorkBody({
                 <li>Việc có hạn chót: theo ngày hạn chót.</li>
               </ul>
             </li>
+            {showRegs && (
+              <li>
+                <b>Lượt đăng kí:</b> số việc tự đăng kí trong kì mà người đó đã bấm Đăng kí.
+              </li>
+            )}
           </ul>
         </div>
       </div>
@@ -228,7 +233,7 @@ function WorkBody({
       <Heatmap
         dense={query.view === 'month' && query.byDay}
         cols={cols.map((col) => ({ key: col.from, head: col.head, note: col.note, noteFirst: col.noteFirst }))}
-        totalHeads={['Tổng việc']}
+        totalHeads={showRegs ? ['Tổng việc', 'Lượt đăng kí'] : ['Tổng việc']}
         unit="việc"
         rows={rows.map((row) => ({
           key: row.user.id,
@@ -239,7 +244,7 @@ function WorkBody({
             </button>
           ),
           cells: row.cells,
-          totals: [<b key="total">{row.total}</b>],
+          totals: showRegs ? [<b key="total">{row.total}</b>, row.regs] : [<b key="total">{row.total}</b>],
         }))}
       />
 

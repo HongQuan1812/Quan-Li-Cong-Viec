@@ -1,6 +1,6 @@
 /* Dựng file Excel khung Công việc theo thành viên (docs 08; memberWorkSheet, exportMemberWork của bản mẫu) bằng ExcelJS:
    sheet đầu "Tổng" đúng bảng trên trang (cộng chung các việc đang chọn), sau đó mỗi việc đang chọn một sheet, kể cả việc không có số trong kì.
-   Mỗi sheet: tên khung, mỗi lựa chọn một dòng, rồi bảng người × thời gian; ô tô màu theo mức như lưới nhiệt, ô 0 để trống. */
+   Mỗi sheet: tên khung, mỗi lựa chọn một dòng, rồi bảng người × thời gian, Tổng việc, Lượt đăng kí (khi đếm Thực hiện / Cả hai); ô tô màu theo mức như lưới nhiệt, ô 0 để trống. */
 import ExcelJS from 'exceljs';
 import {
   MEMBER_WORK_ROLE_LABEL,
@@ -81,8 +81,10 @@ export function memberWorkExportFileName(teamName: string, query: MemberWorkQuer
 function addSheet(workbook: ExcelJS.Workbook, sheetName: string, table: MemberWorkResponse, heads: [string, string][], query: MemberWorkQuery) {
   const sheet = workbook.addWorksheet(sheetName);
   const columnWidth = query.view === 'month' && !query.byDay ? 15 : query.byDay ? 9 : 10;
-  sheet.columns = [{ width: NAME_WIDTH }, ...table.cols.map(() => ({ width: columnWidth })), { width: TOTAL_WIDTH }];
-  const lastColumn = table.cols.length + 2;
+  const totalHeads = ['Tổng việc', ...(table.showRegs ? ['Lượt đăng kí'] : [])];
+  sheet.columns = [{ width: NAME_WIDTH }, ...table.cols.map(() => ({ width: columnWidth })), ...totalHeads.map(() => ({ width: TOTAL_WIDTH }))];
+  const totalColumn = table.cols.length + 2;
+  const lastColumn = table.cols.length + 1 + totalHeads.length;
 
   // Tên khung, các lựa chọn (nhãn đậm ở cột A, giá trị gộp từ cột B)
   sheet.addRow(['CÔNG VIỆC THEO THÀNH VIÊN']).font = { bold: true, size: 14 };
@@ -95,7 +97,7 @@ function addSheet(workbook: ExcelJS.Workbook, sheetName: string, table: MemberWo
   sheet.addRow([]);
 
   // Tiêu đề cột: in đậm, nền xám, cố định khi cuộn
-  const headerRow = sheet.addRow(['Thành viên', ...table.cols.map((col) => col.text), 'Tổng việc']);
+  const headerRow = sheet.addRow(['Thành viên', ...table.cols.map((col) => col.text), ...totalHeads]);
   headerRow.eachCell((cell) => {
     cell.font = { bold: true };
     cell.fill = HEADER_FILL;
@@ -104,10 +106,10 @@ function addSheet(workbook: ExcelJS.Workbook, sheetName: string, table: MemberWo
   headerRow.getCell(1).alignment = { horizontal: 'left' };
   sheet.views = [{ state: 'frozen', ySplit: headerRow.number, xSplit: 1 }];
 
-  // Từng người: ô tô màu theo mức, ô 0 để trống; cột tổng in đậm
+  // Từng người: ô tô màu theo mức, ô 0 để trống; cột tổng in đậm, lượt đăng kí giữa ô
   const max = Math.max(1, ...table.rows.flatMap((row) => row.cells));
   table.rows.forEach((member) => {
-    const row = sheet.addRow([member.user.name, ...member.cells.map((count) => count || ''), member.total]);
+    const row = sheet.addRow([member.user.name, ...member.cells.map((count) => count || ''), member.total, ...(table.showRegs ? [member.regs] : [])]);
     member.cells.forEach((count, index) => {
       const level = heatLevel(count, max);
       const cell = row.getCell(index + 2);
@@ -115,9 +117,10 @@ function addSheet(workbook: ExcelJS.Workbook, sheetName: string, table: MemberWo
       cell.alignment = { horizontal: 'center' };
       cell.font = { bold: true, color: { argb: level >= 3 ? 'FFFFFFFF' : 'FF1F2937' } };
     });
-    const totalCell = row.getCell(lastColumn);
+    const totalCell = row.getCell(totalColumn);
     totalCell.font = { bold: true };
     totalCell.alignment = { horizontal: 'center' };
+    if (table.showRegs) row.getCell(lastColumn).alignment = { horizontal: 'center' };
   });
 }
 
