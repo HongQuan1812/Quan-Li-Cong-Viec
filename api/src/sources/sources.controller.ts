@@ -1,5 +1,5 @@
-/* Nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, trang nguồn, thêm, sửa nguồn (multipart: trường 'source' là JSON, trường 'file' là tệp gốc), chủ thể gợi ý.
-   GET /sources/mine, /sources/issuers khai báo trước GET /sources/:sourceId để không bị route có tham số bắt mất. */
+/* Nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart: trường 'source' là JSON, trường 'file' là tệp gốc), chủ thể gợi ý.
+   GET /sources/mine, /sources/mine/storage, /sources/issuers khai báo trước GET /sources/:sourceId để không bị route có tham số bắt mất. */
 import { Body, Controller, Get, Param, Post, Put, Query, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -14,11 +14,13 @@ import {
   SourceDetailSchema,
   SourceIssuersResponseSchema,
   SourcePageResponseSchema,
+  SourceStorageResponseSchema,
   TEAM_PERMISSION_MESSAGES,
   canSources,
   type SourceDetail,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourceStorageResponse,
 } from '@qlcv/shared';
 import type { ZodType } from 'zod';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
@@ -81,6 +83,13 @@ export class SourcesController {
     return this.sourcesService.listMine(user.id, readListQuery(queryParams, SOURCE_LIST_QUERY_FIELDS));
   }
 
+  /** @returns  thẻ Dung lượng nguồn của Nguồn của tôi */
+  @Get(SOURCE_ENDPOINTS.mineStorage)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceStorageResponseSchema) })
+  mineStorage(@CurrentUser() user: User): Promise<SourceStorageResponse> {
+    return this.sourcesService.mineStorage(user.id);
+  }
+
   /** @returns  chủ thể ban hành gợi ý */
   @Get(SOURCE_ENDPOINTS.issuers)
   @ApiOkResponse({ schema: openApiSchemaOf(SourceIssuersResponseSchema) })
@@ -98,6 +107,18 @@ export class SourcesController {
   @ApiOkResponse({ schema: openApiSchemaOf(SourcePageResponseSchema) })
   listTeam(@CurrentTeam() { team, access }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<SourcePageResponse> {
     return this.sourcesService.listTeam(team.id, access, readListQuery(queryParams, TEAM_SOURCE_FIELDS));
+  }
+
+  /**
+   * Thẻ Dung lượng nguồn của Kho nguồn.
+   * @returns  dung lượng
+   * @throws   403 không có quyền nguồn nào
+   */
+  @Get(SOURCE_ENDPOINTS.teamStorage)
+  @RequireTeam(canSources, TEAM_PERMISSION_MESSAGES.sources)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceStorageResponseSchema) })
+  teamStorage(@CurrentTeam() { team }: TeamContext): Promise<SourceStorageResponse> {
+    return this.sourcesService.teamStorage(team.id);
   }
 
   /**

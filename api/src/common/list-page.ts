@@ -37,6 +37,8 @@ export interface ListSourceField {
   options?: Prisma.Sql;
   /** Chỉ cột select một ô nhiều giá trị (vd người thực hiện): điều kiện "ô có giá trị này" thay cho so bằng value; value chỉ dùng để biết ô trống */
   hasValue?: (value: string) => Prisma.Sql;
+  /** false: ô tìm không tìm trong cột này (vd Tệp gốc: mọi dòng đều ghi "Tải lên") */
+  searchable?: false;
 }
 
 /** Nguồn của một danh sách. */
@@ -145,7 +147,7 @@ function searchCondition(source: ListSource, search: string): Prisma.Sql {
   const typed = search.trim();
   if (!typed) return ALWAYS;
   if (source.searchWhere) return source.searchWhere(typed);
-  const texts = [...source.fields.map(displayTextOf), ...(source.extraSearch ?? [])];
+  const texts = [...source.fields.filter((field) => field.searchable !== false).map(displayTextOf), ...(source.extraSearch ?? [])];
   return texts.length
     ? Prisma.sql`(${Prisma.join(
         texts.map((text) => textMatches(text, normalizeText(typed), 'contains')),

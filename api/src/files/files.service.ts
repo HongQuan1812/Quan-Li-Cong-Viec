@@ -1,4 +1,4 @@
-/* Tệp lưu ở máy chủ: lưu tệp mới (kèm mã băm), xem tệp còn không, đọc tệp và phát hiện Tệp đã sửa (docs 06, mục Mất tệp, tệp đã sửa).
+/* Tệp lưu ở máy chủ: lưu tệp mới (kèm mã băm), kiểm tệp còn không (ghi lại Mất tệp), đọc tệp và phát hiện Tệp đã sửa (docs 06, mục Mất tệp, tệp đã sửa).
    Không chặn, chỉ phát hiện và báo; kiểm lúc có người mở / đọc tệp, không quét định kì. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
@@ -47,36 +47,41 @@ export class FilesService {
   }
 
   /**
-   * Tệp ở danh sách: chỉ xem tệp còn không (không đọc nội dung); Tệp đã sửa theo lần đọc trước.
-   * @param file  dòng tệp
-   * @returns     theo SourceFileSchema
+   * Kiểm các tệp còn trên ổ đĩa không (không đọc nội dung), ghi lại lúc thấy mất / bỏ khi thấy lại, để lọc cột Tệp gốc, đếm dung lượng ở máy chủ.
+   * Gọi lúc mở danh sách nguồn, thẻ Dung lượng nguồn (docs 06: kiểm lúc có người mở, không quét định kì).
+   * @param files  dòng tệp
    */
-  async listed(file: FileObject): Promise<SourceFile> {
-    const missing = !(await this.storage.exists(file.storagePath));
-    return this.toSourceFile(file, missing);
+  async checkMissing(files: readonly FileObject[]): Promise<void> {
+    const changed = (await Promise.all(files.map(async (file) => ({ file, missing: !(await this.storage.exists(file.storagePath)) })))).filter(
+      ({ file, missing }) => missing !== !!file.missingAt,
+    );
+    const found = changed.filter(({ missing }) => !missing).map(({ file }) => file.id);
+    const lost = changed.filter(({ missing }) => missing).map(({ file }) => file.id);
+    if (found.length) await this.prisma.fileObject.updateMany({ where: { id: { in: found } }, data: { missingAt: null } });
+    if (lost.length) await this.prisma.fileObject.updateMany({ where: { id: { in: lost } }, data: { missingAt: new Date() } });
   }
 
   /**
-   * Đọc nội dung tệp, so mã băm: khác lúc tải lên mà chưa ghi thì ghi lúc thấy khác (Tệp đã sửa).
+   * Đọc nội dung tệp: ghi lại Mất tệp như checkMissing; so mã băm, khác lúc tải lên mà chưa ghi thì ghi lúc thấy khác (Tệp đã sửa).
    * @param file  dòng tệp
    * @returns     tệp theo SourceFileSchema; nội dung, mất tệp thì null
    */
   async read(file: FileObject): Promise<{ file: SourceFile; content: Buffer | null }> {
     const content = await this.storage.read(file.storagePath);
-    let checked = file;
-    if (content && !file.changedAt && sha256Of(content) !== file.sha256) {
-      checked = await this.prisma.fileObject.update({ where: { id: file.id }, data: { changedAt: new Date() } });
-    }
-    return { file: this.toSourceFile(checked, !content), content };
+    const data: Prisma.FileObjectUpdateInput = {};
+    if (!content !== !!file.missingAt) data.missingAt = content ? null : new Date();
+    if (content && !file.changedAt && sha256Of(content) !== file.sha256) data.changedAt = new Date();
+    const checked = Object.keys(data).length ? await this.prisma.fileObject.update({ where: { id: file.id }, data }) : file;
+    return { file: this.sourceFileOf(checked), content };
   }
 
   /**
-   * Dòng tệp theo SourceFileSchema.
-   * @param file     dòng tệp
-   * @param missing  không còn tệp trên máy chủ
-   * @returns        tệp
+   * Dòng tệp theo SourceFileSchema, theo lần kiểm gần nhất (checkMissing, read). Mất tệp thì không báo Tệp đã sửa.
+   * @param file  dòng tệp
+   * @returns     tệp
    */
-  private toSourceFile(file: FileObject, missing: boolean): SourceFile {
+  sourceFileOf(file: FileObject): SourceFile {
+    const missing = !!file.missingAt;
     return { id: file.id, name: file.name, size: file.sizeBytes, missing, changedAt: missing || !file.changedAt ? null : toVietnamTime(file.changedAt) };
   }
 }

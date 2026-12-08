@@ -1,0 +1,8 @@
+/* Thẻ Dung lượng nguồn (theo .storageCard trong charts.css của bản mẫu): thanh trên, chú thích hai cột dưới; khung hẹp: một cột. */
+.empty{margin:0;color:var(--muted);font-size:13px}
+.wrap{display:grid;gap:14px}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(220px,1fr));gap:8px 16px}
+@media (max-width:700px){
+  .wrap{gap:12px}
+  .legend{grid-template-columns:minmax(0,1fr)}
+}

@@ -1,0 +1,7 @@
+/* Thanh chia đoạn (theo .storageBar trong charts.css của bản mẫu). */
+.bar{position:relative;z-index:0;display:flex;width:100%;height:28px;overflow:hidden;border-radius:8px;background:var(--surface-2);border:1px solid var(--line)}
+.bar>span{display:block;min-width:3px;border-right:2px solid var(--surface);transition:opacity .15s}
+.bar>span:last-child{border-right:0}
+/* đang làm nổi một đoạn: các đoạn khác mờ đi */
+.hasFocus>span:not(.focused){opacity:.35}
+@media (prefers-reduced-motion:reduce){.bar>span{transition:none}}

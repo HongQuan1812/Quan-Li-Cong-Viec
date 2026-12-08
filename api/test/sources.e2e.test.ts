@@ -1,4 +1,4 @@
-/* Test nhóm API sources, files (6a): Kho nguồn, Nguồn của tôi, trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa.
+/* Test nhóm API sources, files (6a, 6b): Kho nguồn, Nguồn của tôi (cột Tệp gốc, thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa.
    Cần database đã migrate và seed (nguồn mẫu của Phòng Đào tạo t1, Cộng tác viên t2). Nguồn thêm trong test thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -11,12 +11,14 @@ import {
   SourceDetailSchema,
   SourceIssuersResponseSchema,
   SourcePageResponseSchema,
+  SourceStorageResponseSchema,
   TEAM_PERMISSION_MESSAGES,
   fileContentPath,
   listQueryParams,
   plainTextToRichText,
   sourcePath,
   teamSourcesPath,
+  teamSourcesStoragePath,
   type CreateSourceRequest,
   type ListQuery,
 } from '@qlcv/shared';
@@ -84,6 +86,24 @@ describe('sources', () => {
     const audio = await sourcesPage(viewer, teamSourcesPath('t1'), { filters: { join: 'and', children: [{ fieldKey: 'type', operator: 'equals', value: 'audio', from: '', to: '' }] } });
     expect(audio.sources.map((source) => source.id).sort()).toEqual(['s12', 's13', 's2', 's5', 's7']);
 
+    // Cột Tệp gốc: Mất tệp, Tệp đã sửa; Tải lên gồm cả nguồn mất tệp; ô tìm không tìm chữ "Tải lên"
+    const byStore = async (value: string) =>
+      (await sourcesPage(viewer, teamSourcesPath('t1'), { filters: { join: 'and', children: [{ fieldKey: 'store', operator: 'equals', value, from: '', to: '' }] } })).sources.map(
+        (source) => source.id,
+      );
+    expect(await byStore('lost')).toEqual(['s10']);
+    expect(await byStore('edited')).toEqual(['s11']);
+    expect(await byStore('upload')).toHaveLength(13);
+    expect((await sourcesPage(viewer, teamSourcesPath('t1'), { search: 'tải lên' })).total).toBe(0);
+    expect((await sourcesPage(viewer, teamSourcesPath('t1'), { sort: [{ id: 'store', desc: false }] })).total).toBe(13);
+
+    // Thẻ Dung lượng nguồn: tệp mất không tính dung lượng, chỉ đếm
+    const storage = SourceStorageResponseSchema.parse((await call(viewer, 'get', teamSourcesStoragePath('t1')).expect(200)).body);
+    expect(storage).toMatchObject({ sourceCount: 13, fileCount: 13, lostCount: 1 });
+    expect(storage.types.audio.sources).toBe(5);
+    expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size);
+    await call(await loginAs(app, 'u7'), 'get', teamSourcesStoragePath('t2')).expect(403);
+
     // Cộng tác viên (u7): không có quyền nguồn ở t2; người ngoài nhóm: 404
     expect((await call(await loginAs(app, 'u7'), 'get', teamSourcesPath('t2')).expect(403)).body.message).toBe(TEAM_PERMISSION_MESSAGES.sources);
     await call(viewer, 'get', teamSourcesPath('t2')).expect(404);
@@ -94,6 +114,7 @@ describe('sources', () => {
     const mine = await sourcesPage(coordinator, '/sources/mine');
     expect(mine.sources.map((source) => source.team.id).sort()).toContain('t2');
     expect(mine.filterOptions.team?.map((option) => option.label)).toEqual(expect.arrayContaining(['Phòng Đào tạo', 'Cộng tác viên']));
+    expect(SourceStorageResponseSchema.parse((await call(coordinator, 'get', '/sources/mine/storage').expect(200)).body).sourceCount).toBe(mine.total);
 
     // Người chỉ có quyền ở nhóm khác: không thấy nguồn của t2
     const member = await loginAs(app, 'u4');

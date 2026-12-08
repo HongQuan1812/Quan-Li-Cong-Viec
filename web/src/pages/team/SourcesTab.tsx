@@ -1,7 +1,7 @@
 /* Thẻ Kho nguồn của trang nhóm (sources() của bản mẫu, docs 06): nguồn của nhóm (nguồn nhóm khác chia sẻ: 6c).
-   + Thêm nguồn khi có quyền Thêm, sửa nguồn: Thuộc nhóm chọn sẵn nhóm đang xem. Thẻ Tổ hợp nguồn: 6g; thẻ Dung lượng: 6b. */
+   + Thêm nguồn khi có quyền Thêm, sửa nguồn: Thuộc nhóm chọn sẵn nhóm đang xem. Thẻ Tổ hợp nguồn: 6g; thẻ Dung lượng nguồn ở SourceListCard. */
 import { useMemo, useState } from 'react';
-import { canEditSources } from '@qlcv/shared';
+import { canEditSources, teamSourcesStoragePath } from '@qlcv/shared';
 import { teamSourcesSource } from '../../api/sources';
 import { teamPagePath } from '../../app/paths';
 import { Button } from '../../components/Button';
@@ -25,6 +25,7 @@ export function SourcesTab() {
         key={team.id}
         tableId={`team.${team.id}.sources`}
         source={source}
+        storagePath={teamSourcesStoragePath(team.id)}
         mine={false}
         backTo={{ label: 'Kho nguồn', path: teamPagePath(team.id, 'sources') }}
         addButton={

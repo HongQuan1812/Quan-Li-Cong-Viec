@@ -1,4 +1,4 @@
-/* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, trang nguồn, thêm, sửa nguồn (multipart), chủ thể ban hành gợi ý; đường dẫn tệp gốc. */
+/* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, thẻ Dung lượng nguồn, trang nguồn, thêm, sửa nguồn (multipart), chủ thể ban hành gợi ý; đường dẫn tệp gốc. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
@@ -11,6 +11,7 @@ import {
   type SourceDetail,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourceStorageResponse,
   type SourceSummary,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
@@ -42,6 +43,15 @@ export const MY_SOURCES_SOURCE = sourceListSource(ENDPOINTS.sources.mine, [...SO
  * @returns       nguồn cho useServerTable
  */
 export const teamSourcesSource = (teamId: string) => sourceListSource(teamSourcesPath(teamId), [...SOURCES_KEY, 'team', teamId]);
+
+/**
+ * Thẻ Dung lượng nguồn.
+ * @param path  đường dẫn API (ENDPOINTS.sources.mineStorage, teamSourcesStoragePath)
+ * @returns     kết quả useQuery
+ */
+export function useSourceStorage(path: string) {
+  return useQuery({ queryKey: [...SOURCES_KEY, 'storage', path], queryFn: () => apiFetch<SourceStorageResponse>(path) });
+}
 
 /**
  * Trang một nguồn.

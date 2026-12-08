@@ -1,5 +1,6 @@
-/* Luật của nguồn (docs 06, 03): loại nguồn theo tệp gốc, nhãn đuôi tệp, ai thêm / sửa được nguồn. */
+/* Luật của nguồn (docs 06, 03): loại nguồn theo tệp gốc, nhãn đuôi tệp, ai thêm / sửa được nguồn, thẻ Dung lượng nguồn. */
 import { SOURCE_FILE_EXTENSIONS, SOURCE_TYPES, type SourceType } from '../aux-schema/sources';
+import type { SourceStorageResponse } from '../api-contract/sources';
 import { can, type TeamAccess } from './teams--permissions';
 
 /** Tệp gốc lớn nhất (MB): ghi âm cuộc họp có thể dài. */
@@ -53,4 +54,42 @@ export const canEditSources = (access: TeamAccess) => can(access, 'editSources')
  */
 export function formatFileSize(bytes: number): string {
   return bytes < 1048576 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1048576).toFixed(1)} MB`;
+}
+
+/**
+ * Dung lượng dễ đọc ở thẻ Dung lượng nguồn (storageSize của bản mẫu): như cỡ tệp, thêm GB; 0 byte ghi '0 KB'.
+ * @param bytes  số byte
+ * @returns      vd '0 KB', '7.5 MB', '1.25 GB'
+ */
+export function formatStorageSize(bytes: number): string {
+  if (!bytes) return '0 KB';
+  return bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(2)} GB` : formatFileSize(bytes);
+}
+
+/** Một nguồn khi đếm dung lượng: loại, cỡ tệp gốc, mất tệp không. */
+export interface SourceStorageItem {
+  type: SourceType;
+  size: number;
+  missing: boolean;
+}
+
+/**
+ * Đếm dung lượng nguồn (storageCard của bản mẫu): mỗi nguồn một tệp; tệp đã mất không còn chiếm chỗ nên không tính dung lượng, chỉ đếm số tệp mất.
+ * Chưa có ở đây: phần Tổ hợp (6g), phần Google Drive (bước 7).
+ * @param items  các nguồn của danh sách
+ * @returns      theo SourceStorageResponseSchema: dung lượng theo loại (tệp đã mất không tính), tổng, số nguồn, số tệp, số tệp mất
+ */
+export function sourceStorageOf(items: readonly SourceStorageItem[]): SourceStorageResponse {
+  const types = Object.fromEntries(SOURCE_TYPES.map((type) => [type, { sources: 0, size: 0 }])) as SourceStorageResponse['types'];
+  for (const item of items) {
+    types[item.type].sources += 1;
+    if (!item.missing) types[item.type].size += item.size;
+  }
+  return {
+    types,
+    size: SOURCE_TYPES.reduce((sum, type) => sum + types[type].size, 0),
+    sourceCount: items.length,
+    fileCount: items.length,
+    lostCount: items.filter((item) => item.missing).length,
+  };
 }

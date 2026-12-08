@@ -1,11 +1,12 @@
 /* Một dòng chú thích bấm để lọc (legendButton của bản mẫu): dấu màu, tên, số, tỉ lệ; đang lọc theo dòng này thì viền, nền màu nhấn.
-   Dùng ở khung Theo nhóm công việc, Theo trạng thái (di chuột thì làm nổi lát cùng khóa ở biểu đồ). */
+   Dùng ở khung Theo nhóm công việc, Theo trạng thái, Dung lượng nguồn (di chuột thì làm nổi lát cùng khóa ở biểu đồ). */
 import type { ReactNode } from 'react';
 import styles from './LegendButton.module.css';
 
 interface LegendButtonProps {
   label: string;
-  amount: number;
+  /** số, hoặc chữ (vd dung lượng '1.6 MB') */
+  amount: ReactNode;
   /** tỉ lệ phần trăm, đã làm tròn */
   percentage: number;
   /** đang lọc theo dòng này */

@@ -1,6 +1,7 @@
 /* Trang Nguồn của tôi (#/nguon-cua-toi; sources() của bản mẫu khi xem mọi nhóm, docs 06): nguồn ở mọi nhóm mình vào được Kho nguồn, kể cả nguồn cá nhân.
-   + Thêm nguồn: Thuộc nhóm chọn sẵn Cá nhân. Thẻ Dung lượng: 6b. */
+   + Thêm nguồn: Thuộc nhóm chọn sẵn Cá nhân. Thẻ Dung lượng nguồn ở SourceListCard. */
 import { useState } from 'react';
+import { ENDPOINTS } from '@qlcv/shared';
 import { MY_SOURCES_SOURCE } from '../../api/sources';
 import { PAGE_LABEL, PAGE_PATH } from '../../app/paths';
 import { Button } from '../../components/Button';
@@ -23,6 +24,7 @@ export function MySourcesPage() {
       <SourceListCard
         tableId="sources.mine"
         source={MY_SOURCES_SOURCE}
+        storagePath={ENDPOINTS.sources.mineStorage}
         mine
         backTo={{ label: PAGE_LABEL.mySources, path: PAGE_PATH.mySources }}
         addButton={

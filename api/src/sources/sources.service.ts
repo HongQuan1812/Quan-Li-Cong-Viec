@@ -1,4 +1,4 @@
-/* Nguồn (docs 06): danh sách (Kho nguồn, Nguồn của tôi), trang nguồn, thêm, sửa, chủ thể ban hành gợi ý.
+/* Nguồn (docs 06): danh sách (Kho nguồn, Nguồn của tôi), thẻ Dung lượng nguồn, trang nguồn, thêm, sửa, chủ thể ban hành gợi ý.
    Quyền: xem khi có một trong ba quyền nguồn ở nhóm sở hữu; thêm, sửa khi có Thêm, sửa nguồn ở nhóm đó (sourceAccessOf, canEditSources). */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
@@ -8,6 +8,7 @@ import {
   canEditSources,
   canSources,
   sourceFormErrors,
+  sourceStorageOf,
   sourceTypeOf,
   type CreateSourceRequest,
   type EditSourceRequest,
@@ -16,6 +17,7 @@ import {
   type SourceFile,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourceStorageResponse,
   type SourceSummary,
   type TeamAccess,
 } from '@qlcv/shared';
@@ -91,12 +93,40 @@ export class SourcesService {
    * @returns          theo SourcePageResponseSchema
    */
   private async page(teamIds: string[], mine: boolean, listQuery: ListQuery, accessOf: (teamId: string) => TeamAccess): Promise<SourcePageResponse> {
+    await this.checkFiles(teamIds);
     const { ids, ...pageMeta } = await findListPage<string>(this.prisma, sourceListSource(teamIds, mine), listQuery);
     const rows = await this.prisma.source.findMany({ where: { id: { in: ids } }, include: SOURCE_INCLUDE });
-    const sources = await Promise.all(
-      sortByIds(ids, rows, (row) => row.id).map(async (row) => this.toSummary(row, accessOf(row.teamId), await this.filesService.listed(row.file))),
-    );
+    const sources = sortByIds(ids, rows, (row) => row.id).map((row) => this.toSummary(row, accessOf(row.teamId), this.filesService.sourceFileOf(row.file)));
     return { sources, ...pageMeta };
+  }
+
+  /**
+   * Kiểm tệp gốc của mọi nguồn ở các nhóm còn trên ổ đĩa không (Mất tệp), trước khi lọc cột Tệp gốc, đếm dung lượng.
+   * @param teamIds  các nhóm của danh sách
+   */
+  private async checkFiles(teamIds: string[]): Promise<void> {
+    await this.filesService.checkMissing(await this.prisma.fileObject.findMany({ where: { source: { teamId: { in: teamIds } } } }));
+  }
+
+  /**
+   * Thẻ Dung lượng nguồn: mọi nguồn ở các nhóm (không theo tìm, lọc của bảng).
+   * @param teamIds  các nhóm của danh sách
+   * @returns        theo SourceStorageResponseSchema
+   */
+  private async storage(teamIds: string[]): Promise<SourceStorageResponse> {
+    await this.checkFiles(teamIds);
+    const rows = await this.prisma.source.findMany({ where: { teamId: { in: teamIds } }, select: { type: true, file: { select: { sizeBytes: true, missingAt: true } } } });
+    return sourceStorageOf(rows.map((row) => ({ type: row.type, size: row.file.sizeBytes, missing: !!row.file.missingAt })));
+  }
+
+  /**
+   * Các nhóm mình vào được Kho nguồn (một trong ba quyền nguồn), kể cả nhóm cá nhân: phạm vi của Nguồn của tôi.
+   * @param userId  người xem
+   * @returns       quyền theo id nhóm (mọi nhóm mình ở), id các nhóm vào được Kho nguồn
+   */
+  private async sourceTeams(userId: string): Promise<{ accessByTeam: Map<string, TeamAccess>; teamIds: string[] }> {
+    const accessByTeam = await this.accessByTeam(userId);
+    return { accessByTeam, teamIds: [...accessByTeam].filter(([, access]) => canSources(access)).map(([teamId]) => teamId) };
   }
 
   /**
@@ -117,9 +147,26 @@ export class SourcesService {
    * @returns          một trang nguồn
    */
   async listMine(userId: string, listQuery: ListQuery): Promise<SourcePageResponse> {
-    const accessByTeam = await this.accessByTeam(userId);
-    const teamIds = [...accessByTeam].filter(([, access]) => canSources(access)).map(([teamId]) => teamId);
+    const { accessByTeam, teamIds } = await this.sourceTeams(userId);
     return this.page(teamIds, true, listQuery, (teamId) => accessByTeam.get(teamId)!);
+  }
+
+  /**
+   * Thẻ Dung lượng nguồn của Kho nguồn một nhóm (quyền đã kiểm ở TeamAccessGuard).
+   * @param teamId  nhóm
+   * @returns       dung lượng
+   */
+  teamStorage(teamId: string): Promise<SourceStorageResponse> {
+    return this.storage([teamId]);
+  }
+
+  /**
+   * Thẻ Dung lượng nguồn của Nguồn của tôi.
+   * @param userId  người xem
+   * @returns       dung lượng
+   */
+  async mineStorage(userId: string): Promise<SourceStorageResponse> {
+    return this.storage((await this.sourceTeams(userId)).teamIds);
   }
 
   /**
@@ -128,8 +175,7 @@ export class SourcesService {
    * @returns       theo SourceIssuersResponseSchema
    */
   async issuers(userId: string): Promise<SourceIssuersResponse> {
-    const accessByTeam = await this.accessByTeam(userId);
-    const teamIds = [...accessByTeam].filter(([, access]) => canSources(access)).map(([teamId]) => teamId);
+    const { teamIds } = await this.sourceTeams(userId);
     const used = await this.prisma.source.findMany({ where: { teamId: { in: teamIds } }, select: { issuer: true }, distinct: ['issuer'], orderBy: { issuer: 'asc' } });
     return { issuers: [...new Set([...DEFAULT_SOURCE_ISSUERS, ...used.map((source) => source.issuer)])] };
   }

@@ -1,10 +1,11 @@
-/* Khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
-   Bảng: Tên nguồn (Nguồn của tôi: dòng phụ ghi nhóm sở hữu) · Loại (nhãn loại, dòng phụ đuôi tệp) · Ban hành (chủ thể, ngày) · Tạo (người, ngày) · Chi tiết ›;
-   tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước. Bấm dòng mở trang nguồn.
-   Chưa có ở đây: cột Tệp gốc, thẻ Dung lượng (6b), Trích việc (6e), nút xóa (6h), thẻ Tổ hợp nguồn (6g). */
+/* Thẻ Dung lượng nguồn và khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
+   Bảng: Tên nguồn (Nguồn của tôi: dòng phụ ghi nhóm sở hữu) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
+   Ban hành (chủ thể, ngày) · Tạo (người, ngày) · Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
+   Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó.
+   Chưa có ở đây: Trích việc (6e), nút xóa (6h), thẻ Tổ hợp nguồn (6g). */
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, type SourceSummary } from '@qlcv/shared';
+import { SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, type SourceSummary } from '@qlcv/shared';
 import type { ListSource } from '../../api/lists';
 import { sourcePagePath } from '../../app/paths';
 import { ListCard } from '../../components/ListCard';
@@ -14,22 +15,28 @@ import { HeaderCell } from '../../components/table/HeaderCell';
 import { Highlight } from '../../components/table/Highlight';
 import { Pager } from '../../components/table/Pager';
 import { TableToolbar } from '../../components/table/TableToolbar';
+import { quickFilterValue, toggleQuickFilter } from '../../components/table/tableTools';
 import { useServerTable } from '../../components/table/useServerTable';
 import { EMPTY_TEXT } from '../../lib/format';
+import { FileStateBadge } from '../files/FileRow';
 import type { BackTarget } from '../tasks/taskBack';
 import tableStyles from '../../components/table/table.module.css';
+import { SourceStorageCard } from './SourceStorageCard';
 import { SourceTypePill } from './SourceTypePill';
+import styles from './SourceListCard.module.css';
 
 /** Số nguồn mỗi trang. */
 const PAGE_SIZE = 10;
 
-/** Số cột của bảng: Tên nguồn, Loại, Ban hành, Tạo, Chi tiết. */
-const COLUMN_COUNT = 5;
+/** Số cột của bảng: Tên nguồn, Loại, Tệp gốc, Ban hành, Tạo, Chi tiết. */
+const COLUMN_COUNT = 6;
 
 interface SourceListCardProps {
   /** tên bảng, để nhớ cách xem khi đi qua trang khác rồi quay lại */
   tableId: string;
   source: ListSource<SourceSummary>;
+  /** đường dẫn API thẻ Dung lượng nguồn */
+  storagePath: string;
   /** Nguồn của tôi: dòng phụ ghi nhóm sở hữu, lọc theo nhóm */
   mine: boolean;
   /** nút + Thêm nguồn (không thêm được: không có) */
@@ -39,11 +46,11 @@ interface SourceListCardProps {
 }
 
 /**
- * Khung Danh sách nguồn.
+ * Thẻ Dung lượng nguồn và khung Danh sách nguồn.
  * @param props  xem SourceListCardProps
- * @returns      khung (ListCard)
+ * @returns      hai khung
  */
-export function SourceListCard({ tableId, source, mine, addButton, backTo }: SourceListCardProps) {
+export function SourceListCard({ tableId, source, storagePath, mine, addButton, backTo }: SourceListCardProps) {
   const navigate = useNavigate();
   const sourcesTable = useServerTable({ tableId, source, pageSize: PAGE_SIZE });
   const { searchText: query, sorting, filters, hasCriteria, isPageLoading, errorMessage } = sourcesTable;
@@ -51,62 +58,70 @@ export function SourceListCard({ tableId, source, mine, addButton, backTo }: Sou
   const field = (key: string) => fields.find((one) => one.key === key)!;
 
   return (
-    <ListCard title="Danh sách nguồn" refresh={<RefreshButton query={sourcesTable.pageQuery} label="danh sách nguồn" size="small" />} actions={addButton}>
-      <TableToolbar
-        fields={fields}
-        filterOptions={sourcesTable.filterOptions}
-        query={sourcesTable.query}
-        onQueryChange={sourcesTable.setQuery}
-        searchPlaceholder="Tìm theo tên nguồn, nội dung, loại, đuôi tệp, chủ thể ban hành, người tạo"
-        searchLabel="Tìm nguồn"
-        sorting={sorting}
-        onSortingChange={sourcesTable.setSorting}
-        defaultSortNote="Bảng đang xếp theo ngày ban hành mới trước."
-        filters={filters}
-        onFiltersChange={sourcesTable.setFilters}
-        defaultFilterKey="type"
+    <>
+      <SourceStorageCard
+        path={storagePath}
+        selectedType={quickFilterValue(filters, 'type')}
+        onToggleType={(type) => sourcesTable.setFilters(toggleQuickFilter(filters, 'type', type))}
       />
+      <ListCard title="Danh sách nguồn" refresh={<RefreshButton query={sourcesTable.pageQuery} label="danh sách nguồn" size="small" />} actions={addButton}>
+        <TableToolbar
+          fields={fields}
+          filterOptions={sourcesTable.filterOptions}
+          query={sourcesTable.query}
+          onQueryChange={sourcesTable.setQuery}
+          searchPlaceholder="Tìm theo tên nguồn, nội dung, loại, đuôi tệp, chủ thể ban hành, người tạo"
+          searchLabel="Tìm nguồn"
+          sorting={sorting}
+          onSortingChange={sourcesTable.setSorting}
+          defaultSortNote="Bảng đang xếp theo ngày ban hành mới trước."
+          filters={filters}
+          onFiltersChange={sourcesTable.setFilters}
+          defaultFilterKey="type"
+        />
 
-      {/* Đang chờ trang mới: trang cũ mờ đi, không bấm được, có vạch tải ở mép trên bảng */}
-      <div className={`${tableStyles.tableWrap} ${isPageLoading ? tableStyles.pageLoading : ''}`}>
-        <table className={tableStyles.table} aria-busy={isPageLoading}>
-          <thead>
-            <tr>
-              <HeaderCell field={field('title')} extra={mine ? [field('team')] : []} sorting={sorting} filters={filters} />
-              <HeaderCell field={field('type')} extra={[field('extension')]} sorting={sorting} filters={filters} />
-              <HeaderCell field={field('date')} extra={[field('issuer')]} label="Ban hành" sorting={sorting} filters={filters} />
-              <HeaderCell field={field('createdAt')} extra={[field('createdBy')]} label="Tạo" sorting={sorting} filters={filters} />
-              <th>
-                <span className="sr-only">Mở</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {sourcesTable.isFirstLoad ? (
-              <MessageRow>Đang tải danh sách nguồn…</MessageRow>
-            ) : errorMessage ? (
-              <MessageRow>
-                <LoadError message={errorMessage} />
-              </MessageRow>
-            ) : sourcesTable.rows.length === 0 ? (
-              <MessageRow>{hasCriteria ? 'Không có nguồn nào khớp tìm kiếm hoặc bộ lọc.' : 'Chưa có nguồn nào.'}</MessageRow>
-            ) : (
-              sourcesTable.rows.map((row) => <SourceRow key={row.id} source={row} query={query} mine={mine} onOpen={() => navigate(sourcePagePath(row.id), { state: { backTo } })} />)
-            )}
-          </tbody>
-        </table>
-      </div>
+        {/* Đang chờ trang mới: trang cũ mờ đi, không bấm được, có vạch tải ở mép trên bảng */}
+        <div className={`${tableStyles.tableWrap} ${isPageLoading ? tableStyles.pageLoading : ''}`}>
+          <table className={tableStyles.table} aria-busy={isPageLoading}>
+            <thead>
+              <tr>
+                <HeaderCell field={field('title')} extra={mine ? [field('team')] : []} sorting={sorting} filters={filters} />
+                <HeaderCell field={field('type')} extra={[field('extension')]} sorting={sorting} filters={filters} />
+                <HeaderCell field={field('store')} sorting={sorting} filters={filters} />
+                <HeaderCell field={field('date')} extra={[field('issuer')]} label="Ban hành" sorting={sorting} filters={filters} />
+                <HeaderCell field={field('createdAt')} extra={[field('createdBy')]} label="Tạo" sorting={sorting} filters={filters} />
+                <th>
+                  <span className="sr-only">Mở</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {sourcesTable.isFirstLoad ? (
+                <MessageRow>Đang tải danh sách nguồn…</MessageRow>
+              ) : errorMessage ? (
+                <MessageRow>
+                  <LoadError message={errorMessage} />
+                </MessageRow>
+              ) : sourcesTable.rows.length === 0 ? (
+                <MessageRow>{hasCriteria ? 'Không có nguồn nào khớp tìm kiếm hoặc bộ lọc.' : 'Chưa có nguồn nào.'}</MessageRow>
+              ) : (
+                sourcesTable.rows.map((row) => <SourceRow key={row.id} source={row} query={query} mine={mine} onOpen={() => navigate(sourcePagePath(row.id), { state: { backTo } })} />)
+              )}
+            </tbody>
+          </table>
+        </div>
 
-      <Pager
-        pageIndex={sourcesTable.pageIndex}
-        pageCount={sourcesTable.pageCount}
-        pageSize={PAGE_SIZE}
-        total={sourcesTable.total}
-        unit="nguồn"
-        onPageChange={sourcesTable.setPageIndex}
-        loading={isPageLoading}
-      />
-    </ListCard>
+        <Pager
+          pageIndex={sourcesTable.pageIndex}
+          pageCount={sourcesTable.pageCount}
+          pageSize={PAGE_SIZE}
+          total={sourcesTable.total}
+          unit="nguồn"
+          onPageChange={sourcesTable.setPageIndex}
+          loading={isPageLoading}
+        />
+      </ListCard>
+    </>
   );
 }
 
@@ -140,6 +155,12 @@ function SourceRow({ source, query, mine, onOpen }: { source: SourceSummary; que
         </SourceTypePill>
         <span className={tableStyles.subLine}>
           <Highlight text={fileExtLabel(source.file.name)} query={query} />
+        </span>
+      </td>
+      <td>
+        <span className={styles.storeCell}>
+          <span className={styles.where}>{SOURCE_STORE_OPTIONS[0].label}</span>
+          <FileStateBadge file={source.file} />
         </span>
       </td>
       <td className={tableStyles.nameCell}>

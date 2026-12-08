@@ -556,6 +556,8 @@ model FileObject {
   sha256      String
   // Lúc máy chủ thấy tệp khác mã băm lúc tải lên; chưa thấy: null
   changedAt   DateTime? @db.Timestamptz(3)
+  // Lúc máy chủ thấy không còn tệp trên ổ đĩa (Mất tệp); thấy lại tệp: null. Kiểm lúc mở danh sách, trang nguồn, đọc tệp
+  missingAt   DateTime? @db.Timestamptz(3)
   uploadedAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   source Source?

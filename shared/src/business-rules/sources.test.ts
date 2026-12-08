@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
 import { SOURCE_MESSAGES, sourceFormErrors } from '../api-contract/sources';
-import { fileExtLabel, formatFileSize, sourceTypeOf } from './sources';
+import { fileExtLabel, formatFileSize, formatStorageSize, sourceStorageOf, sourceTypeOf } from './sources';
 
 describe('sourceTypeOf, fileExtLabel', () => {
   it('loại nguồn theo đuôi tệp, không phân biệt hoa thường', () => {
@@ -41,5 +41,23 @@ describe('sourceFormErrors', () => {
     expect(sourceFormErrors({ ...filled, date: '2026-02-30T08:00' }, null, false).date).toBe(SOURCE_MESSAGES.dateInvalid);
     expect(sourceFormErrors(filled, { name: 'a.txt', size: 10 }, false).file).toBe(SOURCE_MESSAGES.fileType('a.txt'));
     expect(sourceFormErrors(filled, { name: 'a.mp3', size: 51 * 1048576 }, false).file).toBe(SOURCE_MESSAGES.fileTooBig('a.mp3'));
+  });
+});
+
+describe('sourceStorageOf, formatStorageSize', () => {
+  it('đếm theo loại; tệp đã mất không tính dung lượng, chỉ đếm số tệp mất', () => {
+    const storage = sourceStorageOf([
+      { type: 'text', size: 1000, missing: false },
+      { type: 'text', size: 500, missing: true },
+      { type: 'audio', size: 2000, missing: false },
+    ]);
+    expect(storage.types).toEqual({ text: { sources: 2, size: 1000 }, audio: { sources: 1, size: 2000 }, image: { sources: 0, size: 0 } });
+    expect(storage).toMatchObject({ size: 3000, sourceCount: 3, fileCount: 3, lostCount: 1 });
+  });
+
+  it('dung lượng: 0 KB, MB, GB', () => {
+    expect(formatStorageSize(0)).toBe('0 KB');
+    expect(formatStorageSize(1680000)).toBe('1.6 MB');
+    expect(formatStorageSize(1342177280)).toBe('1.25 GB');
   });
 });

@@ -1,9 +1,9 @@
-/* HỢP ĐỒNG nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, trang nguồn, thêm, sửa nguồn, chủ thể ban hành gợi ý; tệp gốc.
+/* HỢP ĐỒNG nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn, chủ thể ban hành gợi ý; tệp gốc.
    Thêm / sửa nguồn gửi multipart/form-data: trường 'source' là JSON (CreateSourceRequest / EditSourceRequest), trường 'file' là tệp gốc (sửa: không gửi thì giữ tệp cũ).
    Chưa có ở đây: chia sẻ (6c), gắn vào việc, trạng thái trích việc, lịch sử (6e), tổ hợp (6g), xóa (6h), tệp Google Drive (bước 7). */
 import { z } from 'zod';
 import { RichTextDocSchema } from '../aux-schema/rich-text';
-import { SOURCE_TYPES, SOURCE_TYPE_LABEL } from '../aux-schema/sources';
+import { SOURCE_TYPES, SOURCE_TYPE_LABEL, type SourceType } from '../aux-schema/sources';
 import type { ListSortRule } from '../aux-schema/lists';
 import type { TableField } from '../business-rules/lists--query';
 import { SOURCE_FILE_HINT, SOURCE_FILE_MAX_MB, fileExtension, sourceTypeOf } from '../business-rules/sources';
@@ -17,12 +17,16 @@ export const SOURCE_ENDPOINTS = {
   create: '/sources',
   /** GET ?<một trang> → SourcePageResponse: Nguồn của tôi, nguồn ở mọi nhóm mình vào được Kho nguồn (kể cả nhóm cá nhân), cột theo sourceListFields(true) */
   mine: '/sources/mine',
+  /** GET → SourceStorageResponse: thẻ Dung lượng nguồn của Nguồn của tôi (mọi nguồn, không theo tìm, lọc) */
+  mineStorage: '/sources/mine/storage',
   /** GET → SourceIssuersResponse: chủ thể ban hành gợi ý (có sẵn, rồi các chủ thể đã nhập ở nguồn mình xem được) */
   issuers: '/sources/issuers',
   /** GET → SourceDetail: trang nguồn (404 khi không xem được) · PUT multipart (source: EditSourceRequest, file nếu thay tệp) → SourceDetail: sửa nguồn, cần Thêm, sửa nguồn ở nhóm của nguồn */
   source: '/sources/:sourceId',
   /** GET ?<một trang> → SourcePageResponse: Kho nguồn của nhóm (một trong ba quyền nguồn), cột theo sourceListFields(false) */
   team: '/teams/:teamId/sources',
+  /** GET → SourceStorageResponse: thẻ Dung lượng nguồn của Kho nguồn (quyền như Kho nguồn) */
+  teamStorage: '/teams/:teamId/sources/storage',
 } as const;
 
 /**
@@ -38,6 +42,13 @@ export const sourcePath = (sourceId: string) => SOURCE_ENDPOINTS.source.replace(
  * @returns       vd '/teams/t1/sources'
  */
 export const teamSourcesPath = (teamId: string) => SOURCE_ENDPOINTS.team.replace(':teamId', encodeURIComponent(teamId));
+
+/**
+ * Đường dẫn API thẻ Dung lượng nguồn của Kho nguồn một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/sources/storage'
+ */
+export const teamSourcesStoragePath = (teamId: string) => SOURCE_ENDPOINTS.teamStorage.replace(':teamId', encodeURIComponent(teamId));
 
 /** Tên trường multipart của thêm / sửa nguồn. */
 export const SOURCE_FORM_PARTS = { source: 'source', file: 'file' } as const;
@@ -84,6 +95,19 @@ export type SourceDetail = z.infer<typeof SourceDetailSchema>;
 /** Trả về từ GET danh sách nguồn: một trang, kèm tổng số và lựa chọn lọc. */
 export const SourcePageResponseSchema = ListPageMetaSchema.extend({ sources: z.array(SourceSummarySchema) });
 export type SourcePageResponse = z.infer<typeof SourcePageResponseSchema>;
+
+/** Dung lượng một loại nguồn: số nguồn, dung lượng (byte). */
+const StorageTypeSchema = z.object({ sources: z.number().int().min(0), size: z.number().int().min(0) });
+
+/** Trả về từ GET thẻ Dung lượng nguồn (sourceStorageOf của shared): theo loại, tổng tải lên, số nguồn, số tệp, số tệp mất. */
+export const SourceStorageResponseSchema = z.object({
+  types: z.object(Object.fromEntries(SOURCE_TYPES.map((type) => [type, StorageTypeSchema])) as Record<SourceType, typeof StorageTypeSchema>),
+  size: z.number().int().min(0),
+  sourceCount: z.number().int().min(0),
+  fileCount: z.number().int().min(0),
+  lostCount: z.number().int().min(0),
+});
+export type SourceStorageResponse = z.infer<typeof SourceStorageResponseSchema>;
 
 /** Trả về từ GET /sources/issuers. */
 export const SourceIssuersResponseSchema = z.object({ issuers: z.array(z.string()) });
@@ -150,6 +174,7 @@ export const SOURCE_LIST_QUERY_FIELDS = [
   { key: 'title', type: 'text' },
   { key: 'type', type: 'select' },
   { key: 'extension', type: 'text' },
+  { key: 'store', type: 'select' },
   { key: 'issuer', type: 'text' },
   { key: 'date', type: 'datetime' },
   { key: 'createdBy', type: 'select' },
@@ -157,11 +182,21 @@ export const SOURCE_LIST_QUERY_FIELDS = [
   { key: 'team', type: 'select' },
 ] as const;
 
+/** Cột Tệp gốc: nơi lưu (giá trị của ô, sắp xếp theo đây). Google Drive: bước 7. */
+export const SOURCE_STORE_UPLOAD = 'upload';
+
+/** Lựa chọn lọc cột Tệp gốc: Tải lên (kể cả nguồn đã mất tệp), Mất tệp, Tệp đã sửa (docs 06). Google Drive: bước 7. */
+export const SOURCE_STORE_OPTIONS = [
+  { value: SOURCE_STORE_UPLOAD, label: 'Tải lên' },
+  { value: 'lost', label: 'Mất tệp' },
+  { value: 'edited', label: 'Tệp đã sửa' },
+] as const;
+
 /** Thứ tự bảng nguồn khi chưa chọn sắp xếp: ngày ban hành mới trước. */
 export const SOURCE_LIST_DEFAULT_SORTING: ListSortRule[] = [{ id: 'date', desc: true }];
 
 /**
- * Các cột của bảng nguồn (sources() của bản mẫu: Tên nguồn, Loại kèm đuôi tệp, Ban hành, Tạo).
+ * Các cột của bảng nguồn (sources() của bản mẫu: Tên nguồn, Loại kèm đuôi tệp, Tệp gốc, Ban hành, Tạo).
  * @param mine  Nguồn của tôi: thêm cột Nhóm (dòng phụ dưới tên nguồn)
  * @returns     cột theo thứ tự ở bảng Sắp xếp / Lọc
  */
@@ -178,6 +213,14 @@ export function sourceListFields(mine: boolean): TableField<SourceSummary>[] {
       getOrder: (source) => SOURCE_TYPES.indexOf(source.type),
     },
     { key: 'extension', label: 'Đuôi tệp', type: 'text', getValue: (source) => fileExtension(source.file.name).toUpperCase() || null },
+    {
+      key: 'store',
+      label: 'Tệp gốc',
+      type: 'select',
+      getValue: () => SOURCE_STORE_UPLOAD,
+      getLabel: () => SOURCE_STORE_OPTIONS[0].label,
+      options: SOURCE_STORE_OPTIONS,
+    },
     { key: 'issuer', label: 'Chủ thể ban hành', type: 'text', getValue: (source) => source.issuer },
     { key: 'date', label: 'Ngày ban hành', type: 'datetime', getValue: (source) => source.date },
     { key: 'createdBy', label: 'Người tạo', type: 'select', getValue: (source) => source.createdBy?.id ?? null, getLabel: (source) => source.createdBy?.name ?? '' },
