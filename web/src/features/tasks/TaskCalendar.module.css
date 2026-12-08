@@ -31,13 +31,13 @@
 .headRow .title{min-width:0}
 .team{flex:none;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 
-/* khối mở ra đủ nội dung, nằm trên các khối khác: di chuột (máy có chuột) · chọn bằng bàn phím · chạm một lần trên điện thoại (lib/tapPeek: lớp isPeek) */
-.block:focus-within,.block:global(.isPeek){z-index:4;height:auto!important;min-height:var(--h);min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
-.block:focus-within :is(.title,.people),.block:global(.isPeek) :is(.title,.people){-webkit-line-clamp:unset}
-.block:focus-within :is(.time,.pill,.team),.block:global(.isPeek) :is(.time,.pill,.team){display:block}
-.block:focus-within .people,.block:global(.isPeek) .people{display:-webkit-box}
-.block:focus-within .regLine,.block:global(.isPeek) .regLine{display:block}
-.block:focus-within .inline,.block:global(.isPeek) .inline{display:none}
+/* khối mở ra đủ nội dung, nằm trên các khối khác: di chuột (máy có chuột) · chọn bằng bàn phím · chạm một lần trên điện thoại (lib/tapPeek: lớp isPeek) · đoạn khác của cùng việc khi di chuột (isLinked) */
+.block:focus-within,.block:global(.isPeek),.block:global(.isLinked){z-index:4;height:auto!important;min-height:var(--h);min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.block:focus-within :is(.title,.people),.block:global(.isPeek) :is(.title,.people),.block:global(.isLinked) :is(.title,.people){-webkit-line-clamp:unset}
+.block:focus-within :is(.time,.pill,.team),.block:global(.isPeek) :is(.time,.pill,.team),.block:global(.isLinked) :is(.time,.pill,.team){display:block}
+.block:focus-within .people,.block:global(.isPeek) .people,.block:global(.isLinked) .people{display:-webkit-box}
+.block:focus-within .regLine,.block:global(.isPeek) .regLine,.block:global(.isLinked) .regLine{display:block}
+.block:focus-within .inline,.block:global(.isPeek) .inline,.block:global(.isLinked) .inline{display:none}
 @media (hover:hover){
   .block:hover{z-index:4;height:auto!important;min-height:var(--h);min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
   .block:hover :is(.title,.people){-webkit-line-clamp:unset}
@@ -108,7 +108,7 @@
 .bar .time{display:none}
 .bar:hover{background:color-mix(in srgb,var(--c) 14%,var(--surface))}
 .bar.long{background:color-mix(in srgb,var(--c) 16%,var(--surface))}
-.bar.long .title,.bar:focus-within .title,.bar:global(.isPeek) .title{font-weight:600}
+.bar.long .title,.bar:focus-within .title,.bar:global(.isPeek) .title,.bar:global(.isLinked) .title{font-weight:600}
 .bar.long:hover{background:color-mix(in srgb,var(--c) 26%,var(--surface))}
 .barCell.cutStart>.bar{border-left-style:dashed;border-top-left-radius:0;border-bottom-left-radius:0}
 .barCell.cutEnd>.bar{border-top-right-radius:0;border-bottom-right-radius:0}

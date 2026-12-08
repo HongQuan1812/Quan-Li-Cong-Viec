@@ -5,7 +5,8 @@
    - đang mở rộng một khối mà chạm ra ngoài: chỉ thu lại, cú chạm đó không tác động gì lên trang (không bấm, không chọn, không di chuột giả)
    - đang mở rộng mà chạm khối khác: thu khối cũ, mở rộng khối mới
    - kéo để cuộn: không mở rộng
-   CSS của khối dùng :global(.isPeek) để hiện phần mở rộng. */
+   - khối có data-peek-group (một việc bị cắt thành nhiều đoạn, vd thanh qua nhiều tuần của Lịch tháng): các đoạn cùng nhóm mở / thu cùng nhau, kể cả khi di chuột (linkPeekGroup)
+   CSS của khối dùng :global(.isPeek) để hiện phần mở rộng, :global(.isLinked) cho đoạn cùng nhóm khi di chuột. */
 
 const PEEK_SELECTOR = '[data-peek]';
 const PEEK_CLASS = 'isPeek';
@@ -22,6 +23,25 @@ let swallowTimer: ReturnType<typeof setTimeout> | undefined;
  * @returns  phần tử có lớp isPeek, không có thì null
  */
 const openedPeek = () => document.querySelector<HTMLElement>(`.${PEEK_CLASS}`);
+
+/**
+ * Các khối cùng nhóm với một khối (cả chính nó).
+ * @param element  khối
+ * @returns        các khối có cùng data-peek-group; khối không có nhóm: chỉ nó
+ */
+function peekGroupOf(element: HTMLElement): HTMLElement[] {
+  const group = element.dataset.peekGroup;
+  return group ? [...document.querySelectorAll<HTMLElement>(`[data-peek-group="${CSS.escape(group)}"]`)] : [element];
+}
+
+/**
+ * Di chuột vào / ra một khối có nhóm: bật / tắt lớp isLinked cho các đoạn khác cùng nhóm (đoạn đang trỏ đã mở bằng :hover).
+ * @param element  khối đang trỏ
+ * @param linked   true: vào, false: ra
+ */
+export function linkPeekGroup(element: HTMLElement, linked: boolean) {
+  peekGroupOf(element).forEach((member) => member !== element && member.classList.toggle('isLinked', linked));
+}
 
 /**
  * Thu mọi khối đang mở rộng; bỏ luôn ô đang được chọn (focus) bên trong khối, kẻo khối vẫn mở theo :focus-visible.
@@ -58,7 +78,7 @@ export function installTapPeek() {
       consumeTouch = false;
       swallowClick = false;
 
-      if (opened && !opened.contains(touched)) {
+      if (opened && !touched?.closest(`.${PEEK_CLASS}`)) {
         closePeeks();
         consumeTouch = true;
         swallowNextClick();
@@ -84,7 +104,7 @@ export function installTapPeek() {
     (event) => {
       if (pendingTarget) {
         closePeeks();
-        pendingTarget.classList.add(PEEK_CLASS);
+        peekGroupOf(pendingTarget).forEach((member) => member.classList.add(PEEK_CLASS));
         consumeTouch = true;
         swallowNextClick();
       }

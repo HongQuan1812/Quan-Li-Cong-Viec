@@ -31,6 +31,7 @@ import { StatTile } from '../../components/StatTile';
 import type { BackTarget } from './taskBack';
 import { StatusPill } from './StatusPill';
 import { TASK_STATUS_COLOR } from './taskStatusColor';
+import { linkPeekGroup } from '../../lib/tapPeek';
 import type { TaskListView } from './useTaskListView';
 import styles from './TaskCalendar.module.css';
 
@@ -141,7 +142,15 @@ function Bar({ item, column, row, long, cutStart, cutEnd, toLeft, toTop, inline,
   const cellClass = [styles.barCell, cutStart && styles.cutStart, cutEnd && styles.cutEnd, toLeft && styles.toLeft, toTop && styles.toTop].filter(Boolean).join(' ');
   return (
     <div className={cellClass} style={{ gridColumn: column, gridRow: row }}>
-      <div className={`${styles.block} ${styles.bar} ${styles.short} ${long ? styles.long : ''} ${item.due ? styles.due : ''}`} style={colorStyle(item, context.now)} {...blockProps(item, context)}>
+      <div
+        className={`${styles.block} ${styles.bar} ${styles.short} ${long ? styles.long : ''} ${item.due ? styles.due : ''}`}
+        style={colorStyle(item, context.now)}
+        {...blockProps(item, context)}
+        // việc qua nhiều tuần cắt thành nhiều đoạn: các đoạn mở cùng nhau
+        data-peek-group={item.key}
+        onMouseEnter={(event) => linkPeekGroup(event.currentTarget, true)}
+        onMouseLeave={(event) => linkPeekGroup(event.currentTarget, false)}
+      >
         <BlockBody item={item} context={context} inline={inline} />
       </div>
     </div>
