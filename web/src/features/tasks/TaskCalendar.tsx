@@ -141,7 +141,7 @@ function Bar({ item, column, row, long, cutStart, cutEnd, toLeft, toTop, inline,
   const cellClass = [styles.barCell, cutStart && styles.cutStart, cutEnd && styles.cutEnd, toLeft && styles.toLeft, toTop && styles.toTop].filter(Boolean).join(' ');
   return (
     <div className={cellClass} style={{ gridColumn: column, gridRow: row }}>
-      <div className={`${styles.block} ${styles.bar} ${styles.short} ${long ? styles.long : ''}`} style={colorStyle(item, context.now)} {...blockProps(item, context)}>
+      <div className={`${styles.block} ${styles.bar} ${styles.short} ${long ? styles.long : ''} ${item.due ? styles.due : ''}`} style={colorStyle(item, context.now)} {...blockProps(item, context)}>
         <BlockBody item={item} context={context} inline={inline} />
       </div>
     </div>
@@ -237,7 +237,7 @@ function CalendarWeek({ monday, items, context }: { monday: string; items: Item[
                 return (
                   <div
                     key={item.key}
-                    className={`${styles.block} ${styles.item} ${size}`}
+                    className={`${styles.block} ${styles.item} ${size} ${item.due ? styles.due : ''}`}
                     style={{ ...colorStyle(item, context.now), top, height, '--h': `${height}px`, left: `calc(${lane} * 100% / ${lanes})`, width: `calc(100% / ${lanes} - 3px)` } as CSSProperties}
                     {...blockProps(item, context)}
                   >

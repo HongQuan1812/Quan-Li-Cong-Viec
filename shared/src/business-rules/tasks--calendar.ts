@@ -31,6 +31,8 @@ export interface CalendarItem<Task extends CalendarTaskTime> {
   start: string;
   end: string;
   allDay: boolean;
+  /** hạn chót 'YYYY-MM-DDTHH:mm' nếu ô vẽ từ hạn chót (việc không có khung thời gian), không thì null */
+  due: string | null;
 }
 
 /**
@@ -49,11 +51,11 @@ function shiftMinutes(moment: string, minutes: number): string {
  * @returns     các ô; việc không có thời gian: không có ô nào
  */
 export function taskCalendarItems<Task extends CalendarTaskTime>(task: Task): CalendarItem<Task>[] {
-  const item = (start: string, end: string, allDay: boolean): CalendarItem<Task> => ({ task, key: `${task.id}@${start}`, start, end, allDay });
+  const item = (start: string, end: string, allDay: boolean, due: string | null = null): CalendarItem<Task> => ({ task, key: `${task.id}@${start}`, start, end, allDay, due });
   if (task.start && task.end) return taskOccurrences({ start: task.start, end: task.end, repeat: task.repeat }).map((once) => item(once.start, once.end, task.allDay));
   if (!task.due) return [];
-  if (task.allDay) return [item(`${task.due.slice(0, 10)}T00:00`, `${task.due.slice(0, 10)}T23:59`, true)];
-  return [item(shiftMinutes(task.due, -CALENDAR_DUE_HALF_MINUTES), shiftMinutes(task.due, CALENDAR_DUE_HALF_MINUTES), false)];
+  if (task.allDay) return [item(`${task.due.slice(0, 10)}T00:00`, `${task.due.slice(0, 10)}T23:59`, true, task.due)];
+  return [item(shiftMinutes(task.due, -CALENDAR_DUE_HALF_MINUTES), shiftMinutes(task.due, CALENDAR_DUE_HALF_MINUTES), false, task.due)];
 }
 
 /**
@@ -96,11 +98,12 @@ export const isMultiDayItem = (item: { start: string; end: string }) => item.end
 export const isStripItem = (item: { start: string; end: string; allDay: boolean }) => item.allDay || isMultiDayItem(item);
 
 /**
- * Giờ của ô bằng chữ (timeRange của bản mẫu): 'HH:mm–HH:mm' · 'Cả ngày' · qua nhiều ngày 'DD/MM HH:mm – DD/MM HH:mm' (cả ngày: 'DD/MM – DD/MM').
+ * Giờ của ô bằng chữ (timeRange của bản mẫu): 'HH:mm–HH:mm' · 'Cả ngày' · qua nhiều ngày 'DD/MM HH:mm – DD/MM HH:mm' (cả ngày: 'DD/MM – DD/MM') · ô vẽ từ hạn chót: 'Hạn HH:mm' / 'Hạn chót' (cả ngày).
  * @param item  ô
  * @returns     chữ
  */
-export function calendarTimeText(item: { start: string; end: string; allDay: boolean }): string {
+export function calendarTimeText(item: { start: string; end: string; allDay: boolean; due?: string | null }): string {
+  if (item.due) return item.allDay ? 'Hạn chót' : `Hạn ${item.due.slice(11)}`;
   const dayMonthOf = (moment: string) => `${moment.slice(8, 10)}/${moment.slice(5, 7)}`;
   if (item.allDay) return isMultiDayItem(item) ? `${dayMonthOf(item.start)} – ${dayMonthOf(item.end)}` : 'Cả ngày';
   if (isMultiDayItem(item)) return `${dayMonthOf(item.start)} ${item.start.slice(11)} – ${dayMonthOf(item.end)} ${item.end.slice(11)}`;

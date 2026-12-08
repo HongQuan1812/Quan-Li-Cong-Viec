@@ -112,6 +112,8 @@
 .bar.long:hover{background:color-mix(in srgb,var(--c) 26%,var(--surface))}
 .barCell.cutStart>.bar{border-left-style:dashed;border-top-left-radius:0;border-bottom-left-radius:0}
 .barCell.cutEnd>.bar{border-top-right-radius:0;border-bottom-right-radius:0}
+/* ô vẽ từ hạn chót (việc không có khung thời gian): viền đậm màu chữ, vạch trái vẫn màu trạng thái */
+.block.due{border-top:2px solid var(--fg);border-right:2px solid var(--fg);border-bottom:2px solid var(--fg)}
 .inlineTime{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
 .count{font-style:normal;color:var(--s-reg-fg);font-weight:600}
 .count.lacking{color:var(--danger)}

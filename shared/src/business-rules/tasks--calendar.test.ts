@@ -8,13 +8,13 @@ describe('ô của việc trên lịch', () => {
   it('hạn chót có giờ: hạn chót ± 30 phút', () => {
     const [item] = taskCalendarItems(task({ due: '2026-12-10T17:00' }));
     expect(item).toMatchObject({ start: '2026-12-10T16:30', end: '2026-12-10T17:30', allDay: false });
-    expect(calendarTimeText(item!)).toBe('16:30–17:30');
+    expect(calendarTimeText(item!)).toBe('Hạn 17:00');
   });
 
   it('hạn chót cả ngày: ô cả ngày của ngày hạn chót', () => {
     const [item] = taskCalendarItems(task({ due: '2026-12-10T23:59', allDay: true }));
     expect(item).toMatchObject({ start: '2026-12-10T00:00', end: '2026-12-10T23:59', allDay: true });
-    expect(calendarTimeText(item!)).toBe('Cả ngày');
+    expect(calendarTimeText(item!)).toBe('Hạn chót');
   });
 
   it('khung thời gian lặp: mỗi lần một ô; không có thời gian: không lên lịch', () => {
