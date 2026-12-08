@@ -194,7 +194,6 @@ export function FilterPanel<Row>({ fields, filterOptions, filters, onChange, def
 
   return (
     <>
-      <p className={styles.popTitle}>Lọc theo</p>
       {filters.children.length ? groupItems(filters, 0) : <p className={styles.emptyNote}>Chưa có bộ lọc nào.</p>}
       <div className={styles.popFoot}>
         {addButtons(filters, 0)}

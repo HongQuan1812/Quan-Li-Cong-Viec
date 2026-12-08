@@ -63,6 +63,7 @@ export function TableToolbar<Row>(props: TableToolbarProps<Row>) {
       <div className={styles.toolButtons}>
         <ToolPopover
           label="Sắp xếp"
+          title="Sắp xếp theo"
           icon={<SortIcon />}
           count={sorting.length}
           open={openTool === 'sort'}
@@ -73,6 +74,7 @@ export function TableToolbar<Row>(props: TableToolbarProps<Row>) {
         </ToolPopover>
         <ToolPopover
           label="Lọc"
+          title="Lọc theo"
           icon={<FilterIcon />}
           count={activeFilterRules(filters).length}
           open={openTool === 'filter'}

@@ -44,7 +44,7 @@ export function MemberInfoViewDialog({
   }
 
   return (
-    <Modal open={person !== null} onClose={close} title={`Thông tin của ${person?.name ?? ''} · ${teamName}`} showCloseButton>
+    <Modal open={person !== null} onClose={close} title={`Thông tin của ${person?.name ?? ''} · ${teamName}`}>
       {loadError ? (
         <LoadError message={loadError} />
       ) : !sheet ? (

@@ -3,6 +3,7 @@
    Bấm ra ngoài hoặc Esc thì đóng. */
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useCloseOnEscape } from '../../lib/useCloseOnEscape';
+import { CloseIcon } from '../CloseIcon';
 import styles from './table.module.css';
 
 /** Khoảng cách tối thiểu từ bảng nổi tới mép màn hình (px), như calc(100vw - 32px) của CSS. */
@@ -26,6 +27,8 @@ interface ToolPopoverProps {
   onClose: () => void;
   /** Tùy chọn: bảng nổi rộng hơn (bảng Lọc: cây điều kiện cần chỗ cho đường nối) */
   wide?: boolean;
+  /** Tùy chọn: tên ở đầu bảng nổi kèm nút × để đóng (Sắp xếp theo, Lọc theo); không có thì không có hàng đầu (ô chọn PickMenu) */
+  title?: string;
   /** Nội dung bảng nổi */
   children: ReactNode;
 }
@@ -35,7 +38,7 @@ interface ToolPopoverProps {
  * @param props  xem ToolPopoverProps
  * @returns      nút và (khi mở) bảng nổi
  */
-export function ToolPopover({ label, icon, count = 0, trigger, className = '', popoverClassName = '', open, onToggle, onClose, wide = false, children }: ToolPopoverProps) {
+export function ToolPopover({ label, icon, count = 0, trigger, className = '', popoverClassName = '', open, onToggle, onClose, wide = false, title, children }: ToolPopoverProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -97,6 +100,22 @@ export function ToolPopover({ label, icon, count = 0, trigger, className = '', p
       </button>
       {open && (
         <div ref={popoverRef} className={`${styles.popover} ${wide ? styles.popoverWide : ''} ${popoverClassName}`} role="dialog" aria-label={label}>
+          {title && (
+            <div className={styles.popHead}>
+              <p className={styles.popTitle}>{title}</p>
+              <button
+                type="button"
+                className={styles.popClose}
+                aria-label="Đóng"
+                onClick={() => {
+                  onClose();
+                  buttonRef.current?.focus();
+                }}
+              >
+                <CloseIcon size={18} />
+              </button>
+            </div>
+          )}
           {children}
         </div>
       )}

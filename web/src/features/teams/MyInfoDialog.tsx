@@ -92,7 +92,7 @@ export function MyInfoDialog({ team, purpose, onClose, onSaved, onJoin }: MyInfo
     purpose.kind === 'join' ? `Tham gia nhóm ${team?.name ?? ''}` : purpose.kind === 'gate' ? `Nhóm cần thông tin của bạn · ${team?.name ?? ''}` : `Thông tin của bạn · ${team?.name ?? ''}`;
 
   return (
-    <Modal open={open} onClose={onClose} title={title} showCloseButton>
+    <Modal open={open} onClose={onClose} title={title}>
       {loadError ? (
         <LoadError message={loadError} />
       ) : sheetQuery.data && profileQuery.data ? (

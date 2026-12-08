@@ -8,12 +8,11 @@ import { CloseIcon } from './CloseIcon';
 import styles from './Modal.module.css';
 
 /**
- * Hộp thoại. Chỉ vẽ khi đang mở. Bấm nền mờ hoặc Esc thì đóng.
+ * Hộp thoại. Chỉ vẽ khi đang mở. Bấm nút × cạnh tiêu đề, nền mờ hoặc Esc thì đóng.
  * Mở ra thì đưa con trỏ bàn phím vào ô nhập đầu tiên (không có thì nút đầu tiên); đóng thì trả về chỗ cũ.
  * @param open      đang mở hay không
  * @param onClose   gọi khi người dùng muốn đóng
  * @param title            tiêu đề hộp thoại
- * @param showCloseButton  true thì có nút × cạnh tiêu đề (cho hộp thoại không có nút Hủy / Đóng ở dưới)
  * @param className        class thêm cho khung hộp thoại, vd để rộng hơn
  * @param children         nội dung hộp thoại
  * @returns         hộp thoại, hoặc không gì cả khi đang đóng
@@ -22,14 +21,12 @@ export function Modal({
   open,
   onClose,
   title,
-  showCloseButton = false,
   className = '',
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
-  showCloseButton?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -74,16 +71,12 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        {showCloseButton ? (
-          <div className={styles.head}>
-            <h2 id={titleId}>{title}</h2>
-            <button type="button" className={styles.closeButton} aria-label="Đóng" onClick={onClose}>
-              <CloseIcon />
-            </button>
-          </div>
-        ) : (
+        <div className={styles.head}>
           <h2 id={titleId}>{title}</h2>
-        )}
+          <button type="button" className={styles.closeButton} aria-label="Đóng" onClick={onClose}>
+            <CloseIcon />
+          </button>
+        </div>
         {children}
       </div>
     </div>,

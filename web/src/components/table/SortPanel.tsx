@@ -83,8 +83,6 @@ export function SortPanel<Row>({ fields: allFields, sorting, onChange, defaultNo
 
   return (
     <>
-      <p className={styles.popTitle}>Sắp xếp theo</p>
-
       {sorting.length ? (
         sorting.map((rule, index) => {
           const field = fields.find((candidate) => candidate.key === rule.id);
