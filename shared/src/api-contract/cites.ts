@@ -108,6 +108,8 @@ export const CITE_MESSAGES = {
   removed: 'Đã xóa đoạn trích.',
   /** 403: không sửa được đoạn trích của việc */
   forbidden: 'Bạn không sửa được đoạn trích của việc này.',
+  /** 422: body sai dạng (vị trí sai dạng, chữ trống, quá dài) */
+  422: 'Đoạn trích không hợp lệ.',
   /** 404: không có đoạn trích, hoặc việc chứa nó mình không xem được */
   notFound: 'Không có đoạn trích này, hoặc bạn không có quyền xem.',
   /** 422: tệp không thuộc nguồn mà nhóm của việc dùng được */

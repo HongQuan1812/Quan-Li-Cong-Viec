@@ -34,13 +34,20 @@ export async function checkTaskSources(
   // Việc của nhóm: nguồn của nhóm hoặc chia sẻ cho nhóm; việc cá nhân: nguồn mình xem được ở bất kì nhóm nào
   const rows = await prisma.source.findMany({ where: { id: { in: added } }, select: { id: true, teamId: true, shares: { select: { teamId: true } } } });
   const accessByTeam = access.personal ? await accessByTeamOf(prisma, userId) : null;
-  const usable = (row: (typeof rows)[number]) => {
-    const sharedTeamIds = row.shares.map((share) => share.teamId);
-    if (accessByTeam) return !!sourceViewFrom(accessByTeam, row.teamId, sharedTeamIds);
-    return row.teamId === teamId || sharedTeamIds.includes(teamId);
-  };
-  if (rows.length !== added.length || !rows.every(usable)) throw new ApiException(422, TASK_MESSAGES.sourceNotAllowed);
+  if (rows.length !== added.length || !rows.every((row) => sourceUsableByTask(teamId, accessByTeam, { teamId: row.teamId, shares: row.shares.map((share) => share.teamId) }))) throw new ApiException(422, TASK_MESSAGES.sourceNotAllowed);
   return chosen;
+}
+
+/**
+ * Việc của một nhóm dùng được nguồn không: nguồn của nhóm hoặc chia sẻ cho nhóm; việc cá nhân: nguồn mình xem được ở bất kì nhóm nào.
+ * @param teamId        nhóm của việc
+ * @param accessByTeam  việc cá nhân: quyền của mình ở mọi nhóm; việc của nhóm: null
+ * @param source        nguồn: nhóm sở hữu, các nhóm được chia sẻ
+ * @returns             true nếu dùng được
+ */
+export function sourceUsableByTask(teamId: string, accessByTeam: ReadonlyMap<string, TeamAccess> | null, source: { teamId: string; shares: readonly string[] }): boolean {
+  if (accessByTeam) return !!sourceViewFrom(accessByTeam, source.teamId, source.shares);
+  return source.teamId === teamId || source.shares.includes(teamId);
 }
 
 /**

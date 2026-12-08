@@ -93,7 +93,7 @@ const setMyWorkGroupBody = new ZodValidationPipe(SetMyWorkGroupRequestSchema, WO
  * @returns       id việc
  * @throws        ApiException 404 không phải số nguyên dương
  */
-function parseTaskId(taskId: string): number {
+export function parseTaskId(taskId: string): number {
   const id = Number(taskId);
   if (!Number.isInteger(id) || id <= 0) throw new ApiException(404, TASK_MESSAGES[404]);
   return id;

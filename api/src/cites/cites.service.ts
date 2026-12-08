@@ -1,0 +1,252 @@
+/* Đoạn trích (docs 06, mục Đoạn trích, Trình Preview): đoạn trích trong một tệp gom theo việc, thêm / sửa chữ / xóa.
+   Chỉ việc mình xem được (canSeeTask, như danh sách việc); sửa được đoạn trích: canEditTask (canEditCites của bản mẫu).
+   Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn (dòng TaskSource thật, như ô Nguồn của form việc).
+   Đoạn trích lưu ở kho tạm của API demo dev-cites (DemoCiteStore); bản thật ở bước 9 thay kho bằng bảng TaskCite, giữ phần kiểm quyền. */
+import { Injectable } from '@nestjs/common';
+import {
+  CITE_MESSAGES,
+  SOURCE_MESSAGES,
+  TEAM_MESSAGES,
+  canApproveTask,
+  canEditTask,
+  canSeeTask,
+  canSources,
+  citePlaceFits,
+  previewKindOf,
+  taskStatusOf,
+  type Cite,
+  type CiteTarget,
+  type CreateCiteRequest,
+  type FileCitesResponse,
+  type Person,
+  type TaskTeam,
+  type TeamAccess,
+} from '@qlcv/shared';
+import { ApiException } from '../common/api-exception';
+import { PrismaService } from '../common/prisma.service';
+import { toVietnamTime } from '../common/vietnam-time';
+import { accessByTeamOf, sourceViewFrom } from '../sources/source-access';
+import { TASK_INCLUDE, toTaskSummary, type TaskRow } from '../tasks/task-rows';
+import { checkTaskSources, sourceUsableByTask, taskSourceLinks } from '../tasks/task-sources';
+import { TasksService } from '../tasks/tasks.service';
+import { DemoCiteStore, type StoredCite } from './demo-cite-store';
+
+/** Việc mình xem được trong phạm vi của Trình Preview, kèm quyền ở nhóm của việc. */
+interface SeenTask {
+  row: TaskRow;
+  access: TeamAccess;
+  canEditCites: boolean;
+}
+
+/**
+ * Mình sửa được đoạn trích của việc không: như sửa việc (docs 03).
+ * @param row     dòng việc
+ * @param access  quyền ở nhóm của việc
+ * @param userId  người đang xem
+ * @returns       true nếu sửa được
+ */
+const canEditCitesOf = (row: TaskRow, access: TeamAccess, userId: string) => canEditTask(canApproveTask(access), toTaskSummary(row, access, userId), userId);
+
+@Injectable()
+export class CitesService {
+  /**
+   * @param prisma        đọc việc, nguồn; gắn nguồn vào việc
+   * @param tasksService  đọc việc mình xem được
+   * @param citeStore     kho đoạn trích tạm (dev-cites)
+   */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tasksService: TasksService,
+    private readonly citeStore: DemoCiteStore,
+  ) {}
+
+  /**
+   * Đoạn trích trong một tệp, gom theo việc, kèm các việc nhận được đoạn trích mới.
+   * @param fileId  id tệp
+   * @param userId  người đang xem
+   * @param taskId  việc đang mở (giới hạn nhóm của việc, việc đó lên đầu); không có: null
+   * @param teamId  nhóm đang xem; không có: null (mọi nhóm)
+   * @returns       theo FileCitesResponseSchema
+   * @throws        ApiException 404 không xem được tệp, việc, nhóm
+   */
+  async fileCites(fileId: string, userId: string, taskId: number | null, teamId: string | null): Promise<FileCitesResponse> {
+    const source = await this.sourceOfFile(fileId);
+    const accessByTeam = await accessByTeamOf(this.prisma, userId);
+    if (!source || !sourceViewFrom(accessByTeam, source.teamId, source.shares)) throw new ApiException(404, SOURCE_MESSAGES[404]);
+
+    // Giới hạn nhóm: nhóm của việc đang mở, nhóm đang xem, hoặc mọi nhóm của mình
+    const team = await this.scopeTeam(userId, taskId, teamId, accessByTeam);
+    const rows = await this.prisma.task.findMany({
+      where: { teamId: { in: team ? [team.id] : [...accessByTeam.keys()] } },
+      include: TASK_INCLUDE,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+
+    // Việc mình xem được, việc đang mở lên đầu
+    const seenTasks: SeenTask[] = rows
+      .map((row) => ({ row, access: accessByTeam.get(row.teamId)! }))
+      .filter(({ row, access }) => canSeeTask(access, toTaskSummary(row, access, userId), userId))
+      .map(({ row, access }) => ({ row, access, canEditCites: canEditCitesOf(row, access, userId) }))
+      .sort((first, second) => Number(second.row.id === taskId) - Number(first.row.id === taskId));
+
+    // Gom đoạn trích theo việc
+    const citesOfFile = this.citeStore.ofFile(fileId);
+    const people = await this.peopleOf(citesOfFile);
+    const now = toVietnamTime(new Date());
+    const groups = seenTasks.flatMap(({ row, canEditCites }) => {
+      const cites = citesOfFile.filter((cite) => cite.taskId === row.id);
+      if (!cites.length) return [];
+      const status = taskStatusOf({ status: row.status, due: row.due && toVietnamTime(row.due), doneAt: row.doneAt && toVietnamTime(row.doneAt) }, now);
+      return [{ task: { id: row.id, title: row.title, status, canEditCites }, cites: cites.map((cite) => this.toCite(cite, row.createdAt, people)) }];
+    });
+
+    // Việc nhận được đoạn trích mới: đang gắn nguồn, hoặc gắn thêm được
+    const linkedIds = new Set(
+      (await this.prisma.taskSource.findMany({ where: { sourceId: source.id, taskId: { in: rows.map((row) => row.id) } }, select: { taskId: true } })).map((link) => link.taskId),
+    );
+    const editable = seenTasks.filter((task) => task.canEditCites);
+    const target = ({ row }: SeenTask): CiteTarget => ({ id: row.id, title: row.title });
+    const linkable = ({ row, access }: SeenTask) => canSources(access) && sourceUsableByTask(row.teamId, access.personal ? accessByTeam : null, source);
+    return {
+      team,
+      groups,
+      targets: {
+        linked: editable.filter((task) => linkedIds.has(task.row.id)).map(target),
+        other: editable.filter((task) => !linkedIds.has(task.row.id) && linkable(task)).map(target),
+      },
+    };
+  }
+
+  /**
+   * Thêm đoạn trích vào việc; việc chưa gắn nguồn chứa tệp thì gắn luôn.
+   * @param taskId       id việc
+   * @param userId       người thêm
+   * @param citeRequest  tệp, vị trí, chữ
+   * @returns            đoạn trích vừa thêm
+   * @throws             ApiException 404 không thấy việc · 403 không sửa được đoạn trích, không có quyền xem nguồn ở nhóm ·
+   *                     422 tệp không thuộc nguồn nào, nhóm của việc không dùng được nguồn, vị trí sai loại tệp
+   */
+  async addCite(taskId: number, userId: string, citeRequest: CreateCiteRequest): Promise<Cite> {
+    const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
+    if (!canEditCitesOf(row, access, userId)) throw new ApiException(403, CITE_MESSAGES.forbidden);
+    const source = await this.sourceOfFile(citeRequest.fileId);
+    if (!source) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
+    if (!citePlaceFits(previewKindOf(source.fileName), citeRequest.place)) throw new ApiException(422, CITE_MESSAGES.placeNotFit);
+
+    // Chưa gắn nguồn: kiểm như ô Nguồn của form việc rồi gắn
+    const at = new Date();
+    if (!row.sources.some((link) => link.source.id === source.id)) {
+      await checkTaskSources(this.prisma, row.teamId, access, userId, [source.id]);
+      await this.prisma.taskSource.createMany({ data: taskSourceLinks([source.id], userId, at).map((link) => ({ ...link, taskId: row.id })) });
+    }
+
+    /* JUST FOR DEMO: START · lưu vào kho tạm. Bản thật: thêm dòng TaskCite (bước 9) */
+    const cite = this.citeStore.add({ taskId: row.id, fileId: citeRequest.fileId, place: citeRequest.place, text: citeRequest.text, byId: userId, ai: false, at });
+    /* JUST FOR DEMO: END */
+    return this.toCite(cite, row.createdAt, await this.peopleOf([cite]));
+  }
+
+  /**
+   * Sửa chữ của đoạn trích.
+   * @param citeId  id đoạn trích
+   * @param userId  người sửa
+   * @param text    chữ mới
+   * @returns       đoạn trích đã sửa
+   * @throws        ApiException 404 không có đoạn trích, không thấy việc · 403 không sửa được đoạn trích của việc
+   */
+  async editCite(citeId: string, userId: string, text: string): Promise<Cite> {
+    const { cite, taskCreatedAt } = await this.editableCite(citeId, userId);
+    /* JUST FOR DEMO: START · sửa trong kho tạm. Bản thật: sửa dòng TaskCite (bước 9) */
+    cite.text = text;
+    /* JUST FOR DEMO: END */
+    return this.toCite(cite, taskCreatedAt, await this.peopleOf([cite]));
+  }
+
+  /**
+   * Xóa đoạn trích.
+   * @param citeId  id đoạn trích
+   * @param userId  người xóa
+   * @throws        ApiException 404 · 403 (như editCite)
+   */
+  async removeCite(citeId: string, userId: string): Promise<void> {
+    await this.editableCite(citeId, userId);
+    /* JUST FOR DEMO: START · xóa khỏi kho tạm. Bản thật: xóa dòng TaskCite (bước 9) */
+    this.citeStore.remove(citeId);
+    /* JUST FOR DEMO: END */
+  }
+
+  /**
+   * Đoạn trích mình sửa được.
+   * @param citeId  id đoạn trích
+   * @param userId  người sửa
+   * @returns       đoạn trích, lúc thêm việc
+   * @throws        ApiException 404 không có đoạn trích, việc chứa nó mình không xem được · 403 không sửa được đoạn trích của việc
+   */
+  private async editableCite(citeId: string, userId: string): Promise<{ cite: StoredCite; taskCreatedAt: Date }> {
+    const cite = this.citeStore.find(citeId);
+    const visible = cite && (await this.tasksService.findVisibleTask(cite.taskId, userId).catch(() => null));
+    if (!cite || !visible) throw new ApiException(404, CITE_MESSAGES.notFound);
+    if (!canEditCitesOf(visible.row, visible.access, userId)) throw new ApiException(403, CITE_MESSAGES.forbidden);
+    return { cite, taskCreatedAt: visible.row.createdAt };
+  }
+
+  /**
+   * Nhóm giới hạn của Trình Preview.
+   * @param userId        người đang xem
+   * @param taskId        việc đang mở; không có: null
+   * @param teamId        nhóm đang xem; không có: null
+   * @param accessByTeam  quyền của mình theo nhóm
+   * @returns             nhóm; mọi nhóm: null
+   * @throws              ApiException 404 không thấy việc, không ở nhóm
+   */
+  private async scopeTeam(userId: string, taskId: number | null, teamId: string | null, accessByTeam: ReadonlyMap<string, TeamAccess>): Promise<TaskTeam | null> {
+    if (taskId !== null) return (await this.tasksService.findVisibleTask(taskId, userId)).row.team;
+    if (teamId === null) return null;
+    const team = accessByTeam.has(teamId) ? await this.prisma.team.findUnique({ where: { id: teamId }, select: { id: true, name: true, personal: true } }) : null;
+    if (!team) throw new ApiException(404, TEAM_MESSAGES[404]);
+    return team;
+  }
+
+  /**
+   * Nguồn chứa một tệp.
+   * @param fileId  id tệp
+   * @returns       nhóm sở hữu, các nhóm được chia sẻ, tên tệp; tệp không thuộc nguồn nào: null
+   */
+  private async sourceOfFile(fileId: string) {
+    const source = await this.prisma.source.findUnique({
+      where: { fileId },
+      select: { id: true, teamId: true, shares: { select: { teamId: true } }, file: { select: { name: true } } },
+    });
+    return source && { id: source.id, teamId: source.teamId, shares: source.shares.map((share) => share.teamId), fileName: source.file.name };
+  }
+
+  /**
+   * Người thêm của các đoạn trích.
+   * @param cites  đoạn trích
+   * @returns      người theo id (tài khoản đã xóa: không có)
+   */
+  private async peopleOf(cites: readonly StoredCite[]): Promise<Map<string, Person>> {
+    const userIds = [...new Set(cites.flatMap((cite) => (cite.byId ? [cite.byId] : [])))];
+    const users = await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } });
+    return new Map(users.map((user) => [user.id, user]));
+  }
+
+  /**
+   * Đoạn trích theo CiteSchema.
+   * @param cite           đoạn trích trong kho
+   * @param taskCreatedAt  lúc thêm việc (lúc thêm của đoạn trích mẫu)
+   * @param people         người thêm theo id
+   * @returns              đoạn trích
+   */
+  private toCite(cite: StoredCite, taskCreatedAt: Date, people: ReadonlyMap<string, Person>): Cite {
+    return {
+      id: cite.id,
+      fileId: cite.fileId,
+      place: cite.place,
+      text: cite.text,
+      by: (cite.byId && people.get(cite.byId)) || null,
+      ai: cite.ai,
+      at: toVietnamTime(cite.at ?? taskCreatedAt),
+    };
+  }
+}

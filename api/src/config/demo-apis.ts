@@ -10,6 +10,8 @@ import { ApiException } from '../common/api-exception';
 export const DEMO_APIS = [
   /** đăng nhập thử theo người dùng mẫu (và danh sách tài khoản để chọn) · bản thật: đăng nhập Google (chưa làm, cần OAuth client cá nhân) */
   'dev-login',
+  /** đoạn trích (Trình Preview): đoạn trích mẫu của seed, thêm / sửa / xóa ghi tạm trong bộ nhớ (restart api là về seed) · bản thật: bảng TaskCite (bước 9) */
+  'dev-cites',
 ] as const satisfies readonly `dev-${string}`[];
 export type DemoApi = (typeof DEMO_APIS)[number];
 

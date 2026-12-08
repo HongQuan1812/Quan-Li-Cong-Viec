@@ -1,0 +1,91 @@
+/* Test đoạn trích (6f2, API demo dev-cites): đoạn trích trong tệp gom theo việc, giới hạn nhóm, việc nhận đoạn trích mới, thêm (gắn nguồn luôn), sửa chữ, xóa, quyền.
+   Cần database đã migrate và seed (df1 là tệp của s1, nguồn của Phòng Đào tạo t1; việc 1, 4 trích df1; việc 7 chưa gắn nguồn; việc 8 đã xong).
+   Kho đoạn trích là của ứng dụng test, mất khi đóng; dòng gắn s1 vào việc 7 thì xóa khi xong. */
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { CITE_MESSAGES, CiteSchema, FileCitesResponseSchema, TASK_MESSAGES, citePath, fileCitesPath, taskCitesPath } from '@qlcv/shared';
+import { PrismaService } from '../src/common/prisma.service';
+import { createTestApp } from './create-test-app';
+import { loginAs } from './test-users';
+
+describe('cites (dev-cites)', () => {
+  let app: INestApplication;
+
+  /**
+   * Gọi một API dưới /api.
+   * @returns  request Supertest đã gắn cookie
+   */
+  const call = (cookie: string, method: 'get' | 'post' | 'put' | 'delete', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
+
+  /** Đoạn trích trong df1, đúng FileCitesResponseSchema. */
+  const fileCites = async (cookie: string, query = '') => FileCitesResponseSchema.parse((await call(cookie, 'get', `${fileCitesPath('df1')}${query}`).expect(200)).body);
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await app.get(PrismaService).taskSource.deleteMany({ where: { taskId: 7, sourceId: 's1' } });
+    await app.close();
+  });
+
+  it('đoạn trích trong tệp: gom theo việc, việc đang mở lên đầu, nhóm giới hạn, việc nhận đoạn trích mới', async () => {
+    const owner = await loginAs(app, 'u2');
+    const all = await fileCites(owner);
+    expect(all.team).toBeNull();
+    expect(all.groups.map((group) => group.task.id)).toEqual([1, 4]);
+    expect(all.groups[0]!.cites[0]).toMatchObject({ place: { page: 1 }, ai: true, by: null });
+
+    const opened = await fileCites(owner, '?taskId=4');
+    expect(opened.team).toEqual({ id: 't1', name: 'Phòng Đào tạo', personal: false });
+    expect(opened.groups.map((group) => group.task.id)).toEqual([4, 1]);
+    expect(opened.groups[0]!.task).toMatchObject({ status: 'assigned', canEditCites: true });
+    expect(opened.targets.linked[0]).toEqual({ id: 4, title: expect.any(String) });
+    expect(opened.targets.other.map((target) => target.id)).toContain(7);
+    expect(opened.targets.linked.concat(opened.targets.other).map((target) => target.id)).not.toContain(8);
+
+    expect((await fileCites(owner, '?teamId=t1')).team?.id).toBe('t1');
+    await call(owner, 'get', `${fileCitesPath('df1')}?teamId=khong-co`).expect(404);
+  });
+
+  it('không xem được tệp, việc: 404', async () => {
+    const outsider = await loginAs(app, 'u7');
+    await call(outsider, 'get', fileCitesPath('df1')).expect(404);
+    await call(outsider, 'put', citePath('c1')).send({ text: 'Sửa' }).expect(404);
+    const owner = await loginAs(app, 'u2');
+    await call(owner, 'get', fileCitesPath('khong-co')).expect(404);
+  });
+
+  it('thêm vào việc chưa gắn nguồn thì gắn luôn; sửa chữ; xóa', async () => {
+    const owner = await loginAs(app, 'u2');
+    const added = CiteSchema.parse((await call(owner, 'post', taskCitesPath(7)).send({ fileId: 'df1', place: { page: 2 }, text: '  Câu trích thử  ' }).expect(201)).body);
+    expect(added).toMatchObject({ text: 'Câu trích thử', ai: false, by: { id: 'u2' } });
+    expect(await app.get(PrismaService).taskSource.count({ where: { taskId: 7, sourceId: 's1' } })).toBe(1);
+
+    const afterAdd = await fileCites(owner, '?taskId=7');
+    expect(afterAdd.groups[0]!.cites.map((cite) => cite.id)).toEqual([added.id]);
+    expect(afterAdd.targets.linked[0]!.id).toBe(7);
+
+    const edited = CiteSchema.parse((await call(owner, 'put', citePath(added.id)).send({ text: 'Câu đã sửa' }).expect(200)).body);
+    expect(edited.text).toBe('Câu đã sửa');
+    await call(owner, 'delete', citePath(added.id)).expect(204);
+    expect((await fileCites(owner, '?taskId=7')).groups.map((group) => group.task.id)).not.toContain(7);
+    await call(owner, 'put', citePath(added.id)).send({ text: 'Sửa' }).expect(404);
+  });
+
+  it('chặn: việc đã xong 403, vị trí sai loại tệp 422, tệp không thuộc nguồn 422, nhóm không dùng được nguồn 422, body sai 422', async () => {
+    const owner = await loginAs(app, 'u2');
+    expect((await call(owner, 'post', taskCitesPath(8)).send({ fileId: 'df1', place: { page: 1 }, text: 'Thử' }).expect(403)).body.message).toBe(CITE_MESSAGES.forbidden);
+    expect((await call(owner, 'post', taskCitesPath(7)).send({ fileId: 'df1', place: { sheet: 'A', range: 'A1' }, text: 'Thử' }).expect(422)).body.message).toBe(
+      CITE_MESSAGES.placeNotFit,
+    );
+    expect((await call(owner, 'post', taskCitesPath(7)).send({ fileId: 'khong-co', place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(CITE_MESSAGES.fileNotAllowed);
+    expect((await call(owner, 'post', taskCitesPath(7)).send({ fileId: 'df1', place: { page: 1 }, text: '  ' }).expect(422)).body.message).toBe('Nhập nội dung đoạn trích');
+    await call(owner, 'post', taskCitesPath(7)).send({ fileId: 'df1', place: { page: 0 }, text: 'Thử' }).expect(422);
+
+    // Việc 16 của Cộng tác viên t2: s1 không chia sẻ cho t2
+    const coordinator = await loginAs(app, 'u1');
+    expect((await call(coordinator, 'post', taskCitesPath(16)).send({ fileId: 'df1', place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(TASK_MESSAGES.sourceNotAllowed);
+  });
+});
