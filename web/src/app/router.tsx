@@ -28,7 +28,6 @@ export const router = createHashRouter([
       { path: PAGE_PATH.myTasks, element: <MyTasksPage /> },
       // Trang việc: mở từ danh sách việc (Phân công, Việc của tôi)
       { path: TASK_ROUTE, element: <TaskPage /> },
-      { path: PAGE_PATH.myCalendar, element: <ComingSoon title={PAGE_LABEL.myCalendar} step={5} /> },
       { path: PAGE_PATH.myTeams, element: <TeamsPage /> },
       // Trang nhóm: Phân công là trang chính (index), các thẻ khác là trang con
       {

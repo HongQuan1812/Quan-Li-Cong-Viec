@@ -1,6 +1,6 @@
 /* Trang của một nhóm (#/nhom/<id>, theo team-page.js của bản mẫu, docs 08):
    ‹ Quay lại Nhóm của tôi · đầu trang (nhãn Nhóm, tên #mã, nút Thông tin nhóm · Sửa · Xóa) · hàng thẻ · nội dung thẻ + khung Thông tin nhóm.
-   Thẻ hiện theo quyền: Tin tức · Phân công · Lịch · Thành viên (xem / mời / duyệt được) · Kho nguồn (một trong ba quyền nguồn) · Thiết lập.
+   Thẻ hiện theo quyền: Tin tức · Phân công (xem Danh sách / Lịch) · Thành viên (xem / mời / duyệt được) · Kho nguồn (một trong ba quyền nguồn) · Thiết lập.
    Nút Rời nhóm (chủ nhóm, người quản lí cuối cùng: khóa kèm lí do); đã xin rời thì dải nhắc có Hủy yêu cầu. Thẻ Thành viên ghi số yêu cầu chờ mình duyệt.
    Còn thiếu thông tin bắt buộc (vd nhóm vừa thêm trường) thì hộp "Nhóm cần thông tin của bạn" chặn trang; Để sau / đóng hộp thì ra khỏi trang nhóm.
    Nội dung từng thẻ làm ở bước ghi trong TEAM_TAB_STEP; bước 4 thêm Việc chưa xong ở mục Số liệu. */
@@ -58,20 +58,18 @@ const SECTION_STORAGE_KEY = { general: 'teamPanel.general.collapsed', stats: 'te
 const TAB_LABEL: Record<TeamTab, string> = {
   news: 'Tin tức',
   tasks: 'Phân công',
-  calendar: 'Lịch',
   members: 'Thành viên',
   sources: 'Kho nguồn',
   settings: 'Thiết lập',
 };
 
 /** Bước trong plan.md làm nội dung từng thẻ. */
-const TEAM_TAB_STEP: Record<Exclude<TeamTab, 'tasks' | 'members' | 'settings'>, string> = { news: '8', calendar: '5', sources: '6' };
+const TEAM_TAB_STEP: Record<Exclude<TeamTab, 'tasks' | 'members' | 'settings'>, string> = { news: '8', sources: '6' };
 
 /** Thẻ nào hiện với quyền của mình. */
 export const TAB_VISIBLE: Record<TeamTab, (access: TeamAccess) => boolean> = {
   news: hasNews,
   tasks: () => true,
-  calendar: () => true,
   members: canMembersTab,
   sources: canSources,
   settings: () => true,

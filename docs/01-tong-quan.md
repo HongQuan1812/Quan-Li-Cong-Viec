@@ -30,15 +30,14 @@ Ngoài giao việc cho người, nhóm còn **mở đăng kí** cho việc theo 
 
 ## Các trang
 
-Thanh menu: **Tin của tôi · Việc của tôi · Lịch của tôi · Nhóm của tôi · Nguồn của tôi · Tôi**. **Cấu hình** nằm trong menu ☰.
+Thanh menu: **Tin của tôi · Việc của tôi · Nhóm của tôi · Nguồn của tôi · Tôi** (khác bản mẫu: không có trang Lịch của tôi; lịch là cách xem của danh sách việc, [05](05-dang-ki-ca-va-lich.md)). **Cấu hình** nằm trong menu ☰.
 
 | Trang | Đường dẫn | Nội dung |
 |---|---|---|
-| Việc của tôi | `#cuatoi` | Việc mình thực hiện, theo dõi, chờ mình duyệt, ca mình đã đọc / đăng kí, gom từ mọi nhóm. Thêm việc ở đây là việc cá nhân. |
-| Lịch của tôi | `#lichtoi` | Lịch Năm / Tháng / Tuần của các việc trên, và ca mình đăng kí được. |
+| Việc của tôi | `#cuatoi` | Việc mình thực hiện, theo dõi, chờ mình duyệt, ca mình đã đọc / đăng kí, gom từ mọi nhóm. Thêm việc ở đây là việc cá nhân. Xem **Danh sách** hoặc **Lịch**. |
 | Tin của tôi | `#tintoi` | Tin của mọi nhóm mình đang ở (trừ nhóm cá nhân), mỗi tin ghi tên nhóm; đăng tin chọn nhóm ([11](11-tin-tuc.md), mục Tin của tôi). |
 | Nhóm của tôi | `#nhom` | Lời mời, nhóm đang ở, yêu cầu đang chờ duyệt, tìm nhóm công khai, tạo nhóm. |
-| Trang một nhóm | `#nhom/<mã>` | Các thẻ: **Tin tức** (trừ nhóm cá nhân) · **Phân công** · **Lịch** · **Thành viên** · **Kho nguồn** · **Thiết lập**; hàng thẻ dính cùng đầu trang (tên nhóm, nút) khi cuộn; khung Thông tin nhóm. |
+| Trang một nhóm | `#nhom/<mã>` | Các thẻ: **Tin tức** (trừ nhóm cá nhân) · **Phân công** · **Thành viên** · **Kho nguồn** · **Thiết lập**; hàng thẻ dính cùng đầu trang (tên nhóm, nút) khi cuộn; khung Thông tin nhóm. |
 | Nguồn của tôi | `#nguon`, `#tohop` | Nguồn, tổ hợp của mọi nhóm mình xem được nguồn. Thẻ dung lượng theo loại. |
 | Chi tiết việc | `#viec/<mã>` | Thông báo trạng thái, nội dung, nguồn và đoạn trích, báo cáo tiến độ, đăng kí, khung Thông tin công việc, lịch sử. |
 | Chi tiết nguồn | `#nguon/<mã>` | Nội dung tóm tắt, tệp gốc, việc gắn nguồn, khung thông tin, chia sẻ, lịch sử. |
@@ -50,8 +49,7 @@ Thanh menu: **Tin của tôi · Việc của tôi · Lịch của tôi · Nhóm 
 
 | Thẻ | Ai thấy | Nội dung |
 |---|---|---|
-| Phân công | Mọi thành viên | Khung Theo trạng thái và Theo nhóm công việc (bấm để lọc), danh sách việc theo nhóm trạng thái, tìm / lọc / sắp xếp. |
-| Lịch | Mọi thành viên | Lịch của nhóm, nút Chốt người. |
+| Phân công | Mọi thành viên | Khung Theo trạng thái và Theo nhóm công việc (bấm để lọc), danh sách việc theo nhóm trạng thái, tìm / lọc / sắp xếp; nút **Danh sách / Lịch** đổi cách xem. |
 | Tin tức | Mọi thành viên (trừ nhóm cá nhân) | Tin của nhóm, tệp hiện ngay trên tin, thả cảm xúc; viết tin cần Đăng tin ([11](11-tin-tuc.md)). |
 | Thành viên | Xem thành viên, hoặc mời / duyệt được | Danh sách thành viên, Chờ xử lí, Công việc theo thành viên, Xuất Excel. |
 | Kho nguồn | Xem nguồn / Thêm, sửa nguồn / Chia sẻ nguồn | Nguồn và tổ hợp của nhóm, kể cả nhóm khác chia sẻ cho. |

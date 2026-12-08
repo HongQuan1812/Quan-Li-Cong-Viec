@@ -7,11 +7,13 @@
    lặp Thứ Ba, Thứ Năm hằng tuần (#25).
    Việc 26 không có ở bản mẫu: việc Đang mở đăng kí đã duyệt (chưa ai đăng kí).
    Việc 50–54, 913–921: việc cho tự đăng kí của bản mẫu (seed-calendar.js), cùng mã, kèm lượt đăng kí, người đã đọc; thời điểm tính theo tuần của ngày seed (wk),
-   nửa đã hết hạn đăng kí (chờ Chốt người), nửa còn hạn. Các việc khác trên lịch của bản mẫu thêm ở bước Lịch.
+   nửa đã hết hạn đăng kí (chờ Chốt người), nửa còn hạn.
+   Việc 40–49, 900–912, 922: các việc khác trên lịch của bản mẫu (họp, ca đã xếp, việc nhiều ngày, cả ngày, lặp); việc giao cho người có giờ đã qua lúc seed thì đã hoàn thành.
    Việc AI đề xuất không có nội dung riêng: nội dung là nguyên văn các đoạn trích nối lại (taskContent của bản mẫu). */
 import type { TaskRepeat } from '../api-contract/tasks';
 import type { RichTextDoc, RichTextNode } from '../aux-schema/rich-text';
 import type { TaskAcceptRole, TaskStoredStatus } from '../aux-schema/tasks--status';
+import { vietnamNow } from '../business-rules/vietnam-time';
 
 /** Thời điểm so với ngày seed. */
 export interface SeedMoment {
@@ -581,6 +583,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
     series: 'Coi thi bổ sung đợt thi học kỳ I',
   },
   ...signupSeedTasks(),
+  ...calendarSeedTasks(),
 ];
 
 /**
@@ -663,5 +666,105 @@ function signupSeedTasks(): SeedTask[] {
     signup(921, { title: 'Trợ giảng lớp bồi dưỡng tối Thứ Ba', need: 2, follower: 'u2', start: wk(1, 1, '18:00'), end: wk(4, 1, '20:30'), repeat: { days: [1] },
       content: 'Lặp tối Thứ Ba hằng tuần trong 4 tuần, tạo thành một việc cho cả đợt: đăng kí 1 lần là nhận đủ 4 buổi, cần 2 người.',
       closeAt: closedAgo(2), regs: [['u10', 54], ['u15', 30]] }),
+  ];
+}
+
+/**
+ * Các việc khác trên lịch của bản mẫu (calendarSeed, timeVarietySeed trong seed-calendar.js): giao thẳng cho người, chờ duyệt.
+ * Việc có giờ (timed, long của bản mẫu): đã qua lúc seed thì đã hoàn thành, chưa qua thì đang làm (mọi người đã tiếp nhận).
+ * @returns  các việc
+ */
+function calendarSeedTasks(): SeedTask[] {
+  const now = vietnamNow();
+  const isPast = (moment: SeedMoment) => seedMomentToVietnamTime(moment, now.slice(0, 10)) < now;
+  type Fields = Pick<SeedTask, 'title' | 'content' | 'start' | 'end' | 'allDay' | 'repeat' | 'need'> & { follower: string; doers: readonly string[]; series?: true };
+
+  // giao cho người: chưa tiếp nhận · đang làm · xong lúc doneAt; lúc giao, tiếp nhận tính từ lúc tạo
+  const give = (id: number, kind: 'assigned' | 'doing' | 'done', fields: Fields, times: { createdAt: SeedMoment; acceptedAt: SeedMoment; doneAt?: SeedMoment }): SeedTask => ({
+    id,
+    teamId: 't1',
+    title: fields.title,
+    content: fields.content,
+    status: kind,
+    ai: false,
+    createdBy: fields.follower,
+    createdAt: times.createdAt,
+    due: fields.end!,
+    start: fields.start,
+    end: fields.end,
+    allDay: fields.allDay,
+    repeat: fields.repeat,
+    series: fields.series ? fields.title : undefined,
+    need: fields.need,
+    assignedAt: times.createdAt,
+    follower: fields.follower,
+    followerAcceptedAt: kind === 'assigned' ? undefined : times.acceptedAt,
+    doers: fields.doers.map((userId) => [userId, kind === 'assigned' ? null : times.acceptedAt, kind === 'done' ? times.doneAt! : null] as const),
+    doneAt: kind === 'done' ? times.doneAt : undefined,
+  });
+  // việc có giờ của tuần seed (timed, long): đã qua thì xong lúc kết thúc
+  const timed = (id: number, fields: Fields) =>
+    give(id, isPast(fields.end!) ? 'done' : 'doing', fields, { createdAt: wk(-1, 3, '10:00'), acceptedAt: wk(-1, 4, '09:00'), doneAt: fields.end });
+  // mẫu đủ kiểu thời gian (timeVarietySeed): tạo, giao đầu tuần trước
+  const variety = (id: number, kind: 'assigned' | 'doing' | 'done', fields: Fields, doneAt?: SeedMoment) =>
+    give(id, kind, fields, { createdAt: wk(-1, 0, '09:30'), acceptedAt: wk(-1, 0, '10:00'), doneAt });
+  const propose = (id: number, fields: Pick<SeedTask, 'title' | 'content' | 'start' | 'end' | 'allDay' | 'repeat'>): SeedTask => ({
+    id, teamId: 't1', status: 'proposed', ai: false, createdBy: 'u4', createdAt: wk(-1, 0, '09:00'), due: fields.end!, ...fields,
+  });
+  const allDay = (week: number, weekday: number, endWeek = week, endWeekday = weekday) => ({ start: wk(week, weekday, '00:00'), end: wk(endWeek, endWeekday, '23:59'), allDay: true });
+  const duty = 'Trực phòng tiếp sinh viên';
+  const dutyContent = 'Trực bàn tiếp sinh viên ở phòng A.101: nhận hồ sơ, trả lời câu hỏi về đăng kí học phần, ghi sổ tiếp dân.';
+
+  // vắt qua cuối tháng: từ hôm kia của ngày cuối tháng tới ngày 2 tháng sau
+  const today = now.slice(0, 10);
+  const monthEnd = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0));
+  const daysToMonthEnd = Math.round((monthEnd.getTime() - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+
+  return [
+    // ca trực đã xếp tuần này (Thứ Hai, Thứ Năm), Xét TOEIC tuần trước; họp giao thẳng
+    timed(40, { title: duty, content: dutyContent, series: true, need: 2, follower: 'u3', doers: ['u4', 'u5'], start: wk(0, 0, '07:30'), end: wk(0, 0, '11:30') }),
+    timed(41, { title: duty, content: dutyContent, series: true, need: 2, follower: 'u3', doers: ['u9', 'u13'], start: wk(0, 3, '07:30'), end: wk(0, 3, '11:30') }),
+    timed(42, { title: 'Xét TOEIC', series: true, need: 3, follower: 'u2', doers: ['u11', 'u12', 'u4'], start: wk(-1, 5, '08:00'), end: wk(-1, 5, '11:30'),
+      content: 'Đối chiếu chứng chỉ TOEIC sinh viên nộp với danh sách của đơn vị tổ chức thi, ghi kết quả xét chuẩn đầu ra.' }),
+    timed(43, { title: 'Họp với các khoa về lịch thi học kỳ I', content: 'Chốt lịch thi kết thúc học phần học kỳ I với đại diện các khoa.', follower: 'u2', doers: ['u1', 'u3', 'u6'],
+      start: wk(0, 4, '14:00'), end: wk(0, 4, '16:00') }),
+    // việc kéo dài nhiều ngày (liên tục, cả ngày, lặp lại), trùng nhau
+    timed(44, { title: 'Coi thi kết thúc học phần đợt 1', content: 'Coi thi các phòng ở cơ sở Thủ Đức theo lịch thi đợt 1.', follower: 'u3', doers: ['u4', 'u6', 'u9', 'u10'],
+      start: wk(0, 3, '13:30'), end: wk(0, 5, '11:30') }),
+    timed(45, { title: 'Kiểm tra hồ sơ xét tốt nghiệp', content: 'Đối chiếu bảng điểm, chứng chỉ của sinh viên trong danh sách xét tốt nghiệp đợt tháng 12.', follower: 'u2', doers: ['u9', 'u10'],
+      start: wk(0, 4, '08:00'), end: wk(1, 1, '17:00') }),
+    timed(46, { title: 'Đi công tác Hà Nội', content: 'Dự hội nghị đào tạo của Bộ Giáo dục và Đào tạo.', follower: 'u2', doers: ['u1', 'u3'], ...allDay(1, 2, 1, 4) }),
+    timed(47, { title: 'Tập huấn phần mềm quản lí đào tạo', content: 'Tập huấn phân hệ đăng kí học phần, xét tốt nghiệp của phần mềm mới.', follower: 'u3', doers: ['u4', 'u5', 'u6'],
+      start: wk(1, 3, '08:00'), end: wk(1, 5, '11:30'), repeat: { days: [0, 1, 2, 3, 4, 5, 6] } }),
+    timed(48, { title: 'Tiếp nhận hồ sơ phúc khảo', content: 'Nhận hồ sơ phúc khảo bài thi học kỳ I ở phòng A.102, chiều Thứ Ba và Thứ Năm.', follower: 'u3', doers: ['u13', 'u14'],
+      start: wk(0, 1, '13:30'), end: wk(3, 3, '16:30'), repeat: { days: [1, 3] } }),
+    timed(49, { title: 'Tổng hợp điểm học kỳ I', content: 'Tổng hợp điểm học kỳ I các khóa, gửi các khoa rà soát.', follower: 'u3', doers: ['u11', 'u12'],
+      start: at(daysToMonthEnd - 1, '08:00'), end: at(daysToMonthEnd + 2, '17:00') }),
+
+    // đủ kiểu thời gian × kiểu giao việc
+    variety(900, 'assigned', { title: 'Họp hội đồng xét học bổng', content: 'Xét học bổng khuyến khích học tập học kỳ I. Chưa ai tiếp nhận.', follower: 'u2', doers: ['u1', 'u2', 'u6'],
+      start: wk(1, 2, '14:00'), end: wk(1, 2, '16:00') }),
+    variety(901, 'doing', { title: 'Kiểm kê hồ sơ lưu trữ', content: 'Kiểm kê hồ sơ sinh viên khóa 46 trong kho lưu trữ. Đã qua giờ mà chưa báo xong nên Quá hạn.', follower: 'u3', doers: ['u14', 'u16'],
+      start: wk(0, 1, '08:00'), end: wk(0, 1, '11:00') }),
+    variety(902, 'doing', { title: 'Ngày hội việc làm sinh viên', content: 'Hỗ trợ ban tổ chức cả ngày tại hội trường A.', follower: 'u2', doers: ['u5', 'u15'], ...allDay(1, 3) }),
+    variety(903, 'done', { title: 'Kiểm tra phòng thi cơ sở Nguyễn Tất Thành', content: 'Kiểm tra bàn ghế, máy chiếu các phòng thi. Xong đúng hạn.', follower: 'u3', doers: ['u9'], ...allDay(-1, 2) },
+      wk(-1, 2, '16:30')),
+    variety(904, 'done', { title: 'Nhập điểm thi lại', content: 'Nhập điểm thi lại học kỳ hè vào phần mềm. Xong trễ một buổi.', follower: 'u3', doers: ['u11'], start: wk(-1, 0, '08:00'), end: wk(-1, 2, '17:00') },
+      wk(-1, 3, '10:00')),
+    variety(905, 'doing', { title: 'Trực tổng đài hỗ trợ đăng kí học phần', content: 'Lặp hằng ngày, cả ngày, từ Thứ Hai đến Thứ Sáu tuần sau.', follower: 'u3', doers: ['u13', 'u14'],
+      ...allDay(1, 0, 1, 4), repeat: { days: [0, 1, 2, 3, 4, 5, 6] } }),
+    variety(906, 'doing', { title: 'Họp giao ban phòng', content: 'Giao ban đầu tuần: rà việc tồn, phân công việc mới. Lặp sáng Thứ Hai hằng tuần, trong 2 tháng.', follower: 'u3',
+      doers: ['u1', 'u3', 'u4', 'u5', 'u6'], start: wk(-2, 0, '08:00'), end: wk(6, 0, '09:00'), repeat: { days: [0] } }),
+    variety(907, 'done', { title: 'Lớp bồi dưỡng nghiệp vụ', content: 'Lặp tối Thứ Ba, Thứ Năm, đã học xong.', follower: 'u2', doers: ['u10', 'u12'],
+      start: wk(-3, 1, '18:00'), end: wk(-1, 3, '20:00'), repeat: { days: [1, 3] } }, wk(-1, 3, '20:00')),
+    variety(908, 'doing', { title: 'Cập nhật sổ theo dõi văn bằng', content: 'Lặp chiều Thứ Sáu hằng tuần. Đã hết khoảng lặp mà chưa báo xong nên Quá hạn.', follower: 'u3', doers: ['u16'],
+      start: wk(-4, 4, '14:00'), end: wk(-1, 4, '16:00'), repeat: { days: [4] } }),
+    variety(909, 'assigned', { title: 'Hướng dẫn tân sinh viên dùng cổng thông tin', content: 'Lặp sáng Thứ Tư, Thứ Sáu trong 2 tuần. Chưa ai tiếp nhận.', follower: 'u2', doers: ['u6', 'u15'],
+      start: wk(1, 2, '08:00'), end: wk(2, 4, '10:00'), repeat: { days: [2, 4] } }),
+    propose(910, { title: 'Họp rà soát quy chế đào tạo', content: 'Đề xuất họp, chưa có người làm.', start: wk(1, 1, '09:00'), end: wk(1, 1, '11:00') }),
+    propose(911, { title: 'Trực hỗ trợ phúc khảo buổi tối', content: 'Đề xuất lặp tối Thứ Ba, Thứ Năm trong 4 tuần.', start: wk(1, 1, '17:30'), end: wk(4, 3, '19:30'), repeat: { days: [1, 3] } }),
+    propose(912, { title: 'Ngày làm việc tại cơ sở Thủ Đức', content: 'Đề xuất cả ngày, chưa có người làm.', ...allDay(2, 2) }),
+    variety(922, 'doing', { title: 'Báo cáo số liệu đào tạo hằng tháng', content: 'Tổng hợp số liệu đào tạo gửi Ban Giám hiệu, lặp cùng ngày mỗi tháng trong 6 tháng.', follower: 'u3', doers: ['u4'],
+      start: wk(-2, 3, '14:00'), end: wk(24, 3, '16:00'), repeat: { month: 'date' } }),
   ];
 }

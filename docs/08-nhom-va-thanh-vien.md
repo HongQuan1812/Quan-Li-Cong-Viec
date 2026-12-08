@@ -45,7 +45,7 @@ Nhóm công khai         │                                         │
 | Hủy lời mời | Người mời (lời mời của mình), người duyệt (mọi lời mời) |
 | Duyệt / Từ chối | `approveMembers` hoặc `manage`. Người duyệt xem được thông tin người xin vào đã điền |
 
-**Chặn trang nhóm**: thành viên còn thiếu thông tin **bắt buộc** (vd nhóm vừa thêm trường mới) thì vào trang nhóm sẽ bị hộp "Nhóm cần thông tin của bạn" chặn, điền xong mới dùng tiếp. **Chỉ chặn trang nhóm**: các trang "của tôi" (Tin của tôi, Việc của tôi, Lịch của tôi) vẫn hiện tin, việc của nhóm đó; đăng tin vào nhóm đó từ Tin của tôi vẫn được (để không bỏ lỡ tin, việc).
+**Chặn trang nhóm**: thành viên còn thiếu thông tin **bắt buộc** (vd nhóm vừa thêm trường mới) thì vào trang nhóm sẽ bị hộp "Nhóm cần thông tin của bạn" chặn, điền xong mới dùng tiếp. **Chỉ chặn trang nhóm**: các trang "của tôi" (Tin của tôi, Việc của tôi) vẫn hiện tin, việc của nhóm đó; đăng tin vào nhóm đó từ Tin của tôi vẫn được (để không bỏ lỡ tin, việc).
 
 ## Rời nhóm, bỏ khỏi nhóm
 

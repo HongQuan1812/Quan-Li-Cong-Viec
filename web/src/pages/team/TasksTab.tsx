@@ -1,12 +1,12 @@
 /* Thẻ Phân công của nhóm (board.js của bản mẫu): hàng thống kê (Theo trạng thái, Theo nhóm công việc; bấm để lọc), khung Danh sách công việc (tìm, Sắp xếp, Lọc),
-   nút Thống kê (màn hình hẹp), nút + Thêm việc (quyền Thêm việc). */
+   nút Thống kê (màn hình hẹp), nút + Thêm việc (quyền Thêm việc; ở cách xem Lịch: bấm + ở một ngày / ô giờ, điền sẵn khung giờ). */
 import { useState } from 'react';
 import { canCreateTask, taskCreateMode, type Team, type TeamAccess } from '@qlcv/shared';
 import { teamPagePath } from '../../app/paths';
 import { Button } from '../../components/Button';
 import { StatusCard } from '../../features/tasks/StatusCard';
 import { TEAM_TASKS_BACK_LABEL } from '../../features/tasks/taskBack';
-import { TaskFormDialog } from '../../features/tasks/TaskFormDialog';
+import { TaskFormDialog, type TaskFormTarget } from '../../features/tasks/TaskFormDialog';
 import { TaskListCard } from '../../features/tasks/TaskListCard';
 import { StatsButton, TaskStats, useTaskStatsLayout } from '../../features/tasks/TaskStats';
 import { useTaskListFields } from '../../features/tasks/useTaskListFields';
@@ -31,7 +31,7 @@ export function TasksTab() {
  */
 function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
   const scope = { teamId: team.id };
-  const [formOpen, setFormOpen] = useState(false);
+  const [formTarget, setFormTarget] = useState<TaskFormTarget | null>(null);
   const view = useTaskListView(teamTasksTableId(team.id));
   const fields = useTaskListFields(scope);
   const statsLayout = useTaskStatsLayout(false);
@@ -57,18 +57,19 @@ function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
         fields={fields}
         searchPlaceholder="Tìm theo tên, nội dung việc, người tạo, người theo dõi, người thực hiện"
         backTo={{ label: TEAM_TASKS_BACK_LABEL, path: teamPagePath(team.id) }}
+        onAddAt={canCreateTask(access) ? (time) => setFormTarget({ teamId: team.id, mode, time }) : undefined}
         actions={
           <>
             <StatsButton layout={statsLayout} active={view.statsFiltered} />
             {canCreateTask(access) && (
-              <Button variant="primary" onClick={() => setFormOpen(true)}>
+              <Button variant="primary" onClick={() => setFormTarget({ teamId: team.id, mode })}>
                 + Thêm việc
               </Button>
             )}
           </>
         }
       />
-      <TaskFormDialog target={formOpen ? { teamId: team.id, mode } : null} onClose={() => setFormOpen(false)} />
+      <TaskFormDialog target={formTarget} onClose={() => setFormTarget(null)} />
     </>
   );
 }

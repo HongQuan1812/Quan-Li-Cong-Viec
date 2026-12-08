@@ -30,7 +30,7 @@ Kết quả: việc `status = signup`, `series` = tên việc, `doers = []`. L�
 
 ### Chốt người
 
-Nút **Chốt người** ở thẻ Lịch của nhóm, hiện khi có ca đã hết hạn đăng kí (ở mọi kiểu xem, không theo khoảng đang xem). Ca còn hạn chưa chốt.
+Nút **Chốt người** ở mục Đăng kí của trang việc (khác bản mẫu: bản mẫu đặt ở thẻ Lịch), hiện khi ca đã hết hạn đăng kí. Ca còn hạn chưa chốt.
 
 Thuật toán đề xuất (`planShifts`):
 
@@ -50,13 +50,11 @@ Hộp Chốt người:
 
 ## Lịch
 
-Hai nơi: **Lịch của tôi** (gom mọi nhóm) và thẻ **Lịch** của nhóm.
+**Khác bản mẫu**: không có trang Lịch của tôi, thẻ Lịch của nhóm. Lịch là một **cách xem** của danh sách việc: nút **Danh sách / Lịch** ở đầu khung danh sách việc của **Việc của tôi** và thẻ **Phân công**.
 
-| | Lịch của tôi | Lịch của nhóm |
-|---|---|---|
-| Việc hiện | Việc của tôi và ca mình đăng kí được | Việc của nhóm mình xem được |
-| Thêm việc | Việc cá nhân | Cần `create` hoặc `approve` |
-| Chốt người | Không | Có |
+- Việc trên lịch là việc của danh sách đó (Việc của tôi; việc của nhóm mình xem được), cùng ô tìm, bộ lọc, ô thống kê bấm để lọc với cách xem Danh sách.
+- Bấm **+** ở một ngày / ô giờ: Việc của tôi thêm việc cá nhân; thẻ Phân công cần quyền Thêm việc.
+- Cách xem, kì đang xem nhớ tới khi tải lại trang.
 
 Việc có **Khung thời gian** lên lịch. Việc lặp tách thành từng lần.
 
@@ -74,7 +72,6 @@ Việc có **Khung thời gian** lên lịch. Việc lặp tách thành từng l
 | Tuần | Ngày, giờ | Trục giờ 07:00–18:00 (kéo dài nếu có việc sớm / muộn hơn); dải **Cả ngày** cho việc cả ngày, nhiều ngày; việc trùng giờ xếp cạnh nhau; vạch giờ hiện tại |
 
 - Bấm **+** ở một ngày / ô giờ trống: mở form Thêm việc điền sẵn khung giờ.
-- Tìm theo tên, nội dung, người theo dõi, người thực hiện, người đăng kí (Lịch của tôi: thêm tên nhóm); lọc như các bảng khác.
-- Lịch của tôi: mỗi khối việc có nhãn tên nhóm ("Nhóm …", việc cá nhân ghi "Cá nhân"), di chuột thấy cả tên nhóm.
-- Khối việc ghi tên, giờ, người thực hiện hoặc dòng đăng kí (N/cần, nút Đăng kí), nhãn trạng thái. Di chuột (điện thoại: chạm một lần) thì mở đủ, như mục Xem đủ khi bị cắt của docs 09.
+- Việc của tôi: mỗi khối việc có nhãn tên nhóm ("Nhóm …", việc cá nhân ghi "Cá nhân"), di chuột thấy cả tên nhóm.
+- Khối việc ghi tên, giờ, người thực hiện hoặc dòng đăng kí (N/cần), nhãn trạng thái; màu vạch trái theo trạng thái, chú thích màu dưới lịch. Di chuột (điện thoại: chạm một lần) thì mở đủ, như mục Xem đủ khi bị cắt của docs 09.
 - Tháng của một tuần là tháng chứa ngày thứ Năm của tuần đó.

@@ -4,11 +4,11 @@
 export const LOGIN_PATH = '/dang-nhap';
 
 /** Mã các trang. Thứ tự = thứ tự trên menu. */
-export const PAGES = ['myNews', 'myTasks', 'myCalendar', 'myTeams', 'mySources', 'me', 'settings', 'accounts', 'appearance'] as const;
+export const PAGES = ['myNews', 'myTasks', 'myTeams', 'mySources', 'me', 'settings', 'accounts', 'appearance'] as const;
 export type Page = (typeof PAGES)[number];
 
 /** Các trang trên thanh menu ngang và dải icon. Cấu hình chỉ nằm trong menu trượt. */
-export const BAR_PAGES: readonly Page[] = ['myNews', 'myTasks', 'myCalendar', 'myTeams', 'mySources', 'me'];
+export const BAR_PAGES: readonly Page[] = ['myNews', 'myTasks', 'myTeams', 'mySources', 'me'];
 
 /** Các trang mở từ trang Cấu hình (mỗi trang một thẻ), không có mục riêng trên menu. */
 export const SETTINGS_PAGES = ['accounts', 'appearance'] as const satisfies readonly Page[];
@@ -19,7 +19,6 @@ export const ADMIN_PAGES: readonly Page[] = ['accounts'];
 export const PAGE_PATH: Record<Page, string> = {
   myNews: '/tin-cua-toi',
   myTasks: '/viec-cua-toi',
-  myCalendar: '/lich-cua-toi',
   // Trang của từng nhóm nằm dưới /nhom (teamPagePath), nên mục Nhóm của tôi trên menu sáng khi đang ở trang nhóm
   myTeams: '/nhom',
   mySources: '/nguon-cua-toi',
@@ -33,7 +32,6 @@ export const PAGE_PATH: Record<Page, string> = {
 export const PAGE_LABEL: Record<Page, string> = {
   myNews: 'Tin của tôi',
   myTasks: 'Việc của tôi',
-  myCalendar: 'Lịch của tôi',
   myTeams: 'Nhóm của tôi',
   mySources: 'Nguồn của tôi',
   me: 'Tôi',
@@ -46,14 +44,13 @@ export const PAGE_LABEL: Record<Page, string> = {
 export const HOME_PATH = PAGE_PATH.myTasks;
 
 /** Các thẻ của trang nhóm, theo thứ tự trên hàng thẻ (như bản mẫu). */
-export const TEAM_TABS = ['news', 'tasks', 'calendar', 'members', 'sources', 'settings'] as const;
+export const TEAM_TABS = ['news', 'tasks', 'members', 'sources', 'settings'] as const;
 export type TeamTab = (typeof TEAM_TABS)[number];
 
 /** Đoạn đường dẫn của từng thẻ sau /nhom/<id>; Phân công là trang chính của nhóm (không có đoạn). */
 export const TEAM_TAB_SEGMENT: Record<TeamTab, string> = {
   news: 'tin-tuc',
   tasks: '',
-  calendar: 'lich',
   members: 'thanh-vien',
   sources: 'nguon',
   settings: 'thiet-lap',

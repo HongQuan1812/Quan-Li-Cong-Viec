@@ -91,7 +91,7 @@ canSee(việc) = là thành viên nhóm của việc
 
 - Mỗi người một nhóm, đủ mọi quyền, chỉ mình mình.
 - Không mời được ai, không hiện ở Nhóm của tôi.
-- Thêm việc ở Việc của tôi / Lịch của tôi là việc cá nhân: mình tự làm, tự theo dõi, vào thẳng Đang làm.
+- Thêm việc ở Việc của tôi (cả cách xem Lịch) là việc cá nhân: mình tự làm, tự theo dõi, vào thẳng Đang làm.
 - Việc cá nhân gắn được mọi nguồn mình xem được ở mọi nhóm (Nguồn của tôi).
 
 ## Luật giữ nhóm luôn dùng được

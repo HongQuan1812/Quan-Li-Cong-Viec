@@ -20,6 +20,7 @@ import {
   TASK_LIST_GROUP_PARAM,
   teamTaskCountsPath,
   teamTaskStatsPath,
+  teamTaskCalendarPath,
   teamTasksPath,
   type AddTaskReportRequest,
   type CreateTaskRequest,
@@ -32,6 +33,8 @@ import {
   type TaskGroupCountsResponse,
   type TaskListGroup,
   type TaskStatsResponse,
+  type TaskCalendarRange,
+  type TaskCalendarResponse,
   type TaskPageResponse,
   type TaskPeople,
   type TaskPlan,
@@ -49,16 +52,23 @@ export type TaskListScope = { teamId: string } | 'mine';
 /**
  * Khóa lưu tạm, đường dẫn API của một danh sách việc.
  * @param scope  danh sách nào
- * @returns      khóa gốc; đường dẫn một trang; đường dẫn số việc từng nhóm; đường dẫn thống kê
+ * @returns      khóa gốc; đường dẫn một trang; đường dẫn số việc từng nhóm; đường dẫn thống kê; đường dẫn cách xem Lịch
  */
 function taskListApi(scope: TaskListScope) {
   return scope === 'mine'
-    ? { queryKey: [...TASKS_KEY, 'mine'], listPath: ENDPOINTS.tasks.myTasks, countsPath: ENDPOINTS.tasks.myTaskCounts, statsPath: ENDPOINTS.tasks.myTaskStats }
+    ? {
+        queryKey: [...TASKS_KEY, 'mine'],
+        listPath: ENDPOINTS.tasks.myTasks,
+        countsPath: ENDPOINTS.tasks.myTaskCounts,
+        statsPath: ENDPOINTS.tasks.myTaskStats,
+        calendarPath: ENDPOINTS.tasks.myTaskCalendar,
+      }
     : {
         queryKey: [...TASKS_KEY, 'team', scope.teamId],
         listPath: teamTasksPath(scope.teamId),
         countsPath: teamTaskCountsPath(scope.teamId),
         statsPath: teamTaskStatsPath(scope.teamId),
+        calendarPath: teamTaskCalendarPath(scope.teamId),
       };
 }
 
@@ -86,6 +96,9 @@ export function taskListSource(scope: TaskListScope, group: TaskListGroup): List
  */
 export const taskListKey = (scope: TaskListScope) => [...taskListApi(scope).queryKey, 'list'];
 
+/** Khóa cách xem Lịch của một danh sách việc (↻ tải lại). */
+export const taskCalendarKey = (scope: TaskListScope) => [...taskListApi(scope).queryKey, 'calendar'];
+
 /** Tìm, lọc của danh sách việc (không tính trang, sắp xếp). */
 export interface TaskListCriteria {
   search: string;
@@ -104,6 +117,23 @@ export function useTaskGroupCounts(scope: TaskListScope, criteria: TaskListCrite
     queryKey: [...queryKey, 'counts', criteria],
     queryFn: () => apiFetch<TaskGroupCountsResponse>(listPath(countsPath, { page: 1, pageSize: 1, sort: [], ...criteria })),
     // Đổi tìm, lọc: giữ số cũ trong lúc chờ cho khỏi nháy
+    placeholderData: keepPreviousData,
+  });
+}
+
+/**
+ * Cách xem Lịch của một danh sách việc: việc khớp tìm, lọc, chạm khoảng ngày đang xem.
+ * @param scope     danh sách nào
+ * @param criteria  tìm, lọc
+ * @param range     khoảng ngày [from, to)
+ * @returns         kết quả useQuery
+ */
+export function useTaskCalendar(scope: TaskListScope, criteria: TaskListCriteria, range: TaskCalendarRange) {
+  const { calendarPath } = taskListApi(scope);
+  return useQuery({
+    queryKey: [...taskCalendarKey(scope), criteria, range],
+    queryFn: () => apiFetch<TaskCalendarResponse>(`${listPath(calendarPath, { page: 1, pageSize: 1, sort: [], ...criteria })}&${new URLSearchParams(range)}`),
+    // Đổi kì, tìm, lọc: giữ lịch cũ trong lúc chờ cho khỏi nháy
     placeholderData: keepPreviousData,
   });
 }

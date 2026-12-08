@@ -17,6 +17,7 @@ import {
 } from '@qlcv/shared';
 import { useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
+import { dateTimeValueOf } from '../../components/DateTimeInput';
 import { FieldGroup } from '../../components/FieldGroup';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
@@ -30,7 +31,10 @@ import { TaskWorkGroupField } from './TaskWorkGroupField';
 import styles from './TaskFormDialog.module.css';
 
 /** Thêm việc vào đâu: nhóm (kèm cách thêm theo quyền) hoặc nhóm cá nhân (Việc của tôi). */
-export type TaskFormTarget = { teamId: string; mode: 'assign' | 'propose' } | { teamId: null; mode: 'personal' };
+export type TaskFormTarget = ({ teamId: string; mode: 'assign' | 'propose' } | { teamId: null; mode: 'personal' }) & {
+  /** bấm + ở một ngày / ô giờ của Lịch: điền sẵn khung thời gian 'YYYY-MM-DDTHH:mm' (openCalDay của bản mẫu) */
+  time?: { start: string; end: string };
+};
 
 interface TaskFormDialogProps {
   /** đang mở: thêm vào đâu; đóng: null */
@@ -68,7 +72,10 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
   const [content, setContent] = useState<RichTextDoc | null>(null);
   const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(null);
   // Thêm và giao: người theo dõi chọn sẵn là mình (như bản mẫu); thêm chờ duyệt: để trống
-  const [plan, setPlan] = useState(() => emptyTaskPlanDraft(peopleRequired ? user.id : ''));
+  const [plan, setPlan] = useState(() => {
+    const empty = emptyTaskPlanDraft(peopleRequired ? user.id : '');
+    return target.time ? { ...empty, timeKind: 'span' as const, start: dateTimeValueOf(target.time.start), end: dateTimeValueOf(target.time.end) } : empty;
+  });
   const [errors, setErrors] = useState<TaskFormErrors>({});
 
   /**

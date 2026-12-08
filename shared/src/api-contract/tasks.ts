@@ -28,6 +28,9 @@ export const TASK_ENDPOINTS = {
   teamTaskCounts: '/teams/:teamId/tasks/counts',
   /** GET → TaskStatsResponse: khung Theo trạng thái của thẻ Phân công (mọi việc mình thấy, không theo lọc) */
   teamTaskStats: '/teams/:teamId/tasks/stats',
+  /** GET ?from=YYYY-MM-DD&to=YYYY-MM-DD&search=…&filters=… → TaskCalendarResponse: cách xem Lịch của thẻ Phân công: việc mình thấy được, khớp tìm, lọc,
+   *  có khung thời gian / hạn chót chạm khoảng [from, to) (docs 05, mục Lịch) */
+  teamTaskCalendar: '/teams/:teamId/tasks/calendar',
   /** GET → TaskAssigneesResponse: người chọn được làm người theo dõi, người thực hiện (mọi thành viên nhóm; quyền Thêm việc hoặc Duyệt và giao việc) */
   assignees: '/teams/:teamId/tasks/assignees',
   /** GET ?<một trang> (như teamTasks) → TaskPageResponse: một trang Việc của tôi, gom từ mọi nhóm của mình, kèm việc cá nhân */
@@ -36,6 +39,8 @@ export const TASK_ENDPOINTS = {
   myTaskCounts: '/tasks/mine/counts',
   /** GET → TaskStatsResponse: khung Theo trạng thái, Theo nhóm của Việc của tôi */
   myTaskStats: '/tasks/mine/stats',
+  /** GET ?from&to&search&filters (như teamTaskCalendar) → TaskCalendarResponse: cách xem Lịch của Việc của tôi */
+  myTaskCalendar: '/tasks/mine/calendar',
   /** POST CreateTaskRequest → CreateTaskResponse (201): thêm việc cá nhân (Việc của tôi), mình làm, mình theo dõi */
   personalTasks: '/tasks/personal',
   /** GET → TaskDetail: trang việc; không thấy được thì 404 · PUT EditTaskRequest → TaskDetail: sửa việc (canEditTask; kèm đổi người: canReassignTask) ·
@@ -88,6 +93,15 @@ export function teamTaskCountsPath(teamId: string): string {
  */
 export function teamTaskStatsPath(teamId: string): string {
   return TASK_ENDPOINTS.teamTaskStats.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API cách xem Lịch của việc một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/tasks/calendar'
+ */
+export function teamTaskCalendarPath(teamId: string): string {
+  return TASK_ENDPOINTS.teamTaskCalendar.replace(':teamId', encodeURIComponent(teamId));
 }
 
 /**
@@ -460,6 +474,22 @@ export const TaskGroupCountsResponseSchema = ListPageMetaSchema.pick({ filterOpt
   counts: z.record(z.enum(TASK_LIST_GROUPS), z.number().int().min(0)),
 });
 export type TaskGroupCountsResponse = z.infer<typeof TaskGroupCountsResponseSchema>;
+
+/** Ngày 'YYYY-MM-DD'. */
+const CalendarDaySchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Khoảng ngày lâu nhất hỏi một lần: lưới tháng 6 tuần, năm 366 ngày. */
+export const TASK_CALENDAR_MAX_DAYS = 371;
+
+/** Tham số khoảng ngày của GET teamTaskCalendar, myTaskCalendar: [from, to), from trước to, không quá TASK_CALENDAR_MAX_DAYS ngày. */
+export const TaskCalendarRangeSchema = z
+  .object({ from: CalendarDaySchema, to: CalendarDaySchema })
+  .refine(({ from, to }) => from < to && (Date.parse(to) - Date.parse(from)) / 86_400_000 <= TASK_CALENDAR_MAX_DAYS);
+export type TaskCalendarRange = z.infer<typeof TaskCalendarRangeSchema>;
+
+/** Trả về từ GET teamTaskCalendar, myTaskCalendar: các việc chạm khoảng ngày (chưa tách lần lặp; trình duyệt tách bằng taskCalendarItems). */
+export const TaskCalendarResponseSchema = z.object({ tasks: z.array(TaskSummarySchema) });
+export type TaskCalendarResponse = z.infer<typeof TaskCalendarResponseSchema>;
 
 /** Các trạng thái của khung Theo nhóm (Việc của tôi): việc chưa xong đã giao (statusParts của bản mẫu). */
 export const TASK_LOAD_STATUSES = ['assigned', 'doing', 'soon', 'late'] as const satisfies readonly TaskStatus[];

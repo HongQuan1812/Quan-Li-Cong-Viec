@@ -9,6 +9,7 @@ import {
   TASK_STATUSES,
   TASK_STATUS_LABEL,
   type ListFilterGroup,
+  type TaskCalendarRange,
   type TaskListGroup,
 } from '@qlcv/shared';
 import { Prisma } from '../generated/prisma/client';
@@ -255,4 +256,18 @@ export function countTeamLoads(db: Prisma.TransactionClient, source: ListSource,
     SELECT t."teamId" AS "teamId", ${taskStatusSql()} AS status, count(*)::int AS count FROM "Task" t
     WHERE ${source.where ?? Prisma.sql`TRUE`} AND t.status IN ('assigned', 'doing') AND (t."followerId" = ${userId} OR ${isDoerSql(userId)})
     GROUP BY 1, 2`;
+}
+
+/**
+ * Nguồn danh sách việc chỉ giữ việc có thể lên lịch trong khoảng ngày (cách xem Lịch): khung thời gian chạm khoảng, hoặc hạn chót trong khoảng.
+ * Nới một ngày mỗi bên (hạn chót ± 30 phút, giờ Việt Nam); trình duyệt lọc đúng bằng calendarItemsIn của shared.
+ * @param source  nguồn danh sách việc
+ * @param range   khoảng ngày [from, to) theo giờ Việt Nam
+ * @returns       nguồn mới
+ */
+export function withCalendarRange(source: ListSource, range: TaskCalendarRange): ListSource {
+  const dayStart = (day: string, shift: number) => Prisma.sql`((${day}::date + ${shift}::int)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')`;
+  const [from, to] = [dayStart(range.from, -1), dayStart(range.to, 1)];
+  const touches = Prisma.sql`(CASE WHEN t.start IS NOT NULL THEN t.start < ${to} AND t."end" >= ${from} ELSE t.due >= ${from} AND t.due < ${to} END)`;
+  return { ...source, where: Prisma.sql`${source.where ?? Prisma.sql`TRUE`} AND ${touches}` };
 }

@@ -1,5 +1,5 @@
 /* Test nhóm API tasks (docs 04): ai thấy việc nào, Việc của tôi, trang việc, thêm việc, khung Phân công của việc Chờ duyệt, tiếp nhận, báo xong, xác nhận hoàn thành,
-   sửa, đổi người, xóa, người rời nhóm (giao lại), đăng kí / hủy đăng kí / Đã đọc. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–26, 50–54, 913–921).
+   sửa, đổi người, xóa, người rời nhóm (giao lại), đăng kí / hủy đăng kí / Đã đọc. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–26, 40–54, 900–922).
    Việc mẫu chỉ đọc; thêm việc thử trên nhóm do tài khoản test tạo (xóa khi xong, việc xóa theo nhóm). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -23,6 +23,11 @@ import {
   TASK_STATUSES,
   TASK_AI_CREATOR,
   TaskStatsResponseSchema,
+  TaskCalendarResponseSchema,
+  addDays,
+  calendarItemsIn,
+  teamTaskCalendarPath,
+  weekStart,
   normalizeText,
   taskStatusOf,
   teamTaskStatsPath,
@@ -161,18 +166,25 @@ describe('tasks', () => {
   it('thẻ Phân công: Xem mọi việc thấy hết; người duyệt thấy thêm việc Chờ duyệt; người thường chỉ thấy việc mình làm, theo dõi', async () => {
     // Việc đang mở đăng kí (26, 50–54, 913–921): cả nhóm thấy
     const signupIds = [26, 50, 51, 52, 53, 54, 913, 914, 915, 916, 917, 918, 919, 920, 921];
-    expect(await listIds('u2', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, ...signupIds]);
-    expect(await listIds('u3', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, ...signupIds]);
+    // Việc trên lịch (40–49, 900–912, 922): u3 theo dõi / thực hiện / duyệt được (Chờ duyệt 910–912), u4 thực hiện / đã thêm (910–912)
+    const ascending = (ids: number[]) => [...ids].sort((first, second) => first - second);
+    const calendarIds = [40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 900, 901, 902, 903, 904, 905, 906, 907, 908, 909, 910, 911, 912, 922];
+    const u3CalendarIds = [40, 41, 43, 44, 46, 47, 48, 49, 901, 903, 904, 905, 906, 908, 910, 911, 912, 922];
+    expect(await listIds('u2', teamTasksPath('t1'))).toEqual(ascending([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, ...signupIds, ...calendarIds]));
+    expect(await listIds('u3', teamTasksPath('t1'))).toEqual(ascending([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, ...signupIds, ...u3CalendarIds]));
     // Việc 20 đang chờ giao lại: người thực hiện còn lại vẫn thấy
-    expect(await listIds('u4', teamTasksPath('t1'))).toEqual([4, 5, 7, 8, 12, 20, 21, 22, 25, ...signupIds]);
+    expect(await listIds('u4', teamTasksPath('t1'))).toEqual(ascending([4, 5, 7, 8, 12, 20, 21, 22, 25, ...signupIds, 40, 42, 44, 47, 906, 910, 911, 912, 922]));
     // Người được chọn trước ở việc Chờ duyệt chưa thấy việc
     expect(await listIds('u5', teamTasksPath('t1'))).not.toContain(21);
     await call(await loginAs(app, 'u4'), 'get', teamTasksPath('t2')).expect(404);
   });
 
   it('Việc của tôi gom mọi nhóm; danh sách xếp việc mới tạo lên trên', async () => {
-    // Việc đang mở đăng kí: việc mình theo dõi (26, 50, 51, 913, 914, 916–920), cộng việc mình đã đăng kí / đã đọc
-    expect(await listIds('u3', '/tasks/mine')).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26, 50, 51, 913, 914, 916, 917, 918, 919, 920]);
+    // Việc đang mở đăng kí: việc mình theo dõi (26, 50, 51, 913, 914, 916–920), cộng việc mình đã đăng kí / đã đọc; việc trên lịch mình theo dõi, thực hiện, duyệt được
+    expect(await listIds('u3', '/tasks/mine')).toEqual([
+      1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 46, 47, 48, 49, 50, 51, 901, 903, 904, 905, 906, 908, 910, 911, 912, 913, 914, 916, 917,
+      918, 919, 920, 922,
+    ]);
     expect(await listIds('u4', '/tasks/mine')).toEqual(expect.arrayContaining([50, 52, 53, 54, 913, 915, 916, 917]));
     const { tasks } = await listPage(await loginAs(app, 'u3'), '/tasks/mine', { pageSize: LIST_PAGE_SIZE_MAX });
     const createdTimes = tasks.map((task) => task.createdAt);
@@ -247,6 +259,32 @@ describe('tasks', () => {
     expect(filterOptions.follower?.map((option) => option.value)).toContain(doer.id);
     expect(filterOptions.createdBy?.[0]).toEqual({ value: TASK_AI_CREATOR, label: 'AI' });
     await call(cookie, 'get', `${path}?${TASK_LIST_GROUP_PARAM}=khongco`).expect(422);
+  });
+
+  it('cách xem Lịch: việc thấy được, khớp tìm, có ô trên lịch trong khoảng ngày; khoảng ngày sai thì 422', async () => {
+    const from = weekStart(vietnamNow().slice(0, 10));
+    const range = { from, to: addDays(from, 7) };
+    const calendarIds = async (userId: string, path: string, params: Record<string, string> = {}) => {
+      const { tasks } = TaskCalendarResponseSchema.parse((await call(await loginAs(app, userId), 'get', `${path}?${new URLSearchParams({ ...range, ...params })}`).expect(200)).body);
+      // máy chủ nới khoảng ngày, mọi việc trả về đều ở gần khoảng; trình duyệt lọc đúng bằng calendarItemsIn
+      return new Set(calendarItemsIn(tasks, range.from, range.to).map((item) => item.task.id));
+    };
+
+    // Tuần seed: ca trực Thứ Hai (40), họp (43), coi thi (44), kiểm kê (901), họp giao ban lặp (906); đi công tác tuần sau (46) không có
+    const week = await calendarIds('u2', teamTaskCalendarPath('t1'));
+    for (const id of [40, 43, 44, 901, 906]) expect(week).toContain(id);
+    expect(week).not.toContain(46);
+    expect([...(await calendarIds('u2', teamTaskCalendarPath('t1'), { search: 'Coi thi kết thúc' }))]).toEqual([44]);
+
+    // Việc của tôi: việc mình làm (u4 trực Thứ Hai, dự giao ban), không có họp không dự
+    const mine = await calendarIds('u4', ENDPOINTS.tasks.myTaskCalendar);
+    expect(mine).toContain(40);
+    expect(mine).toContain(906);
+    expect(mine).not.toContain(43);
+
+    const cookie = await loginAs(app, 'u2');
+    await call(cookie, 'get', `${teamTaskCalendarPath('t1')}?from=${range.to}&to=${range.from}`).expect(422);
+    await call(cookie, 'get', teamTaskCalendarPath('t1')).expect(422);
   });
 
   it('thống kê: Theo trạng thái đếm mọi việc thấy được; Theo nhóm đếm việc chưa xong mình làm, theo dõi', async () => {

@@ -1,13 +1,25 @@
-/* Cách xem Danh sách công việc của một trang (thẻ Phân công, Việc của tôi): chữ tìm, các dòng sắp xếp, cây lọc.
+/* Cách xem Danh sách công việc của một trang (thẻ Phân công, Việc của tôi): chữ tìm, các dòng sắp xếp, cây lọc; xem Danh sách hay Lịch, kì đang xem của Lịch.
    Trang giữ (không phải khung danh sách) vì các khung thống kê cũng đọc, đổi bộ lọc: bấm ô thống kê là thêm điều kiện ở tầng ngoài của bảng Lọc.
    Nhớ lại khi đi qua trang khác rồi quay lại (tableStateStore), như các bảng. */
 import { useEffect, useState } from 'react';
+import { vietnamNow } from '@qlcv/shared';
+import type { Period } from '../../components/PeriodNav';
 import { readTableState, saveTableState } from '../../components/table/tableStateStore';
 import { createFilterGroup, quickFilterValue, setQuickFilter, toggleQuickFilter, toListFilters, type FilterGroup, type SortRules } from '../../components/table/tableTools';
 import { useSearchText } from '../../components/table/useSearchText';
 
 /** Các cột có ô thống kê bấm để lọc (Theo trạng thái, Theo nhóm công việc, Theo nhóm): đang lọc theo một cột này thì nút Thống kê có chấm xanh. */
 const STATS_FILTER_KEYS = ['status', 'workGroup', 'team'];
+
+/** Hai cách xem danh sách việc: Danh sách (các nhóm trạng thái), Lịch (Năm / Tháng / Tuần). */
+export const TASK_LIST_MODES = [
+  ['list', 'Danh sách'],
+  ['calendar', 'Lịch'],
+] as const;
+export type TaskListMode = (typeof TASK_LIST_MODES)[number][0];
+
+/** Cách xem, kì của Lịch đã chọn ở từng danh sách (nhớ tới khi tải lại trang); chưa chọn: Danh sách, lịch tháng này. */
+const savedModes = new Map<string, { mode: TaskListMode; period: Period }>();
 
 /**
  * Tên riêng của Danh sách công việc ở thẻ Phân công của một nhóm (nhớ cách xem).
@@ -44,11 +56,16 @@ export function useTaskListView(tableId: string) {
   const { query, setQuery, searchText } = useSearchText(saved?.query ?? '');
   const [sorting, setSorting] = useState<SortRules>(saved?.sorting ?? []);
   const [filters, setFilters] = useState<FilterGroup>(() => saved?.filters ?? createFilterGroup());
+  const [mode, setMode] = useState<TaskListMode>(() => savedModes.get(tableId)?.mode ?? 'list');
+  const [period, setPeriod] = useState<Period>(() => savedModes.get(tableId)?.period ?? { view: 'month', date: vietnamNow().slice(0, 10) });
 
   // Nhớ lại mỗi khi cách xem thay đổi (danh sách cuộn, không có trang)
   useEffect(() => {
     saveTableState(tableId, { query, sorting, filters, pageIndex: 0 });
   }, [tableId, query, sorting, filters]);
+  useEffect(() => {
+    savedModes.set(tableId, { mode, period });
+  }, [tableId, mode, period]);
 
   return {
     query,
@@ -58,6 +75,12 @@ export function useTaskListView(tableId: string) {
     setSorting,
     filters,
     setFilters,
+    /** Danh sách hay Lịch */
+    mode,
+    setMode,
+    /** kì đang xem của Lịch */
+    period,
+    setPeriod,
     /** Giá trị đang lọc bằng ô thống kê ở một cột (quickFilterValue) */
     quickFilter: (fieldKey: string) => quickFilterValue(filters, fieldKey),
     /** Bấm ô thống kê: lọc theo giá trị đó, bấm lại thì bỏ (null = ô trống) */

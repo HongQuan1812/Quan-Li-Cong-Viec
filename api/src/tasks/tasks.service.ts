@@ -12,6 +12,8 @@ import {
   canSeeTask,
   type ListQuery,
   type TaskAssigneesResponse,
+  type TaskCalendarRange,
+  type TaskCalendarResponse,
   type TaskDetail,
   type TaskGroupCountsResponse,
   type TaskListGroup,
@@ -21,9 +23,9 @@ import {
   type TeamAccess,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
-import { countListByField, filterOptionsOf, findListPage, sortByIds, type ListCriteria, type ListSource } from '../common/list-page';
+import { countListByField, filterOptionsOf, findListIds, findListPage, sortByIds, type ListCriteria, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
-import { countTeamLoads, myTaskListSource, teamTaskListSource, withListGroup } from './task-list-source';
+import { countTeamLoads, myTaskListSource, teamTaskListSource, withCalendarRange, withListGroup } from './task-list-source';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 
 @Injectable()
@@ -54,6 +56,19 @@ export class TasksService {
    */
   countTeamTasks(teamId: string, access: TeamAccess, userId: string, criteria: ListCriteria): Promise<TaskGroupCountsResponse> {
     return this.groupCounts(this.teamSource(teamId, access, userId), criteria);
+  }
+
+  /**
+   * Cách xem Lịch của thẻ Phân công: việc mình thấy được ở nhóm, khớp tìm, lọc, chạm khoảng ngày.
+   * @param teamId     id nhóm
+   * @param access     quyền của mình ở nhóm
+   * @param userId     id người đang xem
+   * @param listQuery  tìm, lọc (trang bỏ qua)
+   * @param range      khoảng ngày
+   * @returns          theo TaskCalendarResponseSchema
+   */
+  teamTaskCalendar(teamId: string, access: TeamAccess, userId: string, listQuery: ListQuery, range: TaskCalendarRange): Promise<TaskCalendarResponse> {
+    return this.calendarTasks(withCalendarRange(this.teamSource(teamId, access, userId), range), listQuery, () => access, userId);
   }
 
   /**
@@ -105,6 +120,20 @@ export class TasksService {
   }
 
   /**
+   * Mọi việc của nguồn khớp tìm, lọc (cách xem Lịch, không phân trang).
+   * @param source     nguồn danh sách việc, đã giới hạn khoảng ngày
+   * @param listQuery  tìm, lọc
+   * @param accessOf   quyền của người xem ở nhóm của việc
+   * @param userId     id người đang xem
+   * @returns          theo TaskCalendarResponseSchema
+   */
+  private async calendarTasks(source: ListSource, listQuery: ListQuery, accessOf: (teamId: string) => TeamAccess, userId: string): Promise<TaskCalendarResponse> {
+    const ids = await findListIds<number>(this.prisma, source, listQuery);
+    const rows = await this.prisma.task.findMany({ where: { id: { in: ids } }, include: TASK_INCLUDE });
+    return { tasks: sortByIds(ids, rows, (row) => row.id).map((row) => toTaskSummary(row, accessOf(row.teamId), userId)) };
+  }
+
+  /**
    * Số việc khớp lọc ở từng nhóm của danh sách; nhóm không có việc nào là 0.
    * @param source    nguồn danh sách việc
    * @param criteria  tìm, lọc
@@ -149,6 +178,18 @@ export class TasksService {
   async listMyTasks(userId: string, listQuery: ListQuery, group: TaskListGroup | undefined): Promise<TaskPageResponse> {
     const { source, accessByTeam } = await this.mySource(userId);
     return this.taskPage(source, { ...listQuery, filters: withListGroup(listQuery.filters, group) }, (teamId) => accessByTeam.get(teamId)!, userId);
+  }
+
+  /**
+   * Cách xem Lịch của Việc của tôi: việc của tôi khớp tìm, lọc, chạm khoảng ngày.
+   * @param userId     id người đang xem
+   * @param listQuery  tìm, lọc (trang bỏ qua)
+   * @param range      khoảng ngày
+   * @returns          theo TaskCalendarResponseSchema
+   */
+  async myTaskCalendar(userId: string, listQuery: ListQuery, range: TaskCalendarRange): Promise<TaskCalendarResponse> {
+    const { source, accessByTeam } = await this.mySource(userId);
+    return this.calendarTasks(withCalendarRange(source, range), listQuery, (teamId) => accessByTeam.get(teamId)!, userId);
   }
 
   /**

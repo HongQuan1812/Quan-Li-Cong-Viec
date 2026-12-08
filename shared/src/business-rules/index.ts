@@ -13,5 +13,6 @@ export * from './tasks--status';
 export * from './tasks--access';
 export * from './tasks--list';
 export * from './tasks--time';
+export * from './tasks--calendar';
 export * from './periods';
 export * from './member-work';

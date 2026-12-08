@@ -1,14 +1,16 @@
 /* Khung Danh sách công việc (taskListCard, renderTodoGroups của bản mẫu): thẻ Phân công, Việc của tôi.
    Thanh công cụ: ô tìm, Sắp xếp, Lọc (cách xem do trang giữ: useTaskListView; ô thống kê bấm để lọc cũng đổi bộ lọc này).
    Hai phần: Trạng thái việc, Riêng bạn; mỗi nhóm một hàng tên bấm để mở / đóng. Mở trang thì mọi nhóm đều đóng; nhóm đã mở / đóng được nhớ tới khi tải lại trang.
-   Phân trang ở máy chủ (docs 09): tên nhóm ghi số việc máy chủ đếm theo tìm, lọc; mở nhóm thì tải từng trang, cuộn gần hết thì tải tiếp (useScrollList). */
+   Phân trang ở máy chủ (docs 09): tên nhóm ghi số việc máy chủ đếm theo tìm, lọc; mở nhóm thì tải từng trang, cuộn gần hết thì tải tiếp (useScrollList).
+   Nút Danh sách / Lịch ở đầu khung đổi cách xem (docs 05, mục Lịch): Lịch dùng cùng ô tìm, bộ lọc (TaskCalendar). */
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { SCROLL_PAGE_SIZE, TASK_LIST_GROUP_LABEL, TASK_LIST_PARTS, vietnamNow, type ListFilterGroup, type TableField, type TaskListGroup, type TaskSummary } from '@qlcv/shared';
-import { taskListKey, taskListSource, useTaskGroupCounts, type TaskListScope } from '../../api/tasks';
+import { taskCalendarKey, taskListKey, taskListSource, useTaskGroupCounts, type TaskListScope } from '../../api/tasks';
 import { LoadMore } from '../../components/list/LoadMore';
 import { useScrollList } from '../../components/list/useScrollList';
 import { ListCard } from '../../components/ListCard';
+import { Segmented } from '../../components/Segmented';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
 import { TableToolbar } from '../../components/table/TableToolbar';
@@ -16,8 +18,9 @@ import type { SortRules } from '../../components/table/tableTools';
 import { useAuth } from '../auth/useAuth';
 import { useWheelPassThrough } from '../../lib/useWheelPassThrough';
 import type { BackTarget } from './taskBack';
+import { TaskCalendar, type CalendarAddTime } from './TaskCalendar';
 import { TaskRow } from './TaskRow';
-import type { TaskListView } from './useTaskListView';
+import { TASK_LIST_MODES, type TaskListView } from './useTaskListView';
 import styles from './TaskList.module.css';
 
 /** Màu chấm của từng nhóm, theo trạng thái tương ứng; Đã đăng kí, Đã đọc nhạt dần từ màu Đang mở đăng kí. */
@@ -54,6 +57,8 @@ interface TaskListCardProps {
   searchPlaceholder: string;
   /** trang đang đứng: trang việc có nút quay lại về đây */
   backTo: BackTarget;
+  /** Lịch: bấm + ở một ngày / ô giờ (mở hộp Thêm việc điền sẵn khung giờ); không được thêm việc: bỏ trống */
+  onAddAt?: (time: CalendarAddTime) => void;
 }
 
 /**
@@ -61,18 +66,28 @@ interface TaskListCardProps {
  * @param props  xem TaskListCardProps
  * @returns      <section>
  */
-export function TaskListCard({ scope, actions, showTeam = false, view, fields, searchPlaceholder, backTo }: TaskListCardProps) {
+export function TaskListCard({ scope, actions, showTeam = false, view, fields, searchPlaceholder, backTo, onAddAt }: TaskListCardProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const countsQuery = useTaskGroupCounts(scope, view.criteria);
   const workGroupView = scope === 'mine' ? 'mine' : 'team';
   const loadError = loadErrorMessage(countsQuery);
   const now = vietnamNow();
-  // ↻: tải lại số việc và mọi trang đang hiện của các nhóm đang mở
-  const refresh = <RefreshButton query={countsQuery} label="danh sách công việc" size="small" onRefresh={() => void queryClient.invalidateQueries({ queryKey: taskListKey(scope) })} />;
+  // ↻: tải lại số việc, mọi trang đang hiện của các nhóm đang mở, lịch
+  const reload = () => [taskListKey(scope), taskCalendarKey(scope)].forEach((queryKey) => void queryClient.invalidateQueries({ queryKey }));
+  const refresh = <RefreshButton query={countsQuery} label="danh sách công việc" size="small" onRefresh={reload} />;
+
+  const calendar = view.mode === 'calendar';
+  // Nút đổi cách xem đứng trước các nút của trang
+  const allActions = (
+    <>
+      <Segmented name={`taskListMode-${scope === 'mine' ? 'mine' : scope.teamId}`} label="Cách xem" options={TASK_LIST_MODES} value={view.mode} onChange={view.setMode} />
+      {actions}
+    </>
+  );
 
   return (
-    <ListCard title="Danh sách công việc" refresh={refresh} actions={actions}>
+    <ListCard title={calendar ? 'Lịch' : 'Danh sách công việc'} refresh={refresh} actions={allActions}>
       <TableToolbar
         fields={fields}
         filterOptions={countsQuery.data?.filterOptions ?? NO_FILTER_OPTIONS}
@@ -87,7 +102,9 @@ export function TaskListCard({ scope, actions, showTeam = false, view, fields, s
         onFiltersChange={view.setFilters}
         defaultFilterKey="status"
       />
-      {!countsQuery.data ? (
+      {calendar ? (
+        <TaskCalendar scope={scope} view={view} showTeam={showTeam} backTo={backTo} onAdd={onAddAt} />
+      ) : !countsQuery.data ? (
         <div className={styles.groups}>{loadError ? <LoadError message={loadError} /> : <p className={styles.groupEmpty}>Đang tải danh sách công việc…</p>}</div>
       ) : (
         <div className={styles.groups}>

@@ -22,6 +22,10 @@ import {
   TASK_LIST_QUERY_FIELDS,
   TaskGroupCountsResponseSchema,
   TaskStatsResponseSchema,
+  TaskCalendarRangeSchema,
+  TaskCalendarResponseSchema,
+  type TaskCalendarRange,
+  type TaskCalendarResponse,
   parseTaskListGroup,
   TaskPageResponseSchema,
   canCreateTask,
@@ -97,6 +101,18 @@ function readListGroup(queryParams: Readonly<Record<string, string | undefined>>
   return group;
 }
 
+/**
+ * Đọc khoảng ngày của cách xem Lịch.
+ * @param queryParams  tham số trên đường dẫn
+ * @returns            khoảng ngày
+ * @throws             422 thiếu hoặc sai from, to
+ */
+function readCalendarRange(queryParams: Readonly<Record<string, string | undefined>>): TaskCalendarRange {
+  const parsed = TaskCalendarRangeSchema.safeParse({ from: queryParams.from, to: queryParams.to });
+  if (!parsed.success) throw new ApiException(422, COMMON_MESSAGES.listQuery);
+  return parsed.data;
+}
+
 /** Danh sách việc trên Swagger. */
 
 @ApiTags('tasks')
@@ -130,6 +146,14 @@ export class TasksController {
     return this.tasksService.countTeamTasks(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
   }
 
+  /** @throws  404 không ở nhóm · 422 tham số lọc, khoảng ngày sai */
+  @Get(TASK_ENDPOINTS.teamTaskCalendar)
+  @RequireTeam()
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskCalendarResponseSchema) })
+  teamTaskCalendar(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskCalendarResponse> {
+    return this.tasksService.teamTaskCalendar(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readCalendarRange(queryParams));
+  }
+
   /** @throws  404 không ở nhóm */
   @Get(TASK_ENDPOINTS.teamTaskStats)
   @RequireTeam()
@@ -159,6 +183,13 @@ export class TasksController {
   @ApiOkResponse({ schema: openApiSchemaOf(TaskPageResponseSchema) })
   listMyTasks(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskPageResponse> {
     return this.tasksService.listMyTasks(user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readListGroup(queryParams));
+  }
+
+  /** @throws  422 tham số lọc, khoảng ngày sai */
+  @Get(TASK_ENDPOINTS.myTaskCalendar)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskCalendarResponseSchema) })
+  myTaskCalendar(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskCalendarResponse> {
+    return this.tasksService.myTaskCalendar(user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readCalendarRange(queryParams));
   }
 
   @Get(TASK_ENDPOINTS.myTaskStats)
