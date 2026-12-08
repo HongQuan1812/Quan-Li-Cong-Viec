@@ -30,7 +30,7 @@ Kết quả: việc `status = signup`, `series` = tên việc, `doers = []`. L�
 
 ### Chốt người
 
-Nút **Chốt người** ở mục Đăng kí của trang việc (khác bản mẫu: bản mẫu đặt ở thẻ Lịch), hiện khi ca đã hết hạn đăng kí. Ca còn hạn chưa chốt.
+Một nút **Chốt người** (ổ khóa trước chữ) cho cả nhóm, ở đầu khung danh sách việc của thẻ **Phân công** (khác bản mẫu: bản mẫu đặt ở thẻ Lịch; cả hai cách xem Danh sách / Lịch đều có), người có quyền Duyệt và giao việc thấy. Nhóm chưa có việc đang mở đăng kí nào hết hạn đăng kí thì nút khóa ("Chưa có việc đăng kí nào hết hạn"). Ca còn hạn chưa chốt.
 
 Thuật toán đề xuất (`planShifts`):
 
@@ -42,11 +42,14 @@ xét các ca hết hạn đăng kí, ca sớm nhất trước
   lấy đủ số người cần; người được chọn cộng thêm 1 buổi rồi xét ca tiếp theo
 ```
 
-Hộp Chốt người:
-- Tích sẵn người đề xuất, kèm lí do (vd "2 buổi trong tháng · đăng kí 01/12 08:10").
-- Người duyệt tích lại được, tối đa đủ số người cần.
-- Bấm **Duyệt và giao**: ca có người được tích thì giao. Người được xếp coi như đã tiếp nhận (họ đã tự đăng kí). Ghi lí do vào `arranged` ("X chọn · …" nếu người duyệt tự chọn).
-- Ca không tích ai thì để lại, chưa giao.
+Tháng của ca: tháng của lúc bắt đầu; việc hạn chót: tháng của hạn chót. Đề xuất tính một lần cho mọi ca hết hạn của nhóm.
+
+Hộp **Chốt người cho các việc** (mọi ca hết hạn đăng kí của nhóm, ca sớm nhất trước):
+- Mỗi việc có **ô tích chốt việc này** (khác bản mẫu): tích sẵn việc có người đăng kí. Bỏ tích thì việc để lại, chưa giao; việc không ai đăng kí không tích được.
+- Trong mỗi việc: tích sẵn người đề xuất (nhãn Đề xuất), kèm lí do (vd "2 buổi trong tháng · đăng kí 01/12 08:10"). Người duyệt tích lại được, tối đa đủ số người cần.
+- Nút **Về đề xuất** đưa mọi ô tích về như lúc mở.
+- Bấm **Duyệt và giao N việc** (việc được tích và có người được tích): chờ 10 giây hoàn tác rồi giao. Người được xếp coi như đã tiếp nhận (họ đã tự đăng kí); người theo dõi là người chốt thì cũng đã tiếp nhận theo dõi. Ghi lí do của từng người ("X chọn · …" nếu người duyệt tự chọn), Lịch sử ghi dòng Chốt người.
+- Mục Đăng kí ở trang việc: người được xếp có nhãn **Được xếp** (di chuột xem lí do), người còn lại **Không được xếp**.
 
 ## Lịch
 

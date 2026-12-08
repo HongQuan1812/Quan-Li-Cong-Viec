@@ -1,6 +1,6 @@
 /* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi (từng nhóm của danh sách, số việc, thống kê), trang việc, người chọn được khi giao, thêm việc,
    khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ,
-   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí.
+   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (hộp Chốt người, giao các việc đã chốt).
    Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa;
    báo cáo tiến độ không đổi danh sách nên chỉ thay trang việc bằng việc máy chủ trả về. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +21,11 @@ import {
   teamTaskCountsPath,
   teamTaskStatsPath,
   teamTaskCalendarPath,
+  teamTaskArrangePath,
   teamTasksPath,
+  type ArrangeTasksRequest,
+  type ArrangeTasksResponse,
+  type TaskArrangeResponse,
   type AddTaskReportRequest,
   type CreateTaskRequest,
   type TaskAcceptRole,
@@ -189,6 +193,34 @@ export function useTaskAssignees(teamId: string, enabled: boolean) {
     queryFn: () => apiFetch<TaskAssigneesResponse>(taskAssigneesPath(teamId)),
     select: (response) => response.people,
     enabled,
+  });
+}
+
+/**
+ * Các việc chờ chốt người của nhóm, kèm người đề xuất (nút Chốt người, hộp Chốt người). Đổi việc nào cũng tải lại (khóa dưới TASKS_KEY).
+ * @param teamId   id nhóm
+ * @param enabled  chỉ hỏi khi có quyền Duyệt và giao việc
+ * @returns        kết quả useQuery; data = các việc, ca sớm nhất trước
+ */
+export function useTaskArrangement(teamId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: [...TASKS_KEY, 'arrange', teamId],
+    queryFn: () => apiFetch<TaskArrangeResponse>(teamTaskArrangePath(teamId)),
+    select: (response) => response.tasks,
+    enabled,
+  });
+}
+
+/**
+ * Duyệt và giao ở hộp Chốt người: mutateAsync({ teamId, arrangement }) → số việc đã giao.
+ * @returns  kết quả useMutation
+ */
+export function useArrangeTasks() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ teamId, arrangement }: { teamId: string; arrangement: ArrangeTasksRequest }) =>
+      apiFetch<ArrangeTasksResponse>(teamTaskArrangePath(teamId), { method: 'POST', body: JSON.stringify(arrangement) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   });
 }
 

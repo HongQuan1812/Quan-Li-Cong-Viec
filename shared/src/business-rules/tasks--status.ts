@@ -130,6 +130,7 @@ export function taskEventTone(kind: TaskEventKind, task: Pick<TaskRuleInput, 'du
       return 'proposed';
     case 'createAssign':
     case 'approveAssign':
+    case 'arrange':
       return 'assigned';
     case 'createSignup':
     case 'approveSignup':

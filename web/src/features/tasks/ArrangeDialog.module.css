@@ -1,0 +1,44 @@
+/* Hộp Chốt người (calendar.css của bản mẫu: .arrNote, .arrList, .arrRow, .arrPick, .arrTag). */
+.note{margin:0;font-size:14px;line-height:1.5}
+.note span{color:var(--muted);font-size:13px}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:52vh;overflow:auto}
+/* mỗi việc: ô tích chốt việc ngoài khung bên trái, khung việc bên phải */
+.item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start}
+.taskCheck{margin:15px 0 0;cursor:pointer}
+.taskCheck:disabled{cursor:not-allowed}
+.row{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+/* việc để lại: viền đứt */
+.rowOff{border-style:dashed}
+/* đầu việc: tên, thời gian, số người đã tích (bấm cũng tích / bỏ tích việc) */
+.head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:13.5px;cursor:pointer}
+.head span{color:var(--muted);font-size:12.5px}
+.head .need,.need{color:var(--danger)}
+p.need{margin:6px 0 0;font-size:13px}
+.muted{color:var(--muted)}
+/* người đăng kí: ô tích, tên, lí do bên phải, nhãn Đề xuất */
+.people{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}
+.people li{font-size:13px}
+.pick{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:5px 8px;margin:0 -8px;border-radius:7px;cursor:pointer}
+.pick:hover{background:var(--hover)}
+.pick input{margin:0}
+.name{font-weight:600}
+.pick small{color:var(--muted);margin-left:auto}
+.pick:has(input:checked) .name{color:var(--ok)}
+.off{opacity:.5;cursor:not-allowed}
+.off input{cursor:not-allowed}
+.tag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+/* hàng nút: Về đề xuất bên trái */
+.actions{justify-content:flex-start}
+.grow{flex:1}
+/* điện thoại: danh sách cuộn theo cả hộp (không khung cuộn riêng); người đăng kí hai dòng: ô tích, tên, nhãn Đề xuất · lí do dưới tên; nút Duyệt và giao một hàng riêng */
+@media (max-width:620px){
+.list{max-height:none;overflow:visible}
+.item{gap:8px}
+.row{padding:10px}
+.pick{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:'check name tag' '. reason reason';gap:2px 8px;margin:0 -6px;padding:5px 6px}
+.pick input{grid-area:check}
+.name{grid-area:name;min-width:0}
+.pick small{grid-area:reason;margin-left:0}
+.tag{grid-area:tag}
+.submit{flex-basis:100%}
+}

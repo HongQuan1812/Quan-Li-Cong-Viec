@@ -1,6 +1,6 @@
 /* Đăng kí ở trang việc (signup-ui.js của bản mẫu; docs 05): các nút Đã đọc, Đăng kí / Hủy đăng kí (đầu trang và đầu mục) ·
    mục Đăng kí: ai đăng kí, lúc nào, sau khi chốt thì Được xếp / Không được xếp; người có quyền Xem thành viên thấy thêm ai Đã đọc, ai Chưa đọc. */
-import { canMarkTaskRead, canRegisterTask, canUnregisterTask, vietnamNow, type TaskDetail, type TaskSignupEntry } from '@qlcv/shared';
+import { canMarkTaskRead, canRegisterTask, canUnregisterTask, vietnamNow, type TaskDetail, type TaskRegistrationEntry } from '@qlcv/shared';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { useTaskActions } from '../../features/tasks/useTaskActions';
@@ -98,10 +98,16 @@ export function TaskSignupSection({ task, pending }: { task: TaskDetail; pending
   const open = task.status === 'signup';
   const need = task.need ?? 1;
 
-  // Người đã đăng kí, kèm nhãn Được xếp / Không được xếp sau khi chốt
+  // Người đã đăng kí, kèm nhãn Được xếp (di chuột xem lí do) / Không được xếp sau khi chốt
   const doerIds = new Set(task.doers.map((doer) => doer.user.id));
-  const tagOf = (entry: TaskSignupEntry) =>
-    doerIds.has(entry.user.id) ? <span className={`${styles.tag} ${styles.picked}`}>Được xếp</span> : !open && <span className={styles.tag}>Không được xếp</span>;
+  const tagOf = (entry: TaskRegistrationEntry) =>
+    doerIds.has(entry.user.id) ? (
+      <span className={`${styles.tag} ${styles.picked}`} title={entry.reason ?? undefined}>
+        Được xếp
+      </span>
+    ) : (
+      !open && <span className={styles.tag}>Không được xếp</span>
+    );
   const registrationList = people.registrations.length > 0 && (
     <ol className={styles.list}>
       {people.registrations.map((entry, index) => (

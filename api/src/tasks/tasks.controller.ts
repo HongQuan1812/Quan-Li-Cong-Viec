@@ -5,6 +5,13 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AcceptTaskRequestSchema,
+  ArrangeTasksRequestSchema,
+  ArrangeTasksResponseSchema,
+  TaskArrangeResponseSchema,
+  canApproveTask,
+  type ArrangeTasksRequest,
+  type ArrangeTasksResponse,
+  type TaskArrangeResponse,
   AddTaskReportRequestSchema,
   CreateTaskResponseSchema,
   CreateTaskRequestSchema,
@@ -64,6 +71,9 @@ const taskPlanBody = new ZodValidationPipe(TaskPlanSchema, TASK_MESSAGES[422]);
 
 /** Kiểm body sửa việc; các ô bắt buộc kiểm ở WorkflowService. */
 const editTaskBody = new ZodValidationPipe(EditTaskRequestSchema, TASK_MESSAGES[422]);
+
+/** Kiểm body Chốt người; người được tích kiểm ở WorkflowService. */
+const arrangeTasksBody = new ZodValidationPipe(ArrangeTasksRequestSchema, TASK_MESSAGES[422]);
 
 /** Kiểm body đổi người. */
 const taskPeopleBody = new ZodValidationPipe(TaskPeopleSchema, TASK_MESSAGES[422]);
@@ -168,6 +178,23 @@ export class TasksController {
   @ApiCreatedResponse({ schema: openApiSchemaOf(CreateTaskResponseSchema) })
   createTeamTask(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Body(createTaskBody) taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
     return this.workflowService.createTask(team.id, access, user.id, taskInput);
+  }
+
+  /** @throws  404 không ở nhóm · 403 thiếu quyền Duyệt và giao việc */
+  @Get(TASK_ENDPOINTS.teamTaskArrange)
+  @RequireTeam(canApproveTask, TASK_MESSAGES.arrangeForbidden)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskArrangeResponseSchema) })
+  teamTaskArrange(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User): Promise<TaskArrangeResponse> {
+    return this.workflowService.arrangePlan(team.id, access, user.id);
+  }
+
+  /** @throws  404 không ở nhóm · 403 thiếu quyền Duyệt và giao việc · 409 việc không còn chờ chốt · 422 người được tích sai */
+  @Post(TASK_ENDPOINTS.teamTaskArrange)
+  @HttpCode(200)
+  @RequireTeam(canApproveTask, TASK_MESSAGES.arrangeForbidden)
+  @ApiOkResponse({ schema: openApiSchemaOf(ArrangeTasksResponseSchema) })
+  arrangeTeamTasks(@CurrentTeam() { team }: TeamContext, @CurrentUser() user: User, @Body(arrangeTasksBody) arrangeInput: ArrangeTasksRequest): Promise<ArrangeTasksResponse> {
+    return this.workflowService.arrangeTasks(team.id, user.id, arrangeInput);
   }
 
   /** @throws  404 không ở nhóm · 403 không có quyền Thêm việc, Duyệt và giao việc */

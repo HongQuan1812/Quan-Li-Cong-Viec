@@ -181,13 +181,6 @@ const dayOnly = (moment: string) => `${WEEKDAY_NAMES[weekdayOf(moment)]} ${forma
 const dayTime = (moment: string) => `${dayOnly(moment)} ${moment.slice(11, 16)}`;
 
 /**
- * Khung thời gian bằng chữ (calWhen của bản mẫu):
- * trong một ngày "Thứ Năm 10/12/2026 · 08:00–11:30" / "Thứ Năm 10/12/2026 · Cả ngày" · qua nhiều ngày "Thứ Năm 10/12/2026 08:00 → Thứ Sáu 11/12/2026 17:00" ·
- * lặp lại "Hằng ngày 08:00–11:30, từ 10/12/2026 đến 12/12/2026".
- * @param span  lúc bắt đầu, lúc kết thúc 'YYYY-MM-DDTHH:mm', Cả ngày, kiểu lặp
- * @returns     chữ
- */
-/**
  * Hạn chót bằng chữ: có giờ "17:00 · 10/12/2026" · Cả ngày "Thứ Năm 10/12/2026 · Cả ngày".
  * @param due     hạn chót 'YYYY-MM-DDTHH:mm'
  * @param allDay  hạn chót Cả ngày
@@ -197,10 +190,27 @@ export function formatTaskDue(due: string, allDay: boolean): string {
   return allDay ? `${dayOnly(due)} · Cả ngày` : formatDateTime(due);
 }
 
+/**
+ * Khung thời gian bằng chữ (calWhen của bản mẫu):
+ * trong một ngày "Thứ Năm 10/12/2026 · 08:00–11:30" / "Thứ Năm 10/12/2026 · Cả ngày" · qua nhiều ngày "Thứ Năm 10/12/2026 08:00 → Thứ Sáu 11/12/2026 17:00" ·
+ * lặp lại "Hằng ngày 08:00–11:30, từ 10/12/2026 đến 12/12/2026".
+ * @param span  lúc bắt đầu, lúc kết thúc 'YYYY-MM-DDTHH:mm', Cả ngày, kiểu lặp
+ * @returns     chữ
+ */
 export function formatTaskSpan(span: { start: string; end: string; allDay: boolean; repeat: TaskRepeat | null }): string {
   const hours = `${span.start.slice(11, 16)}–${span.end.slice(11, 16)}`;
   if (span.repeat) return `${repeatText(span.repeat, span.start)}${span.allDay ? '' : ` ${hours}`}, từ ${formatDate(span.start)} đến ${formatDate(span.end)}`;
   const multiDay = span.end.slice(0, 10) > span.start.slice(0, 10);
   if (span.allDay) return multiDay ? `${dayOnly(span.start)} → ${dayOnly(span.end)}` : `${dayOnly(span.start)} · Cả ngày`;
   return multiDay ? `${dayTime(span.start)} → ${dayTime(span.end)}` : `${dayOnly(span.start)} · ${hours}`;
+}
+
+/**
+ * Thời gian của việc bằng chữ (cột Thời hạn ở danh sách, hộp Chốt người): khung thời gian (formatTaskSpan), hạn chót (formatTaskDue), không có: "Chưa có hạn".
+ * @param task  việc
+ * @returns     chữ
+ */
+export function formatTaskWhen(task: { due: string | null; start: string | null; end: string | null; allDay: boolean; repeat: TaskRepeat | null }): string {
+  if (task.start && task.end) return formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat });
+  return task.due ? formatTaskDue(task.due, task.allDay) : 'Chưa có hạn';
 }

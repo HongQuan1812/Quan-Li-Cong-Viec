@@ -1,6 +1,6 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
    phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc,
-   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí (docs 05).
+   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (docs 05).
    Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): tìm, Sắp xếp, Lọc theo các cột TASK_LIST_QUERY_FIELDS; mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…)
    hỏi bằng tham số group (ngoài bộ lọc của người dùng), tải từng trang khi cuộn; số việc của từng nhóm hỏi riêng (counts). Khung thống kê (Theo trạng thái, Theo nhóm) hỏi stats.
    Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
@@ -31,6 +31,9 @@ export const TASK_ENDPOINTS = {
   /** GET ?from=YYYY-MM-DD&to=YYYY-MM-DD&search=…&filters=… → TaskCalendarResponse: cách xem Lịch của thẻ Phân công: việc mình thấy được, khớp tìm, lọc,
    *  có khung thời gian / hạn chót chạm khoảng [from, to) (docs 05, mục Lịch) */
   teamTaskCalendar: '/teams/:teamId/tasks/calendar',
+  /** GET → TaskArrangeResponse: hộp Chốt người, các việc đang mở đăng kí của nhóm đã hết hạn đăng kí, kèm người đề xuất (planArrangement) ·
+   *  POST ArrangeTasksRequest → ArrangeTasksResponse: giao các việc đã chốt người. Cả hai cần quyền Duyệt và giao việc */
+  teamTaskArrange: '/teams/:teamId/tasks/arrange',
   /** GET → TaskAssigneesResponse: người chọn được làm người theo dõi, người thực hiện (mọi thành viên nhóm; quyền Thêm việc hoặc Duyệt và giao việc) */
   assignees: '/teams/:teamId/tasks/assignees',
   /** GET ?<một trang> (như teamTasks) → TaskPageResponse: một trang Việc của tôi, gom từ mọi nhóm của mình, kèm việc cá nhân */
@@ -102,6 +105,15 @@ export function teamTaskStatsPath(teamId: string): string {
  */
 export function teamTaskCalendarPath(teamId: string): string {
   return TASK_ENDPOINTS.teamTaskCalendar.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API Chốt người của một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/tasks/arrange'
+ */
+export function teamTaskArrangePath(teamId: string): string {
+  return TASK_ENDPOINTS.teamTaskArrange.replace(':teamId', encodeURIComponent(teamId));
 }
 
 /**
@@ -356,10 +368,14 @@ export type TaskReport = z.infer<typeof TaskReportSchema>;
 export const TaskSignupEntrySchema = z.object({ user: PersonSchema, at: z.string() });
 export type TaskSignupEntry = z.infer<typeof TaskSignupEntrySchema>;
 
+/** Một lượt đăng kí ở mục Đăng kí: thêm lí do được xếp khi Chốt người (vd "2 buổi trong tháng · đăng kí 01/12 08:10"); không được xếp: null. */
+export const TaskRegistrationEntrySchema = TaskSignupEntrySchema.extend({ reason: z.string().nullable() });
+export type TaskRegistrationEntry = z.infer<typeof TaskRegistrationEntrySchema>;
+
 /** Mục Đăng kí ở trang việc (regSection của bản mẫu; docs 05). */
 export const TaskSignupPeopleSchema = z.object({
   /** người đã đăng kí, sớm nhất trước */
-  registrations: z.array(TaskSignupEntrySchema),
+  registrations: z.array(TaskRegistrationEntrySchema),
   /** người đã đọc mà không đăng kí, sớm nhất trước; không có quyền Xem thành viên: null */
   reads: z.array(TaskSignupEntrySchema).nullable(),
   /** thành viên chưa đọc (trừ người mở đăng kí), theo thứ tự vào nhóm; không có quyền Xem thành viên: null */
@@ -382,6 +398,33 @@ export const TaskDetailSchema = TaskSummarySchema.extend({
   signupPeople: TaskSignupPeopleSchema.nullable(),
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
+
+/* ---------- Chốt người (docs 05) ---------- */
+
+/** Một người đăng kí trong hộp Chốt người: lúc đăng kí, số buổi đã được xếp (cùng đầu việc, trong tháng của ca), lí do. */
+export const TaskArrangeCandidateSchema = z.object({ user: PersonSchema, at: z.string(), shifts: z.number().int().min(0), reason: z.string() });
+export type TaskArrangeCandidate = z.infer<typeof TaskArrangeCandidateSchema>;
+
+/** Một việc chờ chốt người: người đề xuất (tích sẵn), người còn lại; cả hai theo thứ tự xếp. */
+export const TaskArrangeItemSchema = z.object({ task: TaskSummarySchema, picked: z.array(TaskArrangeCandidateSchema), left: z.array(TaskArrangeCandidateSchema) });
+export type TaskArrangeItem = z.infer<typeof TaskArrangeItemSchema>;
+
+/** Hộp Chốt người: các việc đã hết hạn đăng kí, ca sớm nhất trước. */
+export const TaskArrangeResponseSchema = z.object({ tasks: z.array(TaskArrangeItemSchema) });
+export type TaskArrangeResponse = z.infer<typeof TaskArrangeResponseSchema>;
+
+/** Duyệt và giao ở hộp Chốt người: các việc được tích, mỗi việc những người được tích (1 tới số người cần, đều đã đăng kí). */
+export const ArrangeTasksRequestSchema = z.object({
+  tasks: z
+    .array(z.object({ taskId: z.number().int().positive(), userIds: z.array(z.string().min(1)).min(1) }))
+    .min(1)
+    .refine((tasks) => new Set(tasks.map((task) => task.taskId)).size === tasks.length),
+});
+export type ArrangeTasksRequest = z.infer<typeof ArrangeTasksRequestSchema>;
+
+/** Số việc đã giao. */
+export const ArrangeTasksResponseSchema = z.object({ count: z.number().int().min(0) });
+export type ArrangeTasksResponse = z.infer<typeof ArrangeTasksResponseSchema>;
 
 /* ---------- Danh sách việc: một trang, số việc từng nhóm ---------- */
 
@@ -763,6 +806,8 @@ export const TASK_MESSAGES = {
   registered: 'Đã đăng kí việc',
   unregistered: 'Đã hủy đăng kí',
   markedRead: 'Đã ghi nhận bạn đã đọc',
+  /** POST Chốt người (như bản mẫu) */
+  arranged: (count: number) => `Đã xếp lịch và giao ${count} việc`,
   /** POST xác nhận hoàn thành khi mình là người thực hiện cuối cùng kiêm người theo dõi: báo xong luôn (ô tích ở danh sách, như bản mẫu) */
   markedDone: 'Đã đánh dấu hoàn thành công việc',
   titleRequired: 'Nhập tên công việc.',
@@ -815,6 +860,12 @@ export const TASK_MESSAGES = {
   cannotRegister: 'Việc đã hết hạn đăng kí hoặc không còn mở đăng kí.',
   cannotUnregister: 'Bạn chưa đăng kí việc này, hoặc đã hết hạn đăng kí.',
   cannotMarkRead: 'Bạn đã đọc hoặc đã đăng kí việc này, hoặc đã hết hạn đăng kí.',
+  /** Chốt người mà thiếu quyền Duyệt và giao việc (403) */
+  arrangeForbidden: 'Bạn cần quyền Duyệt và giao việc để chốt người.',
+  /** Chốt người cho việc không còn chờ chốt (đã chốt, đã xóa, chưa hết hạn đăng kí) (409) */
+  arrangeStale: 'Có việc đã được chốt hoặc không còn chờ chốt người. Mở lại hộp Chốt người.',
+  /** Người được tích chưa đăng kí việc, hoặc quá số người cần (422) */
+  arrangePickInvalid: 'Người được chọn phải đã đăng kí việc, không quá số người cần.',
   /** Xác nhận hoàn thành khi còn người thực hiện chưa báo xong (409) */
   doersNotFinished: 'Còn người thực hiện chưa báo xong phần việc.',
   /** Lí do khóa nút Xác nhận hoàn thành (title của nút, như bản mẫu) */

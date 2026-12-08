@@ -1,6 +1,6 @@
 /* Sự kiện của việc (docs 04, mục Lịch sử việc): mỗi thao tác ghi một dòng lúc làm, mục Lịch sử ở trang việc đọc lại.
    Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật ghi bảng TaskEvent. Đăng kí, Đã đọc (docs 05): hủy đăng kí thì bỏ dòng Đăng kí của người đó, thêm Đã đọc
-   (như bản mẫu, Lịch sử chỉ ghi lượt đăng kí còn giữ). Chốt người thêm ở bước Lịch. */
+   (như bản mẫu, Lịch sử chỉ ghi lượt đăng kí còn giữ). Chốt người: một dòng của người chốt (docs 05). */
 import { TASK_ACCEPT_LABEL, type TaskAcceptRole } from './tasks--status';
 
 /** Các loại sự kiện. */
@@ -19,6 +19,7 @@ export const TASK_EVENT_KINDS = [
   'sendBack',
   'read',
   'register',
+  'arrange',
 ] as const;
 export type TaskEventKind = (typeof TASK_EVENT_KINDS)[number];
 
@@ -38,6 +39,7 @@ export const TASK_EVENT_LABEL: Record<TaskEventKind, string> = {
   sendBack: 'Về Chờ duyệt',
   read: 'Đã đọc',
   register: 'Đăng kí',
+  arrange: 'Chốt người',
 };
 
 /** Sự kiện của mỗi phần tiếp nhận. */

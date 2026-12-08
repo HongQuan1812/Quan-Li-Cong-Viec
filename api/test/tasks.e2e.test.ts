@@ -5,6 +5,9 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import {
+  TaskArrangeResponseSchema,
+  ArrangeTasksResponseSchema,
+  teamTaskArrangePath,
   TASK_MESSAGES,
   TaskAssigneesResponseSchema,
   acceptTaskPath,
@@ -54,6 +57,7 @@ import {
   type TaskListGroup,
   type TaskPlan,
 } from '@qlcv/shared';
+import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
 
@@ -751,6 +755,54 @@ describe('tasks', () => {
 
     // Người ngoài: không thấy việc
     await call(await loginAs(app, 'u1'), 'post', taskRegistrationPath(task.id)).expect(404);
+  });
+
+  it('Chốt người: đề xuất ít buổi trước, đăng kí sớm trước; giao việc được tích, người được xếp đã tiếp nhận, lí do; quyền, việc đã chốt', async () => {
+    const { team, owner, first, second } = await teamWithTwoDoers();
+    const arrangePath = teamTaskArrangePath(team.id);
+    // Hai ca cùng đầu việc (cùng tên), mỗi ca 1 người; An (first) đăng kí trước cả hai ca
+    const addShift = async (start: string, end: string) =>
+      createdTask(
+        (await call(owner.cookie, 'post', teamTasksPath(team.id)).send(filledTask({ ...signupPlan({ need: 1, start, end }), title: 'Trực thử', followerId: owner.userId })).expect(201)).body,
+      );
+    const early = await addShift('2099-12-10T08:00', '2099-12-10T11:30');
+    const late = await addShift('2099-12-11T08:00', '2099-12-11T11:30');
+    for (const shift of [early, late]) {
+      await call(first.cookie, 'post', taskRegistrationPath(shift.id)).expect(200);
+      await call(second.cookie, 'post', taskRegistrationPath(shift.id)).expect(200);
+    }
+
+    // Còn hạn đăng kí: chưa có gì để chốt; hết hạn thì có đủ hai ca
+    expect(TaskArrangeResponseSchema.parse((await call(owner.cookie, 'get', arrangePath).expect(200)).body).tasks).toEqual([]);
+    await app.get(PrismaService).task.updateMany({ where: { id: { in: [early.id, late.id] } }, data: { closeAt: new Date(Date.now() - 60_000) } });
+    const { tasks } = TaskArrangeResponseSchema.parse((await call(owner.cookie, 'get', arrangePath).expect(200)).body);
+    expect(tasks.map((item) => [item.task.id, item.picked.map((pick) => [pick.user.id, pick.shifts]), item.left.map((pick) => [pick.user.id, pick.shifts])])).toEqual([
+      [early.id, [[first.userId, 0]], [[second.userId, 0]]],
+      [late.id, [[second.userId, 0]], [[first.userId, 1]]],
+    ]);
+    expect(tasks[0]!.picked[0]!.reason).toMatch(/^0 buổi trong tháng · đăng kí /);
+
+    // Không có quyền Duyệt và giao việc: không xem, không chốt được
+    await call(first.cookie, 'get', arrangePath).expect(403);
+    await call(first.cookie, 'post', arrangePath).send({ tasks: [{ taskId: early.id, userIds: [first.userId] }] }).expect(403);
+
+    // Quá số người cần: 422, chưa giao gì
+    const tooMany = await call(owner.cookie, 'post', arrangePath).send({ tasks: [{ taskId: early.id, userIds: [first.userId, second.userId] }] }).expect(422);
+    expect(tooMany.body.message).toBe(TASK_MESSAGES.arrangePickInvalid);
+
+    // Chốt ca sớm cho Bình (người duyệt tự chọn), để lại ca muộn: người theo dõi là người chốt nên vào thẳng Đang làm
+    expect(ArrangeTasksResponseSchema.parse((await call(owner.cookie, 'post', arrangePath).send({ tasks: [{ taskId: early.id, userIds: [second.userId] }] }).expect(200)).body).count).toBe(1);
+    const arranged = TaskDetailSchema.parse((await call(owner.cookie, 'get', taskPath(early.id)).expect(200)).body);
+    expect([arranged.status, arranged.doers.map((doer) => [doer.user.id, !!doer.acceptedAt]), arranged.history.at(-1)?.kind]).toEqual(['doing', [[second.userId, true]], 'arrange']);
+    expect(arranged.signupPeople?.registrations.map((entry) => [entry.user.id, entry.reason?.replace(/đăng kí .*/, '')])).toEqual([
+      [first.userId, undefined],
+      [second.userId, 'Người Thử Nghiệm chọn · 0 buổi trong tháng · '],
+    ]);
+
+    // Ca sớm đã chốt: không chốt lại được; ca muộn còn chờ, Bình giờ đã 1 buổi nên đề xuất An
+    expect((await call(owner.cookie, 'post', arrangePath).send({ tasks: [{ taskId: early.id, userIds: [second.userId] }] }).expect(409)).body.message).toBe(TASK_MESSAGES.arrangeStale);
+    const rest = TaskArrangeResponseSchema.parse((await call(owner.cookie, 'get', arrangePath).expect(200)).body).tasks;
+    expect(rest.map((item) => [item.task.id, item.picked.map((pick) => [pick.user.id, pick.shifts])])).toEqual([[late.id, [[first.userId, 0]]]]);
   });
 
   it('thêm việc cá nhân: mình làm, mình theo dõi, vào thẳng Đang làm; chỉ mình thấy', async () => {

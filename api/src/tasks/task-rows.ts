@@ -122,7 +122,7 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
 }
 
 /**
- * Mục Đăng kí ở trang việc (regSection của bản mẫu): việc cho tự đăng kí đã mở, kể cả đã chốt người; người có quyền Xem thành viên thấy thêm ai đã đọc, ai chưa đọc.
+ * Mục Đăng kí ở trang việc (regSection của bản mẫu): việc cho tự đăng kí đã mở, kể cả đã chốt người (kèm lí do được xếp); người có quyền Xem thành viên thấy thêm ai đã đọc, ai chưa đọc.
  * @param row     dòng việc kèm các bảng của TASK_DETAIL_INCLUDE
  * @param access  quyền của người đang xem ở nhóm của việc
  * @returns       theo TaskSignupPeopleSchema; việc giao cho người, việc Chờ duyệt: null
@@ -134,7 +134,11 @@ function signupPeopleOf(row: TaskDetailRow, access: TeamAccess): TaskSignupPeopl
   const readers = new Set(row.reads.map((read) => read.user.id));
   const seesMembers = canViewMembers(access);
   return {
-    registrations: row.registrations.map(entry),
+    // Lí do được xếp: người đó là người thực hiện nhờ Chốt người
+    registrations: row.registrations.map((registration) => ({
+      ...entry(registration),
+      reason: row.doers.find((doer) => doer.user.id === registration.user.id)?.arrangedReason ?? null,
+    })),
     reads: seesMembers ? row.reads.filter((read) => !registered.has(read.user.id)).map(entry) : null,
     // Chưa đọc: thành viên chưa đăng kí, chưa đọc, trừ người mở đăng kí
     unread: seesMembers

@@ -3,7 +3,7 @@
    khung Theo nhóm công việc vẫn nằm ở trang, nút Thống kê ở đầu Danh sách công việc mở mọi khung trong khung trượt từ phải
    (đang lọc theo một ô thống kê thì nút có chấm xanh). Màn hình rộng ra thì khung trượt tự đóng. */
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button } from '../../components/Button';
+import { Button, ButtonLabel } from '../../components/Button';
 import { Sheet } from '../../components/Sheet';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import styles from './TaskStats.module.css';
@@ -73,9 +73,9 @@ export function TaskStats({ layout, cards, solo }: TaskStatsProps) {
 export function StatsButton({ layout, active }: { layout: TaskStatsLayout; active: boolean }) {
   if (!layout.narrow) return null;
   return (
-    <Button className={styles.statsButton} title={`${active ? 'Đang lọc theo thống kê. ' : ''}Xem thống kê`} onClick={() => layout.setOpen(true)}>
+    <Button className={styles.statsButton} aria-label="Thống kê" title={`${active ? 'Đang lọc theo thống kê. ' : ''}Xem thống kê`} onClick={() => layout.setOpen(true)}>
       {CHART_ICON}
-      Thống kê
+      <ButtonLabel narrowHidden>Thống kê</ButtonLabel>
       {active && <i className={styles.dot} aria-label="đang lọc" />}
     </Button>
   );

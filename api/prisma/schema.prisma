@@ -365,6 +365,8 @@ model TaskDoer {
   finishedAt DateTime? @db.Timestamptz(3)
   // Thứ tự lúc giao
   position   Int
+  // Lí do được xếp khi Chốt người (docs 05), vd "2 buổi trong tháng · đăng kí 01/12 08:10"; giao cho người: null
+  arrangedReason String?
 
   @@id([taskId, userId])
   @@index([userId])
@@ -386,6 +388,7 @@ enum TaskEventKind {
   sendBack
   read
   register
+  arrange
 }
 
 // Lịch sử việc (docs 04, mục Lịch sử việc): mỗi thao tác một dòng, ghi lúc làm trong workflow.service.ts

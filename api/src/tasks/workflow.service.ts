@@ -2,12 +2,19 @@
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
    Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc; ô Nhóm công việc: WorkGroupsService.resolveForTask) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
    báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu) · báo cáo tiến độ (mục riêng, không vào Lịch sử) ·
-   người rời nhóm: việc về Chờ duyệt (sendBackToPending, MembershipsService gọi), giao lại ở khung Phân công. */
+   người rời nhóm: việc về Chờ duyệt (sendBackToPending, MembershipsService gọi), giao lại ở khung Phân công ·
+   Chốt người (docs 05): đề xuất người cho các việc đã hết hạn đăng kí của nhóm, giao các việc đã chốt. */
 import { Injectable } from '@nestjs/common';
 import {
   TASK_ACCEPT_EVENT,
   TASK_MESSAGES,
   allTaskDoersFinished,
+  arrangeReason,
+  planArrangement,
+  type ArrangePlan,
+  type ArrangeTasksRequest,
+  type ArrangeTasksResponse,
+  type TaskArrangeResponse,
   allTaskPeopleAccepted,
   canAcceptTask,
   canApproveTask,
@@ -51,7 +58,7 @@ import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
-import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
+import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
 import { TasksService } from './tasks.service';
 import { WorkGroupsService } from './work-groups.service';
 
@@ -201,6 +208,45 @@ export async function sendBackToPending(transaction: Prisma.TransactionClient, t
       },
     });
   }
+}
+
+/**
+ * Các việc chờ chốt người của nhóm (closedSignups của bản mẫu: đang mở đăng kí, đã hết hạn đăng kí) và đề xuất người (planArrangement).
+ * Số buổi đã được xếp từ trước: việc đã giao (Đã giao, Đang làm, Hoàn thành) cùng đầu việc, cùng tháng (tháng của lúc bắt đầu; việc hạn chót: của hạn chót) có người đó thực hiện.
+ * @param prisma  database (hoặc transaction Chốt người)
+ * @param teamId  nhóm
+ * @param now     giờ xét hết hạn đăng kí
+ * @returns       các việc, đề xuất từng việc (ca sớm nhất trước)
+ */
+async function arrangementOf(prisma: Prisma.TransactionClient, teamId: string, now: Date): Promise<{ rows: Map<number, TaskRow>; plans: ArrangePlan[] }> {
+  const rows = await prisma.task.findMany({ where: { teamId, status: 'signup', closeAt: { lte: now } }, include: TASK_INCLUDE });
+  const monthOf = (task: { start: Date | null; due: Date | null; createdAt: Date }) => toVietnamTime(task.start ?? task.due ?? task.createdAt).slice(0, 7);
+
+  // Số buổi đã được xếp của từng người, theo đầu việc, tháng
+  const seriesNames = [...new Set(rows.flatMap((row) => (row.series ? [row.series] : [])))];
+  const assigned = seriesNames.length
+    ? await prisma.task.findMany({
+        where: { teamId, series: { in: seriesNames }, status: { in: ['assigned', 'doing', 'done'] } },
+        select: { series: true, start: true, due: true, createdAt: true, doers: { select: { userId: true } } },
+      })
+    : [];
+  const shiftCounts = new Map<string, number>();
+  assigned.forEach((task) =>
+    task.doers.forEach(({ userId }) => {
+      const key = `${userId}|${task.series}|${monthOf(task)}`;
+      shiftCounts.set(key, (shiftCounts.get(key) ?? 0) + 1);
+    }),
+  );
+
+  const slots = rows.map((row) => ({
+    id: row.id,
+    series: row.series,
+    when: toVietnamTime(row.start ?? row.due ?? row.createdAt),
+    need: row.need ?? 1,
+    registrations: row.registrations.map((registration) => ({ userId: registration.user.id, at: toVietnamTime(registration.at) })),
+  }));
+  const plans = planArrangement(slots, (userId, slot) => (slot.series ? (shiftCounts.get(`${userId}|${slot.series}|${slot.when.slice(0, 7)}`) ?? 0) : 0));
+  return { rows: new Map(rows.map((row) => [row.id, row])), plans };
 }
 
 @Injectable()
@@ -534,6 +580,80 @@ export class WorkflowService {
       if (!canMarkTaskRead(task, toVietnamTime(now))) throw new ApiException(409, TASK_MESSAGES.cannotMarkRead);
       return { reads: { create: { userId, at: now } }, events: { create: { kind: 'read', byId: userId, at: now } } };
     });
+  }
+
+  /**
+   * Hộp Chốt người (openArrange của bản mẫu): các việc đang mở đăng kí của nhóm đã hết hạn đăng kí, người đề xuất (tích sẵn), người còn lại, kèm lí do.
+   * @param teamId  nhóm
+   * @param access  quyền của người xem (đã có quyền Duyệt và giao việc)
+   * @param userId  người xem
+   * @returns       các việc, ca sớm nhất trước
+   */
+  async arrangePlan(teamId: string, access: TeamAccess, userId: string): Promise<TaskArrangeResponse> {
+    const { rows, plans } = await arrangementOf(this.prisma, teamId, new Date());
+    return {
+      tasks: plans.map((plan) => {
+        const row = rows.get(plan.id)!;
+        const personOf = (candidateId: string) => row.registrations.find((registration) => registration.user.id === candidateId)!.user;
+        const toCandidate = (candidate: ArrangePlan['picked'][number]) => ({ user: personOf(candidate.userId), at: candidate.at, shifts: candidate.shifts, reason: arrangeReason(candidate) });
+        return { task: toTaskSummary(row, access, userId), picked: plan.picked.map(toCandidate), left: plan.left.map(toCandidate) };
+      }),
+    };
+  }
+
+  /**
+   * Duyệt và giao ở hộp Chốt người (docs 05): mỗi việc được tích giao cho những người được tích; người được xếp coi như đã tiếp nhận (họ đã tự đăng kí),
+   * người theo dõi là người chốt thì cũng đã tiếp nhận theo dõi; ghi lí do của từng người (người không có trong đề xuất: "X chọn · …"), dòng Chốt người ở Lịch sử.
+   * Đề xuất tính lại trong khóa, như lúc mở hộp.
+   * @param teamId       nhóm
+   * @param userId       người chốt (quyền Duyệt và giao việc)
+   * @param arrangement  các việc được tích, người được tích
+   * @returns            số việc đã giao
+   * @throws             ApiException 409 có việc không còn chờ chốt · 422 người được tích chưa đăng kí, quá số người cần
+   */
+  async arrangeTasks(teamId: string, userId: string, arrangement: ArrangeTasksRequest): Promise<ArrangeTasksResponse> {
+    const taskIds = arrangement.tasks.map((task) => task.taskId);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Task" WHERE id IN (${Prisma.join(taskIds)}) FOR UPDATE`;
+      const now = new Date();
+      const { rows, plans } = await arrangementOf(tx, teamId, now);
+      const chooser = (await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } })).name;
+
+      for (const pick of arrangement.tasks) {
+        // Việc phải còn chờ chốt; người được tích đều đã đăng kí, không quá số người cần
+        const row = rows.get(pick.taskId);
+        const plan = plans.find((candidatePlan) => candidatePlan.id === pick.taskId);
+        if (!row || !plan) throw new ApiException(409, TASK_MESSAGES.arrangeStale);
+        const ranked = [...plan.picked, ...plan.left];
+        const chosen = ranked.filter((candidate) => pick.userIds.includes(candidate.userId));
+        if (chosen.length !== new Set(pick.userIds).size || chosen.length > (row.need ?? 1)) throw new ApiException(422, TASK_MESSAGES.arrangePickInvalid);
+
+        // Giao: người được xếp đã tiếp nhận; người theo dõi là người chốt thì cũng đã tiếp nhận
+        const followerAccepted = row.followerId === userId;
+        const suggested = new Set(plan.picked.map((candidate) => candidate.userId));
+        await tx.task.update({
+          where: { id: row.id },
+          data: {
+            status: followerAccepted ? 'doing' : 'assigned',
+            approvedById: userId,
+            approvedAt: now,
+            assignedAt: now,
+            followerAcceptedAt: followerAccepted ? now : null,
+            doers: {
+              deleteMany: {},
+              create: chosen.map((candidate, position) => ({
+                userId: candidate.userId,
+                position,
+                acceptedAt: now,
+                arrangedReason: arrangeReason(candidate, suggested.has(candidate.userId) ? undefined : chooser),
+              })),
+            },
+            events: { create: { kind: 'arrange', byId: userId, at: now } },
+          },
+        });
+      }
+    });
+    return { count: taskIds.length };
   }
 
   /**

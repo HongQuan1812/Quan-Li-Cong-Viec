@@ -4,7 +4,7 @@
    Dòng nguồn của việc (tên nguồn, loại nguồn) thêm ở bước Nguồn. */
 import { useRef } from 'react';
 import { Link } from 'react-router';
-import { formatTaskDue, formatTaskSpan, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
+import { formatTaskWhen, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { useRowLeave } from '../../lib/rowLeave';
@@ -57,7 +57,7 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
   const tick = taskTickOf(task, userId, task.canApprove);
   const completed = task.status === 'done';
   // Thời gian: khung thời gian ("Diễn ra …") hoặc hạn chót
-  const when = task.start && task.end ? formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat }) : task.due ? formatTaskDue(task.due, task.allDay) : 'Chưa có hạn';
+  const when = formatTaskWhen(task);
   // Đang mở đăng kí: số người đã đăng kí / cần (như bản mẫu)
   const doers =
     task.status === 'signup' ? `${task.signupCount}/${task.need ?? 1} người đã đăng kí` : task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';

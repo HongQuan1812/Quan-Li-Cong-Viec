@@ -199,7 +199,7 @@ An rời nhóm
 
 | Trạng thái | Câu |
 |---|---|
-| Đang mở đăng kí | N/cần người đã đăng kí, hạn đăng kí …. Hết hạn, người duyệt bấm Chốt người ở trang Lịch |
+| Đang mở đăng kí | N/cần người đã đăng kí, hạn đăng kí …. Hết hạn, người duyệt bấm Chốt người ở thẻ Phân công |
 | Chờ duyệt | AI đề xuất từ nguồn / X thêm việc này. Người có quyền duyệt xem lại người, hạn rồi Duyệt và giao |
 | Đã giao | Người theo dõi đã / chưa tiếp nhận; N/M người thực hiện đã tiếp nhận |
 | Đang làm, Sắp tới hạn, Quá hạn | N/M người đã báo xong; còn / trễ bao lâu |
@@ -224,5 +224,6 @@ Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật ghi b�
 | Báo xong phần việc | Báo xong phần việc | — |
 | Xác nhận hoàn thành | Xác nhận hoàn thành | Hoàn thành đúng / trễ hạn |
 | Người rời nhóm, việc về Chờ duyệt (mỗi lần giao lại một dòng) | Về Chờ duyệt · người: ai đã rời | Chờ duyệt |
+| Chốt người (docs 05) | Chốt người | Đã giao |
 
 Các mốc sau ghi thêm ở bước làm ra chúng: đăng kí, đã đọc, chốt người (bước 5). Báo cáo tiến độ có mục riêng, không vào Lịch sử.
