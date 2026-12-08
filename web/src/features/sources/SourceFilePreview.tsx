@@ -1,4 +1,5 @@
-/* Trình xem tệp gốc của một nguồn: kèm transcript nếu là ghi âm (người sửa được nguồn thì dán, sửa, xóa; lưu ngay). */
+/* Trình xem tệp gốc của một nguồn (Trình Preview): kèm bảng Đoạn trích của mọi việc mình xem được; transcript nếu là ghi âm
+   (người sửa được nguồn thì dán, sửa, xóa; lưu ngay). */
 import type { SourceDetail } from '@qlcv/shared';
 import { useRemoveTranscript, useSaveTranscript } from '../../api/sources';
 import { FilePreview } from '../file-preview/FilePreview';
@@ -15,6 +16,7 @@ export function SourceFilePreview({ source, onClose }: { source: SourceDetail | 
   return (
     <FilePreview
       file={source && source.file}
+      cites={{}}
       transcript={
         source
           ? {

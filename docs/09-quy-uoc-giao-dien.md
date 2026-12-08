@@ -24,7 +24,7 @@ Mọi thao tác thay đổi dữ liệu (thêm, sửa, xóa, giao, tiếp nhận
 
 Các chỗ **lưu ngay**, không chờ:
 - Kết quả AI: có hiệu lực ngay, hộp kết quả có Hoàn tác ([07](07-ai.md)).
-- Nhận lời, xin vào, rời nhóm; gửi lời mời (để báo lỗi Gmail ngay trong hộp mời, như bản mẫu); thêm, sửa hồ sơ Tôi, đặt giá trị chính ★ (**xóa** trường / giá trị ở hồ sơ Tôi thì vẫn chờ 10 giây, vì nhóm đang dùng sẽ thành thiếu); điền thông tin cho nhóm; thêm / sửa / xóa đoạn trích trong Trình Preview (xóa: dòng báo kèm Hoàn tác ngay trong Trình Preview, vì toast của trang nằm dưới lớp phủ); transcript; kết nối, ngắt kết nối Google Drive; ngừng chia sẻ Drive với nhóm; Đã kiểm tra tệp đã sửa; thả cảm xúc ở Tin tức.
+- Nhận lời, xin vào, rời nhóm; gửi lời mời (để báo lỗi Gmail ngay trong hộp mời, như bản mẫu); thêm, sửa hồ sơ Tôi, đặt giá trị chính ★ (**xóa** trường / giá trị ở hồ sơ Tôi thì vẫn chờ 10 giây, vì nhóm đang dùng sẽ thành thiếu); điền thông tin cho nhóm; thêm / sửa đoạn trích trong Trình Preview (**xóa** đoạn trích vẫn chờ 10 giây; thanh Hoàn tác nổi trên Trình Preview); transcript; kết nối, ngắt kết nối Google Drive; ngừng chia sẻ Drive với nhóm; Đã kiểm tra tệp đã sửa; thả cảm xúc ở Tin tức.
 
 ## Ẩn nút hay khóa nút
 

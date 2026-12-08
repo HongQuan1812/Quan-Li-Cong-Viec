@@ -15,3 +15,31 @@ export function columnLabel(columnIndex: number): string {
   }
   return label;
 }
+
+/** Một vùng ô, đếm từ 0, gồm cả hai đầu. */
+export interface CellArea {
+  firstRow: number;
+  firstColumn: number;
+  lastRow: number;
+  lastColumn: number;
+}
+
+/**
+ * Đọc vùng ô kiểu Excel.
+ * @param range  vd 'B4' hoặc 'B4:D6'
+ * @returns      vùng ô; sai dạng: null
+ */
+export function parseCellRange(range: string): CellArea | null {
+  const cells = range.split(':').map((cell) => /^([A-Z]+)(\d+)$/.exec(cell));
+  if (!cells.length || cells.some((cell) => !cell)) return null;
+  const [first, last] = [cells[0]!, cells.at(-1)!].map(([, letters, rowNumber]) => ({
+    row: Number(rowNumber) - 1,
+    column: [...letters!].reduce((index, letter) => index * 26 + letter.charCodeAt(0) - 64, 0) - 1,
+  }));
+  return {
+    firstRow: Math.min(first!.row, last!.row),
+    firstColumn: Math.min(first!.column, last!.column),
+    lastRow: Math.max(first!.row, last!.row),
+    lastColumn: Math.max(first!.column, last!.column),
+  };
+}

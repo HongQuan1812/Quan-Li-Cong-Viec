@@ -1,19 +1,39 @@
 /* Trình xem tệp (FilePreview của Cổng, .fv của bản mẫu): toàn màn hình, luôn tối để tài liệu nổi bật. */
-.overlay{position:fixed;inset:0;z-index:80;background:rgba(12,16,14,.92);display:flex;flex-direction:column;color:#EEF3F1}
-.bar{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:calc(10px + env(safe-area-inset-top,0px)) 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));background:#151B18;border-bottom:1px solid rgba(255,255,255,.06)}
-.name{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
-.meta{font-size:12.5px;color:#9AA6A1;flex:1;white-space:nowrap}
+/* Trình Preview (.fv của bản mẫu): thanh trên theo màu giao diện app, giữa là nền xám tối để trang tài liệu nổi lên. */
+.overlay{position:fixed;inset:0;z-index:80;background:#25292F;display:flex;flex-direction:column;color:#EEF3F1}
+.bar{position:relative;display:flex;align-items:center;gap:10px;min-height:60px;box-sizing:border-box;padding-block:calc(10px + env(safe-area-inset-top,0px)) 10px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));background:var(--surface);color:var(--fg);border-bottom:1px solid var(--line)}
+.kind{flex:none;display:grid;place-items:center;min-width:42px;height:32px;box-sizing:border-box;padding:0 6px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.02em;background:var(--accent-soft);color:var(--accent-ink)}
+.kind[data-kind=pdf]{background:#FDECEA;color:#B42318}
+.kind[data-kind=word]{background:#E8F0FE;color:#1A56C4}
+.kind[data-kind=excel]{background:#E7F5EC;color:#137333}
+.kind[data-kind=audio]{background:#F1ECFD;color:#6941C6}
+.kind[data-kind=image]{background:#E5F6F4;color:#0E7469}
+.headText{display:grid;min-width:0;flex:1;line-height:1.3}
+.name{font-weight:600;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* nút viền tròn trên thanh và trong khung ghi âm: Tải về, Sửa / Xóa transcript, Dán transcript, Hủy, Lưu transcript */
 .barButton{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#EEF3F1;font:inherit;font-size:14px;font-weight:500;cursor:pointer;text-decoration:none}
 .barButton:hover{background:rgba(255,255,255,.1)}
 .barButton:disabled{opacity:.5;cursor:default}
+.bar .barButton{flex:none;border-color:var(--line-2);color:var(--fg)}
+.bar .barButton:hover{background:var(--hover)}
+.bar .danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+.bar .danger:hover{background:var(--danger-soft)}
 .danger{color:#F4A6A0;border-color:rgba(244,166,160,.4)}
 .primary{background:#5CBDF3;border-color:#5CBDF3;color:#06182A}
 .primary:hover{background:#7FCBF5}
-.close{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#EEF3F1;cursor:pointer}
-.close:hover{background:rgba(255,255,255,.1);color:#fff}
-.close:focus-visible,.barButton:focus-visible{outline:2px solid #5CBDF3;outline-offset:2px}
-.body{flex:1;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
+.close{flex:none;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.close:hover{background:var(--hover);color:var(--fg)}
+.close:focus-visible,.barButton:focus-visible,.citeToggle:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* nút Đoạn trích: ẩn / hiện bảng, kèm tổng số đoạn; biểu tượng có sẵn khoảng trống bên trái nên lề trái hẹp hơn cho cân */
+.citeToggle{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px 0 10px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.citeToggle:hover{background:var(--hover)}
+.citeToggle[aria-pressed=true]{background:var(--accent-soft);border-color:transparent;color:var(--accent-ink)}
+/* chữ có dấu tiếng Việt: hộp chữ dư phía trên nên chữ trông lệch lên, hạ 1px cho ngang biểu tượng và số */
+.citeToggleText{position:relative;top:1px}
+.citeToggleCount{min-width:20px;height:20px;box-sizing:border-box;padding:1px 6px 0;line-height:1;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11.5px;font-weight:700;display:grid;place-items:center}
+.main{flex:1;min-height:0;display:flex}
+.body{flex:1;min-width:0;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
 .body img,.body canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .message{display:grid;justify-items:center;gap:8px;text-align:center;color:#C6CFCB;max-width:420px;margin:auto;padding:24px}
 .message strong{color:#fff;font-size:15px;font-weight:600}
@@ -25,6 +45,52 @@
 .downloadMenu b{display:block;font-weight:500;font-size:14px}
 .downloadMenu small{display:block;color:#AEB8B4;font-size:12.5px;overflow-wrap:anywhere}
 .downloadTag{flex:none;min-width:40px;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.1);font-size:11px;font-weight:600;text-align:center;color:#C6CFCB}
+
+/* Khung tô đoạn trích (Trình Preview): màu theo việc (--hitFill, --hitLine), đoạn đang chọn viền đậm, các đoạn khác mờ đi */
+.body{--hitLineW:1.5px;--hitCurLineW:2.5px;--hitRadius:3px}
+.hit{box-sizing:border-box;border-radius:var(--hitRadius);background:var(--hitFill);box-shadow:inset 0 0 0 var(--hitLineW) var(--hitLine)}
+.hitCurrent{box-shadow:inset 0 0 0 var(--hitCurLineW) var(--hitLine)}
+.viewing .hit{cursor:pointer}
+.viewing .hit:hover,.viewing .cellHit:hover{filter:saturate(1.6) brightness(.95)}
+.hasCurrent .hit:not(.hitCurrent){opacity:.5}
+.hitFrame{position:relative;width:100%}
+.hitLayer{position:absolute;inset:0;pointer-events:none;z-index:2}
+.hitLayer .hit{position:absolute;pointer-events:auto}
+.hitTip{position:absolute;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;max-width:300px;padding:8px 12px;border-radius:10px;background:#0F1214;color:#fff;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none}
+.hitTip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hitTip small{grid-column:2;color:#AEB8B4;font-size:12px}
+.hitTipDot{width:9px;height:9px;border-radius:3px}
+/* Mất tệp: các đoạn đã lưu vẫn hiện chữ */
+.lostWrap{display:grid;justify-items:center;gap:16px;margin:auto;width:min(560px,100%)}
+.lostCites{display:grid;gap:8px;width:100%}
+.lostCite{display:block;padding:10px 14px;border-left:3px solid var(--hitLine);border-radius:0 10px 10px 0;background:rgba(255,255,255,.06);color:#E3E9E6;font-size:14px;line-height:1.55;quotes:none;cursor:pointer;opacity:.75}
+.lostCite.hitCurrent{opacity:1;background:rgba(232,198,106,.16)}
+
+/* PDF: trang = hình + lớp chữ của pdf.js (chữ trong suốt, để tô và bôi đen theo chữ) */
+.pdfPages{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
+.pdfPage{position:relative;flex:none;max-width:100%;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4);--scale-round-x:1px;--scale-round-y:1px}
+.body .pdfPage canvas{display:block;width:100%;height:100%;box-shadow:none}
+.textLayer{position:absolute;inset:0;overflow:clip;opacity:1;line-height:1;text-align:initial;transform-origin:0 0;z-index:1;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size));--min-font-size-inv:calc(1 / var(--min-font-size))}
+.textLayer :global(span),.textLayer :global(br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
+.textLayer > :global(:not(.markedContent)),.textLayer :global(.markedContent span:not(.markedContent)){--font-height:0;font-size:calc(var(--text-scale-factor) * var(--font-height));--scale-x:1;--rotate:0deg;transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))}
+.textLayer :global(.markedContent){display:contents}
+.textLayer :global(.endOfContent){display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
+
+/* Ảnh: khung theo % của ảnh */
+.imageFrame{position:relative;display:inline-block;max-width:100%;line-height:0}
+.imageFrame .hit{position:absolute}
+
+/* Excel: ô trong vùng trích tô nền, viền bao ngoài vùng; ô tên vùng như Excel */
+.sheetTable td.cellHit{--edge:var(--hitLineW);position:relative;background:var(--hitFill);cursor:default}
+.sheetTable td.cellHit.hitCurrent{--edge:var(--hitCurLineW)}
+.viewing .sheetTable td.cellHit{cursor:pointer}
+.hasCurrent .sheetTable td.cellHit:not(.hitCurrent){opacity:.6}
+.nameBox{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid #C0C4C8;background:#fff;font-size:13px;color:#5F6368}
+.nameBox b{font-family:Arial,sans-serif;font-weight:600;color:#1b1f1d;padding:2px 8px;border:1px solid #C0C4C8;border-radius:4px}
+
+/* Ghi âm: đoạn trích trên thanh tua, câu trong đoạn tô như PDF */
+.segment{position:absolute;top:-4px;bottom:-4px;min-width:6px}
+.lineHit{padding:1px 3px;margin:-1px -3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:#fff}
 
 /* Word */
 .word{width:100%;display:flex;justify-content:center}
@@ -94,3 +160,15 @@
 .editorText{width:100%;box-sizing:border-box;min-height:260px;resize:vertical;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#0F1412;color:#EEF3F1;font:14px/1.6 inherit;font-family:inherit}
 .editorText:focus{outline:2px solid #5CBDF3;outline-offset:1px}
 .error{margin:0;color:#F4A6A0;font-size:14px}
+
+/* Trình Preview màn hình hẹp (docs 09): ≤ 720px thanh trên xuống hàng, nút Đoạn trích chỉ còn biểu tượng và số; bảng thành tấm dưới */
+@media (max-width:720px){
+  .bar{flex-wrap:wrap}
+  .headText{flex-basis:calc(100% - 110px)}
+  .bar .barButton,.citeToggle{order:2}
+  .meta{white-space:normal}
+  .citeToggleText{display:none}
+  .citeToggle{padding:0 10px 0 8px}
+  .main{flex-direction:column}
+  .body{padding:16px 12px 24px}
+}

@@ -1,16 +1,19 @@
 /* Xem Word (.docx): dựng trang bằng docx-preview (tải khi cần). File .doc cũ không xem được.
    Bản xem là gần đúng: font thay thế nếu máy không có, ngắt trang chỉ theo ngắt trang đặt sẵn trong file.
-   Khung hẹp hơn trang (điện thoại): thu nhỏ trang cho vừa bề ngang, như PDF. */
+   Khung hẹp hơn trang (điện thoại): thu nhỏ trang cho vừa bề ngang, như PDF. Đoạn trích tô theo chữ trên trang (Trình Preview). */
 import { useEffect, useRef, useState } from 'react';
+import { drawTextHits, type CiteHits } from './citeHits';
 import { PreviewMessage } from './PreviewMessage';
 import styles from './FilePreview.module.css';
 
 /**
- * @param blob  nội dung tệp .docx
- * @returns     các trang Word; đang mở thì có chữ chờ; hỏng thì có câu báo
+ * @param blob      nội dung tệp .docx
+ * @param citeHits  đoạn trích tô trên trang (Trình Preview); không có: không tô
+ * @returns         các trang Word; đang mở thì có chữ chờ; hỏng thì có câu báo
  */
-export function WordView({ blob }: { blob: Blob }) {
+export function WordView({ blob, citeHits }: { blob: Blob; citeHits?: CiteHits }) {
   const pagesRef = useRef<HTMLDivElement>(null);
+  const hitLayerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
 
   useEffect(() => {
@@ -56,13 +59,28 @@ export function WordView({ blob }: { blob: Blob }) {
     };
   }, [blob]);
 
+  // Tô đoạn trích (trang: các section.docx); đổi cỡ khung (thu nhỏ trang) thì vẽ lại
+  useEffect(() => {
+    const pagesBox = pagesRef.current;
+    const layer = hitLayerRef.current;
+    if (!citeHits || status !== 'ready' || !pagesBox || !layer) return;
+    const draw = () => drawTextHits(layer, [...pagesBox.querySelectorAll<HTMLElement>('section.docx')], citeHits, { hit: styles.hit!, current: styles.hitCurrent! });
+    draw();
+    const resizeObserver = new ResizeObserver(draw);
+    resizeObserver.observe(pagesBox);
+    return () => resizeObserver.disconnect();
+  }, [citeHits, status]);
+
   return (
     <>
       {status === 'loading' && <PreviewMessage>Đang mở file Word…</PreviewMessage>}
       {status === 'error' && (
         <PreviewMessage title="Không xem trước được file này">Tải file về máy để mở bằng Word.</PreviewMessage>
       )}
-      <div ref={pagesRef} className={styles.word} hidden={status !== 'ready'} />
+      <div className={styles.hitFrame} hidden={status !== 'ready'}>
+        <div ref={pagesRef} className={styles.word} />
+        <div ref={hitLayerRef} className={styles.hitLayer} />
+      </div>
     </>
   );
 }

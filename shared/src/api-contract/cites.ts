@@ -104,7 +104,7 @@ export type EditCiteRequest = z.infer<typeof EditCiteRequestSchema>;
 export const CITE_MESSAGES = {
   /** PUT sửa chữ */
   saved: 'Đã lưu đoạn trích.',
-  /** DELETE (dòng báo kèm Hoàn tác trong Trình Preview) */
+  /** DELETE xong (sau 10 giây chờ Hoàn tác) */
   removed: 'Đã xóa đoạn trích.',
   /** 403: không sửa được đoạn trích của việc */
   forbidden: 'Bạn không sửa được đoạn trích của việc này.',

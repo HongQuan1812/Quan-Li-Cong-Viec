@@ -1,9 +1,11 @@
 /* Xem ghi âm (bản mẫu: bindAudioPreview, audioPreview, khung fvAudio).
    Có transcript: thanh phát tự vẽ (phát / dừng, lùi / tới 5 giây, bấm hoặc kéo thanh để tua, phím ← →), lời thoại theo mốc giờ,
    câu đang nói sáng lên và tự cuộn tới khi đang phát, bấm mốc giờ để nghe từ câu đó.
-   Chưa có transcript: thanh phát của trình duyệt, bên dưới là khung transcript (ask) của trình xem. */
+   Chưa có transcript: thanh phát của trình duyệt, bên dưới là khung transcript (ask) của trình xem.
+   Đoạn trích (Trình Preview, có transcript): đoạn tô trên thanh tua, các câu trong đoạn tô như PDF; chọn đoạn thì tua tới đầu đoạn. */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { formatClock, type TranscriptLine } from '@qlcv/shared';
+import { formatClock, parseClock, type TranscriptLine } from '@qlcv/shared';
+import { hitStyle, type CiteHit, type CiteHits } from './citeHits';
 import { useObjectUrl } from './useObjectUrl';
 import styles from './FilePreview.module.css';
 
@@ -17,6 +19,36 @@ interface AudioViewProps {
   lines: TranscriptLine[];
   /** khung dưới thanh phát khi chưa có transcript (Chưa có transcript, Dán transcript…); không có: null */
   ask: ReactNode;
+  /** đoạn trích tô trên ghi âm (Trình Preview); không có: không tô */
+  citeHits?: CiteHits;
+}
+
+/** Một đoạn trích trên ghi âm: giây bắt đầu, kết thúc. */
+interface ClockHit {
+  hit: CiteHit;
+  start: number;
+  end: number;
+}
+
+/**
+ * Đoạn trích có mốc giờ, theo giây; đoạn đang chọn sau cùng.
+ * @param citeHits  đoạn trích
+ * @returns         các đoạn
+ */
+function clockHitsOf(citeHits: CiteHits | undefined): ClockHit[] {
+  return (citeHits?.hits ?? [])
+    .flatMap((hit) =>
+      'start' in hit.place
+        ? [
+            {
+              hit,
+              start: parseClock(hit.place.start) ?? 0,
+              end: parseClock(hit.place.end) ?? 0,
+            },
+          ]
+        : [],
+    )
+    .sort((first, second) => Number(first.hit.id === citeHits?.currentId) - Number(second.hit.id === citeHits?.currentId));
 }
 
 /**
@@ -24,13 +56,23 @@ interface AudioViewProps {
  * @param props  xem AudioViewProps
  * @returns      thanh phát kèm lời thoại, hoặc thanh phát của trình duyệt kèm khung transcript
  */
-export function AudioView({ blob, fileName, lines, ask }: AudioViewProps) {
+export function AudioView({ blob, fileName, lines, ask, citeHits }: AudioViewProps) {
   const audioUrl = useObjectUrl(blob);
   if (!audioUrl) return null;
-  if (lines.length) return <TranscriptPlayer audioUrl={audioUrl} lines={lines} />;
+  if (lines.length) return <TranscriptPlayer audioUrl={audioUrl} lines={lines} citeHits={citeHits} />;
   return (
     <div className={styles.audio}>
-      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg
+        width="44"
+        height="44"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
         <path d="M9 18V5l12-2v13" />
         <circle cx="6" cy="18" r="3" />
         <circle cx="18" cy="16" r="3" />
@@ -46,9 +88,10 @@ export function AudioView({ blob, fileName, lines, ask }: AudioViewProps) {
  * Thanh phát tự vẽ và lời thoại.
  * @param audioUrl  đường dẫn tạm của ghi âm
  * @param lines     các câu của transcript
+ * @param citeHits  đoạn trích tô; không có: không tô
  * @returns         khung ghi âm có transcript
  */
-function TranscriptPlayer({ audioUrl, lines }: { audioUrl: string; lines: TranscriptLine[] }) {
+function TranscriptPlayer({ audioUrl, lines, citeHits }: { audioUrl: string; lines: TranscriptLine[]; citeHits?: CiteHits }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const linesRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -61,6 +104,10 @@ function TranscriptPlayer({ audioUrl, lines }: { audioUrl: string; lines: Transc
   // Thời lượng: theo tệp; chưa đọc được thì tạm theo mốc cuối của transcript
   const total = duration || Math.max(1, ...lines.map((line) => (line.start ?? 0) + 1));
   const nowIndex = lines.findIndex((line) => line.start !== null && position >= line.start && position < (line.end ?? total));
+  const clockHits = clockHitsOf(citeHits);
+  /** Đoạn trích chứa một câu (câu bắt đầu từ mốc đầu tới trước mốc cuối của đoạn); đoạn đang chọn thắng. */
+  const lineHitOf = (line: TranscriptLine) =>
+    line.start === null ? undefined : clockHits.filter(({ start, end }) => line.start! >= start && (line.start! < end || line.start === start)).at(-1);
 
   /**
    * Tua tới một giây.
@@ -73,6 +120,23 @@ function TranscriptPlayer({ audioUrl, lines }: { audioUrl: string; lines: Transc
     setPosition(audio.currentTime);
     if (play) void audio.play();
   };
+
+  // Chọn một đoạn trích: tua tới đầu đoạn (không phát), cuộn câu đầu của đoạn vào giữa khung
+  const currentStart = clockHits.find(({ hit }) => hit.id === citeHits?.currentId)?.start;
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (currentStart === undefined || !audio) return;
+    audio.currentTime = currentStart;
+    setPosition(currentStart);
+    const box = linesRef.current;
+    const line = box?.children[lines.findIndex((transcriptLine) => transcriptLine.start !== null && transcriptLine.start >= currentStart)] as
+      HTMLElement | undefined;
+    if (box && line)
+      box.scrollTo({
+        top: box.scrollTop + line.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - line.offsetHeight) / 2,
+        behavior: 'smooth',
+      });
+  }, [currentStart, citeHits?.currentId, lines]);
 
   /** Phát / dừng; đã tới cuối thì phát lại từ đầu. */
   const togglePlay = () => {
@@ -101,7 +165,10 @@ function TranscriptPlayer({ audioUrl, lines }: { audioUrl: string; lines: Transc
     const box = linesRef.current;
     const line = box?.children[nowIndex] as HTMLElement | undefined;
     if (!playing || !box || !line) return;
-    box.scrollTo({ top: box.scrollTop + line.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - line.offsetHeight) / 2, behavior: 'smooth' });
+    box.scrollTo({
+      top: box.scrollTop + line.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - line.offsetHeight) / 2,
+      behavior: 'smooth',
+    });
   }, [nowIndex, playing]);
 
   /**
@@ -165,6 +232,20 @@ function TranscriptPlayer({ audioUrl, lines }: { audioUrl: string; lines: Transc
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
         >
+          {clockHits.map(({ hit, start, end }) => (
+            <div
+              key={hit.id}
+              data-cite-id={hit.id}
+              className={`${styles.hit} ${styles.segment} ${hit.id === citeHits?.currentId ? styles.hitCurrent : ''}`}
+              style={{
+                ...hitStyle(hit),
+                left: `${(start / total) * 100}%`,
+                width: `${(Math.max(end - start, 0) / total) * 100}%`,
+              }}
+              title={`Đoạn trích ${formatClock(start)} → ${formatClock(end)}`}
+              onPointerDown={(event) => event.stopPropagation()}
+            />
+          ))}
           <div className={styles.head} style={{ left: `${(position / total) * 100}%` }} />
         </div>
         <span className={styles.clock}>
@@ -172,18 +253,33 @@ function TranscriptPlayer({ audioUrl, lines }: { audioUrl: string; lines: Transc
         </span>
       </div>
       <div ref={linesRef} className={styles.lines} aria-label="Lời thoại">
-        {lines.map((line, index) => (
-          <div key={index} className={`${styles.line} ${index === nowIndex ? styles.lineNow : ''}`}>
-            {line.start !== null ? (
-              <button type="button" className={styles.time} aria-label={`Phát từ ${formatClock(line.start)}`} onClick={() => seek(line.start!, true)}>
-                {formatClock(line.start)}
-              </button>
-            ) : (
-              <span />
-            )}
-            <p>{line.text}</p>
-          </div>
-        ))}
+        {lines.map((line, index) => {
+          const lineHit = lineHitOf(line);
+          return (
+            <div key={index} className={`${styles.line} ${index === nowIndex ? styles.lineNow : ''}`}>
+              {line.start !== null ? (
+                <button type="button" className={styles.time} aria-label={`Phát từ ${formatClock(line.start)}`} onClick={() => seek(line.start!, true)}>
+                  {formatClock(line.start)}
+                </button>
+              ) : (
+                <span />
+              )}
+              <p>
+                {lineHit ? (
+                  <span
+                    data-cite-id={lineHit.hit.id}
+                    className={`${styles.hit} ${styles.lineHit} ${lineHit.hit.id === citeHits?.currentId ? styles.hitCurrent : ''}`}
+                    style={hitStyle(lineHit.hit)}
+                  >
+                    {line.text}
+                  </span>
+                ) : (
+                  line.text
+                )}
+              </p>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

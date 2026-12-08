@@ -1,6 +1,6 @@
 /* Hộp đếm ngược "sẽ có hiệu lực sau N giây · Hoàn tác": hình chữ nhật bo góc, nền tối, góc trái dưới màn hình.
    Một lớp màu chạy từ đầy tới hết trong 10 giây (cùng nhịp với số đếm): hết dần = sắp gửi. */
-.stack{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:80;display:grid;gap:8px;width:min(340px,calc(100vw - 32px))}
+.stack{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:85;display:grid;gap:8px;width:min(340px,calc(100vw - 32px))}
 .row{position:relative;isolation:isolate;overflow:hidden;display:grid;gap:6px;padding:16px;border-radius:12px;background:var(--fg);color:var(--surface);font-size:14px;line-height:1.5;box-shadow:var(--shadow-lg),var(--shadow);animation:rowIn .18s ease-out}
 /* lớp màu: đầy hộp lúc đầu, rút dần về bên trái; màu chuyển từ xanh sang cam khi sắp hết giờ */
 .row::before{content:"";position:absolute;inset:0;z-index:-1;transform-origin:left;background:var(--accent);opacity:.55;

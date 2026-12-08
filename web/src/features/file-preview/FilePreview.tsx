@@ -2,10 +2,21 @@
    Thanh trên: tên tệp, cỡ (PDF: số trang), Sửa / Xóa transcript (ghi âm có transcript, người sửa được nguồn), Tải về
    (ghi âm có transcript: menu chọn tệp ghi âm hay transcript .txt), nút ×. Esc hoặc × để đóng.
    Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo, không có Tải về.
-   Transcript: lưu ngay, không chờ 10 giây (docs 09); xóa xong có dòng báo kèm Hoàn tác (như bản mẫu). */
-import { useCallback, useEffect, useRef, useState } from 'react';
+   Transcript: lưu ngay, không chờ 10 giây (docs 09); xóa xong có dòng báo kèm Hoàn tác (như bản mẫu).
+   Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
+   đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn. */
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { FILE_MESSAGES, SOURCE_MESSAGES, fileExtLabel, formatFileSize, parseTranscript, previewKindOf, transcriptFileName } from '@qlcv/shared';
+import {
+  FILE_MESSAGES,
+  SOURCE_MESSAGES,
+  citePlaceText,
+  fileExtLabel,
+  formatFileSize,
+  parseTranscript,
+  previewKindOf,
+  transcriptFileName,
+} from '@qlcv/shared';
 import { useFileContent } from '../../api/files';
 import { CloseIcon } from '../../components/CloseIcon';
 import { LoadError } from '../../components/LoadError';
@@ -13,11 +24,14 @@ import { useToast } from '../../components/Toast';
 import { saveToDevice } from '../../lib/saveToDevice';
 import { useCloseOnEscape } from '../../lib/useCloseOnEscape';
 import { AudioView } from './AudioView';
+import { CITE_ICONS, CitePanel } from './CitePanel';
+import { hitStyle, type CiteHits } from './citeHits';
 import { ExcelView } from './ExcelView';
 import { ImageView } from './ImageView';
 import { PdfView } from './PdfView';
 import { PreviewMessage } from './PreviewMessage';
 import { TranscriptEditor } from './TranscriptEditor';
+import { useCitePreview, type CiteEntry, type CitePreviewOptions } from './useCitePreview';
 import { WordView } from './WordView';
 import styles from './FilePreview.module.css';
 
@@ -52,6 +66,8 @@ interface FilePreviewProps {
   file: PreviewFile | null;
   /** chỉ tệp gốc ghi âm của nguồn */
   transcript?: PreviewTranscript;
+  /** tệp của nguồn: mở thành Trình Preview (bảng Đoạn trích); giới hạn nhóm, đoạn chọn sẵn */
+  cites?: CitePreviewOptions;
   onClose: () => void;
 }
 
@@ -60,8 +76,15 @@ interface FilePreviewProps {
  * @param props  xem FilePreviewProps
  * @returns      lớp phủ toàn màn hình, hoặc không gì cả
  */
-export function FilePreview({ file, transcript, onClose }: FilePreviewProps) {
-  return file ? createPortal(<OpenFilePreview key={file.id ?? file.name} file={file} transcript={transcript} onClose={onClose} />, document.body) : null;
+export function FilePreview({ file, transcript, cites, onClose }: FilePreviewProps) {
+  return file ? createPortal(<OpenFilePreview key={file.id ?? file.name} file={file} transcript={transcript} cites={cites} onClose={onClose} />, document.body) : null;
+}
+
+/** Chú thích khi di chuột lên khung tô: việc, vị trí, chỗ hiện (theo khung Trình Preview). */
+interface HitTip {
+  entry: CiteEntry;
+  left: number;
+  top: number;
 }
 
 /**
@@ -69,9 +92,18 @@ export function FilePreview({ file, transcript, onClose }: FilePreviewProps) {
  * @param props  xem FilePreviewProps (tệp đang mở)
  * @returns      lớp phủ có thanh trên và phần xem tệp
  */
-function OpenFilePreview({ file, transcript, onClose }: FilePreviewProps & { file: PreviewFile }) {
+function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps & { file: PreviewFile }) {
   const toast = useToast();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [hitTip, setHitTip] = useState<HitTip | null>(null);
+
+  // Trình Preview: đoạn trích của tệp (chỉ tệp của nguồn)
+  const withCites = !!cites && !!file.id;
+  const citePreview = useCitePreview(file.id ?? '', cites ?? {}, withCites);
+  const { hits, currentId, shownEntries } = citePreview;
+  const citeHits: CiteHits | undefined = useMemo(() => (withCites ? { hits, currentId } : undefined), [withCites, hits, currentId]);
   const [extraMeta, setExtraMeta] = useState('');
   const showExtraMeta = useCallback((metaText: string) => setExtraMeta(metaText), []);
   // Transcript: đang sửa (chữ ban đầu; không sửa: null), vừa xóa (chữ đã xóa, để Hoàn tác)
@@ -96,6 +128,38 @@ function OpenFilePreview({ file, transcript, onClose }: FilePreviewProps & { fil
   }, []);
   useCloseOnEscape(true, onClose);
 
+  // Chọn một đoạn: cuộn tệp tới khung tô (trang PDF, Word dựng dần nên chờ tới khi có, tối đa 3 giây)
+  useEffect(() => {
+    if (!currentId) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const mark = bodyRef.current?.querySelector(`[data-cite-id="${CSS.escape(currentId)}"]`);
+      if (mark) mark.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      if (mark || ++tries > 30) window.clearInterval(timer);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [currentId]);
+
+  /**
+   * Đoạn trích của khung tô dưới con trỏ.
+   * @param target  phần tử dưới con trỏ
+   * @returns       đoạn trích; không phải khung tô: undefined
+   */
+  const entryAt = (target: EventTarget) => {
+    const citeId = target instanceof Element ? target.closest<HTMLElement>('[data-cite-id]')?.dataset.citeId : undefined;
+    return citeId ? shownEntries.find((entry) => entry.cite.id === citeId) : undefined;
+  };
+
+  /**
+   * Di chuột trên tệp: lên khung tô thì hiện việc và vị trí.
+   * @param event  sự kiện con trỏ
+   */
+  const showHitTip = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const entry = event.pointerType === 'mouse' ? entryAt(event.target) : undefined;
+    const box = overlayRef.current?.getBoundingClientRect();
+    if (!entry || !box) return setHitTip(null);
+    setHitTip({ entry, left: Math.min(event.clientX - box.left + 14, box.width - 312), top: event.clientY - box.top + 18 });
+  };
   const kind = previewKindOf(file.name);
   const transcriptText = kind === 'audio' ? (transcript?.text ?? null) : null;
   const canEditTranscript = kind === 'audio' && !!transcript?.canEdit && !file.missing;
@@ -170,26 +234,48 @@ function OpenFilePreview({ file, transcript, onClose }: FilePreviewProps & { fil
 
   /** Phần xem tệp theo trạng thái: mất tệp, đang sửa transcript, đang tải, lỗi, hoặc cách xem theo loại tệp. */
   const renderBody = () => {
-    if (file.missing) return <PreviewMessage title="Mất tệp">{FILE_MESSAGES.missing}</PreviewMessage>;
+    if (file.missing) {
+      return (
+        <div className={styles.lostWrap}>
+          <PreviewMessage title="Mất tệp">{FILE_MESSAGES.missing}</PreviewMessage>
+          {withCites && shownEntries.length > 0 && (
+            <div className={styles.lostCites}>
+              {shownEntries.map(({ cite, group }) => (
+                <q key={cite.id} data-cite-id={cite.id} className={`${styles.lostCite} ${cite.id === currentId ? styles.hitCurrent : ''}`} style={hitStyle(group)}>
+                  {cite.text}
+                </q>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
     if (editingText !== null) {
       return <TranscriptEditor fileName={file.name} initialText={editingText} busy={busy} onCancel={() => setEditingText(null)} onSave={(text) => void saveTranscript(text)} />;
     }
     if (!content) return contentQuery.isError ? <LoadError message={contentQuery.error.message} /> : <PreviewMessage>Đang tải tệp…</PreviewMessage>;
-    if (kind === 'image') return <ImageView blob={content} fileName={file.name} />;
-    if (kind === 'pdf') return <PdfView blob={content} onMeta={showExtraMeta} />;
-    if (kind === 'word') return <WordView blob={content} />;
-    if (kind === 'excel') return <ExcelView blob={content} />;
-    if (kind === 'audio') return <AudioView blob={content} fileName={file.name} lines={transcriptText ? parseTranscript(transcriptText) : []} ask={transcriptAsk} />;
+    if (kind === 'image') return <ImageView blob={content} fileName={file.name} citeHits={citeHits} />;
+    if (kind === 'pdf') return <PdfView blob={content} onMeta={showExtraMeta} citeHits={citeHits} />;
+    if (kind === 'word') return <WordView blob={content} citeHits={citeHits} />;
+    if (kind === 'excel') return <ExcelView blob={content} citeHits={citeHits} />;
+    if (kind === 'audio') {
+      return <AudioView blob={content} fileName={file.name} lines={transcriptText ? parseTranscript(transcriptText) : []} ask={transcriptAsk} citeHits={citeHits} />;
+    }
     return <PreviewMessage title="Chưa xem trước được loại tệp này">Tải tệp về máy để mở.</PreviewMessage>;
   };
 
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="file-preview-name">
+    <div ref={overlayRef} className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="file-preview-name">
       <div className={styles.bar}>
-        <span id="file-preview-name" className={styles.name}>
-          {file.name}
+        <span className={styles.kind} data-kind={kind ?? undefined}>
+          {fileExtLabel(file.name)}
         </span>
-        <span className={styles.meta}>{metaText}</span>
+        <span className={styles.headText}>
+          <span id="file-preview-name" className={styles.name}>
+            {file.name}
+          </span>
+          <span className={styles.meta}>{metaText}</span>
+        </span>
         {canEditTranscript && transcriptText && editingText === null && (
           <>
             <button type="button" className={`${styles.barButton} ${styles.danger}`} disabled={busy} onClick={() => void removeTranscript()}>
@@ -201,11 +287,47 @@ function OpenFilePreview({ file, transcript, onClose }: FilePreviewProps & { fil
           </>
         )}
         {content && !file.missing && <DownloadButton fileName={file.name} size={file.size} content={content} transcriptText={transcriptText} />}
+        {withCites && (
+          <button
+            type="button"
+            className={styles.citeToggle}
+            aria-pressed={citePreview.panelOpen}
+            title="Bảng đoạn trích"
+            onClick={() => citePreview.showPanel(!citePreview.panelOpen)}
+          >
+            {CITE_ICONS.list}
+            <span className={styles.citeToggleText}>Đoạn trích</span>
+            {citePreview.total > 0 && <b className={styles.citeToggleCount}>{citePreview.total}</b>}
+          </button>
+        )}
         <button ref={closeButtonRef} type="button" className={styles.close} aria-label="Đóng" title="Đóng (Esc)" onClick={onClose}>
           <CloseIcon strokeWidth={1.8} />
         </button>
       </div>
-      <div className={styles.body}>{renderBody()}</div>
+      <div className={styles.main}>
+        {withCites && citePreview.panelOpen && <CitePanel preview={citePreview} onLeave={onClose} />}
+        <div
+          ref={bodyRef}
+          className={`${styles.body} ${withCites ? styles.viewing : ''} ${currentId ? styles.hasCurrent : ''}`}
+          onClick={(event) => {
+            const entry = withCites ? entryAt(event.target) : undefined;
+            if (!entry) return;
+            citePreview.setCurrentId(entry.cite.id);
+            citePreview.showPanel(true);
+          }}
+          onPointerMove={withCites ? showHitTip : undefined}
+          onPointerLeave={() => setHitTip(null)}
+        >
+          {renderBody()}
+        </div>
+      </div>
+      {hitTip && (
+        <div className={styles.hitTip} style={{ left: Math.max(12, hitTip.left), top: hitTip.top }}>
+          <span className={styles.hitTipDot} style={{ background: hitTip.entry.group.line }} />
+          <b>{hitTip.entry.group.task.title}</b>
+          <small>{citePlaceText(hitTip.entry.cite.place)}</small>
+        </div>
+      )}
     </div>
   );
 }
