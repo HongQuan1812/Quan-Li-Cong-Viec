@@ -1,0 +1,25 @@
+/* Ô chọn có nhóm, danh sách tự vẽ (components/form/group-select.js) */
+.gs{position:relative;min-width:0}
+.gsBtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:9px 12px 9px 14px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);color:var(--fg);text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.gsBtn>svg{flex:none;color:var(--muted);transition:transform .15s}
+.gsBtn[aria-expanded=true]>svg{transform:rotate(180deg)}
+.gsBtn:focus-visible,.gsBtn[aria-expanded=true]{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+.gsBtn.isEmpty .gsText{color:var(--faint)}
+.gsBtn:disabled{cursor:default;background:var(--surface-2);color:var(--muted)}
+.gsBtn:disabled>svg{opacity:.4}
+.gsText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsList{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;max-height:320px;overflow-y:auto;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);display:grid;gap:2px;animation:pop .12s ease-out}
+.gsList[hidden]{display:none}
+.gsGroup{display:grid;gap:1px}
+.gsGroup+.gsGroup{margin-top:4px;padding-top:6px;border-top:1px solid var(--line)}
+.gsHead{padding:4px 10px 2px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.gsOpt{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:var(--fg);font-size:14px;text-align:left;cursor:pointer}
+.gsOpt>small{color:var(--muted);font-size:12.5px}
+.gsOpt:hover,.gsOpt:focus-visible{outline:none;background:var(--hover)}
+.gsOpt[aria-selected=true]{background:var(--accent-soft);font-weight:600}
+.gsTick{margin-left:auto;display:none;color:var(--accent)}
+.gsOpt[aria-selected=true] .gsTick{display:inline-flex}
+.gsAdd{color:var(--accent);font-weight:500}
+/* nút thêm cùng hàng tên nhóm */
+.gsGroup>.gsHead:has(.gsHeadAdd){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 0 10px}
+.gsHeadAdd{width:auto;min-height:30px;padding:4px 10px;font-size:13px;letter-spacing:0;text-transform:none}

@@ -1,0 +1,38 @@
+/* Dữ liệu mẫu: nguồn */
+
+const SEED_SOURCES=[
+ {id:'s1',issuer:'Trưởng phòng Đào tạo',by:'u2',createdAt:'2026-11-23T11:05',type:'Văn bản',title:'Kết luận họp giao ban phòng tuần 48',date:'2026-11-23T08:30',files:[{id:'df1',name:'ket-luan-giao-ban-tuan-48.pdf',size:248000}],
+  text:'Kết luận của Trưởng phòng tại buổi giao ban:\n1. Cập nhật thời khóa biểu học kỳ II lên cổng thông tin sau khi các khoa chốt lịch.\n2. Gửi thông báo đăng ký học phần học kỳ II cho toàn bộ sinh viên.\n3. Hoàn thành báo cáo tình hình học vụ tháng 11 gửi Ban giám hiệu.'},
+ {id:'s11',issuer:'Trưởng phòng Đào tạo',by:'u2',createdAt:'2026-11-23T11:10',type:'Văn bản',title:'Bảng phân công tuần 48',date:'2026-11-23T08:30',files:[{id:'df2',name:'phan-cong-tuan-48.xlsx',size:31000,changedAt:'2026-11-26T09:12'}],
+  text:'Bảng phân công kèm kết luận giao ban tuần 48: người làm, hạn của từng việc (thông báo đăng ký học phần, báo cáo học vụ tháng 11…).'},
+ {id:'s2',issuer:'Phòng Đào tạo',by:'u3',createdAt:'2026-11-27T16:40',type:'Ghi âm',title:'Ghi âm họp phòng ngày 27/11/2026',date:'2026-11-27T14:00',files:[{id:'df3',name:'hop-phong-27-11.m4a',size:1680000}],
+  text:'Cuộc họp phòng bàn hai việc chính. Trưởng phòng yêu cầu làm sớm đợt xét tốt nghiệp tháng 12: tổng hợp danh sách sinh viên đủ điều kiện để trình hội đồng. Đơn xin miễn học phần đang tồn nhiều, cần xử lý dứt điểm trong tuần tới.'},
+ {id:'s3',issuer:'Trưởng phòng Đào tạo',by:'u2',createdAt:'2026-11-18T14:20',type:'Văn bản',title:'Kết luận của Trưởng phòng về công tác học vụ',date:'2026-11-18T10:15',files:[{id:'df4',name:'ket-luan-cong-tac-hoc-vu.docx',size:52000}],
+  text:'Trưởng phòng giao nhiệm vụ:\n- Rà soát các đề cương học phần còn thiếu, đề nghị các khoa bổ sung.\n- Lập kế hoạch tổ chức thi kết thúc học phần học kỳ I.\n- Chuẩn bị hồ sơ phục vụ kiểm định chương trình đào tạo.\nHạn nộp đề cương học phần bổ sung về Phòng: trước ngày 15/12/2026.'},
+ {id:'s4',team:'t1',shared:['t2'],issuer:'Phòng Đào tạo',by:'u1',ai:true,createdAt:'2026-11-29T10:15',type:'Văn bản',title:'Thông báo kế hoạch tuyển sinh văn bằng 2 đợt 1 năm 2027',date:'2026-11-29T09:40',files:[{id:'df8',name:'thong-bao-tuyen-sinh-vb2-dot-1-2027.pdf',size:186000}],
+  text:'Phòng Đào tạo thông báo:\n1. Xây dựng và đăng thông báo tuyển sinh văn bằng 2 đợt 1 năm 2027 trên cổng thông tin.\n2. Chuẩn bị biểu mẫu hồ sơ đăng ký xét tuyển và hướng dẫn nộp hồ sơ trực tuyến.\n3. Tổng hợp số liệu tuyển sinh văn bằng 2 năm 2026 để làm căn cứ xác định chỉ tiêu.'},
+ {id:'s5',issuer:'Phòng Đào tạo',by:'u3',createdAt:'2026-11-16T09:30',type:'Ghi âm',title:'Ghi âm giao ban phòng tuần 47',date:'2026-11-16T08:00',files:[{id:'df9',name:'giao-ban-tuan-47.m4a',size:980000}],
+  text:'Giao ban tuần 47 tập trung cho kỳ thi kết thúc học phần học kỳ I. Tổ khảo thí rà soát danh sách phòng thi và gửi các khoa trước thứ Sáu. Bộ phận văn bằng hoàn thành in phôi bằng tốt nghiệp đợt tháng 10.'},
+ {id:'s6',issuer:'Ban giám hiệu',by:'u2',createdAt:'2026-11-11T08:10',type:'Văn bản',title:'Công văn của Ban giám hiệu về kế hoạch năm học 2026–2027',date:'2026-11-10T16:20',files:[{id:'df10',name:'cong-van-bgh-ke-hoach-nam-hoc-2026-2027.pdf',size:142000}],
+  text:'Ban giám hiệu đề nghị Phòng Đào tạo:\n1. Xây dựng kế hoạch đào tạo năm học 2026–2027, trình trước ngày 15/12/2026.\n2. Tổng hợp nhu cầu mở lớp học phần học kỳ hè từ các khoa.'},
+ {id:'s8',issuer:'Trưởng phòng Đào tạo',by:'u2',createdAt:'2026-11-28T08:20',type:'Hình ảnh',title:'Tin nhắn Zalo của Trưởng phòng về danh sách thi lại',date:'2026-11-28T08:02',files:[{id:'df5',name:'tin-nhan-zalo-truong-phong.jpg',size:214000}],
+  text:'Trưởng phòng nhắn nhóm Zalo của phòng: Tổ khảo thí lập danh sách sinh viên thi lại học kỳ I, gửi các khoa trước ngày 10/12. Mọi người cập nhật tiến độ trên hệ thống.'},
+ {id:'s9',issuer:'Văn phòng Ban giám hiệu',by:'u3',createdAt:'2026-12-01T08:05',type:'Hình ảnh',title:'Ảnh chụp email của Ban giám hiệu về lịch bảo vệ khóa luận',date:'2026-11-30T16:45',files:[{id:'df6',name:'email-bgh-lich-bao-ve-khoa-luan.png',size:162000}],
+  text:'Ban giám hiệu gửi email đề nghị Phòng Đào tạo:\n1. Lập lịch bảo vệ khóa luận tốt nghiệp đợt tháng 1/2027, gửi Ban giám hiệu trước ngày 20/12/2026.\n2. Thông báo lịch cho sinh viên và giảng viên hướng dẫn chậm nhất 2 tuần trước ngày bảo vệ.'},
+ {id:'s10',issuer:'Tổ khảo thí',by:'u1',ai:true,createdAt:'2026-11-29T15:20',type:'Hình ảnh',title:'Ảnh chụp bảng trắng họp tổ khảo thí tuần 49',date:'2026-11-29T15:00',files:[{id:'df7',name:'bang-trang-hop-to-khao-thi.jpg',size:1320000,missing:true}],
+  text:'Bảng trắng họp tổ khảo thí, việc tuần 49:\n1. In đề thi học kỳ I, xong trước 08/12.\n2. Phân công cán bộ coi thi theo lịch thi.\n3. Kiểm tra phòng máy thi trực tuyến.'},
+ {id:'s7',issuer:'Phòng Đào tạo và các khoa',by:'u1',createdAt:'2026-11-05T15:45',type:'Ghi âm',title:'Ghi âm họp với các khoa về thời khóa biểu',date:'2026-11-05T13:30',files:[{id:'df11',name:'hop-cac-khoa-thoi-khoa-bieu.m4a',size:770000}],
+  text:'Phòng Đào tạo họp với các khoa về thời khóa biểu học kỳ II. Các khoa thống nhất chốt lịch giảng dạy trước ngày 05/12. Phòng sẽ gửi bản dự thảo thời khóa biểu để các khoa góp ý.'},
+ {id:'s12',issuer:'Tổ khảo thí',by:'u3',createdAt:'2026-11-30T17:10',type:'Ghi âm',title:'Ghi âm họp tổ khảo thí về lịch thi học kỳ I',date:'2026-11-30T15:30',files:[{id:'df12',name:'hop-to-khao-thi-lich-thi-hk1.m4a',size:1180000}],
+  text:'Tổ khảo thí họp rà soát lịch thi kết thúc học phần học kỳ I. Chưa có transcript, cần tạo để AI trích việc.'},
+ {id:'s13',issuer:'Phòng Công tác sinh viên',by:'u3',createdAt:'2026-12-01T09:20',type:'Ghi âm',title:'Ghi âm trao đổi với Phòng Công tác sinh viên về học bổng',date:'2026-12-01T08:45',files:[{id:'df13',name:'trao-doi-ctsv-hoc-bong.mp3',size:640000}],
+  text:''},
+ {id:'s20',team:'t2',shared:[],issuer:'Phòng Đào tạo',by:'u1',createdAt:'2026-12-01T16:30',type:'Văn bản',title:'Phân công trực tư vấn tuyển sinh tháng 12',date:'2026-12-01T16:00',files:[{id:'df14',name:'phan-cong-truc-tu-van-tuyen-sinh-thang-12.docx',size:38000}],
+  text:'Nhóm cộng tác viên trực tư vấn tuyển sinh văn bằng 2:\n1. Trực fanpage, trả lời tin nhắn trong ngày.\n2. Trực bàn tư vấn tại sảnh A các buổi sáng thứ Bảy.\n3. Tổng hợp câu hỏi thường gặp gửi Phòng Đào tạo cuối mỗi tuần.'},
+ // s10: tệp tải lên đã mất trên máy chủ (missing, vd bị xóa nhầm) → Mất tệp · s11: tệp tải lên đã sửa trên máy chủ sau khi thêm (changedAt) → Tệp đã sửa
+ // nguồn có tệp gốc trên Google Drive: sd1 tệp đã sửa trên Drive sau khi thêm (đoạn trích có thể lệch) · sd2 tệp đã bị xóa khỏi Drive (Mất tệp)
+ {id:'sd1',issuer:'Phòng Đào tạo',by:'u1',createdAt:'2026-12-02T10:00',type:'Văn bản',title:'Kế hoạch đào tạo năm học 2027',date:'2026-12-02T09:00',files:[{id:'dg6',name:'Kế hoạch đào tạo năm học 2027.docx',size:87000,drive:{account:'leminhanh@gmail.com',fileId:'gd6',by:'u1',modifiedAt:'2026-12-02T09:30'}}],
+  text:'Dự thảo kế hoạch đào tạo năm học 2027: lịch học kỳ, đợt thi, mốc xét tốt nghiệp.'},
+ {id:'sd2',issuer:'Khoa Luật Dân sự',by:'u3',createdAt:'2026-11-21T08:15',type:'Văn bản',title:'Biên bản họp khoa Luật Dân sự ngày 20/11',date:'2026-11-20T14:00',files:[{id:'dg8',name:'Biên bản họp khoa Luật Dân sự 20-11.pdf',size:164000,drive:{account:'nguyenvankhoa@gmail.com',fileId:'gd8',by:'u3',modifiedAt:'2026-11-20T17:30'}}],
+  text:'Khoa đề nghị Phòng Đào tạo điều chỉnh lịch thi học phần Luật Dân sự 2 và bổ sung giảng viên hướng dẫn khóa luận.'},
+];

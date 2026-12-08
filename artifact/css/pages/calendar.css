@@ -1,0 +1,172 @@
+/* Trang Lịch: năm / tháng / tuần, dòng đăng kí, hộp Chốt người, mục Đăng kí */
+.calNav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0 14px;padding:0 24px}
+/* thân lịch (năm / tháng / tuần) cách viền thẻ như tiêu đề */
+.tableCard>.calScroll,.tableCard>.calYear,.tableCard>.sumBody{margin:0 24px 24px}
+.calNav .calViews{margin-right:8px;flex:0 0 auto}
+@media (max-width:620px){
+.calNav{padding:0 16px;margin-top:14px}
+.tableCard>.calScroll,.tableCard>.calYear,.tableCard>.sumBody{margin:0 16px 16px}
+}
+.calNav .btn{min-height:34px;padding:0 12px}
+.calRange{font-size:15px;margin-left:4px}
+.calScroll{overflow-x:auto;scrollbar-width:thin;padding-bottom:4px}
+.calEmpty{margin:6px 2px;font-size:12.5px;color:var(--faint)}
+/* tuần: trục giờ, mỗi việc một khối đặt theo giờ */
+.calWeek{min-width:940px;--cols:56px repeat(7,minmax(120px,1fr))}
+.cwHead,.cwBody{display:grid;grid-template-columns:var(--cols)}
+.cwDay{display:flex;justify-content:flex-start;align-items:baseline;gap:6px;white-space:nowrap;padding:6px 8px;margin:0 2px 6px;border-radius:9px;font-size:13px;font-weight:600}
+.cwDay b{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.cwDay.isToday{background:var(--accent-soft)}
+.cwDay.isToday b{color:var(--accent)}
+.cwBody{position:relative;border-top:1px solid var(--line)}
+.cwSpan{display:grid;grid-template-columns:var(--cols);grid-auto-flow:row dense;gap:3px 0;padding:4px 0 6px;border-top:1px solid var(--line);position:relative}
+.cwSpanLabel{position:absolute;left:0;top:7px;width:56px;padding-right:8px;text-align:right;font-size:11.5px;line-height:1.25;color:var(--faint)}
+.cwHours{position:relative}
+.cwHours span{position:absolute;right:8px;transform:translateY(-50%);font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.cwHours span:first-child{transform:none;top:2px!important}
+.cwCol{position:relative;border-left:1px solid var(--line);background-image:repeating-linear-gradient(to bottom,transparent 0 calc(var(--hour) - 1px),var(--line) calc(var(--hour) - 1px) var(--hour))}
+.cwCol.isToday{background-color:color-mix(in srgb,var(--accent-soft) 60%,transparent)}
+.cwSlot{position:absolute;left:0;right:0;height:var(--hour);border:0;background:none;padding:4px 6px;text-align:left;cursor:pointer;font:inherit;font-size:12px;color:transparent}
+.cwSlot:hover,.cwSlot:focus-visible{background:var(--surface-2);color:var(--muted)}
+.cwItem{margin-left:2px;padding:4px 7px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+@media (hover:hover){
+.cwItem:hover{z-index:2;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+}
+/* khối việc của lịch tuần, tháng: thu gọn chỉ hiện một phần; bấm chỗ nào trên khối cũng mở việc (link tên việc phủ cả khối, nút Đăng kí nằm trên) */
+.calBlock{position:absolute;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:3px;overflow:hidden;border-radius:8px;font-size:12px;cursor:pointer}
+.calBlock>*{flex-shrink:0}
+.calBlock .calTitle{font-size:12.5px;line-height:1.3}
+.calBlock .calTitle::after{content:'';position:absolute;inset:0;z-index:0}
+.calBlock .calRegBtn{position:relative;z-index:1}
+/* khối cao vừa: tên tối đa 2 dòng, người làm 1 dòng · khối thấp: tên 1 dòng cạnh giờ */
+.calBlock .calTitle,.calBlock .calPeople{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
+.calBlock.isMid .calTitle{-webkit-line-clamp:2}
+.calBlock.isMid .calPeople{-webkit-line-clamp:1}
+.calBlock.isShort{gap:1px;padding-top:3px;padding-bottom:3px}
+.calBlock.isShort .calTitle{-webkit-line-clamp:1}
+.calBlock.isShort .calPeople,.calBlock.isShort .calRegLine{display:none}
+/* trạng thái trên lịch: mọi việc ở mọi kiểu xem đều báo bằng màu vạch trái (chú thích dưới lịch); nhãn trạng thái chỉ hiện khi khối mở ra */
+.calBlock .pill{display:none;font-size:11.5px;padding:2px 9px 2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.calBlock .pill::before{display:inline-block;margin:0 6px 1px 0;vertical-align:middle}
+/* khối mở ra đủ nội dung, nằm trên các khối khác: máy có chuột thì di chuột vào · chọn bằng bàn phím · màn hình cảm ứng thì nhấn giữ (lớp isPeek, xem peek.js) · khối cùng nhóm với khối đang mở (isPeekLinked) */
+:is(html:not(.touchInput) .calBlock:hover,.calBlock:focus-within,.calBlock.isPeek,.calBlock.isPeekLinked){z-index:4;height:auto!important;min-height:var(--h);min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+:is(html:not(.touchInput) .calBlock:hover,.calBlock:focus-within,.calBlock.isPeek,.calBlock.isPeekLinked) :is(.calTitle,.calPeople){-webkit-line-clamp:unset}
+:is(html:not(.touchInput) .calBlock:hover,.calBlock:focus-within,.calBlock.isPeek,.calBlock.isPeekLinked) :is(.calTime,.pill){display:block}
+:is(html:not(.touchInput) .calBlock:hover,.calBlock:focus-within,.calBlock.isPeek,.calBlock.isPeekLinked) .calPeople{display:-webkit-box}
+:is(html:not(.touchInput) .calBlock:hover,.calBlock:focus-within,.calBlock.isPeek,.calBlock.isPeekLinked) .calRegLine{display:flex}
+:is(html:not(.touchInput) .calBlock:hover,.calBlock:focus-within,.calBlock.isPeek,.calBlock.isPeekLinked) .calInline{display:none}
+/* nhãn nhóm (Lịch của tôi): chỉ hiện khi khối mở ra, như nhãn trạng thái */
+.calHeadRow{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;max-width:100%;min-width:0}
+.calHeadRow .calTitle{min-width:0}
+.calBlock .calTeam{flex:none;line-height:1.3;display:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+:is(html:not(.touchInput) .calBlock:hover,.calBlock:focus-within,.calBlock.isPeek,.calBlock.isPeekLinked) .calTeam{display:block}
+.cwNow{position:absolute;z-index:3;left:-1px;right:0;height:2px;background:var(--danger);pointer-events:none}
+.cwNow::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
+/* tháng: lưới ngày */
+.calMonth{min-width:760px}
+.cmHead,.cmWeek{display:grid;grid-template-columns:repeat(7,minmax(100px,1fr))}
+.cmHead span{padding:0 8px 6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.cmGrid{border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cmWeek{grid-template-rows:36px repeat(var(--lanes),24px) minmax(24px,1fr);row-gap:2px;min-height:118px}
+.cmDay{grid-row:1/-1;padding:5px 6px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.cmDay.isOut{background:var(--surface-2)}
+.cmDay.isOut .cmNum{color:var(--faint)}
+.cmTop{display:flex;align-items:center;justify-content:space-between}
+.cmNum{min-width:28px;height:28px;border:0;border-radius:999px;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--fg);cursor:pointer;font-variant-numeric:tabular-nums}
+.cmNum:hover{background:var(--surface-2)}
+/* bấm chỗ trống trong ô ngày cũng sang lịch tuần: nút số ngày phủ cả ô; thanh việc, nút + nằm trên */
+.cmDay{position:relative;cursor:pointer}
+.cmNum::after{content:'';position:absolute;inset:0;z-index:0}
+.cmDay:hover{background:color-mix(in srgb,var(--surface-2) 55%,transparent)}
+.cmDay.isOut:hover{background:var(--surface-2)}
+.cmAdd{position:relative;z-index:2}
+.cmDay.isToday .cmNum{background:var(--accent);color:var(--on-accent)}
+.cmAdd{width:26px;height:26px;border:0;border-radius:999px;background:none;color:var(--faint);font:inherit;font-size:16px;cursor:pointer;opacity:0}
+.cmDay:hover .cmAdd,.cmAdd:focus-visible{opacity:1}
+.cmAdd:hover{background:var(--surface-2);color:var(--fg)}
+@media(hover:none){
+.cmAdd{opacity:1}
+}
+/* thanh việc nằm ngang (lịch tháng, dải Cả ngày của lịch tuần): ô giữ chỗ trong lưới; khối việc (calBlock) nổi bên trong, thu gọn một dòng */
+.calBarCell{position:relative;min-width:0;min-height:22px;margin:0 4px}
+.calBarCell.cutL{margin-left:0}
+.calBarCell.cutR{margin-right:0}
+.calBar{--h:22px;top:0;left:0;right:0;height:var(--h)}
+.calBar.calBlock{padding:2px 6px;border-radius:6px;border-left:3px solid var(--c);background:var(--surface-2);color:var(--fg)}
+.calBarCell.toLeft>.calBar{left:auto;width:100%}
+.calBarCell.toTop>.calBar{top:auto;bottom:0}
+.calBar .calTitle{font-size:12px;font-weight:400;line-height:1.4}
+.calBar .calTime{display:none}
+.calBar:hover{background:color-mix(in srgb,var(--c) 14%,var(--surface))}
+.calBar.isLong{background:color-mix(in srgb,var(--c) 16%,var(--surface))}
+.calBar.isLong .calTitle,:is(html:not(.touchInput) .calBar:hover,.calBar:focus-within,.calBar.isPeek,.calBar.isPeekLinked) .calTitle{font-weight:600}
+.calBar.isLong:hover{background:color-mix(in srgb,var(--c) 26%,var(--surface))}
+.calBarCell.cutL>.calBar{border-left-style:dashed;border-top-left-radius:0;border-bottom-left-radius:0}
+.calBarCell.cutR>.calBar{border-top-right-radius:0;border-bottom-right-radius:0}
+.calInlineTime{font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums}
+.calCount{font-style:normal;color:var(--s-reg-fg);font-weight:600}
+.calCount.need{color:var(--danger)}
+.cmMore{position:relative;z-index:1;justify-self:start;align-self:start;margin-left:4px;border:0;background:none;padding:1px 6px;font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:6px}
+.cmMore:hover{background:var(--surface-2);color:var(--fg)}
+/* năm: 12 tháng */
+.calYear{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.cyMonth{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 14px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font:inherit;color:var(--fg);text-align:left;cursor:pointer}
+.cyMonth:hover{border-color:var(--line-2);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.cyMonth.isToday{background:color-mix(in srgb,var(--accent-soft) 60%,var(--surface))}
+.cyMonth.isToday .cyHead b{color:var(--accent)}
+.cyMonth:hover .cyHead b{text-decoration:underline}
+.cyMonth .calEmpty{margin:0}
+.calTime{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.calTitle{color:var(--fg);font-weight:600;font-size:13px;line-height:1.35;text-decoration:none}
+.calTitle:hover{text-decoration:underline}
+.calPeople{color:var(--muted);line-height:1.35}
+@media (hover:none){
+/* nhấn giữ trên màn hình cảm ứng: không hiện menu của trình duyệt, không bôi chọn chữ */
+.calBlock,.calBlock a,.tlTile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+}
+.tableCard>.calKey{margin:-8px 24px 20px}
+@media (max-width:620px){
+.tableCard>.calKey{margin:-4px 16px 14px}
+}
+.calRegLine{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%}
+.calRegLine small{color:var(--faint)}
+.calRegBtn{border:1px solid var(--s-reg-fg);background:var(--surface);color:var(--s-reg-fg);border-radius:999px;padding:3px 6px;white-space:nowrap;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.calRegBtn:hover{background:var(--s-reg-bg)}
+.calRegMine{color:var(--ok);font-size:12px;font-weight:600;text-align:center}
+.calRegBtn.isCancel{border-color:var(--line);color:var(--danger);font-weight:500}
+.calRegBtn.isCancel:hover{background:var(--danger-soft);border-color:var(--danger)}
+/* hộp Chốt người */
+.arrNote{margin:0 0 12px;font-size:14px;line-height:1.5}
+.arrNote b{color:var(--text)}
+.arrNote span{color:var(--muted);font-size:13px}
+.arrList{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:52vh;overflow:auto}
+.arrRow{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.arrHead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;font-size:13.5px}
+.arrHead span{color:var(--muted);font-size:12.5px}
+.arrHead .need{color:var(--danger)}
+.arrPeople{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:3px}
+.arrPeople li{font-size:13px}
+.arrPick{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:5px 8px;margin:0 -8px;border-radius:7px;cursor:pointer}
+.arrPick:hover{background:var(--hover,color-mix(in srgb,var(--line) 40%,transparent))}
+.arrPick .arrName{font-weight:600}
+.arrPick small{color:var(--muted);margin-left:auto}
+.arrPick:has(input:checked) .arrName{color:var(--ok)}
+.arrPick.isOff{opacity:.5;cursor:not-allowed}
+.arrPick.isOff input{cursor:not-allowed}
+.arrTag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.arrHead .arrCount.muted{color:var(--muted)}
+/* mục Đăng kí ở trang chi tiết ca */
+.regList{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.regList li{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.regList li:last-child{border-bottom:0}
+.regNo{font-variant-numeric:tabular-nums;color:var(--faint);text-align:right}
+.regList small{color:var(--muted);font-variant-numeric:tabular-nums}
+.regName{display:inline-flex;align-items:center;gap:10px;min-width:0}
+/* người đã đọc / chưa đọc: các ô xếp hàng ngang, xuống dòng khi hết chỗ */
+.regChips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.regChip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:1px solid var(--line);border-radius:999px;font-size:13.5px}
+.regChipText{display:grid;line-height:1.25}
+.regChipText small{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.regChip.isUnread{color:var(--muted)}
+.regChip.isUnread .avatar{background:var(--line);color:var(--muted)}
+.calBlock.isPeek,.tlTile.isPeek .tlFull{animation:peekIn .16s ease-out;transform-origin:top left}

@@ -1,0 +1,39 @@
+/* Trang Cấu hình, Giao diện */
+/* ---------- Cấu hình (SettingsPage.module.css): lưới thẻ, tên thẳng tên, mô tả thẳng mô tả (subgrid) ---------- */
+.setGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:16px}
+.setCard{display:grid;grid-template-columns:44px minmax(0,1fr);grid-row:span 2;grid-template-rows:subgrid;gap:4px 14px;align-content:start;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);color:var(--fg);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.setCard:hover{border-color:var(--line-2);box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.14)}
+.setIcon{grid-column:1;grid-row:1/-1;align-self:start;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.setTitle{grid-column:2;font-size:16px;font-weight:600}
+.setDesc{grid-column:2;font-size:13px;color:var(--muted)}
+/* chọn giao diện: mỗi lựa chọn một thẻ có hình xem trước */
+.themeGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:14px;margin-top:18px}
+.themeOpt{position:relative;display:grid;gap:10px;padding:12px;border:1px solid var(--line-2);border-radius:var(--r-lg);cursor:pointer;background:var(--surface)}
+.themeOpt:hover{background:var(--hover)}
+.themeOpt:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.themeOpt:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
+.themeOpt input{position:absolute;opacity:0;pointer-events:none}
+.themeName{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.themeName::before{content:"";width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-2);background:var(--surface);flex:none}
+.themeOpt:has(input:checked) .themeName::before{border:5px solid var(--accent)}
+.themeOpt small{font-size:12.5px;color:var(--muted);margin-top:-6px}
+.prev{display:flex;height:96px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.prev>span{flex:1;padding:10px;display:grid;gap:6px;align-content:start}
+.prev i{display:block;height:8px;border-radius:4px}
+.pl{background:#F6F7FA}
+.pl i{background:#E1E6EE}
+.pl i:first-child{background:#0A7CC6;width:40%}
+.pd{background:#0F131A}
+.pd i{background:#262F3E}
+.pd i:first-child{background:#5CBDF3;width:40%}
+/* ---------- Kho nguồn ---------- */
+.box{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);overflow:hidden}
+.m{font-size:12px;color:var(--muted);margin-top:4px}
+.text{white-space:pre-wrap;line-height:1.75;margin:16px 0;padding:16px;background:var(--surface-2);border-radius:var(--r);font-size:14px}
+
+/* Quản lí tài khoản: nhãn vai trò (Người dùng xám, Admin xanh đậm), SĐT / CCCD chữ số thẳng cột */
+.rolePill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.rolePill.role_user{background:var(--surface-2);color:var(--muted)}
+.rolePill.role_admin{background:var(--accent);color:#fff}
+.numText{font-variant-numeric:tabular-nums;letter-spacing:.02em;white-space:nowrap}
+.acctEmail{overflow-wrap:anywhere}

@@ -1,0 +1,8 @@
+/* Chớp sáng rồi tắt (flash.js): lớp phủ màu chính hiện lên rồi mờ dần, không đè lên cách khối tự vẽ */
+@keyframes flashFade{0%,30%{opacity:1}100%{opacity:0}}
+:where(.isFlash){position:relative}
+.isFlash:not(tr)::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;
+  background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 2px var(--accent);animation:flashFade 1.6s ease-out forwards}
+/* dòng bảng: hàng không có lớp phủ được, tô từng ô */
+@keyframes flashCell{0%,30%{background-color:color-mix(in srgb,var(--accent) 16%,transparent)}100%{background-color:transparent}}
+tr.isFlash>td{animation:flashCell 1.6s ease-out}

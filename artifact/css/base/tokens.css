@@ -1,0 +1,44 @@
+/* Biến màu, cỡ chữ, bo góc (sáng / tối) */
+/* biến màu, cỡ chữ, nền sáng / tối */
+/* Giao diện theo Cổng xử lí đơn: biến màu (tokens.css), thanh menu ngang / menu trượt (AppLayout), bộ công cụ bảng (table.module.css) */
+:root{
+  --bg:#F6F7FA;--surface:#FFFFFF;--surface-2:#F0F3F8;--hover:#E9EEF5;--line:#E1E6EE;--line-2:#CCD4E1;
+  --fg:#141B2D;--muted:#576074;--faint:#7D8698;
+  --accent:#0A7CC6;--accent-ink:#065D96;--accent-soft:#E2F1FB;--on-accent:#FFFFFF;
+  --side-2:#F0F3F8;--side-fg:#4B5468;--side-strong:#141B2D;--side-line:#E1E6EE;
+  --focus:#0A7CC6;--danger:#B4412F;--danger-soft:#FBEEEB;--ok:#16705B;--mark:#FBE9A0;
+  --chart-3:#A86B0A;--toast-bg:#F0FDFA;--toast-fg:#0F766E;--toast-line:#14B8A6;
+  --s-nop-bg:#DFF4F8;--s-nop-fg:#0A6A82;--s-xet-bg:#E6EFFC;--s-xet-fg:#1F5FBF;--s-bs-bg:#FAF1D6;--s-bs-fg:#8A6510;
+  --s-bsg-bg:#F2EFF7;--s-bsg-fg:#665092;--s-duyet-bg:#E6F2EE;--s-duyet-fg:#16705B;--s-tc-bg:#FBEEEB;--s-tc-fg:#A93C2C;
+  --gray-dot:#8E97A8;--s-reg-bg:#FBE9F3;--s-reg-fg:#A1306F;
+  --shadow-lg:0 24px 60px -20px rgba(16,24,40,.28);
+  --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:10px;--r-lg:16px;--nav-h:64px;color-scheme:light}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme=light]){
+  --bg:#0F131A;--surface:#161C26;--surface-2:#1C2330;--hover:#232B3A;--line:#262F3E;--line-2:#344055;
+  --fg:#E5EAF2;--muted:#9AA5B8;--faint:#7C879A;--accent:#5CBDF3;--accent-ink:#93D3F8;--accent-soft:#13304A;--on-accent:#06182A;
+  --side-2:#1C2330;--side-fg:#A2ADBF;--side-strong:#EEF2F8;--side-line:#262F3E;
+  --chart-3:#E8B54F;--focus:#5CBDF3;--danger:#EC8B7C;--danger-soft:#33201C;--ok:#5CC3A6;--mark:#5A4E17;
+  --toast-bg:#10302C;--toast-fg:#7FE0D3;--toast-line:#14B8A6;
+  --s-nop-bg:#123139;--s-nop-fg:#74CFE4;--s-xet-bg:#1A2940;--s-xet-fg:#8CB8F2;--s-bs-bg:#332B15;--s-bs-fg:#E8C66A;
+  --s-bsg-bg:#2A2536;--s-bsg-fg:#BFAEE3;--s-duyet-bg:#1C3530;--s-duyet-fg:#7FD3B9;--s-tc-bg:#33201C;--s-tc-fg:#EE9586;--gray-dot:#6B7689;--s-reg-bg:#3A1D2E;--s-reg-fg:#F0A3CC;
+  --shadow-lg:0 24px 60px -20px rgba(0,0,0,.65);color-scheme:dark}
+}
+:root[data-theme=dark]{
+  --bg:#0F131A;--surface:#161C26;--surface-2:#1C2330;--hover:#232B3A;--line:#262F3E;--line-2:#344055;
+  --fg:#E5EAF2;--muted:#9AA5B8;--faint:#7C879A;--accent:#5CBDF3;--accent-ink:#93D3F8;--accent-soft:#13304A;--on-accent:#06182A;
+  --side-2:#1C2330;--side-fg:#A2ADBF;--side-strong:#EEF2F8;--side-line:#262F3E;
+  --chart-3:#E8B54F;--focus:#5CBDF3;--danger:#EC8B7C;--danger-soft:#33201C;--ok:#5CC3A6;--mark:#5A4E17;
+  --toast-bg:#10302C;--toast-fg:#7FE0D3;--toast-line:#14B8A6;
+  --s-nop-bg:#123139;--s-nop-fg:#74CFE4;--s-xet-bg:#1A2940;--s-xet-fg:#8CB8F2;--s-bs-bg:#332B15;--s-bs-fg:#E8C66A;
+  --s-bsg-bg:#2A2536;--s-bsg-fg:#BFAEE3;--s-duyet-bg:#1C3530;--s-duyet-fg:#7FD3B9;--s-tc-bg:#33201C;--s-tc-fg:#EE9586;--gray-dot:#6B7689;--s-reg-bg:#3A1D2E;--s-reg-fg:#F0A3CC;
+  --shadow-lg:0 24px 60px -20px rgba(0,0,0,.65);color-scheme:dark}
+@media (prefers-color-scheme:dark){
+:root:not([data-theme=light]) .kindSrc{background:#3A2A12;color:#F3C27A}
+:root:not([data-theme=light]) .kindTask{background:#163020;color:#86D6A5}
+}
+:root[data-theme=dark] .todoGroup.isScrolled > .todoGroupHead{ border-bottom-color:var(--line-2); box-shadow:0 10px 20px -4px rgba(0,0,0,.9),0 2px 4px rgba(0,0,0,.6); }
+@media (prefers-color-scheme:dark){
+:root:not([data-theme=light]) .todoGroup.isScrolled > .todoGroupHead{ border-bottom-color:var(--line-2); box-shadow:0 10px 20px -4px rgba(0,0,0,.9),0 2px 4px rgba(0,0,0,.6); }
+}

@@ -1,0 +1,37 @@
+/* Ô Thời gian của việc: hạn chót, khung thời gian, cả ngày, lặp lại */
+.spanBox.isAllDay .timeInput{display:none}
+.spanBox[data-repeat="on"] .hintOnce,.spanBox:not([data-repeat="on"]) .hintRepeat,.spanBox:not([data-repeat="on"]) .spanRepeat:has([name=split]){display:none}
+[data-splithint][hidden]{display:none}
+.spanOpts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;margin:2px 0 10px 42px}
+.spanCheck{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.spanCheck input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.spanRepeat{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.spanRepeat span{color:var(--muted)}
+.spanRepeat select{width:auto;min-width:min(190px,100%)}
+/* dòng Lặp lại: nhãn và ô chọn co theo khung, ô chọn không vượt quá bề ngang (điện thoại) */
+.spanRepeat{max-width:100%;min-width:0}
+.spanRepeat select{flex:1 1 auto;min-width:0;max-width:100%}
+.spanRepeat span{flex:none}
+.spanRepeat[hidden]{display:none}
+.spanBox .dowPick{margin:0 0 10px 42px}
+.spanBox .dowPick[hidden]{display:none}
+.spanLine{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
+.spanLine>span:first-child{font-size:13.5px;color:var(--muted)}
+/* dòng Từ / Đến quá hẹp (điện thoại nhỏ): giờ xuống dưới ngày, để ngày hiện đủ */
+.spanLine{container-type:inline-size}
+@container (max-width:290px){.spanLine .dateTime{grid-template-columns:minmax(0,1fr)}}
+.timeSpan{display:flex;align-items:center;gap:8px}
+.timeSpan .timeInput{flex:1;min-width:0}
+.whenRow{display:grid;grid-template-columns:minmax(0,1fr) 120px auto 120px;align-items:center;gap:8px}
+@media(max-width:620px){
+.whenRow{grid-template-columns:1fr auto 1fr}
+.whenRow .dateWrap{grid-column:1/-1}
+}
+.dowPick{display:flex;flex-wrap:wrap;gap:6px}
+.dowOpt{position:relative}
+.dowOpt input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.dowOpt span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:36px;padding:0 10px;border-radius:999px;border:1px solid var(--line-2);font-size:13px;font-weight:500}
+.dowOpt input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.dowOpt input:focus-visible+span{outline:2px solid var(--focus);outline-offset:2px}
+/* điện thoại nhỏ: dòng Cả ngày / Lặp lại và chọn thứ trong tuần dùng hết bề ngang, không thụt theo cột Từ / Đến */
+@media(max-width:360px){.spanOpts{margin-left:0}.spanBox .dowPick{margin-left:0}}

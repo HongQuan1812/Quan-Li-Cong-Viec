@@ -1,0 +1,37 @@
+/* Nút: nút thường / chính / nguy hiểm, nút chữ, nút ↻, vòng quay đang tải */
+.refresh{display:inline-grid;place-items:center;width:30px;height:30px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+.refresh:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+.refresh:disabled{cursor:progress}
+.refresh.spinning svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font-weight:500;font-size:14px;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .15s,border-color .15s}
+.btn:hover{background:var(--hover)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.pri:hover{background:var(--accent-ink);border-color:var(--accent-ink)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+.linkbtn{border:0;background:none;color:var(--accent);font-weight:500;font-size:13px;padding:4px 2px;cursor:pointer}
+.linkbtn:hover{text-decoration:underline;text-underline-offset:3px}
+.linkbtn.mutedLink{color:var(--muted)}
+.linkbtn:disabled{color:var(--muted);opacity:.5;cursor:not-allowed;text-decoration:none}
+.btn.btnDanger{color:var(--danger)}
+.btn.btnDanger:hover{background:var(--danger-soft);border-color:var(--danger)}
+.btn.btnDangerFill{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.btnDangerFill:hover{filter:brightness(.92)}
+.btn.btnDanger:disabled:hover{background:none;border-color:var(--line)}
+.x{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;flex:none}
+.x:hover{background:var(--hover);color:var(--fg)}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line-2);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){
+.spin{animation:none}
+}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--hover);color:var(--fg)}
+/* thao tác xóa, bỏ, từ chối, hủy, ngắt: chữ / biểu tượng đỏ, di chuột nền đỏ nhạt */
+.btn.ghost.btnDanger{color:var(--danger)}
+.btn.ghost.btnDanger:hover{background:var(--danger-soft);color:var(--danger)}
+.linkbtn.dangerLink{color:var(--danger)}
+.linkbtn.dangerLink:disabled{color:var(--muted)}
+.x.isDanger{color:var(--danger)}
+.x.isDanger:hover{background:var(--danger-soft);color:var(--danger)}

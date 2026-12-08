@@ -1,0 +1,29 @@
+/* Thẻ tổ hợp nguồn, hộp xác nhận */
+/* thẻ tổ hợp nguồn: lưới thẻ như Cấu hình; tên, mô tả, khung nguồn, chân thẻ thẳng hàng giữa các thẻ (subgrid) */
+.grpGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;padding:8px 24px 24px}
+.grpCard{display:grid;grid-row:span 4;grid-template-rows:subgrid;gap:14px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);color:var(--fg);text-decoration:none;transition:border-color .15s,box-shadow .15s}
+.grpCard:hover{border-color:var(--line-2);box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px -12px rgba(16,24,40,.14)}
+.grpHead{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;align-items:start}
+.grpHead .setIcon{grid-row:1/span 2}
+.grpTitle{font-size:16px;font-weight:600;line-height:1.35}
+.grpHead .pill{justify-self:start}
+.grpDesc{font-size:13px;color:var(--muted)}
+.grpSrcs{list-style:none;margin:0;padding:6px;border-radius:12px;background:var(--surface-2);display:grid;align-content:start;gap:2px}
+.grpSrcs li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;font-size:13.5px}
+.grpSrcs li>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grpSrcs .more{grid-template-columns:1fr;color:var(--muted);font-size:12.5px}
+.grpSrcIcon{display:grid;place-items:center;color:var(--muted)}
+/* dòng nhóm nằm ngay dưới khung nguồn; dòng cuối thẳng hàng giữa các thẻ dù thẻ có dòng nhóm hay không */
+.grpBottom{display:grid;align-content:end;gap:10px}
+.grpFoot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+/* dòng cuối thẻ: nhãn mất tệp bên trái, nút xóa bên phải; luôn có (kể cả trống) để chân thẻ thẳng hàng giữa các thẻ */
+.grpLost{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:24px;margin-top:-4px;padding-right:32px}
+.grpEmpty{padding:28px 24px;color:var(--muted);font-size:13.5px;text-align:center}
+/* nút xóa trên thẻ tổ hợp: nằm góc dưới bên phải của thẻ */
+/* khung bọc thẻ vẫn chia hàng theo lưới chung (subgrid) để đầu thẻ, mô tả, danh sách nguồn, chân thẻ thẳng hàng giữa các thẻ */
+.grpCardWrap{position:relative;display:grid;grid-row:span 4;grid-template-rows:subgrid;min-width:0}
+.grpCardWrap>.grpCard{min-width:0}
+.grpDel{position:absolute;right:14px;bottom:18px}
+.grpCardWrap.isPendingDel>.grpCard{opacity:.45}
+.confirmText{margin:0 0 20px;line-height:1.6}
+.confirmFoot{display:flex;justify-content:flex-end;gap:10px}

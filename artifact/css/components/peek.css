@@ -1,0 +1,3 @@
+/* Nhấn giữ để xem đủ (màn hình cảm ứng) */
+/* nhấn giữ: khối mở rộng ra mượt, không bật ra đột ngột */
+@keyframes peekIn{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:none}}

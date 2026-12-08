@@ -1,0 +1,129 @@
+/* Danh sách việc dạng to-do */
+/* Danh sách công việc: tập trung vào việc cần làm thay vì các cột hồ sơ. */
+.todoIntro{ color:var(--muted); font-size:13px; margin: -8px 24px 14px; }
+.todoGroups{ margin: 4px 24px 16px; border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+.todoGroup + .todoGroup{ border-top:1px solid var(--line); }
+.todoGroupHead{ position:relative; z-index:1; background:var(--surface); display:flex; align-items:center; gap:10px; padding:11px 16px; cursor:pointer; list-style:none; user-select:none; transition:background .15s; }
+.todoGroupHead::-webkit-details-marker{ display:none; }
+.todoGroupHead:hover{ background:var(--hover); }
+.todoGroupHead:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.todoGroupHead h3{ margin:0; color:var(--fg); font-size:13.5px; font-weight:600; }
+.todoDot{ width:8px; height:8px; border-radius:50%; flex:none; }
+.todoGroupHead .todoCount{ color:var(--muted); font-size:12.5px; font-variant-numeric:tabular-nums; }
+.todoChevron{ color:var(--faint); flex:none; transition:transform .16s; }
+.todoGroup[open] .todoChevron{ transform:rotate(90deg); }
+.todoGroup[open] > .todoGroupHead{ border-bottom:1px solid var(--line); transition:background .15s,box-shadow .15s; }
+.todoGroup.isScrolled > .todoGroupHead{ box-shadow:0 6px 10px -6px rgba(16,24,40,.22); }
+.todoGroup.isEmpty .todoGroupHead h3, .todoGroup.isEmpty .todoCount{ color:var(--faint); }
+.todoGroup.isEmpty .todoDot{ opacity:.45; }
+.todoList{ display:grid; grid-auto-rows:max-content; gap:8px; max-height:640px; overflow-y:auto; overscroll-behavior:auto; padding:10px 12px; background:var(--surface-2); scrollbar-color:var(--line-2) transparent; scrollbar-width:thin; }
+.todoList:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
+.todoGroupEmpty{ color:var(--faint); font-size:13px; padding:4px 4px; }
+.todoItem{ display:flex; align-items:flex-start; gap:14px; padding:16px 18px; border:1px solid var(--line); border-radius:12px; color:var(--fg); text-decoration:none; background:var(--surface); transition:background .15s,border-color .15s,box-shadow .15s; }
+.todoItem:hover{ background:var(--hover); border-color:var(--line-2); color:var(--fg); }
+.todoItem:focus-visible{ outline:3px solid var(--accent); outline-offset:-3px; }
+.todoLink{ display:flex; align-items:flex-start; gap:14px; flex:1; min-width:0; color:inherit; text-decoration:none; }
+.todoLink:hover{ color:inherit; }
+.todoLink:focus-visible{ outline:3px solid var(--accent); outline-offset:4px; border-radius:6px; }
+.todoCheck{ --tick:#17836b; width:22px; height:22px; padding:0; border:2px solid var(--line-2); border-radius:6px; flex:none; margin-top:1px; display:grid; place-items:center; background:var(--surface); text-decoration:none; transition:border-color .18s,background .18s,transform .18s; }
+.todoCheck svg{ width:16px; height:16px; fill:none; stroke:white; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:22; stroke-dashoffset:22; transition:stroke-dashoffset .28s ease .08s, stroke .15s; }
+.todoCheck.is-done{ border-color:var(--tick); }
+.todoCheck.is-go{ border-color:transparent; background:transparent; position:relative; }
+.todoCheck.is-go .todoDash{ position:absolute; inset:-2px; width:22px; height:22px; fill:none; stroke:var(--line-2); stroke-width:1.6; stroke-dasharray:2 2; stroke-linecap:round; transition:stroke .15s; }
+.todoItem:hover .todoCheck.is-go .todoDash{ stroke:var(--faint); }
+.todoCheck.is-mine{ border-color:var(--tick); background:color-mix(in srgb,var(--tick) 14%,var(--surface)); }
+.todoCheck.is-mine svg{ stroke:var(--tick); stroke-dashoffset:0; }
+.todoCheck.is-half{ opacity:.75; background:linear-gradient(90deg,var(--line-2) 50%,transparent 50%); }
+.todoItem.completed .todoCheck,.todoCheck.is-checked,.todoItem.isTicking .todoCheck{ background:var(--tick); border-color:var(--tick); }
+.todoItem.completed .todoCheck svg,.todoCheck.is-checked svg,.todoItem.isTicking .todoCheck svg,.todoItem.isTicking button.todoCheck:hover svg{ stroke:white; stroke-dashoffset:0; opacity:1; }
+.todoItem.isTicking button.todoCheck:hover{ filter:brightness(1.1); }
+.todoTitleText{ background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px; transition:background-size .35s ease, color .35s; }
+.todoItem.isStruck .todoTitleText{ background-size:100% 1.5px; color:var(--muted); }
+.todoItem.isLeaving{ overflow:hidden; opacity:0; transform:scale(.97); max-height:0 !important; padding-top:0; padding-bottom:0; border-width:0; margin-bottom:-8px; transition:opacity .2s, transform .2s, max-height .36s ease, padding .36s ease, margin .36s ease, border-width .36s; }
+.todoMain{ flex:1; min-width:0; }
+.todoTitle{ display:block; font-weight:650; font-size:14px; line-height:1.5; overflow-wrap:anywhere; }
+.todoItem.completed .todoTitle{ color:var(--muted); }
+.todoMeta{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; color:var(--muted); font-size:12.5px; margin-top:8px; }
+.todoMeta .pill{ font-size:12px; }
+/* Hạn là tín hiệu hành động; mốc tạo chỉ là metadata cho thứ tự mặc định. */
+.todoDue{ display:inline-flex; align-items:baseline; gap:5px; color:var(--fg); font-weight:600; }
+.todoDue::before{ content:'Hạn chót'; color:var(--faint); font-size:11px; font-weight:500; line-height:inherit; text-transform:uppercase; letter-spacing:.04em; }
+.todoDue.isWhen::before{ content:'Diễn ra'; }
+.todoDue.isLate{ color:var(--s-tc-fg); }
+.todoPeople{ display:grid; gap:4px; color:var(--muted); font-size:12.5px; line-height:1.5; margin-top:8px; }
+.todoPeople b{ color:var(--faint); font-weight:500; }
+.todoOrigin{ display:flex; align-items:center; gap:7px; color:var(--muted); font-size:12px; margin-top:9px; overflow-wrap:anywhere; }
+.todoOrigin .originIcon{ width:23px; height:23px; border-radius:6px; }
+.todoOrigin .originIcon svg{ width:14px; height:14px; }
+.todoOriginText{ min-width:0; }
+.todoOriginType{ color:var(--faint); }
+.todoGo{ align-self:center; color:var(--faint); font-size:13px; white-space:nowrap; }
+.todoEmpty{ text-align:center; color:var(--muted); padding:28px 12px; }
+@media(max-width:600px){
+.todoList{ max-height:none; }
+.todoGroups{ margin:4px 16px 12px; }
+.todoIntro{ margin:0 16px 12px; }
+.todoItem,.todoLink{ gap:11px; }
+.todoItem{ padding:14px; }
+.todoGo{ font-size:0; }
+.todoGo:after{ content:'›'; font-size:20px; }
+}
+.todoTitleRow{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.todoTeam{font-size:12px;flex:none}
+/* nhãn nhóm công việc cạnh tên việc */
+.todoWg{flex:none;font-size:12px;font-weight:600;line-height:1.5;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:1px 9px}
+/* khung Theo nhóm công việc (trang Phân công): tổng số nhóm + nút tạo; danh sách nhóm dài thì cuộn */
+/* dòng nhóm công việc: nút sửa, xóa nằm ngay sau tên (lớp phủ có bản sao tên vô hình để đẩy nút tới đúng chỗ), số việc và % vẫn thẳng cột */
+/* Việc của tôi: ba khung thống kê (trạng thái, theo nhóm, nhóm công việc của tôi) */
+.dash.two.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* vòng tròn và chú thích đứng giữa khung (khung hẹp thì chú thích xuống dưới vòng) */
+.dash.two.three .dwrap{justify-content:center}
+/* hẹp hơn: hai khung một hàng, khung cuối một hàng riêng; hẹp nữa: mỗi hàng một khung */
+@media(max-width:1300px){.dash.two.three{grid-template-columns:repeat(2,minmax(0,1fr))}.dash.two.three>:nth-child(3){grid-column:1/-1}}
+@media(max-width:1100px){.dash.two.three{grid-template-columns:minmax(0,1fr)}}
+/* ô chọn Nhóm công việc của tôi ở trang việc */
+.myWgSel{max-width:100%;min-height:30px;padding:2px 8px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
+.myWgSel:hover{border-color:var(--accent)}
+.wgLg .li{grid-template-columns:16px minmax(0,max-content) 0 minmax(0,1fr) 2.6em 3.2em}
+.wgLg .li>span{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wgLg .li>b{grid-column:5;text-align:right}
+.wgLg .li>small{grid-column:6}
+.wgLg .li i.wgIco{width:16px;height:16px;border-radius:0;background:none;display:grid;place-items:center}
+.wgIco svg path:first-child{fill:currentColor;fill-opacity:.22}
+/* lớp phủ dùng đúng khung cột của dòng (cột cố định, tên co theo chỗ trống): bản sao tên vô hình ở cột 2, hai nút ở cột 3 nên luôn nằm ngay sau tên, tên dài thì rút gọn bằng … chứ không đè lên nút */
+.wgRow{position:relative}
+.wgRow .li,.wgActs{grid-template-columns:16px minmax(0,max-content) 54px minmax(0,1fr) 2.6em 3.2em}
+.wgActs{position:absolute;inset:0;display:grid;gap:10px;align-items:center;padding:6px 8px;border:1px solid transparent;font-size:13px;pointer-events:none}
+.wgGhost{grid-column:2;visibility:hidden;white-space:nowrap;overflow:hidden}
+.wgBtns{grid-column:3;display:flex;gap:2px;margin-left:-4px}
+.wgEdit{pointer-events:auto;flex:none;display:grid;place-items:center;width:26px;height:26px;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer}
+.wgEdit:hover{background:var(--hover);color:var(--fg)}
+/* xóa: biểu tượng đỏ, di chuột nền đỏ nhạt (như các nút xóa khác) */
+.wgEdit.wgTrash{color:var(--danger)}
+.wgEdit.wgTrash:hover{background:var(--danger-soft);color:var(--danger)}
+/* nút Tạo nhóm công việc: nhỏ, nằm góc phải dưới của thẻ (thẻ chừa sẵn chỗ để nút không đè lên danh sách) */
+.card.wgCard{position:relative;padding-bottom:60px}
+.wgAdd{min-height:32px;padding:0 12px;font-size:13px}
+/* hàng cuối thẻ: câu nhắc (khi chưa có nhóm) bên trái, nút Tạo bên phải, cùng một hàng */
+.wgFoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wgFoot:empty{display:none}
+.wgFoot .wgEmpty{margin:0;min-width:0}
+.wgFoot .wgAdd{margin-left:auto;flex:none}
+.wgCard .wgFoot{position:absolute;left:20px;right:20px;bottom:16px}
+.wgLg{max-width:none;max-height:300px;overflow-y:auto;scrollbar-width:thin}
+.wgEmpty{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.5}
+/* danh sách việc ở trang chi tiết nguồn / tổ hợp: nằm trong khung chi tiết; dòng việc có thể kèm đoạn trích bên dưới */
+.dsec .todoGroups.isCompact{ margin:0; }
+.todoItem.hasExtra{ flex-wrap:wrap; }
+.todoExtra{ flex-basis:100%; min-width:0; display:grid; gap:8px; padding-left:36px; }
+.quoteToggle{ justify-self:start; display:inline-flex; align-items:center; gap:6px; border:0; background:none; padding:2px 0; font:inherit; font-size:12.5px; font-weight:500; color:var(--accent-ink); cursor:pointer; }
+.quoteToggle:hover{ text-decoration:underline; }
+.quoteChev{ display:inline-block; font-size:15px; line-height:1; transition:transform .15s; }
+.quoteToggle.open .quoteChev{ transform:rotate(90deg); }
+@media (max-width:640px){ .todoExtra{ padding-left:0; } }
+/* tiêu đề hai phần của danh sách: Trạng thái việc · Riêng bạn */
+/* trang Phân công, Việc của tôi: hai khung tách rời (Trạng thái việc, Riêng bạn), tiêu đề nằm trên khung */
+.todoGroups:has(> .todoPart){ border:0; border-radius:0; overflow:visible; display:grid; gap:16px; }
+.todoPartTitle{ margin:0 0 8px; font-size:13px; font-weight:600; color:var(--muted); }
+.todoBox{ border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+/* việc phải giao lại: ai đã rời nhóm + nút Giao lại */

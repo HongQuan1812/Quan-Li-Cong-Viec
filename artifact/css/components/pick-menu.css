@@ -1,0 +1,15 @@
+/* Ô chọn có danh sách và ô tìm (components/pick-menu.js) */
+.pickMenu{width:fit-content;max-width:100%;margin-bottom:12px}
+.pickMenu>.toolButton{max-width:100%;gap:6px}
+.pickCurrent{overflow:hidden;text-overflow:ellipsis;color:var(--fg);font-weight:600}
+.pickMenu>.toolButton.on .pickCurrent{color:inherit}
+.pickList{gap:8px;padding:10px}
+@media (min-width:621px){.pickMenu>.pickList{left:0;right:auto;width:min(340px,calc(100vw - 32px))}}
+.pickItems{display:grid;max-height:300px;overflow-y:auto}
+.pickBulk{display:flex;gap:4px}
+.pickBulk>button{border:0;background:transparent;color:var(--accent);font:inherit;font-size:13px;font-weight:600;padding:4px 8px;border-radius:6px;cursor:pointer}
+.pickBulk>button:hover{background:var(--accent-soft)}
+.pickRow{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+.pickRow[hidden]{display:none}
+.pickRow:hover{background:var(--hover)}
+.pickNone{margin:0;padding:4px 10px;color:var(--muted);font-size:13px}

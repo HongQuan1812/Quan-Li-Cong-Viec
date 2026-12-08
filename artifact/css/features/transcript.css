@@ -1,0 +1,10 @@
+/* Transcript của ghi âm (form nguồn) */
+/* Transcript trong form thêm nguồn ghi âm */
+.trChoice{display:flex;gap:8px;flex-wrap:wrap}
+.trChoice .btn[aria-pressed=true]{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.trStatus{margin:8px 0 0;font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.trStatus.ok{color:#17733F}
+.trStatus.err{color:var(--danger)}
+.trText{width:100%;margin-top:8px;font-size:13.5px;line-height:1.6;font-variant-numeric:tabular-nums}
+.sumAi{margin-top:8px}
+.sumAi[hidden]{display:none}

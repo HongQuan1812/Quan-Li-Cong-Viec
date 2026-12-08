@@ -1,0 +1,226 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý công việc</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/base/tokens.css">
+<link rel="stylesheet" href="css/base/reset.css">
+<link rel="stylesheet" href="css/layout/app-shell.css">
+<link rel="stylesheet" href="css/layout/page.css">
+<link rel="stylesheet" href="css/components/buttons.css">
+<link rel="stylesheet" href="css/components/pills.css">
+<link rel="stylesheet" href="css/components/segmented.css">
+<link rel="stylesheet" href="css/components/charts.css">
+<link rel="stylesheet" href="css/components/table.css">
+<link rel="stylesheet" href="css/components/task-row.css">
+<link rel="stylesheet" href="css/components/todo-list.css">
+<link rel="stylesheet" href="css/components/detail.css">
+<link rel="stylesheet" href="css/components/rich-text.css">
+<link rel="stylesheet" href="css/components/modal.css">
+<link rel="stylesheet" href="css/components/drawer.css">
+<link rel="stylesheet" href="css/components/form.css">
+<link rel="stylesheet" href="css/components/source-picker.css">
+<link rel="stylesheet" href="css/components/task-time-field.css">
+<link rel="stylesheet" href="css/components/toast-undo.css">
+<link rel="stylesheet" href="css/components/peek.css">
+<link rel="stylesheet" href="css/components/flash.css">
+<link rel="stylesheet" href="css/components/pick-menu.css">
+<link rel="stylesheet" href="css/components/group-select.css">
+<link rel="stylesheet" href="css/features/file-pick.css">
+<link rel="stylesheet" href="css/features/transcript.css">
+<link rel="stylesheet" href="css/features/file-viewer.css">
+<link rel="stylesheet" href="css/pages/settings.css">
+<link rel="stylesheet" href="css/pages/notify.css">
+<link rel="stylesheet" href="css/pages/groups.css">
+<link rel="stylesheet" href="css/pages/teams.css">
+<link rel="stylesheet" href="css/pages/member-info.css">
+<link rel="stylesheet" href="css/pages/calendar.css">
+<link rel="stylesheet" href="css/pages/news.css">
+</head>
+<body>
+<div class="shell" id="shell" data-menu="bar" data-topbar="full">
+  <!-- Thanh trên cùng: chỉ hiện khi dùng menu trượt. ☰ · logo · tên · icon các trang · menu tài khoản -->
+  <header class="topbar">
+    <button type="button" class="menuButton" id="menuBtn" aria-label="Mở menu" aria-controls="menu" aria-expanded="false">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span>
+    <span class="appName" id="topName">Quản lý công việc</span>
+    <nav class="iconNav" id="iconNav" aria-label="Chuyển trang nhanh"></nav>
+    <div class="acct" id="acctTop"></div>
+  </header>
+  <div class="menuBackdrop" id="backdrop" hidden></div>
+
+  <!-- Menu: các trang theo vai trò + người dùng thử nghiệm + tài khoản -->
+  <aside class="menu" id="menu" aria-label="Menu">
+    <button type="button" class="sideBtn" id="sideBtn" aria-label="Mở menu" aria-controls="menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="brand">
+      <span class="mark" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg></span>
+      <div><p class="school">Phòng Đào tạo</p><p class="appName">Quản lý công việc</p></div>
+      <button type="button" class="iconButton close" id="menuClose" aria-label="Đóng menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <nav class="nav" id="nav" aria-label="Điều hướng"></nav>
+    <div class="spacer"></div>
+    <div class="roleSwitch"><label for="meSel">Người dùng (thử nghiệm)</label><select id="meSel"></select></div>
+    <div class="foot">
+      <div class="acct" id="acctSide"></div>
+      <div class="account"><strong id="meName"></strong><span id="meRolesText"></span></div>
+    </div>
+  </aside>
+
+  <main class="page" id="app"></main>
+</div>
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="drawer" aria-label="Chi tiết" aria-hidden="true"></aside>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span></div>
+<div class="undoStack" id="undoStack"></div>
+
+<!-- Nền: tiện ích, cấu hình, ngày giờ, đăng kí hành động bấm -->
+<script src="js/core/actions.js"></script>
+<script src="js/core/config.js"></script>
+<script src="js/core/dates.js"></script>
+<script src="js/core/utils.js"></script>
+<!-- Luật nghiệp vụ (không vẽ giao diện) -->
+<script src="js/domain/permissions.js"></script>
+<script src="js/domain/schedule.js"></script>
+<script src="js/domain/signup.js"></script>
+<script src="js/domain/sources.js"></script>
+<script src="js/domain/task-status.js"></script>
+<script src="js/domain/tasks.js"></script>
+<script src="js/domain/teams.js"></script>
+<script src="js/domain/users.js"></script>
+<script src="js/domain/member-info.js"></script>
+<script src="js/domain/membership.js"></script>
+<script src="js/domain/news.js"></script>
+<!-- Dữ liệu mẫu -->
+<script src="js/data/ai-mock.js"></script>
+<script src="js/data/file-mock.js"></script>
+<script src="js/data/drive-mock.js"></script>
+<script src="js/data/seed-people-teams.js"></script>
+<script src="js/data/seed-tasks.js"></script>
+<script src="js/data/seed-calendar.js"></script>
+<script src="js/data/seed-groups.js"></script>
+<script src="js/data/seed-sources.js"></script>
+<script src="js/data/seed-member-info.js"></script>
+<script src="js/data/seed-news.js"></script>
+<!-- Trạng thái: dữ liệu lưu, trạng thái giao diện, hoàn tác -->
+<script src="js/core/storage.js"></script>
+<script src="js/core/ui-state.js"></script>
+<script src="js/core/undo.js"></script>
+<!-- Thành phần giao diện dùng chung -->
+<script src="js/components/drawer.js"></script>
+<script src="js/components/icons.js"></script>
+<script src="js/components/app-menu.js"></script>
+<script src="js/components/cards/chart-card.js"></script>
+<script src="js/components/cards/list-card.js"></script>
+<script src="js/components/charts/chart-key.js"></script>
+<script src="js/components/charts/donut.js"></script>
+<script src="js/components/charts/heatmap.js"></script>
+<script src="js/components/charts/legend.js"></script>
+<script src="js/components/charts/chart-hover.js"></script>
+<script src="js/components/charts/stat-tile.js"></script>
+<script src="js/components/charts/status-card.js"></script>
+<script src="js/components/charts/storage-bar.js"></script>
+<script src="js/components/charts/team-load.js"></script>
+<script src="js/components/delete-button.js"></script>
+<script src="js/components/detail-head.js"></script>
+<script src="js/components/detail-layout.js"></script>
+<script src="js/components/flash.js"></script>
+<script src="js/components/form/date-input.js"></script>
+<script src="js/components/form/fields.js"></script>
+<script src="js/components/form/owner-share-field.js"></script>
+<script src="js/components/form/form-buttons.js"></script>
+<script src="js/components/form/source-picker.js"></script>
+<script src="js/components/form/group-select.js"></script>
+<script src="js/components/form/task-time-field.js"></script>
+<script src="js/components/linked-task-history.js"></script>
+<script src="js/components/modal.js"></script>
+<script src="js/components/page-head.js"></script>
+<script src="js/components/peek.js"></script>
+<script src="js/components/period-nav.js"></script>
+<script src="js/components/pick-menu.js"></script>
+<!-- cần makePeriod, pickMenu ở trên -->
+<script src="js/components/charts/member-work.js"></script>
+<script src="js/components/pills.js"></script>
+<script src="js/components/quick-filter.js"></script>
+<script src="js/components/refresh-button.js"></script>
+<script src="js/components/rich-text/rich-content.js"></script>
+<script src="js/components/rich-text/rich-editor.js"></script>
+<script src="js/components/search-field.js"></script>
+<script src="js/components/segmented.js"></script>
+<script src="js/components/share-section.js"></script>
+<script src="js/components/signup-ui.js"></script>
+<script src="js/components/tab-bar.js"></script>
+<script src="js/components/table/data-table.js"></script>
+<script src="js/components/table/table-state.js"></script>
+<script src="js/components/table/table-fields.js"></script>
+<script src="js/components/table/table-tools.js"></script>
+<script src="js/components/task-list-card.js"></script>
+<script src="js/components/task-row.js"></script>
+<script src="js/components/toast.js"></script>
+<script src="js/components/todo-list.js"></script>
+<!-- Tính năng: tệp, đoạn trích, transcript, AI -->
+<script src="js/features/ai/ai-actions.js"></script>
+<script src="js/features/ai/ai-notices.js"></script>
+<script src="js/features/citations/citation-picker.js"></script>
+<script src="js/features/export/xlsx-writer.js"></script>
+<script src="js/features/files/document-preview.js"></script>
+<script src="js/features/files/download.js"></script>
+<script src="js/features/files/file-model.js"></script>
+<script src="js/features/files/file-pick.js"></script>
+<script src="js/features/files/google-drive.js"></script>
+<script src="js/features/files/file-viewer.js"></script>
+<script src="js/features/transcript/transcript.js"></script>
+<!-- Form (hộp thoại nhập liệu) -->
+<script src="js/forms/group-form.js"></script>
+<script src="js/forms/member-form.js"></script>
+<script src="js/forms/member-info-form.js"></script>
+<script src="js/forms/post-form.js"></script>
+<script src="js/forms/join-flow.js"></script>
+<script src="js/forms/report-form.js"></script>
+<script src="js/forms/role-form.js"></script>
+<script src="js/forms/share-form.js"></script>
+<script src="js/forms/source-form.js"></script>
+<script src="js/forms/task-form.js"></script>
+<script src="js/forms/team-form.js"></script>
+<!-- Trang -->
+<script src="js/pages/board.js"></script>
+<script src="js/pages/calendar/arrange.js"></script>
+<script src="js/pages/calendar/calendar-day.js"></script>
+<script src="js/pages/calendar/calendar-month.js"></script>
+<script src="js/pages/calendar/calendar-page.js"></script>
+<script src="js/pages/calendar/calendar-week.js"></script>
+<script src="js/pages/calendar/calendar-year.js"></script>
+<script src="js/pages/group-detail.js"></script>
+<script src="js/pages/groups.js"></script>
+<script src="js/pages/members.js"></script>
+<script src="js/pages/me.js"></script>
+<script src="js/pages/my-tasks.js"></script>
+<script src="js/pages/news.js"></script>
+<script src="js/pages/roles.js"></script>
+<script src="js/pages/settings.js"></script>
+<script src="js/pages/notify-settings.js"></script>
+<script src="js/pages/source-detail.js"></script>
+<script src="js/pages/sources.js"></script>
+<script src="js/pages/task-detail.js"></script>
+<script src="js/pages/team-page.js"></script>
+<script src="js/pages/teams-list.js"></script>
+<script src="js/pages/users.js"></script>
+<!-- Điều hướng, vẽ trang, sự kiện, giao diện sáng / tối -->
+<script src="js/core/click-events.js"></script>
+<script src="js/core/demo-user-switch.js"></script>
+<script src="js/core/keyboard-events.js"></script>
+<script src="js/core/render.js"></script>
+<script src="js/core/router.js"></script>
+<script src="js/core/theme.js"></script>
+<!-- Khởi động -->
+<script src="js/core/boot.js"></script>
+</body>
+</html>
+
+</body></html>

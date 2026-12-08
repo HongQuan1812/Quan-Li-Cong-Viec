@@ -1,0 +1,48 @@
+/* Form: ô có nhãn, nhóm ô, báo lỗi, ô ngày, danh sách chọn, hàng nút */
+/* form một cột co theo khung (minmax 0): nội dung rộng không đẩy form tràn khỏi hộp thoại trên điện thoại */
+.f{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.fieldGroup{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;margin:0;padding:16px 18px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.fieldGroup>legend{padding:0 6px;margin-left:-6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.fieldGroup.solo>.field>span:first-child{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* ô nhập có nhãn (như Field của cổng): ô bắt buộc có dấu * đỏ; sai thì câu báo lỗi đỏ dưới ô, viền đỏ */
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;align-content:start;font-weight:500;font-size:13.5px;min-width:0;color:var(--fg)}
+.field small{font-weight:400;color:var(--muted);font-size:12.5px}
+.reqMark{color:var(--danger);font-weight:600}
+.fieldError{color:var(--danger);font-size:12.5px;font-weight:500}
+.field [aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 12%,transparent)}
+/* ô ngày dd/mm/yyyy (như DateInput của cổng): nút lịch nằm trong ô, bên phải */
+.dateWrap{position:relative;display:block;min-width:0}
+.dateTime{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px}
+/* điện thoại: ô giờ hẹp lại, ô ngày bớt lề phải, để ngày dd/mm/yyyy hiện đủ (kể cả dòng Từ / Đến của khung thời gian) */
+@media(max-width:620px){.dateTime{grid-template-columns:minmax(0,1fr) 96px}.dateWrap>input:first-child{padding-right:36px}.dateWrap>.calBtn,.dateWrap>.datePicker{right:2px}}
+/* điện thoại nhỏ: ô giờ xuống dưới ô ngày */
+@media(max-width:360px){.dateTime{grid-template-columns:minmax(0,1fr)}}
+.dateWrap>input:first-child{width:100%;padding-right:44px}
+.calBtn{position:absolute;top:50%;right:6px;transform:translateY(-50%);display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.calBtn:hover{background:var(--hover);color:var(--fg)}
+/* ô ngày gốc: trong suốt, phủ đúng nút lịch; bấm vào là trình duyệt tự mở lịch (không cần showPicker, vốn bị chặn trong iframe) */
+.dateWrap>.datePicker{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:32px;height:32px;min-height:0;padding:0;border:0;border-radius:50%;opacity:0;cursor:pointer;overflow:hidden}
+.datePicker::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;cursor:pointer}
+.dateWrap:has(.datePicker:hover) .calBtn{background:var(--hover);color:var(--fg)}
+.dateWrap:has(.datePicker:focus-visible) .calBtn{outline:2px solid var(--focus);outline-offset:1px}
+/* danh sách chọn nhiều (như hộp Sao lưu ngay của cổng) */
+.choiceList{display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;font-weight:400}
+.choice{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;font-size:14px;font-weight:500}
+.choice+.choice{border-top:1px solid var(--line)}
+.choice:hover{background:var(--hover)}
+.choice input{width:18px;height:18px}
+.choiceText{display:grid;gap:2px;min-width:0;flex:1}
+.choiceText small{font-size:12px;color:var(--muted);font-weight:400}
+.newTag{flex:none;font-size:11.5px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:2px 8px}
+.choice:has(input:checked) .choiceCite{display:inline-flex}
+.grpEmptyPick{padding:12px 16px;color:var(--muted);font-size:13px}
+/* ô Người làm của form Thêm việc: khoảng cách giữa nút chọn và các ô bên dưới */
+[data-assignmodebox]:not([hidden]){display:grid;gap:14px;margin-top:6px}
+/* ô Nhóm công việc: hàng gõ tên nhóm mới (ô nhập, Tạo, Hủy) · nhãn nhóm công việc ở trang chi tiết */
+.wgNew{display:flex;gap:8px;align-items:center;font-weight:400}
+.wgNew[hidden]{display:none}
+.wgNew input{flex:1;min-width:0}
+.wgTag{display:inline-block;font-size:12.5px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);border-radius:999px;padding:2px 10px}
+/* nút cuối hộp thoại: Hủy, nút chính, dồn sang phải */
+.formButtons{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.formButtons .grow{flex:1}

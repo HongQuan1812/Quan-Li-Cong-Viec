@@ -1,0 +1,130 @@
+/* Thông tin thành viên: trang Tôi (trường, giá trị), dải nhắc trong nhóm, form điền thông tin cho nhóm */
+.infoH2{font-size:17px;font-weight:600;margin-bottom:14px}
+.infoV{font-weight:500;white-space:pre-wrap;font-variant-numeric:tabular-nums;overflow-wrap:break-word;min-width:0}
+.infoStar{border:0;background:none;padding:0 2px;font-size:16px;line-height:1;color:var(--line-2);cursor:pointer}
+.infoStar.on,.infoStar:hover{color:#E8A400}
+.infoEmpty{margin:0;font-size:13px;color:var(--muted)}
+.infoCardNote{margin:6px 24px 12px;font-size:13px;color:var(--muted)}
+.infoBanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-radius:14px;background:var(--s-bs-bg);color:var(--s-bs-fg);font-size:13.5px}
+.infoBanner span{flex:1;min-width:200px}
+.infoBanner .btn{min-height:34px}
+.infoNote{margin:0;font-size:13px;color:var(--muted)}
+.infoNote svg{vertical-align:-2px;margin-right:4px}
+.infoReq{border:1px solid var(--line);border-radius:12px}
+.field>span>small.chip{margin-left:6px;font-weight:400}
+.infoOpts{display:block;margin-top:2px;font-size:12.5px;font-weight:400;color:var(--muted)}
+.reqList{list-style:none;margin:0 24px 24px;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+/* danh sách ngay dưới tiêu đề khung: chừa khoảng như các khung có thanh tìm */
+.sectionHead+.reqList{margin-top:16px}
+.reqItem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 12px 12px 16px;border-top:1px solid var(--line)}
+.reqItem:first-child{border-top:0}
+.reqItem.locked{background:var(--surface-2)}
+.reqItem.locked+.reqItem:not(.locked){border-top-color:var(--line-2)}
+.kindTile{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--accent-soft);color:var(--accent-ink);font-size:12.5px;font-weight:700;letter-spacing:-.02em;flex:none}
+.reqItem.locked .kindTile{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.reqMain{min-width:0;display:grid;gap:3px}
+.reqMain strong{font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.reqSub{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted)}
+.reqOpts{display:inline-flex;flex-wrap:wrap;gap:4px}
+.reqOpts .chip{background:var(--surface);border:1px solid var(--line);color:var(--fg)}
+.reqSide{display:flex;align-items:center;gap:10px}
+.reqBadge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:999px;color:var(--muted);background:var(--surface-2);white-space:nowrap}
+.reqBadge.must{color:var(--danger);background:var(--danger-soft)}
+.reqBadge.lockBadge{background:transparent;padding-right:0}
+.reqActs{display:inline-flex;gap:2px}
+.reqActs .x{width:32px;height:32px}
+.reqEmpty{margin:-12px 24px 24px;padding:14px 16px;border:1px dashed var(--line-2);border-radius:12px;font-size:13px;color:var(--muted);text-align:center}
+@media (max-width:640px){.reqList{margin:0 16px 20px}.reqEmpty{margin:-8px 16px 20px}.reqItem{grid-template-columns:auto minmax(0,1fr)}.reqSide{grid-column:2;justify-content:space-between;flex-wrap:wrap;row-gap:6px;min-width:0}.reqSide>.reqActs{margin-left:auto}}
+/* thông tin thành viên, chế độ xem (như lá đơn ở cổng xử lí đơn): câu trả lời trong khung xám giống ô nhập bị khóa */
+.readBox{margin:0;min-height:42px;padding:9px 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-2);line-height:1.45;font-weight:400;white-space:pre-wrap;overflow-wrap:anywhere}
+.readBox.emptyValue{color:var(--faint);font-size:13.5px}
+.choicesRO .choice{cursor:default}
+.choicesRO .choice:hover{background:transparent}
+.choicesRO .choice:has(input:checked){background:var(--accent-soft)}
+/* thêm / sửa trường của nhóm, như soạn câu hỏi ở trình soạn loại đơn: tên + kiểu cùng hàng, khối cài đặt theo kiểu, công tắc Bắt buộc */
+.tfTop{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:14px}
+.tfSettings{display:grid;gap:10px;padding:14px 16px;border:1px dashed var(--line-2);border-radius:14px;background:var(--surface-2)}
+.tfSettings[hidden],[data-phbox][hidden]{display:none}
+.tfSetHead{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:600}
+.tfSetHead [data-optcount]{font-size:12.5px;font-weight:400;color:var(--muted)}
+.optList{display:grid;gap:6px}
+.optRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.optRow input{background:var(--surface)}
+.optRow .x{width:32px;height:32px}
+.optRow .x:disabled{opacity:.35;cursor:default;background:transparent}
+.optMark{width:16px;height:16px;border:1.6px solid var(--line-2);border-radius:50%}
+.optList.isMulti .optMark{border-radius:4px}
+.optAdd{justify-self:start;min-height:32px;padding:0 10px;color:var(--accent-ink)}
+.tfFileGrid{display:grid;grid-template-columns:minmax(0,1fr) 180px;gap:14px;align-items:start}
+.tfFormats{display:grid;gap:8px}
+.tfChecks{display:flex;flex-wrap:wrap;gap:6px 16px;padding:2px 0}
+.tfChecks[aria-invalid="true"]{outline:1px solid var(--danger);outline-offset:4px;border-radius:8px}
+.tfCheck{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.tfCheck input{width:16px;height:16px}
+.tfSwitch{display:inline-flex;align-items:center;gap:10px;font-size:13.5px;font-weight:500;cursor:pointer;justify-self:start}
+.tfSwitch input{position:absolute;opacity:0;width:1px;height:1px}
+.swTrack{position:relative;width:36px;height:20px;border-radius:999px;background:var(--line-2);transition:background .15s}
+.swTrack::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.tfSwitch input:checked+.swTrack{background:var(--accent)}
+.tfSwitch input:checked+.swTrack::after{transform:translateX(16px)}
+.tfSwitch input:focus-visible+.swTrack{outline:2px solid var(--accent);outline-offset:2px}
+.field>small.fieldHelp{margin-top:-4px}
+@media (max-width:640px){.tfTop,.tfFileGrid{grid-template-columns:1fr}}
+/* form điền: mỗi trường chọn nguồn giá trị (Tự điền / Từ trang Tôi) */
+.srcField{display:grid;gap:8px}
+.srcField [hidden]{display:none}
+.srcHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.srcSeg{flex:0 0 auto}
+.srcSeg label{border-radius:999px;padding:4px 12px;min-height:30px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap}
+.srcSeg label:has(input:checked){background:var(--surface);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.srcSeg label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.srcField>.field{margin:0}
+.srcNote{color:var(--muted)}
+/* trang Tôi: khung Hồ sơ cùng kiểu với khung Thông tin thành viên phải cung cấp; mỗi trường kèm các giá trị thụt vào dưới tên */
+.profItem{border-top:1px solid var(--line)}
+.profItem:first-child{border-top:0}
+.profItem>.reqItem{border-top:0}
+.profItem.locked{background:var(--surface-2)}
+.profItem.locked+.profItem:not(.locked){border-top-color:var(--line-2)}
+.profItem.locked .kindTile{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.profFixed{color:var(--fg);font-size:13.5px}
+.profItem .btn.sm{min-height:32px;padding:0 12px;font-size:13px;margin-right:4px}
+.profVals{list-style:none;margin:-4px 16px 12px 66px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);overflow:hidden}
+.profVal{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1.2fr) auto;align-items:center;gap:6px 12px;padding:6px 8px 6px 14px;border-top:1px solid var(--line)}
+.profVal:first-child{border-top:0}
+.profVals:not(:has(.infoStar)) .profVal{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto}
+.profValMain{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.profValMain .chip{background:var(--surface);border:1px solid var(--line)}
+.profUses{display:flex;flex-wrap:wrap;gap:4px}
+.useChip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px;border-radius:999px;font-size:12.5px;font-weight:500;background:var(--accent-soft);color:var(--accent-ink);text-decoration:none}
+.useChip:hover{text-decoration:underline}
+.useNone{font-size:12.5px;color:var(--faint)}
+.profVal .reqActs{opacity:.55;transition:opacity .15s}
+.profVal:hover .reqActs,.profVal:focus-within .reqActs{opacity:1}
+.profCard{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.profCard>div{display:grid;gap:2px;min-width:0}
+.profCard strong{font-size:15px}
+.profCard span:not(.avatar){font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.profAvatar{width:44px;height:44px;font-size:17px}
+.profTeams{list-style:none;margin:0;padding:0;display:grid}
+.profTeam{display:grid;gap:7px;padding:12px 0;border-top:1px solid var(--line)}
+.profTeam:first-child{border-top:0;padding-top:2px}
+.profTeam:last-child{padding-bottom:2px}
+.profTeamHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.profTeamHead a{font-weight:600;color:var(--fg);text-decoration:none}
+.profTeamHead a:hover{color:var(--accent-ink);text-decoration:underline}
+.profTeamFoot{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted)}
+.profTeamFoot>span{min-width:0}
+.profTeamHead .linkbtn{flex:none;white-space:nowrap;font-size:13px}
+.profTeamHead a{min-width:0}
+/* đủ / thiếu thông tin cho nhóm: chấm màu + chữ */
+.profState{display:inline-flex;align-items:baseline;gap:6px;color:var(--ok);font-weight:500}
+.profState::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;transform:translateY(-1px)}
+.profState.isMissing{color:var(--danger)}
+.profOpt{font-size:12px;color:var(--faint)}
+@media (max-width:640px){.profVals{margin:-4px 12px 12px}.profVal{grid-template-columns:auto minmax(0,1fr) auto;padding-left:12px}.profVals:not(:has(.infoStar)) .profVal{grid-template-columns:minmax(0,1fr) auto}.profUses{grid-column:1/-1;grid-row:2}.profVal .reqActs{grid-row:1;grid-column:-2}.profItem>.reqItem .reqSide{grid-column:1/-1;justify-content:flex-end}}
+/* nhãn loại yêu cầu ở khung Chờ xử lí, đứng ngay sau tên */
+.reqType{display:inline-flex;align-items:center;height:18px;padding:0 8px;margin-left:8px;border-radius:999px;font-size:11px;font-weight:600;line-height:1;vertical-align:middle;background:var(--surface-2);color:var(--muted)}
+.reqType.t-join{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
+.reqType.t-leave{background:var(--s-bs-bg);color:var(--s-bs-fg)}
+.reqSide:has(>.reqActs:only-child){justify-content:flex-end}

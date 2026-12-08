@@ -1,0 +1,81 @@
+/* Thẻ Tin tức: thanh tìm / lọc, từng tin, ảnh, tệp xem trước, cảm xúc */
+
+.newsFeed{display:flex;flex-direction:column;gap:14px;max-width:960px;width:100%;min-width:0;margin:0 auto}
+/* cột lưới của trang không giãn theo nội dung rộng (khung xem tệp): tin co theo màn hình, phần rộng cuộn trong khung */
+.page:has(>.newsFeed){grid-template-columns:minmax(0,1fr)}
+.postFileBody .fvPage{max-width:100%;box-sizing:border-box}
+.newsTools{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.newsTools .toolbar{padding:12px 14px}
+.postEmpty{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px}
+
+.post{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.post.isPending{opacity:.55}
+.postHead{display:flex;align-items:center;gap:10px}
+.postWho{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.postMeta{font-size:12.5px;color:var(--muted)}
+.postTeam{color:var(--fg);font-weight:500;text-decoration:none}
+.postShared{color:var(--muted)}
+.postTeam:hover{color:var(--accent-ink);text-decoration:underline}
+.postActs{display:flex;align-items:center;gap:2px}
+.postActs .x{width:32px;height:32px}
+.postText{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.postText.isClamped{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.postMore{align-self:flex-start;margin-top:-6px}
+
+/* ảnh: một ảnh to; hai ảnh hai cột; ba ảnh trở lên lưới hai cột, ảnh đầu trọn hàng */
+.postImgs{display:grid;gap:4px;border-radius:10px;overflow:hidden;margin:0 -2px}
+.postImgs.n2,.postImgs.n3{grid-template-columns:1fr 1fr}
+.postImgs.n3 .postImg:first-child{grid-column:1/-1}
+.postImg{display:block;padding:0;border:0;background:var(--surface-2);cursor:zoom-in;min-width:0}
+.postImg img{display:block;width:100%;height:100%;max-height:460px;object-fit:cover}
+.postImgs.n1 .postImg img{object-fit:contain;height:auto}
+.postImgs.n2 .postImg img,.postImgs.n3 .postImg img{aspect-ratio:4/3}
+.postImgNone{display:grid;place-items:center;aspect-ratio:4/3;color:var(--muted);font-size:13px}
+
+/* tệp đính kèm: thanh tên + khung xem trước cuộn được, như khung xem tệp */
+.postFile{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.postFileHead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line)}
+/* thanh tên tô màu đặc trưng theo loại tệp: nền nhạt, nhãn đuôi nền đậm chữ trắng */
+.postFile[class*=tone] .postFileHead{background:color-mix(in srgb,var(--file-tone) 12%,var(--surface));border-bottom-color:color-mix(in srgb,var(--file-tone) 30%,var(--line))}
+.postFile[class*=tone] .postFileHead .fileType{background:var(--file-tone);color:#fff}
+[data-theme=dark] .postFile[class*=tone] .postFileHead{background:color-mix(in srgb,var(--file-tone) 18%,var(--surface))}
+[data-theme=dark] .postFile[class*=tone] .postFileHead .fileType{color:#10151C}
+.postFile.toneWord{--file-tone:#2B579A}
+.postFile.toneExcel{--file-tone:#217346}
+.postFile.tonePdf{--file-tone:#D93025}
+[data-theme=dark] .postFile.toneWord{--file-tone:#6C9BE0}
+[data-theme=dark] .postFile.toneExcel{--file-tone:#4CAF7D}
+[data-theme=dark] .postFile.tonePdf{--file-tone:#F0695F}
+.postFileName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.postFileHead .x{width:32px;height:32px}
+.postFileBody{height:400px;overflow:auto;background:#E4E6EA;padding:14px 16px}
+.postFileBody .fvPages{gap:10px}
+.postFileBody .fvPage{box-shadow:0 2px 10px rgba(0,0,0,.18);aspect-ratio:auto;min-height:420px}
+.postFileBody.isSheet{padding:0;background:#fff}
+.postFileBody.isSheet .fvExcel{box-shadow:none;height:100%}
+.postFileBody.isMsg{height:auto;padding:22px 16px;background:var(--surface-2);display:flex;justify-content:center}
+.postFileBody.isAudio{height:auto;padding:12px;background:var(--surface-2)}
+.postFileBody audio{width:100%}
+.postNote{margin:0;color:var(--muted);font-size:12.5px}
+.fvSheetBar .postNote{padding:6px 10px;color:#5f6368}
+
+/* cảm xúc */
+.postReacts{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.reactBtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.reactBtn:hover:not(:disabled){background:var(--hover);color:var(--fg)}
+.reactBtn b{font-weight:600;color:var(--fg)}
+.reactBtn.isOn{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.reactBtn.isOn b{color:var(--accent-ink)}
+.reactBtn:disabled{opacity:.6;cursor:default}
+.reactEmoji{display:inline-flex;line-height:1}
+@media (max-width:560px){.reactBtn span:not(.reactEmoji){display:none}.postFileBody{height:280px}}
+.postFileBody.isMsg .fvMessage{color:var(--muted);padding:0}
+.pendingLabel.isWait{color:var(--muted)}
+.postImg{position:relative}
+.postImgMock{display:flex;justify-content:center;padding:16px;background:var(--surface-2);pointer-events:none}
+/* ảnh mô phỏng (tệp mẫu): thu nhỏ bản dựng của trình xem tệp */
+.postImgMock>*{display:none}
+.postImgMock>.fvChat,.postImgMock>.fvShot{display:block;zoom:.66;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+.postImgTag{position:absolute;left:8px;top:8px;display:flex;gap:4px}
+.postImgTag>span{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.postFileHead .driveOpen{flex:none}

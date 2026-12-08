@@ -1,0 +1,38 @@
+/* Khung trượt từ phải */
+/* ---------- khung chi tiết trượt từ phải (Sheet) ---------- */
+.scrim{position:fixed;inset:0;z-index:59;background:color-mix(in srgb,#000 35%,transparent);opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet.panelMode{width:min(420px,92vw)}
+/* khung thông tin ở màn hình hẹp: như Sheet của cổng, không kéo đổi độ rộng */
+.sheet.panelMode .sheetGrip{display:none}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(var(--sheet-w,680px),calc(100vw - 48px));z-index:60;overflow:hidden;background:var(--surface);box-shadow:var(--shadow-lg);transform:translateX(100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;display:flex;flex-direction:column}
+.sheet.open{transform:none;visibility:visible;transition:transform .22s ease}
+/* cạnh trái của khung: giữ chuột kéo sang trái / phải để mở rộng / thu hẹp, bấm đúp về độ rộng mặc định */
+.sheetGrip{position:absolute;left:0;top:0;bottom:0;width:10px;z-index:2;cursor:ew-resize;touch-action:none}
+.sheetGrip::after{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent;transition:background .12s}
+.sheetGrip:hover::after,.sheetGrip:focus-visible::after,.sheet.resizing .sheetGrip::after{background:var(--accent)}
+.sheetGrip:focus-visible{outline:none}
+.sheet.resizing{transition:none;user-select:none}
+.sheetHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:14px 10px 14px 20px;border-bottom:1px solid var(--line)}
+.sheetHead h2{font-size:18px;font-weight:600;line-height:1.4;padding-top:4px;min-width:0;overflow-wrap:anywhere}
+.sheetBody{padding:20px;display:flex;flex-direction:column;gap:16px;flex:1;min-height:0;overflow-y:auto}
+/* thông tin của việc: nhãn bên trái, giá trị bên phải, mỗi mục một dòng */
+.info{border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:0 24px;font-size:14px}
+.info dt{color:var(--muted);font-size:13px;padding:6px 0}
+.info dd{margin:0;padding:6px 0;font-weight:500}
+.info dd small{font-size:12.5px;font-weight:500;margin-left:8px}
+.quote{background:var(--surface-2);border-radius:var(--r);padding:14px}
+/* một mục trong khung chi tiết: nhãn nhỏ ở trên (Tên công việc, Nội dung…), giá trị ở dưới */
+.fieldLabel{font-size:13px;color:var(--muted);font-weight:500;margin:0 0 4px}
+.contentValue{white-space:pre-wrap;line-height:1.7;margin:0;font-size:14.5px}
+.contentValue.empty{color:var(--faint)}
+/* nội dung nguồn dài: khung viền nhẹ */
+.contentValue.boxed{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r)}
+.quote p{margin:8px 0 0;font-style:italic;line-height:1.6}
+.quote a{font-weight:600;font-size:13px;text-decoration:none}
+.ppl{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.pk{font-size:12px;color:var(--muted);font-weight:500;margin:4px 0}
+.ppl ul+.pk{margin-top:12px}
+.ppl ul{list-style:none;margin:0;padding:0}
+.ppl li{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:14px;font-weight:500}
+.ppl li .m0{font-size:12px;text-align:right}

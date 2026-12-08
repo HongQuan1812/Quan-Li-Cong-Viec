@@ -1,0 +1,189 @@
+/* Trang chi tiết: đầu trang, thông báo, cột nội dung, khung Thông tin, dòng nhãn – giá trị, Lịch sử */
+a.itemTitle{color:var(--accent);text-decoration:none}
+a.itemTitle:hover{text-decoration:underline}
+/* trang nguồn: khung hẹp hơn (có khung Thông tin bên phải), thu ô thêm chút nữa */
+.dsec .taskTable :is(th,td){padding-left:10px;padding-right:10px}
+.dsec .taskTable :is(th,td):first-child{padding-left:28px}
+.dsec .taskTable td:first-child .wrapText{min-width:160px}
+.dsec .taskTable td:not(:first-child) .wrapText{min-width:120px}
+/* trang chi tiết, khung trượt, form, hộp thoại, chọn tệp */
+/* ---------- trang chi tiết việc / nguồn (theo trang Chi tiết đơn của cổng) ---------- */
+/* đầu trang dính dưới thanh menu: tên bên trái, nút bên phải */
+.detailHead{position:sticky;top:var(--nav-h);z-index:20;margin:-10px -16px 6px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;
+  background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:saturate(1.4) blur(10px)}
+[data-menu=drawer] .detailHead{top:58px}
+/* điện thoại (hẹp, hoặc xoay ngang nên thấp): đầu trang cuộn theo trang, không dính, để không che nội dung */
+@media(max-width:760px),(max-height:500px){.detailHead{position:static;background:none;backdrop-filter:none}}
+.detailTitle{font-size:clamp(24px,2.6vw,30px);line-height:1.2;font-weight:600;letter-spacing:-.03em;min-width:0;max-width:68ch}
+.headActions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* khung thông báo theo trạng thái */
+.notice{border-radius:var(--r-lg);padding:14px 18px;font-size:14px;line-height:1.6;background:var(--surface-2);color:var(--fg)}
+.notice b{font-weight:600}
+.notice p+p{margin-top:2px}
+.n-assigned{background:var(--s-xet-bg)}
+.n-doing{background:var(--s-bsg-bg)}
+.n-soon{background:var(--s-bs-bg)}
+.n-late{background:var(--s-tc-bg)}
+.n-ontime{background:var(--s-duyet-bg)}
+.n-overdone{background:var(--s-nop-bg)}
+/* nội dung bên trái, khung thông tin 320px bên phải */
+.detailGrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.detailMain{display:grid;gap:18px;min-width:0}
+.dsec{display:grid;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;min-width:0}
+.dsec h2{font-size:17px;font-weight:600}
+.dsecHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dsec .hint{color:var(--muted);font-size:13px;margin-top:-10px}
+.readValue{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.readValue.empty{color:var(--muted)}
+.dsec .tableWrap{margin:0 -28px -28px;border-top:1px solid var(--line)}
+/* khung Thông tin: tiêu đề, các mục thu gọn được (hàng tiêu đề nền xám, chữ hoa nhỏ) */
+.side{position:sticky;top:calc(var(--nav-h) + 80px);min-width:0}
+[data-menu=drawer] .side{top:calc(58px + 80px)}
+.infoCard{display:grid;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.infoHead{padding:14px 20px;border-bottom:1px solid var(--line)}
+.infoHead h2{font-size:14px;font-weight:600}
+.psec{border-bottom:1px solid var(--line)}
+.psec:last-child{border-bottom:0}
+.psecHead{display:flex;align-items:center;gap:4px;padding:4px 8px 4px 6px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.psec[data-collapsed=true] .psecHead{border-bottom:0}
+.psecToggle{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:36px;padding:0 6px;border:0;border-radius:8px;background:none;color:var(--fg);cursor:pointer;text-align:left}
+.psecToggle:hover{background:var(--hover)}
+.psecToggle h3{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.chev{flex:none;color:var(--muted);transition:transform .15s}
+.psecToggle[aria-expanded=true] .chev{transform:rotate(90deg)}
+.psecCount{margin-left:4px;padding:0 7px;border-radius:999px;background:var(--surface);color:var(--muted);font-size:11.5px;font-weight:500;line-height:18px}
+.psecAction{flex:none;color:var(--accent);font-weight:500;font-size:13px;text-decoration:none;padding:6px 8px;border-radius:8px;white-space:nowrap}
+.psecAction:hover{background:var(--hover)}
+/* đầu khung thông tin: tên khung, nút › để ẩn (như FormInfoPanel của cổng) */
+.infoHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 10px 20px}
+.panelHide{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;flex:none}
+.panelHide:hover{background:var(--hover);color:var(--fg)}
+.detailGrid.noSide{grid-template-columns:minmax(0,1fr)}
+/* màn hình hẹp: khung thông tin trượt ra từ bên phải, các mục sát mép khung */
+.panelSheet{margin:-20px;display:flex;flex-direction:column}
+.panelSheet .psec:last-child{border-bottom:1px solid var(--line)}
+/* hàng nút quyết định dính đáy (như hàng nút Duyệt / Từ chối của cổng) */
+.actionBar{position:sticky;bottom:12px;z-index:20;display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:10px;box-shadow:0 8px 24px -12px rgba(16,24,40,.25)}
+/* điện thoại (hẹp, hoặc xoay ngang nên thấp): hàng nút cuộn theo trang, không dính đáy che nội dung */
+@media(max-width:760px),(max-height:500px){.actionBar{position:static}}
+@media(max-width:620px){
+.actionBar{border-radius:var(--r-lg)}
+.actionBar .btn{flex:1}
+}
+.psecBody{padding:14px 20px}
+/* dòng nhãn – giá trị */
+.meta{display:grid;gap:9px;margin:0}
+.meta>div{display:grid;grid-template-columns:108px minmax(0,1fr);gap:10px;align-items:baseline}
+.meta dt{font-size:13px;color:var(--muted)}
+/* danh sách thẻ: mỗi thẻ một người, tên ở trên, các mốc ở dưới (như .itemList / .item trang Sao lưu của cổng) */
+.itemList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.item{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:12.5px}
+.itemTitle{font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
+.itemMeta{color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.itemWarn{color:var(--s-bs-fg)}
+/* các mốc trong thẻ: cột nhãn, cột thời gian (như mục Thông tin chung) */
+.itemRows{display:grid;grid-template-columns:100px minmax(0,1fr);gap:3px 12px;margin:4px 0 0}
+.itemRows dt{color:var(--muted)}
+.itemRows dd{margin:0;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.meta dd{margin:0;font-weight:500;overflow-wrap:anywhere;font-size:13.5px;font-variant-numeric:tabular-nums}
+.metaNote{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:2px}
+@media(max-width:1100px){
+.detailGrid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:620px){
+.meta>div{grid-template-columns:100px minmax(0,1fr)}
+.headActions{width:100%}
+.headActions .btn{flex:1}
+.dsec{padding:20px}
+.dsec .tableWrap{margin:0 -20px -20px}
+}
+/* nhãn loại trang trên tiêu đề, để trang công việc và trang nguồn không lẫn nhau */
+.titleBlock{display:grid;gap:4px;min-width:0}
+.kind{margin:0 0 2px;width:fit-content;display:flex;align-items:center;gap:6px;justify-self:start;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px 3px 8px}
+.kindTask{background:#EAF6EE;color:#17633A}
+.kindSrc{background:#FFF1DC;color:#8A4B00}
+.kindGrp{background:var(--accent-soft);color:var(--accent-ink)}
+[data-theme=dark] .kindSrc{background:#3A2A12;color:#F3C27A}
+[data-theme=dark] .kindTask{background:#163020;color:#86D6A5}
+/* nhóm trong thẻ Người liên quan; tiêu đề nhỏ Tệp đính kèm trong thẻ Nội dung */
+.pgroup{margin:12px 0 6px;font-size:12px;font-weight:600;color:var(--muted)}
+.pgroup:first-child{margin-top:0}
+.subHead{margin:18px 0 8px;font-size:14px;font-weight:600}
+/* nhãn loại trang: hàng riêng nhưng nằm trong hàng tiêu đề dính, cuộn trang vẫn thấy */
+.kindRow{flex-basis:100%;margin-bottom:-10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+/* nút thu gọn / mở rộng đầu trang dính: góc phải hàng nhãn; mũi tên lật khi đã thu gọn */
+.headMin{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;margin:-4px -6px -4px 0;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);cursor:pointer}
+.headMin:hover{background:var(--hover);color:var(--fg)}
+.headMin:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.headMin svg{transition:transform .15s}
+[data-headmin] .headMin svg{transform:rotate(180deg)}
+/* điện thoại: đầu trang không dính, không cần nút */
+@media(max-width:760px),(max-height:500px){.headMin{display:none}}
+/* nút chỉ hiện khi đã cuộn xuống (đầu trang đang dính); ở đầu trang thì ẩn */
+html:not([data-scrolled]) .headMin{display:none}
+/* đầu trang thu gọn (chỉ máy tính, chỉ khi đã cuộn xuống; về đầu trang thì hiện đủ như cũ): một dòng tên nhỏ, rút gọn bằng …; ẩn nhãn loại trang; các nút nhỏ lại; hàng thẻ (trang nhóm) cũng ẩn, bấm mở rộng để thấy lại */
+@media(min-width:761px) and (min-height:501px){
+.detailHead{transition:padding .18s ease}
+.detailTitle{transition:font-size .18s ease}
+[data-headmin][data-scrolled] .detailHead{flex-wrap:wrap;gap:8px 16px;padding-top:6px;padding-bottom:6px}
+[data-headmin][data-scrolled] .detailHead.hasBelow{padding-bottom:6px}
+[data-headmin][data-scrolled] .kindRow{display:contents}
+[data-headmin][data-scrolled] .kindRow>.kind{display:none}
+[data-headmin][data-scrolled] .detailTitle{flex:1 1 0;order:1;font-size:17px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:none}
+[data-headmin][data-scrolled] .detailTitle *{display:inline}
+[data-headmin][data-scrolled] .headActions{order:2;flex-wrap:nowrap;gap:8px}
+[data-headmin][data-scrolled] .headActions .btn{min-height:32px;padding-top:0;padding-bottom:0;font-size:13px}
+[data-headmin][data-scrolled] .headMin{order:3;margin:0}
+[data-headmin][data-scrolled] .headBelow{display:none}
+[data-headmin][data-scrolled] .side{top:calc(var(--nav-h) + 64px)}
+[data-headmin][data-scrolled] body:has(.detailHead.hasBelow) .side{top:calc(var(--nav-h) + 64px)}
+@media(prefers-reduced-motion:reduce){.detailHead,.detailTitle{transition:none}}
+}
+/* phần dính cùng đầu trang, dưới tên (hàng thẻ của trang nhóm) */
+.headBelow{flex-basis:100%;min-width:0;margin-top:-4px}
+.detailHead.hasBelow{padding-bottom:0}
+body:has(.detailHead.hasBelow) .side{top:calc(var(--nav-h) + 160px)}
+.dsecBtns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.srcItem>.srcQuotes{grid-column:2/4}
+.srcItem>.srcAddCite{grid-column:3;grid-row:1/span 2;align-self:center}
+/* điện thoại: nút Thêm đoạn trích xuống dưới tên nguồn (và các đoạn trích), tên nguồn dùng hết bề ngang */
+@media(max-width:620px){.srcItem{grid-template-columns:36px minmax(0,1fr)}.srcItem>.srcQuotes{grid-column:2}.srcItem>.srcAddCite{grid-column:2;grid-row:auto;justify-self:start;margin:2px 0 0 -8px}.srcItem .srcCite{grid-template-columns:minmax(0,1fr);gap:2px}.srcItem .srcCite .srcQuote{grid-column:1}}
+.dsec .taskTable :is(th,td).expandCell{padding-left:12px;padding-right:0}
+.dsec .taskTable :is(th,td).expandCell+:is(th,td){padding-left:10px}
+/* câu trích bám theo khung đang thấy khi bảng cuộn ngang, không bị khuất nút */
+.dsec .tableWrap{container-type:inline-size}
+/* thông tin, lịch sử, báo cáo, icon nguồn, toast */
+/* các nguồn ở khung Thông tin công việc */
+/* mục Lịch sử: dòng thời gian, cũ nhất ở trên (như FormHistory của cổng) */
+.timeline{list-style:none;margin:0;padding:0;display:grid}
+.event{position:relative;display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;padding-bottom:14px}
+.event:last-child{padding-bottom:0}
+.event::before{content:"";position:absolute;left:6px;top:14px;bottom:-2px;width:2px;background:var(--line)}
+.event:last-child::before{display:none}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:3px;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line-2);background:var(--faint)}
+.evText{display:grid;gap:2px;min-width:0}
+.evWhat{font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
+.evWho{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+/* báo cáo tiến độ: dòng thời gian như Lịch sử, dưới mỗi mốc là nội dung báo cáo và tệp đính kèm */
+.reports .event{padding-bottom:22px}
+.reports .event::before{top:18px}
+.reports .evWhat{font-size:14px}
+.evBody{display:grid;gap:10px;margin-top:8px}
+.evBody .rich{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.srcItem{display:grid;grid-template-columns:36px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:start;padding:8px 0;font-size:14px}
+.srcItem>*{grid-column:2}
+/* ô icon loại nguồn trước tên: văn bản, ghi âm */
+.srcItem>.srcIcon{grid-column:1;grid-row:1/span 3;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.srcItem+.srcItem{border-top:1px solid var(--line)}
+.srcItem a{font-weight:500;color:var(--fg);text-decoration:none}
+.srcItem a:hover{text-decoration:underline}
+.srcItem small{font-size:12px;color:var(--muted)}
+/* tên nguồn có chỗ trích trong tệp: bấm là mở tệp đúng chỗ trích, trông như liên kết */
+.srcQuote{margin:4px 0 0;font-style:italic;font-size:13px;color:var(--muted);line-height:1.5}
+.srcItem .linkBtn{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--fg);cursor:pointer;text-align:left}
+.srcItem .linkBtn:hover{text-decoration:underline}
+.evWhat a{color:var(--accent);text-decoration:none}
+.evWhat a:hover{text-decoration:underline}
+.dsecHead .regCount{margin-right:auto;margin-left:10px;color:var(--muted);font-size:13.5px}
+/* tiêu đề và dòng mô tả cạnh nó: thẳng chân chữ (cỡ chữ khác nhau, canh giữa thì lệch) */
+.dsecHead:has(.regCount)>h2,.dsecHead .regCount{align-self:baseline}

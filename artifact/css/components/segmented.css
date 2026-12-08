@@ -1,0 +1,7 @@
+/* Nút chọn một trong vài lựa chọn */
+.seg{display:flex;gap:2px;background:var(--surface-2);padding:3px;border-radius:999px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);font-size:12.5px;font-weight:500;padding:5px 10px;border-radius:999px;min-height:32px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--fg);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+/* nút chọn nhiều lựa chọn, cuộn ngang khi không đủ chỗ (vd các đầu việc) */
+/* điện thoại nhỏ: nút bớt lề, chữ dài xuống dòng thay vì tràn khỏi khung */
+@media(max-width:360px){.seg button{min-width:0;padding:5px 6px;white-space:normal;line-height:1.25}}
