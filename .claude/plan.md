@@ -29,7 +29,7 @@ Chi tiết những gì đã làm của từng bước: xem git log và code.
 | 6 | Nguồn, tổ hợp | `nguon` | Xem bảng bước 6 dưới | 06, 04 | |
 | 7 | Google Drive | `google-drive` | Kết nối nhiều tài khoản Drive mỗi người (chép kết nối + mã hóa token của Sao lưu ở Cổng), Google Picker, đọc tệp qua máy chủ (export Docs / Sheets / Slides), Mở trên Drive, ngừng chia sẻ với nhóm, rời nhóm thì chép tệp lên máy chủ · tệp đính kèm của báo cáo tiến độ · **8 điểm Bảo mật** của docs 10 | 06, 10 | |
 | 8 | Tin tức | `tin-tuc` | Bảng Post, PostFile, PostReaction · thẻ Tin tức, **Tin của tôi** · hộp Đăng tin (Thuộc nhóm gồm Cá nhân, Chia sẻ cho) · tệp hiện ngay trên tin (màu theo loại tệp) · cảm xúc · Gỡ khỏi nhóm này | 11 | |
-| 9 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), đoạn trích kèm vị trí, việc AI đề xuất · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07 | |
+| 9 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), việc AI đề xuất · **đoạn trích thật** (6f chỉ làm giao diện): bảng `TaskCite` + migration, lưu / sửa / xóa đoạn trích, kiểm `canEditCites`, chỉ trả việc mình xem được, thêm vào việc chưa gắn nguồn thì gắn luôn; chọn trên tệp thật và lấy chữ trong vùng chọn (ảnh: AI đọc chữ); bỏ API demo `dev-cites` · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07, 06 | |
 | 10 | Thông báo | `thong-bao` | Trang Cấu hình › Thông báo · Web Push (service worker, `web-push`) · Google Calendar (lịch Công việc riêng) · giờ yên lặng, gom tin · gửi khi giao việc, chờ duyệt, báo xong, sắp tới hạn / quá hạn (kiểm định kì như thư nhắc hạn của Cổng), hạn đăng kí, tin mới | 12 | |
 
 Chưa có trong bản mẫu, làm sau khi đủ các bước trên (hỏi lại trước khi làm): tin chưa đọc, tải thêm khi cuộn, ngày nghỉ khi tính hạn, AI trích việc qua MCP.
@@ -47,16 +47,18 @@ Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Du
 | 6c | Chia sẻ nguồn | Ô Chia sẻ cho, hộp Chia sẻ cho nhóm khác, nhóm được chia sẻ chỉ xem, dòng phụ "Nhóm A chia sẻ" | ✓ |
 | 6d | Trình xem tệp | Trình xem PDF / Word / Excel / ảnh / ghi âm (pdf.js, docx-preview, exceljs của Cổng) · ghi âm: nghe, lời thoại theo mốc giờ, dán / sửa / xóa transcript · xem trước Excel ở thẻ Thành viên (để sau từ 3c) | ✓ |
 | 6e | Gắn nguồn vào việc | Ô Nguồn ở form việc (chọn nguồn, thêm nguồn từ form việc: khóa Thuộc nhóm theo việc) · mục Công việc gắn nguồn này ở trang nguồn · trạng thái Đã / Chưa trích việc · lịch sử nguồn (tạo, gắn vào việc) | ✓ |
-| 6f | Đoạn trích (Trình Preview) | Bản mẫu: `artifact/js/features/citations/citation-picker.js` (`openPreview`), `css/features/file-viewer.css` (`pv*`). Làm theo 6f1 → 6f5 dưới đây | |
+| 6f | Đoạn trích (Trình Preview), chỉ giao diện | Bản mẫu: `artifact/js/features/citations/citation-picker.js` (`openPreview`), `css/features/file-viewer.css` (`pv*`). Dữ liệu giả từ API demo, phần thật làm ở bước 9. Làm theo 6f1 → 6f5 dưới đây | |
 
 #### 6f: Đoạn trích, Trình Preview
+
+**Chỉ làm giao diện**: dữ liệu đoạn trích lấy từ API demo `dev-cites` (seed bản mẫu, ghi tạm trong bộ nhớ). Lưu thật, chọn trên tệp thật, lấy chữ trong vùng chọn (ảnh cần AI): bước 9.
 
 Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** bên phải: đoạn trích của **mọi việc trong nhóm mình xem được**, gom theo việc, tô màu theo việc (6 màu `PV_HUES`), tìm, Lọc theo việc, ▲ ▼ qua lại; chế độ **Thêm** 3 bước (chọn trên tệp → kiểm tra chữ → cho công việc; việc chưa gắn nguồn thì gắn luôn). Mọi lối cũ (mở tệp, bấm đoạn trích, + Thêm đoạn trích) đều mở nó. Tab nhiều tệp, tệp riêng của tổ hợp: 6g.
 
 | # | Phần | Gồm | |
 |---|---|---|---|
-| 6f1 | Docs, shared | `docs/06` mục Đoạn trích + dòng Trình xem viết lại theo Trình Preview · `docs/02` bảng `TaskCite` · shared: `CiteSchema` (tệp, vị trí: trang / sheet + vùng ô / mốc giờ / khung %, chữ, người trích), endpoint đoạn trích theo tệp (gom theo việc) và thêm / sửa / xóa, `citeWhere`, câu thông báo, `canEditCites`, seed đoạn trích từ `artifact/js/data/seed-tasks.js`, test | |
-| 6f2 | API | Bảng `TaskCite` + migration, seed · lấy đoạn trích theo tệp (chỉ việc mình xem được, cùng nhóm, việc đang mở lên đầu) · thêm (việc chưa gắn nguồn: gắn luôn) / sửa chữ / xóa, kiểm `canEditCites` · test e2e | |
+| 6f1 | Docs, shared | `docs/06` mục Đoạn trích, Trình Preview · `docs/02` `TaskCite` · shared: `CitePlaceSchema`, `citePlaceText`, `citePlaceFits`, hợp đồng API `cites.ts` (bản thật ở bước 9 dùng lại), seed đoạn trích từ bản mẫu, test | ✓ |
+| 6f2 | API demo | `dev-cites` trong `api/src/config/demo-apis.ts` (bật bằng `ENABLE_DEMO_APIS`, bọc `JUST FOR DEMO`): theo đúng hợp đồng `cites.ts` (đoạn trích theo tệp gom theo việc, thêm / sửa chữ / xóa), dữ liệu từ seed đoạn trích, ghi tạm trong bộ nhớ (restart api là về seed) · chỉ việc mình xem được như danh sách việc · không bảng, không migration | |
 | 6f3 | Trình Preview, chế độ Xem | Khung 2 cột (tệp \| bảng), nút Đoạn trích ở thanh trên (nhớ ẩn / hiện) · tô khung theo việc trên PDF / Word / Excel / ảnh / ghi âm, di chuột hiện việc, bấm chọn · bảng: tìm, Lọc theo việc, ▲ ▼, Sửa / Xóa (hoàn tác 10 giây, docs 09) · 390px | |
 | 6f4 | Trình Preview, chế độ Thêm | Bôi đen PDF / Word (nhiều đoạn, nhiều trang), kéo vùng ô Excel, bôi lời thoại ghi âm, kéo khung ảnh · 3 bước, chọn việc nhận (Đang gắn nguồn này / Việc khác trong nhóm) · Mất tệp, ghi âm chưa có transcript: khóa | |
 | 6f5 | Lối vào | Trang việc: đoạn trích dưới nguồn, bấm mở Trình Preview chọn sẵn, + Thêm đoạn trích · form việc: đoạn trích nháp (việc Đang soạn), lưu cùng việc · trang nguồn: nút đoạn trích dưới dòng việc · mọi chỗ mở tệp gốc → Trình Preview | |
