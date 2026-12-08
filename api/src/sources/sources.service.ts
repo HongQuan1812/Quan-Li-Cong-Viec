@@ -11,6 +11,7 @@ import {
   sourceFormErrors,
   sourceStorageOf,
   sourceTypeOf,
+  transcriptFor,
   type CreateSourceRequest,
   type EditSourceRequest,
   type ShareSourceRequest,
@@ -284,7 +285,7 @@ export class SourcesService {
    */
   private async toDetail(row: SourceRow, view: SourceView, viewer: Viewer): Promise<SourceDetail> {
     const { file } = await this.filesService.read(row.file);
-    return { ...this.toSummary(row, view, file, viewer), summary: row.summary as unknown as SourceDetail['summary'] };
+    return { ...this.toSummary(row, view, file, viewer), summary: row.summary as unknown as SourceDetail['summary'], transcript: row.transcript };
   }
 
   /**
@@ -316,6 +317,22 @@ export class SourcesService {
       this.prisma.sourceShare.deleteMany({ where: { sourceId } }),
       this.prisma.sourceShare.createMany({ data: teamIds.map((teamId) => ({ sourceId, teamId })) }),
     ]);
+    return this.get(sourceId, userId);
+  }
+
+  /**
+   * Thêm / sửa hoặc xóa transcript của ghi âm (trình xem tệp); lưu ngay, không chờ 10 giây (docs 09).
+   * @param sourceId    id nguồn
+   * @param transcript  transcript mới; xóa: null
+   * @param userId      người lưu
+   * @returns           nguồn sau khi lưu
+   * @throws            ApiException 404 không xem được · 403 không có Thêm, sửa nguồn ở nhóm sở hữu · 422 tệp gốc không phải ghi âm
+   */
+  async setTranscript(sourceId: string, transcript: string | null, userId: string): Promise<SourceDetail> {
+    const { row, view } = await this.findVisible(sourceId, userId);
+    if (!view.ownerAccess || !canEditSources(view.ownerAccess)) throw new ApiException(403, SOURCE_MESSAGES[403]);
+    if (row.type !== 'audio') throw new ApiException(422, SOURCE_MESSAGES.transcriptNotAudio);
+    await this.prisma.source.update({ where: { id: sourceId }, data: { transcript: transcript?.trim() ?? null } });
     return this.get(sourceId, userId);
   }
 
@@ -378,6 +395,7 @@ export class SourcesService {
           issuer: sourceInput.issuer.trim(),
           date: fromVietnamTime(sourceInput.date),
           summary: sourceInput.summary as unknown as Prisma.InputJsonValue,
+          transcript: transcriptFor(file.name, sourceInput.transcript),
           fileId: file.id,
           createdById: userId,
           shares: { create: sharedTeamIds.map((sharedTeamId) => ({ teamId: sharedTeamId })) },
@@ -409,13 +427,13 @@ export class SourcesService {
       summary: sourceInput.summary as unknown as Prisma.InputJsonValue,
     };
     if (!upload) {
-      await this.prisma.source.update({ where: { id: sourceId }, data: fields });
+      await this.prisma.source.update({ where: { id: sourceId }, data: { ...fields, transcript: transcriptFor(row.file.name, sourceInput.transcript) } });
       return this.get(sourceId, userId);
     }
 
     // Thay tệp: nguồn trỏ sang tệp mới, xóa dòng tệp cũ rồi xóa tệp cũ trên ổ đĩa
     await this.withNewFile(upload, async (transaction, file) => {
-      await transaction.source.update({ where: { id: sourceId }, data: { ...fields, type: sourceTypeOf(file.name)!, fileId: file.id } });
+      await transaction.source.update({ where: { id: sourceId }, data: { ...fields, type: sourceTypeOf(file.name)!, transcript: transcriptFor(file.name, sourceInput.transcript), fileId: file.id } });
       await transaction.fileObject.delete({ where: { id: row.fileId } });
       return sourceId;
     });

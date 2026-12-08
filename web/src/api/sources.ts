@@ -1,12 +1,12 @@
 /* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, thẻ Dung lượng nguồn, trang nguồn, thêm, sửa nguồn (multipart), chia sẻ, các nhóm chia sẻ được,
-   chủ thể ban hành gợi ý; đường dẫn tệp gốc. */
+   chủ thể ban hành gợi ý, transcript của ghi âm. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   SOURCE_FORM_PARTS,
-  fileContentPath,
   sourcePath,
   sourceSharesPath,
+  sourceTranscriptPath,
   teamSourcesPath,
   type CreateSourceRequest,
   type EditSourceRequest,
@@ -134,9 +134,12 @@ export const useShareSource = () =>
     apiFetch<SourceDetail>(sourceSharesPath(sourceId), { method: 'PUT', body: JSON.stringify({ teamIds }) }),
   );
 
-/**
- * Đường dẫn mở tệp gốc ở thẻ mới (trình xem tệp: 6d).
- * @param fileId  id tệp
- * @returns       vd '/api/files/df1'
- */
-export const fileUrl = (fileId: string) => `/api${fileContentPath(fileId)}`;
+/** Thêm / sửa transcript của ghi âm (trình xem tệp; lưu ngay). */
+export const useSaveTranscript = () =>
+  useSourceMutation(({ sourceId, transcript }: { sourceId: string; transcript: string }) =>
+    apiFetch<SourceDetail>(sourceTranscriptPath(sourceId), { method: 'PUT', body: JSON.stringify({ transcript }) }),
+  );
+
+/** Xóa transcript của ghi âm (trình xem tệp; xóa ngay, dòng báo có Hoàn tác). */
+export const useRemoveTranscript = () =>
+  useSourceMutation((sourceId: string) => apiFetch<SourceDetail>(sourceTranscriptPath(sourceId), { method: 'DELETE' }));

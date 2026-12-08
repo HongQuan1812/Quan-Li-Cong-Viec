@@ -1,4 +1,4 @@
-/* Test nhóm API sources, files (6a, 6b, 6c): Kho nguồn, Nguồn của tôi (cột Tệp gốc, thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa, chia sẻ nguồn.
+/* Test nhóm API sources, files (6a, 6b, 6c, 6d): Kho nguồn, Nguồn của tôi (cột Tệp gốc, thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa, chia sẻ nguồn, transcript.
    Cần database đã migrate và seed (nguồn mẫu của Phòng Đào tạo t1, Cộng tác viên t2). Nguồn thêm trong test thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -19,6 +19,7 @@ import {
   plainTextToRichText,
   sourcePath,
   sourceSharesPath,
+  sourceTranscriptPath,
   teamSourcesPath,
   teamSourcesStoragePath,
   type CreateSourceRequest,
@@ -44,7 +45,7 @@ describe('sources', () => {
    * Gọi một đường dẫn (sau /api) đã gắn cookie.
    * @returns  request Supertest
    */
-  const call = (cookie: string, method: 'get' | 'post' | 'put', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
+  const call = (cookie: string, method: 'get' | 'post' | 'put' | 'delete', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
 
   /**
    * Một trang nguồn đã kiểm schema.
@@ -138,7 +139,7 @@ describe('sources', () => {
 
   it('thêm, sửa nguồn: kiểm ô, quyền Thêm, sửa nguồn; loại theo tệp; thay tệp; chủ thể gợi ý', async () => {
     const editor = await loginAs(app, 'u3');
-    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử') };
+    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử'), transcript: '' };
 
     // Thiếu tệp, tệp sai định dạng: 422; Chuyên viên (chỉ Xem nguồn): 403; nhóm không có quyền nguồn: 404
     expect((await sendSource(editor, 'post', '/sources', sourceInput, null).expect(422)).body.message).toBe(SOURCE_MESSAGES.fileRequired);
@@ -242,5 +243,28 @@ describe('sources', () => {
     expect(saved.shared.map((team) => team.id)).toEqual(['t4']);
     expect((await prisma.sourceShare.findMany({ where: { sourceId: 's1' } })).map((share) => share.teamId).sort()).toEqual([PRIVATE_TEAM_ID, 't4'].sort());
     expect((await call(viewer, 'put', sourceSharesPath('s1')).send({ teamIds: [] }).expect(403)).body.message).toBe(SOURCE_MESSAGES.shareForbidden);
+  });
+
+  it('transcript: thêm kèm transcript (chỉ ghi âm); sửa, xóa ở trình xem cần Thêm, sửa nguồn; tệp không phải ghi âm 422', async () => {
+    const editor = await loginAs(app, 'u3');
+    const viewer = await loginAs(app, 'u4');
+
+    // Nguồn mẫu: s2 có transcript, s12 chưa có
+    expect(SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s2')).expect(200)).body).transcript).toMatch(/^\[00:00:00\] /);
+    expect(SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s12')).expect(200)).body).transcript).toBeNull();
+
+    // Thêm: ghi âm giữ transcript (bỏ khoảng trắng hai đầu), tệp khác bỏ transcript
+    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: ' [00:00:01] Chào. ' };
+    const audio = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['hop.m4a', 'x']).expect(201)).body);
+    const text = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['a.pdf', 'x']).expect(201)).body);
+    expect([audio.transcript, text.transcript]).toEqual(['[00:00:01] Chào.', null]);
+
+    // Trình xem: Chuyên viên 403, trống 422, không phải ghi âm 422; sửa rồi xóa
+    const path = sourceTranscriptPath(audio.id);
+    expect((await call(viewer, 'put', path).send({ transcript: '[00:00:02] Mới.' }).expect(403)).body.message).toBe(SOURCE_MESSAGES[403]);
+    expect((await call(editor, 'put', path).send({ transcript: '  ' }).expect(422)).body.message).toBe(SOURCE_MESSAGES.transcriptEmpty);
+    expect((await call(editor, 'put', sourceTranscriptPath(text.id)).send({ transcript: '[00:00:02] Mới.' }).expect(422)).body.message).toBe(SOURCE_MESSAGES.transcriptNotAudio);
+    expect(SourceDetailSchema.parse((await call(editor, 'put', path).send({ transcript: '[00:00:02] Mới.' }).expect(200)).body).transcript).toBe('[00:00:02] Mới.');
+    expect(SourceDetailSchema.parse((await call(editor, 'delete', path).expect(200)).body).transcript).toBeNull();
   });
 });

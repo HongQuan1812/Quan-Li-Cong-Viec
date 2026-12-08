@@ -27,10 +27,9 @@ import { PickMenu } from '../../components/PickMenu';
 import { RefreshButton } from '../../components/RefreshButton';
 import { Segmented } from '../../components/Segmented';
 import { SheetIcon } from '../../components/table/icons';
-import { useToast } from '../../components/Toast';
 import { useAuth } from '../../features/auth/useAuth';
 import { presetTaskListFilter, teamTasksTableId } from '../../features/tasks/useTaskListView';
-import { saveToDevice } from '../../lib/saveToDevice';
+import { useExportPreview } from '../../features/file-preview/useExportPreview';
 import styles from './MemberWorkCard.module.css';
 
 /** Lựa chọn ban đầu: tháng này, đếm việc thực hiện, mọi trạng thái, mọi việc. */
@@ -53,22 +52,11 @@ export function MemberWorkCard({ teamId }: { teamId: string }) {
   const [query, setQuery] = useState(initialQuery);
   const workQuery = useMemberWork(teamId, query);
   const table = workQuery.data;
-  const toast = useToast();
-  const [exporting, setExporting] = useState(false);
+  const { exporting, exportFile, preview } = useExportPreview(MEMBER_WORK_MESSAGES.exportNoPick);
   const loadError = loadErrorMessage(workQuery);
 
-  /** Xuất Excel: tải file rồi lưu về máy. */
-  async function exportExcel() {
-    setExporting(true);
-    try {
-      const { content, fileName } = await fetchMemberWorkExcel(teamId, query);
-      saveToDevice(content, fileName);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : MEMBER_WORK_MESSAGES.exportNoPick, 'error');
-    } finally {
-      setExporting(false);
-    }
-  }
+  /** Xuất Excel: tải file rồi mở trình xem (Tải về ở trình xem). */
+  const exportExcel = () => exportFile(() => fetchMemberWorkExcel(teamId, query));
 
   const noPick = !!table && !table.picks.length;
   const exportButton = (
@@ -102,6 +90,7 @@ export function MemberWorkCard({ teamId }: { teamId: string }) {
       <div className={styles.body}>
         {loadError ? <LoadError message={loadError} /> : table ? <WorkBody teamId={teamId} query={query} table={table} onQueryChange={setQuery} /> : <p className={styles.loading}>Đang tải…</p>}
       </div>
+      {preview}
     </ListCard>
   );
 }

@@ -1,8 +1,7 @@
-/* Dòng tệp (fileRow của bản mẫu): nhãn đuôi tệp, tên (bấm mở tệp ở thẻ mới; trình xem tệp ở 6d), cỡ, nhãn Mất tệp / Tệp đã sửa, nút gỡ (form).
+/* Dòng tệp (fileRow của bản mẫu): nhãn đuôi tệp, tên (bấm để mở trình xem tệp), cỡ, nhãn Mất tệp / Tệp đã sửa, nút gỡ (form).
    Dùng ở trang nguồn (mục Tệp gốc) và form Thêm / sửa nguồn. */
 import type { ReactNode } from 'react';
 import { fileExtLabel, formatDateTime, formatFileSize } from '@qlcv/shared';
-import { fileUrl } from '../../api/sources';
 import { CloseIcon } from '../../components/CloseIcon';
 import styles from './FileRow.module.css';
 
@@ -10,8 +9,6 @@ import styles from './FileRow.module.css';
 export interface FileRowFile {
   name: string;
   size: number;
-  /** id tệp ở máy chủ (bấm để mở); tệp vừa chọn, chưa gửi: không có */
-  id?: string;
   missing?: boolean;
   changedAt?: string | null;
 }
@@ -56,21 +53,17 @@ export function FileStateBadge({ file }: { file: Pick<FileRowFile, 'missing' | '
 /**
  * Một dòng tệp.
  * @param file      tệp
+ * @param onOpen    bấm tên tệp: mở trình xem
  * @param onRemove  bấm gỡ (form); không có thì không có nút
  * @returns         <li>
  */
-export function FileRow({ file, onRemove }: { file: FileRowFile; onRemove?: () => void }) {
-  const openable = file.id && !file.missing;
+export function FileRow({ file, onOpen, onRemove }: { file: FileRowFile; onOpen: () => void; onRemove?: () => void }) {
   return (
     <li className={styles.row}>
       <span className={styles.type}>{fileExtLabel(file.name)}</span>
-      {openable ? (
-        <a className={styles.name} href={fileUrl(file.id!)} target="_blank" rel="noreferrer" title={`Mở ${file.name}`}>
-          {file.name}
-        </a>
-      ) : (
-        <span className={styles.name}>{file.name}</span>
-      )}
+      <button type="button" className={styles.name} title={`Xem trước ${file.name}`} aria-label={`Xem trước tệp ${file.name}`} onClick={onOpen}>
+        {file.name}
+      </button>
       <span className={styles.size}>{formatFileSize(file.size)}</span>
       <FileStateBadge file={file} />
       {onRemove && (

@@ -27,7 +27,7 @@ describe('sourceFormErrors', () => {
   const filled = { title: 'Kết luận', issuer: 'Phòng Đào tạo', date: '2026-12-01T08:00', summary: EMPTY_RICH_TEXT_DOC };
 
   it('thêm: tên, chủ thể, ngày, tệp bắt buộc; tóm tắt không bắt buộc', () => {
-    expect(sourceFormErrors({ title: ' ', issuer: '', date: '', summary: EMPTY_RICH_TEXT_DOC }, null, true)).toEqual({
+    expect(sourceFormErrors({ title: ' ', issuer: '', date: '' }, null, true)).toEqual({
       title: SOURCE_MESSAGES.titleRequired,
       issuer: SOURCE_MESSAGES.issuerRequired,
       date: SOURCE_MESSAGES.dateRequired,

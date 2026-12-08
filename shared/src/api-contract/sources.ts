@@ -8,6 +8,7 @@ import { SOURCE_TYPES, SOURCE_TYPE_LABEL, type SourceType } from '../aux-schema/
 import type { ListSortRule } from '../aux-schema/lists';
 import type { TableField } from '../business-rules/lists--query';
 import { SOURCE_FILE_HINT, SOURCE_FILE_MAX_MB, fileExtension, sourceTypeOf } from '../business-rules/sources';
+import { TRANSCRIPT_MAX_LENGTH } from '../business-rules/sources--transcript';
 import { ListPageMetaSchema, PersonSchema } from './common';
 import { TaskTeamSchema, isVietnamTime } from './tasks';
 
@@ -28,6 +29,8 @@ export const SOURCE_ENDPOINTS = {
   source: '/sources/:sourceId',
   /** PUT ShareSourceRequest → SourceDetail: lưu danh sách nhóm được chia sẻ, cần Chia sẻ nguồn ở nhóm sở hữu; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ */
   shares: '/sources/:sourceId/shares',
+  /** PUT TranscriptRequest → SourceDetail: thêm / sửa transcript của ghi âm · DELETE → SourceDetail: xóa transcript. Cần Thêm, sửa nguồn ở nhóm sở hữu; tệp gốc không phải ghi âm: 422 */
+  transcript: '/sources/:sourceId/transcript',
   /** GET ?<một trang> → SourcePageResponse: Kho nguồn của nhóm (một trong ba quyền nguồn): nguồn của nhóm và nguồn nhóm khác chia sẻ cho, cột theo sourceListFields(teamId) */
   team: '/teams/:teamId/sources',
   /** GET → SourceStorageResponse: thẻ Dung lượng nguồn của Kho nguồn (quyền như Kho nguồn) */
@@ -47,6 +50,13 @@ export const sourcePath = (sourceId: string) => SOURCE_ENDPOINTS.source.replace(
  * @returns         vd '/sources/s1/shares'
  */
 export const sourceSharesPath = (sourceId: string) => SOURCE_ENDPOINTS.shares.replace(':sourceId', encodeURIComponent(sourceId));
+
+/**
+ * Đường dẫn API transcript của một nguồn.
+ * @param sourceId  id nguồn
+ * @returns         vd '/sources/s2/transcript'
+ */
+export const sourceTranscriptPath = (sourceId: string) => SOURCE_ENDPOINTS.transcript.replace(':sourceId', encodeURIComponent(sourceId));
 
 /**
  * Đường dẫn API Kho nguồn của một nhóm.
@@ -106,8 +116,8 @@ export const SourceSummarySchema = z.object({
 });
 export type SourceSummary = z.infer<typeof SourceSummarySchema>;
 
-/** Trang nguồn: thêm nội dung tóm tắt. */
-export const SourceDetailSchema = SourceSummarySchema.extend({ summary: RichTextDocSchema });
+/** Trang nguồn: thêm nội dung tóm tắt, transcript của ghi âm (mỗi dòng một câu có mốc giờ; chưa có hoặc không phải ghi âm: null). */
+export const SourceDetailSchema = SourceSummarySchema.extend({ summary: RichTextDocSchema, transcript: z.string().nullable() });
 export type SourceDetail = z.infer<typeof SourceDetailSchema>;
 
 /** Trả về từ GET danh sách nguồn: một trang, kèm tổng số và lựa chọn lọc. */
@@ -150,6 +160,8 @@ const sourceFields = {
   /** ngày ban hành 'YYYY-MM-DDTHH:mm'; '' = chưa nhập */
   date: z.string(),
   summary: RichTextDocSchema,
+  /** transcript của ghi âm (ô Transcript); '' = không có. Tệp gốc không phải ghi âm thì máy chủ bỏ qua */
+  transcript: z.string().max(TRANSCRIPT_MAX_LENGTH).default(''),
 };
 
 /** Trường 'source' của POST /sources. teamId: nhóm ở Thuộc nhóm; null = nhóm cá nhân. Không đổi được sau khi thêm.
@@ -187,7 +199,7 @@ export function sourceFileError(file: SourceFileChoice): string | undefined {
  * @param fileRequired true khi thêm nguồn
  * @returns            lỗi theo ô; rỗng là đúng hết
  */
-export function sourceFormErrors(sourceInput: EditSourceRequest, file: SourceFileChoice | null, fileRequired: boolean): SourceFormErrors {
+export function sourceFormErrors(sourceInput: Pick<EditSourceRequest, 'title' | 'issuer' | 'date'>, file: SourceFileChoice | null, fileRequired: boolean): SourceFormErrors {
   const errors: SourceFormErrors = {};
   if (!sourceInput.title.trim()) errors.title = SOURCE_MESSAGES.titleRequired;
   if (!sourceInput.issuer.trim()) errors.issuer = SOURCE_MESSAGES.issuerRequired;
@@ -303,6 +315,18 @@ export const SOURCE_MESSAGES = {
   shareHint: 'Nhóm được chia sẻ xem và trích việc được, không sửa, không xóa được.',
   /** Không có quyền Chia sẻ nguồn ở nhóm sở hữu (403) */
   shareForbidden: 'Bạn không có quyền chia sẻ nguồn của nhóm này.',
+  /** Lưu transcript ở trình xem (như bản mẫu): đã có thì Đã lưu, chưa có thì Đã thêm */
+  transcriptSaved: 'Đã lưu transcript.',
+  transcriptAdded: 'Đã thêm transcript cho ghi âm.',
+  /** Xóa transcript ở trình xem: dòng báo kèm Hoàn tác; bấm Hoàn tác */
+  transcriptRemoved: 'Đã xóa transcript.',
+  transcriptRestored: 'Đã hoàn tác, transcript vẫn còn.',
+  transcriptEmpty: 'Transcript đang trống.',
+  /** PUT / DELETE transcript khi tệp gốc không phải ghi âm (422) */
+  transcriptNotAudio: 'Chỉ tệp ghi âm mới có transcript.',
+  /** Ô Transcript (form nguồn, trình xem) */
+  transcriptHint: 'Chuyển ghi âm thành chữ để AI trích việc và chọn đoạn trích. Không có AI thì tạo bằng công cụ khác rồi dán vào.',
+  transcriptPlaceholder: 'Dán transcript lấy từ công cụ khác (phần mềm ghi âm, Word, Google Docs…). Mỗi dòng nên có mốc thời gian, vd [00:12:40].',
   /** Không có quyền Thêm, sửa nguồn ở nhóm (403) */
   403: 'Bạn không có quyền thêm, sửa nguồn ở nhóm này.',
   /** Không có nguồn, hoặc không xem được (404) */
@@ -310,3 +334,7 @@ export const SOURCE_MESSAGES = {
   /** Body sai định dạng (422) */
   422: 'Thông tin nguồn chưa hợp lệ.',
 } as const;
+
+/** Body của PUT /sources/:sourceId/transcript: transcript không trống (sau SOURCE_MESSAGES để có câu báo). */
+export const TranscriptRequestSchema = z.object({ transcript: z.string().trim().min(1, SOURCE_MESSAGES.transcriptEmpty).max(TRANSCRIPT_MAX_LENGTH) });
+export type TranscriptRequest = z.infer<typeof TranscriptRequestSchema>;

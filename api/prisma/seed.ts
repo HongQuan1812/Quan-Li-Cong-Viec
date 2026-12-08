@@ -1,7 +1,7 @@
 /* Dữ liệu mẫu cho database (chỉ dùng khi phát triển): xóa sạch rồi nạp lại. Chạy: pnpm --filter api prisma db seed.
    Dữ liệu mẫu đặt ở shared/src/seed (như Cổng xử lí đơn). */
 import { createHash } from 'node:crypto';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   SEED_PROFILES,
@@ -9,7 +9,6 @@ import {
   SEED_TASKS,
   SEED_TEAMS,
   SEED_USERS,
-  buildSamplePdfText,
   fileExtension,
   plainTextToRichText,
   seedMomentToVietnamTime,
@@ -32,6 +31,8 @@ loadDevEnvFile();
 
 /** Thư mục tệp tải lên (như AppConfig): seed xóa sạch rồi ghi tệp gốc của nguồn mẫu. */
 const uploadDir = resolve(process.env.UPLOAD_DIR || DEFAULT_UPLOAD_DIR);
+/** Tệp gốc mẫu của các nguồn mẫu: <mã tệp>.<đuôi> (dựng theo FILE_MOCK của bản mẫu). */
+const SEED_FILES_DIR = join(import.meta.dirname, 'seed-files');
 
 const prisma = new PrismaClient({ adapter: createDatabaseAdapter(process.env.DATABASE_URL) });
 try {
@@ -195,10 +196,10 @@ try {
       });
     }
   }
-  // Nguồn mẫu: tệp gốc là PDF mẫu ghi tên tệp; s10 mất tệp (không ghi lên ổ đĩa), s11 tệp đã sửa (mã băm khác lúc tải lên)
+  // Nguồn mẫu: tệp gốc chép từ prisma/seed-files (tệp thật theo nội dung mô phỏng của bản mẫu); s10 mất tệp (không có tệp, không ghi lên ổ đĩa), s11 tệp đã sửa (mã băm khác lúc tải lên)
   for (const seedSource of SEED_SOURCES) {
-    const content = Buffer.from(buildSamplePdfText(seedSource.file.name), 'latin1');
     const storagePath = `seed/${seedSource.file.id}.${fileExtension(seedSource.file.name)}`;
+    const content = seedSource.file.missing ? Buffer.alloc(0) : await readFile(join(SEED_FILES_DIR, `${seedSource.file.id}.${fileExtension(seedSource.file.name)}`));
     if (!seedSource.file.missing) {
       await mkdir(join(uploadDir, 'seed'), { recursive: true });
       await writeFile(join(uploadDir, storagePath), content);
@@ -212,11 +213,12 @@ try {
         issuer: seedSource.issuer,
         date: fromVietnamTime(seedSource.date),
         summary: plainTextToRichText(seedSource.summary),
+        transcript: seedSource.transcript ?? null,
         file: {
           create: {
             id: seedSource.file.id,
             name: seedSource.file.name,
-            sizeBytes: seedSource.file.size,
+            sizeBytes: seedSource.file.size ?? content.byteLength,
             storagePath,
             sha256: seedSource.file.changed ? 'tep-da-sua' : createHash('sha256').update(content).digest('hex'),
             changedAt: seedSource.file.changed ? fromVietnamTime('2026-11-26T09:12') : null,

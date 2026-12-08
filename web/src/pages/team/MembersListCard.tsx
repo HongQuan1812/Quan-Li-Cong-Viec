@@ -28,7 +28,6 @@ import { Pager } from '../../components/table/Pager';
 import { TableToolbar } from '../../components/table/TableToolbar';
 import { displayText, toListFilters } from '../../components/table/tableTools';
 import { useServerTable } from '../../components/table/useServerTable';
-import { useToast } from '../../components/Toast';
 import { useAuth } from '../../features/auth/useAuth';
 import { ChangeRoleDialog } from '../../features/teams/ChangeRoleDialog';
 import { TransferOwnerDialog } from '../../features/teams/TransferOwnerDialog';
@@ -36,7 +35,7 @@ import { memberUndoKey, useMemberActions } from '../../features/teams/useMemberA
 import { useUndoable } from '../../features/undo/UndoProvider';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { EMPTY_TEXT } from '../../lib/format';
-import { saveToDevice } from '../../lib/saveToDevice';
+import { useExportPreview } from '../../features/file-preview/useExportPreview';
 import { SheetIcon } from '../../components/table/icons';
 import tableStyles from '../../components/table/table.module.css';
 import styles from './MembersTab.module.css';
@@ -68,7 +67,6 @@ export function MembersListCard({
   onFillInfo: () => void;
 }) {
   const { user } = useAuth();
-  const toast = useToast();
   const source = useMemo(() => teamMembersSource(team.id), [team.id]);
   const membersTable = useServerTable({ tableId: `team.${team.id}.members`, source, pageSize: PAGE_SIZE });
   const { searchText: query, sorting, filters, hasCriteria, isPageLoading, errorMessage } = membersTable;
@@ -82,28 +80,11 @@ export function MembersListCard({
   const columnCount = fields.length + 1;
   // Hộp đang mở: Đổi vai trò / Chuyển chủ nhóm của một thành viên
   const [dialog, setDialog] = useState<{ kind: 'role' | 'owner'; member: TeamMember } | null>(null);
-  const [exporting, setExporting] = useState(false);
+  const { exporting, exportFile, preview } = useExportPreview(MEMBER_MESSAGES.exportEmpty);
 
-  /**
-   * Xuất Excel: tải file các dòng đang khớp rồi lưu về máy.
-   */
-  async function exportExcel() {
-    setExporting(true);
-    try {
-      const { content, fileName } = await fetchMembersExcel(team.id, {
-        page: 1,
-        pageSize: PAGE_SIZE,
-        search: query,
-        sort: sorting,
-        filters: toListFilters(filters),
-      });
-      saveToDevice(content, fileName);
-    } catch (error) {
-      toast(error instanceof Error ? error.message : MEMBER_MESSAGES.exportEmpty, 'error');
-    } finally {
-      setExporting(false);
-    }
-  }
+  /** Xuất Excel: tải file các dòng đang khớp rồi mở trình xem (Tải về ở trình xem). */
+  const exportExcel = () =>
+    exportFile(() => fetchMembersExcel(team.id, { page: 1, pageSize: PAGE_SIZE, search: query, sort: sorting, filters: toListFilters(filters) }));
 
   /**
    * Các mục của nút ⋯ ở một dòng, theo quyền của mình.
@@ -240,6 +221,7 @@ export function MembersListCard({
           scheduleTransferOwner(member);
         }}
       />
+      {preview}
     </ListCard>
   );
 }

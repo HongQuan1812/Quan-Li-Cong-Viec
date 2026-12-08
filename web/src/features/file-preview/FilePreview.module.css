@@ -1,0 +1,96 @@
+/* Trình xem tệp (FilePreview của Cổng, .fv của bản mẫu): toàn màn hình, luôn tối để tài liệu nổi bật. */
+.overlay{position:fixed;inset:0;z-index:80;background:rgba(12,16,14,.92);display:flex;flex-direction:column;color:#EEF3F1}
+.bar{position:relative;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:calc(10px + env(safe-area-inset-top,0px)) 10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));background:#151B18;border-bottom:1px solid rgba(255,255,255,.06)}
+.name{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.meta{font-size:12.5px;color:#9AA6A1;flex:1;white-space:nowrap}
+/* nút viền tròn trên thanh và trong khung ghi âm: Tải về, Sửa / Xóa transcript, Dán transcript, Hủy, Lưu transcript */
+.barButton{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#EEF3F1;font:inherit;font-size:14px;font-weight:500;cursor:pointer;text-decoration:none}
+.barButton:hover{background:rgba(255,255,255,.1)}
+.barButton:disabled{opacity:.5;cursor:default}
+.danger{color:#F4A6A0;border-color:rgba(244,166,160,.4)}
+.primary{background:#5CBDF3;border-color:#5CBDF3;color:#06182A}
+.primary:hover{background:#7FCBF5}
+.close{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#EEF3F1;cursor:pointer}
+.close:hover{background:rgba(255,255,255,.1);color:#fff}
+.close:focus-visible,.barButton:focus-visible{outline:2px solid #5CBDF3;outline-offset:2px}
+.body{flex:1;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
+.body img,.body canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.message{display:grid;justify-items:center;gap:8px;text-align:center;color:#C6CFCB;max-width:420px;margin:auto;padding:24px}
+.message strong{color:#fff;font-size:15px;font-weight:600}
+
+/* Tải về ghi âm có transcript: menu chọn tệp ghi âm hay transcript */
+.downloadMenu{position:absolute;top:calc(100% - 4px);right:56px;z-index:5;display:grid;gap:2px;min-width:280px;max-width:calc(100vw - 24px);padding:6px;border-radius:14px;background:#1E2622;border:1px solid rgba(255,255,255,.12);box-shadow:0 12px 32px rgba(0,0,0,.45)}
+.downloadMenu button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#EEF3F1;font:inherit;text-align:left;cursor:pointer}
+.downloadMenu button:hover,.downloadMenu button:focus-visible{background:rgba(255,255,255,.08);outline:none}
+.downloadMenu b{display:block;font-weight:500;font-size:14px}
+.downloadMenu small{display:block;color:#AEB8B4;font-size:12.5px;overflow-wrap:anywhere}
+.downloadTag{flex:none;min-width:40px;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,.1);font-size:11px;font-weight:600;text-align:center;color:#C6CFCB}
+
+/* Word */
+.word{width:100%;display:flex;justify-content:center}
+.word :global(.docx-wrapper){background:transparent!important;padding:0!important}
+.word :global(section.docx){box-shadow:0 8px 30px rgba(0,0,0,.4);margin-bottom:16px!important}
+.word :global(section.docx table){table-layout:fixed;max-width:100%}
+.word :global(section.docx td){overflow-wrap:anywhere;word-break:break-word}
+
+/* Excel: giống bảng tính, tiêu đề cột và số dòng dính khi cuộn, thẻ sheet ở đáy */
+.excel{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4);color:#1b1f1d}
+.sheetScroll{flex:1;min-height:0;overflow:auto}
+.sheetTable{border-collapse:separate;border-spacing:0;font-size:13px;font-family:Arial,"Be Vietnam Pro",sans-serif}
+.sheetTable td{border-right:1px solid #E1E3E6;border-bottom:1px solid #E1E3E6;padding:3px 8px;white-space:pre-wrap;vertical-align:top;min-width:88px;max-width:320px;background:#fff}
+.sheetColumnHead,.sheetRowHead,.sheetCorner{background:#F8F9FA;color:#5F6368;font-weight:400;font-size:12px;text-align:center;border-right:1px solid #C0C4C8;border-bottom:1px solid #C0C4C8;user-select:none}
+.sheetColumnHead{position:sticky;top:0;z-index:1;padding:3px 8px}
+.sheetRowHead{position:sticky;left:0;z-index:1;min-width:40px;padding:3px 6px;vertical-align:middle}
+.sheetCorner{position:sticky;top:0;left:0;z-index:2;min-width:40px}
+.sheetEmpty{margin:0;padding:24px;color:#5F6368;font-size:14px}
+.sheetBar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:0 8px;background:#F1F3F4;border-top:1px solid #C0C4C8}
+.sheetTabs{display:flex;gap:2px;overflow-x:auto}
+.sheetTab{min-height:34px;padding:0 18px;border:0;border-bottom:3px solid transparent;background:transparent;color:#5F6368;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.sheetTab:hover{background:#E4E7EA}
+.sheetTab[aria-selected="true"]{background:#fff;color:#137333;font-weight:500;border-bottom-color:#137333}
+.sheetTab:focus-visible{outline:2px solid #1A73E8;outline-offset:-2px}
+.sheetNote{font-size:12.5px;color:#5F6368}
+
+/* Ghi âm có transcript: thanh phát tự vẽ, lời thoại chạy theo (fvTrans của bản mẫu) */
+.transcriptView{width:min(720px,100%);flex:1;min-height:0;display:flex;flex-direction:column;gap:14px}
+.player{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:#151B18}
+.play{flex:none;width:42px;height:42px;border-radius:50%;border:0;background:#5CBDF3;color:#0B1A24;font-size:16px;cursor:pointer;display:grid;place-items:center}
+.skip{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:#C6CFCB;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+.skip:hover{background:rgba(255,255,255,.16);color:#fff}
+.play:focus-visible,.time:focus-visible,.skip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.track{position:relative;flex:1;min-width:60px;height:8px;border-radius:4px;background:rgba(255,255,255,.15);cursor:pointer;touch-action:none}
+.track::before{content:"";position:absolute;inset:-10px 0}
+.dragging{cursor:grabbing}
+.head{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(92,189,243,.5);pointer-events:none}
+.clock{font-variant-numeric:tabular-nums;font-size:13px;color:#C6CFCB;white-space:nowrap}
+.lines{margin:0;padding:0 4px 0 0;flex:1;min-height:0;overflow:auto;display:grid;align-content:start}
+.line{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;padding:5px 12px;color:#C6CFCB}
+.line p{margin:0;font-size:14.5px;line-height:1.6}
+.lineNow p{color:#fff}
+.time{width:100%;border:0;background:rgba(255,255,255,.08);color:#5CBDF3;font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums;padding:3px 8px;border-radius:6px;cursor:pointer;align-self:start;user-select:none}
+@media (max-width:560px){
+  .player{flex-wrap:wrap;gap:10px 12px}
+  .track{order:5;flex-basis:100%}
+  .clock{margin-left:auto}
+  .line{grid-template-columns:70px minmax(0,1fr);gap:8px;padding:5px 4px}
+}
+
+/* Ghi âm chưa có transcript: nghe bằng thanh phát của trình duyệt, khung Chưa có transcript (fvAudio, fvTr của bản mẫu) */
+.audio{display:grid;justify-items:center;gap:18px;margin:auto;width:min(560px,100%);padding:32px 24px;border-radius:22px;background:#151B18;text-align:center}
+.audio > svg{color:#5CBDF3}
+.audio strong{font-weight:500;overflow-wrap:anywhere}
+.audio audio{width:100%}
+.ask{display:grid;justify-items:center;gap:8px;width:100%;padding-top:18px;border-top:1px solid rgba(255,255,255,.12)}
+.askTitle{margin:0;font-weight:600}
+.askHint{margin:0;color:#AEB8B4;font-size:14px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+.done{margin:0;color:#C6CFCB;font-size:14px}
+.undo{border:0;background:none;padding:0;color:#5CBDF3;font:inherit;font-weight:600;cursor:pointer}
+.undo:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* Sửa / dán transcript trong trình xem */
+.editor{width:min(760px,100%);justify-items:stretch;text-align:left}
+.editor .buttons{justify-content:flex-end}
+.editorText{width:100%;box-sizing:border-box;min-height:260px;resize:vertical;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#0F1412;color:#EEF3F1;font:14px/1.6 inherit;font-family:inherit}
+.editorText:focus{outline:2px solid #5CBDF3;outline-offset:1px}
+.error{margin:0;color:#F4A6A0;font-size:14px}

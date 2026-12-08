@@ -18,3 +18,4 @@ export * from './tasks--arrange';
 export * from './periods';
 export * from './member-work';
 export * from './sources';
+export * from './sources--transcript';

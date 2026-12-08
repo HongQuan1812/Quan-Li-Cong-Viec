@@ -1,8 +1,8 @@
 /* Trang nguồn (#/nguon/<id>; sourcePage của bản mẫu, docs 06 mục Trang nguồn).
    Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
-   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở tệp ở thẻ mới; nhãn Mất tệp / Tệp đã sửa).
+   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa).
    Khung bên phải: Thông tin chung · Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu; nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích).
-   Chưa có ở đây: Công việc gắn nguồn này, trạng thái trích việc, Lịch sử (6e), Tổ hợp (6g), Xóa (6h), trình xem tệp, transcript (6d), Tóm tắt bằng AI (bước 9). */
+   Chưa có ở đây: Công việc gắn nguồn này, trạng thái trích việc, Lịch sử (6e), Tổ hợp (6g), Xóa (6h), Tóm tắt bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type SourceDetail } from '@qlcv/shared';
@@ -17,6 +17,7 @@ import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoRowList, InfoSection,
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
 import { FileList, FileRow } from '../../features/files/FileRow';
+import { SourceFilePreview } from '../../features/sources/SourceFilePreview';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
 import { useSourceActions } from '../../features/sources/useSourceActions';
@@ -78,6 +79,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
   const { scheduleSave, scheduleShare } = useSourceActions();
 
   const generalRows: [string, ReactNode][] = [
@@ -114,7 +116,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
           <section className={styles.section}>
             <h2>Tệp gốc</h2>
             <FileList label="Tệp gốc">
-              <FileRow file={source.file} />
+              <FileRow file={source.file} onOpen={() => setPreviewing(true)} />
             </FileList>
           </section>
         </div>
@@ -130,6 +132,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
         onClose={() => setEditing(false)}
         onSubmit={(sourceInput, _placement, file) => scheduleSave(source.id, sourceInput, file)}
       />
+      <SourceFilePreview source={previewing ? source : null} onClose={() => setPreviewing(false)} />
       <ShareSourceDialog source={sharing ? source : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(source.id, source.title, teamIds)} />
     </div>
   );

@@ -78,7 +78,7 @@ Nhóm công khai         │                                         │
   - Đầu sheet: Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi.
   - Cột: STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong.
   - Có `viewInfo`: thêm cột Thông tin và mỗi trường thông tin một cột (ngày dd/mm/yyyy, tệp ghi tên tệp, nhãn trong ngoặc; CCCD ghi đủ số).
-  - Tên tệp `thanh-vien-<tên nhóm bỏ dấu, nối gạch ngang>.xlsx`, vd `thanh-vien-phong-dao-tao.xlsx`. Bấm là tải về máy (máy chủ dựng file).
+  - Tên tệp `thanh-vien-<tên nhóm bỏ dấu, nối gạch ngang>.xlsx`, vd `thanh-vien-phong-dao-tao.xlsx`. Máy chủ dựng file; bấm là mở trình xem tệp (xem trước gần đúng, chỉ hiện chữ trong ô), nút **Tải về** ở trình xem.
 
 **Chờ xử lí** (chỉ hiện khi có việc chờ): xin vào, xin rời (Duyệt / Từ chối), lời mời chưa nhận (Hủy lời mời). Cũ trước; cuộn tới đâu tải tới đó. Người chỉ mời / duyệt được mà không xem được danh sách thì thẻ chỉ có khung này.
 
@@ -91,7 +91,7 @@ Nhóm công khai         │                                         │
 - Hàng xếp: nhiều việc trước, bằng nhau thì nhiều lượt đăng kí trước, rồi theo tên.
 - Chỉ là số liệu, đếm mọi việc của nhóm. Mở được việc nào vẫn theo quyền xem việc.
 - Bấm tên một người: sang Phân công, lọc việc của người đó.
-- Xuất Excel: sheet đầu là tổng, mỗi việc đang chọn một sheet; ô tô màu như lưới nhiệt.
+- Xuất Excel: sheet đầu là tổng, mỗi việc đang chọn một sheet; ô tô màu như lưới nhiệt. Xuất xong mở trình xem tệp như Danh sách thành viên.
 
 ## Thẻ Thiết lập
 

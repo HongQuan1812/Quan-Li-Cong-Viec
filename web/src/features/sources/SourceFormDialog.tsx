@@ -1,9 +1,9 @@
 /* Hộp Thêm nguồn / Sửa nguồn (openSrcForm của bản mẫu, docs 06 mục Thêm, sửa nguồn).
    Thông tin nguồn: Tên nguồn, Thuộc nhóm (chỉ khi thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn),
    Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có), Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành ·
-   Tệp gốc: mỗi nguồn một tệp, từ máy (kéo thả, chọn tệp) · Nội dung tóm tắt (không bắt buộc).
+   Tệp gốc: mỗi nguồn một tệp, từ máy (kéo thả, chọn tệp), bấm tên tệp để xem · Transcript (tệp ghi âm) · Nội dung tóm tắt (không bắt buộc).
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
-   Chưa có ở đây: Google Drive (bước 7), Transcript, Tóm tắt bằng AI (6d, bước 9), thêm từ form việc (6e). */
+   Chưa có ở đây: Google Drive (bước 7), Tạo transcript bằng AI, Tóm tắt bằng AI (bước 9), thêm từ form việc (6e). */
 import { useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
@@ -16,6 +16,7 @@ import {
   type EditSourceRequest,
   sourceFileError,
   sourceFormErrors,
+  sourceTypeOf,
   teamAccessOf,
   vietnamNow,
   type RichTextDoc,
@@ -34,8 +35,10 @@ import { useAuth } from '../auth/useAuth';
 import { SuggestInput } from '../../components/SuggestInput';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
 import { FileList, FileRow } from '../files/FileRow';
+import { FilePreview } from '../file-preview/FilePreview';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 import { ShareTeamChoices } from './ShareTeamChoices';
+import { TranscriptField } from './TranscriptField';
 
 /** Giá trị của Cá nhân ở ô Thuộc nhóm (gửi teamId null). */
 const PERSONAL = '';
@@ -93,7 +96,12 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   // Tệp gốc: tệp vừa chọn; sửa nguồn thì tệp cũ còn giữ cho tới khi gỡ hoặc chọn tệp khác
   const [file, setFile] = useState<File | null>(null);
   const [keptFile, setKeptFile] = useState(editing?.file ?? null);
+  const [previewing, setPreviewing] = useState(false);
+  const [transcript, setTranscript] = useState(editing?.transcript ?? '');
   const [errors, setErrors] = useState<SourceFormErrors>({});
+  // Tệp đang hiện ở Tệp gốc (tệp vừa chọn xem từ trình duyệt); ghi âm thì có ô Transcript
+  const shownFile = file ? { name: file.name, size: file.size, content: file } : keptFile;
+  const isAudio = !!shownFile && sourceTypeOf(shownFile.name) === 'audio';
 
   /**
    * Bỏ lỗi của một ô khi người dùng sửa ô đó.
@@ -120,7 +128,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
    */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC };
+    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: isAudio ? transcript : '' };
     const found = sourceFormErrors(sourceInput, file, !keptFile);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
@@ -129,7 +137,6 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
     onSubmit(sourceInput, { teamId: teamId || null, sharedTeamIds: allowed }, file);
   }
 
-  const shownFile = file ? { name: file.name, size: file.size } : keptFile;
 
   return (
     <form className={formStyles.form} onSubmit={submit} noValidate>
@@ -193,6 +200,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             <FileList label="Tệp đã chọn">
               <FileRow
                 file={shownFile}
+                onOpen={() => setPreviewing(true)}
                 onRemove={() => {
                   setFile(null);
                   setKeptFile(null);
@@ -201,6 +209,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             </FileList>
           )}
         </Field>
+        {isAudio && <TranscriptField value={transcript} onChange={setTranscript} />}
       </FieldGroup>
 
       <FieldGroup title="Nội dung tóm tắt">
@@ -208,6 +217,8 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
           <RichTextEditor label="Nội dung tóm tắt" placeholder="Tóm tắt nội dung tệp gốc…" value={summary} tall onChange={setSummary} />
         </Field>
       </FieldGroup>
+
+      <FilePreview file={previewing ? shownFile : null} onClose={() => setPreviewing(false)} />
 
       <div className={formStyles.actions}>
         <Button variant="ghost" onClick={onClose}>

@@ -1,0 +1,5 @@
+/* Ô Transcript ở form nguồn (trChoice, trStatus, trText của bản mẫu) */
+.choice{display:flex;gap:8px;flex-wrap:wrap}
+.choice button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-ink);background:var(--accent-soft)}
+.status{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.text{margin-top:8px;font-size:13.5px;line-height:1.6;font-variant-numeric:tabular-nums}

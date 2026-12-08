@@ -1,7 +1,7 @@
 /* Nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart: trường 'source' là JSON, trường 'file' là tệp gốc),
    chia sẻ nguồn, các nhóm chia sẻ được, chủ thể gợi ý.
    GET /sources/mine, /sources/mine/storage, /sources/share-teams, /sources/issuers khai báo trước GET /sources/:sourceId để không bị route có tham số bắt mất. */
-import { Body, Controller, Get, Param, Post, Put, Query, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
@@ -19,6 +19,7 @@ import {
   SourceShareTeamsResponseSchema,
   SourceStorageResponseSchema,
   TEAM_PERMISSION_MESSAGES,
+  TranscriptRequestSchema,
   canSources,
   type ShareSourceRequest,
   type SourceDetail,
@@ -26,6 +27,7 @@ import {
   type SourcePageResponse,
   type SourceShareTeamsResponse,
   type SourceStorageResponse,
+  type TranscriptRequest,
 } from '@qlcv/shared';
 import type { ZodType } from 'zod';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
@@ -192,5 +194,31 @@ export class SourcesController {
     @Body(new ZodValidationPipe(ShareSourceRequestSchema, SOURCE_MESSAGES[422])) shareInput: ShareSourceRequest,
   ): Promise<SourceDetail> {
     return this.sourcesService.share(sourceId, shareInput, user.id);
+  }
+
+  /**
+   * Thêm / sửa transcript của ghi âm.
+   * @returns  nguồn sau khi lưu
+   * @throws   404 không xem được · 403 không có Thêm, sửa nguồn · 422 transcript trống hoặc tệp không phải ghi âm
+   */
+  @Put(SOURCE_ENDPOINTS.transcript)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
+  saveTranscript(
+    @CurrentUser() user: User,
+    @Param('sourceId') sourceId: string,
+    @Body(new ZodValidationPipe(TranscriptRequestSchema, SOURCE_MESSAGES.transcriptEmpty)) transcriptInput: TranscriptRequest,
+  ): Promise<SourceDetail> {
+    return this.sourcesService.setTranscript(sourceId, transcriptInput.transcript, user.id);
+  }
+
+  /**
+   * Xóa transcript của ghi âm.
+   * @returns  nguồn sau khi xóa
+   * @throws   404 không xem được · 403 không có Thêm, sửa nguồn · 422 tệp không phải ghi âm
+   */
+  @Delete(SOURCE_ENDPOINTS.transcript)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
+  removeTranscript(@CurrentUser() user: User, @Param('sourceId') sourceId: string): Promise<SourceDetail> {
+    return this.sourcesService.setTranscript(sourceId, null, user.id);
   }
 }
