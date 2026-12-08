@@ -47,7 +47,19 @@ Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Du
 | 6c | Chia sẻ nguồn | Ô Chia sẻ cho, hộp Chia sẻ cho nhóm khác, nhóm được chia sẻ chỉ xem, dòng phụ "Nhóm A chia sẻ" | ✓ |
 | 6d | Trình xem tệp | Trình xem PDF / Word / Excel / ảnh / ghi âm (pdf.js, docx-preview, exceljs của Cổng) · ghi âm: nghe, lời thoại theo mốc giờ, dán / sửa / xóa transcript · xem trước Excel ở thẻ Thành viên (để sau từ 3c) | ✓ |
 | 6e | Gắn nguồn vào việc | Ô Nguồn ở form việc (chọn nguồn, thêm nguồn từ form việc: khóa Thuộc nhóm theo việc) · mục Công việc gắn nguồn này ở trang nguồn · trạng thái Đã / Chưa trích việc · lịch sử nguồn (tạo, gắn vào việc) | ✓ |
-| 6f | Đoạn trích | Chọn đoạn theo loại tệp (PDF / Word bôi đen, Excel kéo vùng ô, ghi âm theo lời thoại, ảnh kéo khung), lưu vị trí · sửa chữ đoạn trích · chế độ Xem / Thêm, ‹ › qua lại các đoạn · đoạn trích ở trang việc · `canEditCites` | |
+| 6f | Đoạn trích (Trình Preview) | Bản mẫu: `artifact/js/features/citations/citation-picker.js` (`openPreview`), `css/features/file-viewer.css` (`pv*`). Làm theo 6f1 → 6f5 dưới đây | |
+
+#### 6f: Đoạn trích, Trình Preview
+
+Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** bên phải: đoạn trích của **mọi việc trong nhóm mình xem được**, gom theo việc, tô màu theo việc (6 màu `PV_HUES`), tìm, Lọc theo việc, ▲ ▼ qua lại; chế độ **Thêm** 3 bước (chọn trên tệp → kiểm tra chữ → cho công việc; việc chưa gắn nguồn thì gắn luôn). Mọi lối cũ (mở tệp, bấm đoạn trích, + Thêm đoạn trích) đều mở nó. Tab nhiều tệp, tệp riêng của tổ hợp: 6g.
+
+| # | Phần | Gồm | |
+|---|---|---|---|
+| 6f1 | Docs, shared | `docs/06` mục Đoạn trích + dòng Trình xem viết lại theo Trình Preview · `docs/02` bảng `TaskCite` · shared: `CiteSchema` (tệp, vị trí: trang / sheet + vùng ô / mốc giờ / khung %, chữ, người trích), endpoint đoạn trích theo tệp (gom theo việc) và thêm / sửa / xóa, `citeWhere`, câu thông báo, `canEditCites`, seed đoạn trích từ `artifact/js/data/seed-tasks.js`, test | |
+| 6f2 | API | Bảng `TaskCite` + migration, seed · lấy đoạn trích theo tệp (chỉ việc mình xem được, cùng nhóm, việc đang mở lên đầu) · thêm (việc chưa gắn nguồn: gắn luôn) / sửa chữ / xóa, kiểm `canEditCites` · test e2e | |
+| 6f3 | Trình Preview, chế độ Xem | Khung 2 cột (tệp \| bảng), nút Đoạn trích ở thanh trên (nhớ ẩn / hiện) · tô khung theo việc trên PDF / Word / Excel / ảnh / ghi âm, di chuột hiện việc, bấm chọn · bảng: tìm, Lọc theo việc, ▲ ▼, Sửa / Xóa (hoàn tác 10 giây, docs 09) · 390px | |
+| 6f4 | Trình Preview, chế độ Thêm | Bôi đen PDF / Word (nhiều đoạn, nhiều trang), kéo vùng ô Excel, bôi lời thoại ghi âm, kéo khung ảnh · 3 bước, chọn việc nhận (Đang gắn nguồn này / Việc khác trong nhóm) · Mất tệp, ghi âm chưa có transcript: khóa | |
+| 6f5 | Lối vào | Trang việc: đoạn trích dưới nguồn, bấm mở Trình Preview chọn sẵn, + Thêm đoạn trích · form việc: đoạn trích nháp (việc Đang soạn), lưu cùng việc · trang nguồn: nút đoạn trích dưới dòng việc · mọi chỗ mở tệp gốc → Trình Preview | |
 | 6g | Tổ hợp | Bảng `Group` · form Thêm tổ hợp (Thuộc nhóm, Chia sẻ cho, chọn nguồn, tệp riêng) · thẻ tổ hợp ở Kho nguồn, trang tổ hợp · việc thuộc tổ hợp, trích từ tệp riêng · chia sẻ tổ hợp · lịch sử nguồn: đưa vào tổ hợp | |
 | 6h | Xóa | Xóa nguồn (chặn khi còn việc gắn, bỏ khỏi tổ hợp) · xóa tổ hợp (chặn khi còn việc thuộc, xóa tệp riêng) · xóa nhóm: Chuyển về cá nhân / Xóa cùng nhóm, bỏ nhóm khỏi danh sách chia sẻ | |
 | 6i | Trường kiểu Tệp | Kiểu Tệp ở thông tin thành viên phải cung cấp (khóa từ 3d) và trang Tôi · seed Ảnh CCCD | |

@@ -47,47 +47,32 @@ function renderMockPreview(state,mock,view){
   else body.innerHTML=imagePreview(mock,view);
   // cuộn tới đoạn đang xem; ghi âm thì chỉ cuộn phần lời thoại
   if(view)setTimeout(()=>{const lines=body.querySelector('.fvLines'),curLine=lines?.querySelector('.fvLine.isCur');
-    if(lines){if(curLine)scrollLineIntoView(lines,curLine)}else body.querySelector('.isCur')?.scrollIntoView({block:'center'})},30);
+    if(lines){if(curLine)scrollLineIntoView(lines,curLine)}else body.querySelector('.isCur')?.scrollIntoView({block:'center',behavior:'smooth'})},30);
 }
 const fvMessage=(title,text)=>`<div class="fvMessage" role="status">${title?`<strong>${title}</strong>`:''}${text?`<span>${text}</span>`:''}</div>`;
 let fvOpen=null;
 /**
- * Mở trình xem tệp toàn màn hình (như FilePreview của cổng). Bản demo chỉ dựng giao diện mô phỏng PDF, Word, Excel; ghi âm thì nghe ngay.
+ * Mở tệp trong Trình Preview (toàn màn hình): bên trái là tệp, bên phải là bảng đoạn trích của mọi công việc trong nhóm.
  * @param file      {id,name,size}
- * @param citeTask  việc có đoạn trích trong tệp: tô các đoạn trích, mở đúng đoạn citeNo (không bắt buộc)
- * @param citeNo    số thứ tự đoạn trích cần xem, theo fileCites (mặc định đoạn đầu tiên nằm trong tệp này)
+ * @param citeTask  việc đang xem (không bắt buộc): giới hạn nhóm, đưa việc lên đầu
+ * @param citeNo    số thứ tự đoạn trích của việc cần chọn sẵn, theo fileCites
+ * @param bare      true: chỉ dựng khung (openPreview gọi), không dựng bảng đoạn trích
  */
-function openFilePreview(file,citeTask,citeNo){
+function openFilePreview(file,citeTask,citeNo,bare){
+  if(!bare)return openPreview({file,task:citeTask||null,cite:citeTask&&citeNo?fileCites(citeTask)[citeNo-1]:null});
   closeFilePreview();
 
-  // khung: thanh trên (tên, cỡ, Tải về, ×) và phần xem
+  // khung: thanh trên (tên, cỡ, Tải về, Đoạn trích, ×) · dưới là tệp (trái) và bảng đoạn trích (phải)
   const box=document.createElement('div');box.className='fv';box.id='fv';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby','fvName');
-  box.innerHTML=`<div class="fvBar"><span class="fvName" id="fvName"></span><span class="fvMeta"></span><button type="button" class="fvDownload" data-fvdownload>Tải về</button><button type="button" class="fvClose" data-fvclose aria-label="Đóng" title="Đóng (Esc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="fvBody"></div>`;
+  box.innerHTML=`<div class="fvBar"><span class="fvKind" aria-hidden="true"></span><div class="fvHeadText"><span class="fvName" id="fvName"></span><span class="fvMeta"></span></div><button type="button" class="fvDownload" data-fvdownload>Tải về</button><button type="button" class="fvClose" data-fvclose aria-label="Đóng" title="Đóng (Esc)"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+   <div class="fvMain"><div class="fvStage"><div class="fvBody"></div></div><aside class="fvPanel" id="pvPanel" aria-labelledby="pvTitle"></aside></div><div class="pvTip" hidden></div>`;
   document.body.append(box);
   const state=fvOpen={box,returnFocus:document.activeElement,overflow:document.body.style.overflow,url:null,timer:null};
   document.body.style.overflow='hidden';box.querySelector('.fvClose').focus();
-
-  // mở từ một việc: xem từng đoạn trích, qua lại được giữa các đoạn (kể cả ở tệp khác)
-  const cites=fileCites(citeTask).map((c,i)=>({...c,n:i+1}));
-  if(cites.length)return showCite(state,citeTask,cites,citeNo||cites.find(c=>c.file===file.id)?.n||1);
-  showFile(state,file,null);
+  return state;
 }
-/**
- * Hiện một đoạn trích của việc trong trình xem đang mở: dải trên ghi việc, vị trí, Đoạn trích n/N với nút ‹ ›; đổi tệp nếu đoạn đó ở tệp khác.
- * @param state  trình xem đang mở · @param t  việc · @param cites  các đoạn trích trong tệp (có số n) · @param n  đoạn cần xem
- */
-function showCite(state,t,cites,n){
-  const cur=cites[n-1];
-
-  // dải trên: việc nào, đoạn đang xem ở đâu, nút qua lại khi có nhiều đoạn
-  state.box.querySelector('.fvCite')?.remove();
-  state.box.querySelector('.fvBar').insertAdjacentHTML('afterend',`<div class="fvCite" role="status"><span>Chỗ trích việc <b>${esc(t.title)}</b> · ${esc(citeWhere(cur))}</span>${cites.length>1?`<span class="fvNav"><span>Đoạn trích ${n}/${cites.length}</span><button type="button" class="fvNavBtn" data-fvnav="-1" aria-label="Đoạn trích trước" title="Đoạn trích trước"${n===1?' disabled':''}>‹</button><button type="button" class="fvNavBtn" data-fvnav="1" aria-label="Đoạn trích sau" title="Đoạn trích sau"${n===cites.length?' disabled':''}>›</button></span>`:''}</div>`);
-  state.box.querySelectorAll('[data-fvnav]').forEach(btn=>btn.onclick=()=>{const dir=+btn.dataset.fvnav;showCite(state,t,cites,n+dir);
-    const again=state.box.querySelector(`[data-fvnav="${dir}"]`);(again.disabled?state.box.querySelector(`[data-fvnav="${-dir}"]`):again).focus()});
-
-  // phần xem: tệp chứa đoạn này, tô mọi đoạn trích của việc trong tệp
-  showFile(state,fileById(cur.file),{hits:cites.filter(c=>c.file===cur.file),cur,total:cites.length});
-}
+/* vẽ lại tệp đang mở sau khi đổi transcript: trong Trình Preview thì vẽ lại cả đoạn trích */
+const fvRefresh=(state,file)=>state.rerender&&state.file===file?state.rerender():showFile(state,file,null);
 /**
  * Dựng phần xem của một tệp trong trình xem đang mở (tên, cỡ ở thanh trên, nội dung ở dưới).
  * @param state  trình xem đang mở · @param file  {id,name,size} · @param view  các đoạn trích cần tô (null: xem tệp bình thường)
@@ -96,7 +81,7 @@ function showFile(state,file,view){
   const box=state.box,body=box.querySelector('.fvBody');
   state.file=file;state.box.querySelector('.fvDlMenu')?.remove();
   clearInterval(state.timer);state.timer=null;state.audioSkip=null;
-  box.querySelector('.fvName').textContent=file.name;box.querySelector('.fvMeta').textContent=fileSizeText(file.size)+((fileById(file.id)||file).drive?' · Google Drive '+(fileById(file.id)||file).drive.account:'');
+  box.querySelector('.fvName').textContent=file.name;box.querySelector('.fvKind').textContent=fileExtLabel(file.name);box.querySelector('.fvKind').dataset.kind=previewKindOf(file.name);box.querySelector('.fvMeta').textContent=fileSizeText(file.size)+((fileById(file.id)||file).drive?' · Google Drive '+(fileById(file.id)||file).drive.account:'');
   // tệp Drive còn trên Drive: nút Mở trên Drive cạnh Tải về
   box.querySelector('[data-fvdriveopen]')?.remove();
   if((fileById(file.id)||file).drive&&driveOpenable(file)){box.querySelector('[data-fvdownload]').insertAdjacentHTML('beforebegin',`<button type="button" class="fvDownload" data-fvdriveopen title="${esc(driveOpenWhy(file))}">Mở trên Drive</button>`);
@@ -110,8 +95,8 @@ function showFile(state,file,view){
   if(lost){const cites=view?.hits?.length?view.hits:view?.cur?[view.cur]:[];
     body.innerHTML=`<div class="fvLostWrap">${fvMessage('Mất tệp',esc(fileLostWhy(file)))}${cites.length?`<div class="fvLostCites">${cites.map(c=>`<q class="fvLostCite${c.cur||c===view.cur?' isCur':''}"${c.n?` data-hitn="${c.n}"`:''}>${esc(c.text)}</q>`).join('')}</div>`:''}</div>`;return}
   if(edited){const owner=itemOfFile(file.id),canCheck=owner&&canEditItem(owner);
-    (box.querySelector('.fvCite:not(.fvPick)')||box.querySelector('.fvBar')).insertAdjacentHTML('afterend',`<div class="fvEditNote" role="status"><span>${esc(fileEditedWhy(file))}</span>${canCheck?'<button type="button" class="fvNoteBtn" data-fvcheck title="Đã xem lại đoạn trích, bỏ cảnh báo">Đã kiểm tra</button>':''}</div>`);
-    box.querySelector('[data-fvcheck]')?.addEventListener('click',()=>{markFileChecked(file);save();box.querySelector('.fvEditNote').remove();render();toast('Đã bỏ cảnh báo tệp đã sửa.')})}
+    (box.querySelector('.fvStage')||box.querySelector('.fvBar')).insertAdjacentHTML(box.querySelector('.fvStage')?'afterbegin':'afterend',`<div class="fvEditNote" role="status"><span>${esc(fileEditedWhy(file))}</span>${canCheck?'<button type="button" class="fvNoteBtn" data-fvcheck title="Đã xem lại đoạn trích, bỏ cảnh báo">Đã kiểm tra</button>':''}</div>`);
+    box.querySelector('[data-fvcheck]')?.addEventListener('click',()=>{markFileChecked(file);save();box.querySelector('.fvEditNote').remove();render();state.rerender?.();toast('Đã bỏ cảnh báo tệp đã sửa.')})}
 
   // tệp mẫu có nội dung mô phỏng: dựng đủ chữ để chỉ đúng chỗ
   box.querySelectorAll('[data-fvtredit],[data-fvtrdel]').forEach(b=>b.remove());
@@ -119,7 +104,7 @@ function showFile(state,file,view){
   if(mock){renderMockPreview(state,mock,view);
     // ghi âm có transcript: sửa hoặc xóa được (khi xem tệp, không phải lúc chọn đoạn trích)
     const owner=mock.lines&&srcOfFile(file.id);
-    if(owner&&!view&&canEditSources(owner.team)){box.querySelector('[data-fvdownload]').insertAdjacentHTML('beforebegin','<button type="button" class="fvDownload fvTrDel" data-fvtrdel>Xóa transcript</button><button type="button" class="fvDownload" data-fvtredit>Sửa transcript</button>');
+    if(owner&&(!view||view.tr)&&canEditSources(owner.team)){box.querySelector('[data-fvdownload]').insertAdjacentHTML('beforebegin','<button type="button" class="fvDownload fvTrDel" data-fvtrdel>Xóa transcript</button><button type="button" class="fvDownload" data-fvtredit>Sửa transcript</button>');
       box.querySelector('[data-fvtredit]').onclick=()=>{box.querySelectorAll('[data-fvtredit],[data-fvtrdel]').forEach(b=>b.remove());transcriptEditor(state,file,owner,transcriptTextOf(file))};
       box.querySelector('[data-fvtrdel]').onclick=()=>removeTranscript(state,file,owner)}
     return}
@@ -129,8 +114,8 @@ function showFile(state,file,view){
   if(blob)state.url=URL.createObjectURL(blob);
   const kind=previewKindOf(file.name);
   if(kind==='audio'){const owner=srcOfFile(file.id);
-    body.innerHTML=`<div class="fvAudio"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><strong>${esc(file.name)}</strong><audio controls ${state.url?`autoplay src="${state.url}"`:''} aria-label="Nghe ${esc(file.name)}"></audio>${owner&&!view&&canSources()?'<div class="fvTr"></div>':''}</div>`;
-    if(owner&&!view&&canEditSources(owner.team))transcriptAsk(state,file,owner)}
+    body.innerHTML=`<div class="fvAudio"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><strong>${esc(file.name)}</strong><audio controls ${state.url?`autoplay src="${state.url}"`:''} aria-label="Nghe ${esc(file.name)}"></audio>${owner&&(!view||view.tr)&&canSources()?'<div class="fvTr"></div>':''}</div>`;
+    if(owner&&(!view||view.tr)&&canEditSources(owner.team))transcriptAsk(state,file,owner)}
   else if(kind==='pdf'||kind==='word'){
     if(kind==='pdf')box.querySelector('.fvMeta').textContent+=' · 2 trang';
     body.innerHTML=`<div class="fvPages">${[1,2].map(n=>`<div class="fvPage" aria-label="Trang ${n}">${n===1?`<b>${esc(file.name.replace(/\.[^.]+$/,''))}</b>`:''}${Array.from({length:n===1?14:9},(_,i)=>`<i style="width:${[92,100,84,96,70,100,88,60][i%8]}%"></i>`).join('')}</div>`).join('')}</div>`;
@@ -152,7 +137,7 @@ function transcriptTextOf(file){
 /** Đóng trình xem tệp, trả lại cuộn trang và con trỏ. */
 function closeFilePreview(){
   if(!fvOpen)return;const state=fvOpen;fvOpen=null;
-  clearInterval(state.timer);state.box.remove();if(state.url)URL.revokeObjectURL(state.url);
+  clearInterval(state.timer);state.box.remove();state.pv=null;if(state.url)URL.revokeObjectURL(state.url);
   document.body.style.overflow=state.overflow;state.returnFocus?.focus?.({preventScroll:true});
 }
 

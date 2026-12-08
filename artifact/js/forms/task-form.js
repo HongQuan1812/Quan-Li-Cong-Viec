@@ -88,7 +88,7 @@ function openForm(t,mode,srcs=[],grp='',opt={}){
   ${mode!=='reassign'&&canSources()?fieldGroup('Nguồn',taskSrcField(t),{solo:true}):''}
   ${formButtons(propose?'Thêm, chờ duyệt':n?'Thêm và giao':'Lưu')}</form>`);
   // đoạn trích nháp của form: lưu vào việc khi bấm Thêm / Lưu
-  const draft={title:'',cites:clone(t.cites||[]),srcs:[]};
+  const draft={title:'',cites:clone(t.cites||[]),srcs:[],of:n?null:t.id,team:t.team||ui.team};
   // nút Thêm đoạn trích, số đoạn trích hiện ngay bên dưới nút
   const citeBtn=(x,extra='',num='')=>x?.files?.length?`<span class="citeCol${extra}"><button type="button" class="srcAddCite" data-draftcite="${esc(x.id)}" aria-label="Thêm đoạn trích từ ${esc(x.title)}"${srcFileLost(x)?' disabled title="Mất tệp, không chọn được đoạn trích."':''}>+ Thêm đoạn trích</button><span class="citeNum">${esc(num)}</span></span>`:'';
   const citeNum=x=>{const count=srcQuotes(draft,x).length;return count?`${count} đoạn trích`:''};

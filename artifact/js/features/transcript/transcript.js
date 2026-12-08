@@ -11,21 +11,21 @@ function transcriptAsk(state,file,owner,msg=''){
     LOCAL_AI.transcribe(file).then(text=>{
       const prev={transcript:owner.transcript,noTranscript:owner.noTranscript};
       owner.transcript=text;delete owner.noTranscript;save();
-      if(fvOpen===state&&state.file===file)showFile(state,file,null);
+      if(fvOpen===state&&state.file===file)fvRefresh(state,file);
       aiNotice({title:'AI tạo transcript',text:`Đã tạo transcript cho <b>${esc(file.name)}</b>. Nghe sai chỗ nào thì bấm Sửa transcript.`,
         undo:()=>{delete owner.transcript;delete owner.noTranscript;if(prev.transcript)owner.transcript=prev.transcript;if(prev.noTranscript)owner.noTranscript=true;save();
-          if(fvOpen?.file===file)showFile(fvOpen,file,null)}})})
+          if(fvOpen?.file===file)fvRefresh(fvOpen,file)}})})
       .catch(()=>{if(fvOpen===state)transcriptAsk(state,file,owner);aiNotice({title:'Chưa tạo được transcript',text:'Không kết nối được AI cục bộ. Hãy tạo transcript bằng công cụ khác rồi bấm Dán transcript.',err:true})})};
 }
 /* xóa transcript của ghi âm: xóa ngay, khung "Chưa có transcript" hiện dòng báo kèm nút Hoàn tác */
 function removeTranscript(state,file,owner){
   const before={transcript:owner.transcript,noTranscript:owner.noTranscript};
   delete owner.transcript;owner.noTranscript=true;save();
-  showFile(state,file,null);
+  fvRefresh(state,file);
   const tr=state.box.querySelector('.fvTr');if(!tr)return;
   tr.insertAdjacentHTML('afterbegin','<p class="fvTrDone" role="status">Đã xóa transcript. <button type="button" class="fvTrUndo">Hoàn tác</button></p>');
   tr.querySelector('.fvTrUndo').onclick=()=>{delete owner.noTranscript;if(before.transcript)owner.transcript=before.transcript;if(before.noTranscript)owner.noTranscript=true;save();
-    toast('Đã hoàn tác, transcript vẫn còn.');showFile(state,file,null)};
+    toast('Đã hoàn tác, transcript vẫn còn.');fvRefresh(state,file)};
 }
 /* ô sửa transcript (dán / kết quả AI / sửa lại): Lưu thì ghi vào nguồn và hiện lời thoại theo mốc giờ */
 function transcriptEditor(state,file,owner,text,note=''){
@@ -36,8 +36,8 @@ function transcriptEditor(state,file,owner,text,note=''){
    <p class="fvTrMsg" role="status">${note}</p>
    <div class="fvTrBtns"><button type="button" class="fvDownload" data-fvtrcancel>Hủy</button><button type="button" class="fvDownload fvTrSave" data-fvtrsave>Lưu transcript</button></div></div>`;
   const area=body.querySelector('.fvTrText'),msg=body.querySelector('.fvTrMsg');area.focus();
-  body.querySelector('[data-fvtrcancel]').onclick=()=>showFile(state,file,null);
+  body.querySelector('[data-fvtrcancel]').onclick=()=>fvRefresh(state,file);
   body.querySelector('[data-fvtrsave]').onclick=()=>{const v=area.value.trim();
     if(!v){msg.textContent='Transcript đang trống.';msg.classList.add('isErr');area.focus();return}
-    owner.transcript=v;delete owner.noTranscript;save();toast(had?'Đã lưu transcript.':'Đã thêm transcript cho ghi âm.');showFile(state,file,null)};
+    owner.transcript=v;delete owner.noTranscript;save();toast(had?'Đã lưu transcript.':'Đã thêm transcript cho ghi âm.');fvRefresh(state,file)};
 }

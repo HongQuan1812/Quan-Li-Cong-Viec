@@ -40,6 +40,7 @@ function drawDocHits(body){
       return `<path${mark.cur?' class="isCur"':''}${mark.n?` data-hitn="${mark.n}"`:''} d="${d}"/>`}).join('');
     page.insertAdjacentHTML('beforeend',`<svg class="fvHitLayer" aria-hidden="true">${paths}</svg>`)});
 
+  body.dispatchEvent(new Event('fvhits'));
   // khung đổi cỡ thì vẽ lại
   if(!body.hitObserver){body.hitObserver=new ResizeObserver(()=>drawDocHits(body));body.hitObserver.observe(body)}
 }

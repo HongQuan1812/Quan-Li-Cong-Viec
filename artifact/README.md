@@ -43,6 +43,7 @@ Sửa một chỗ là đúng ở mọi nơi.
 | Nút Xóa (hàng / đầu trang chi tiết) | `delBtn`, `deleteButton` | `components/delete-button.js` |
 | Hàng nút cuối form | `formButtons(chữ nút chính)` | `components/form/form-buttons.js` |
 | Biểu tượng | `icon(tên, cỡ, nét)`; thêm biểu tượng mới vào `ICON_PATHS` | `components/icons.js` |
+| Mở tệp, xem / thêm đoạn trích (Trình Preview) | `openPreview({file, task, cite, mode})`; lối cũ `openFilePreview`, `openCite`, `openCitePicker` đều mở nó | `features/citations/citation-picker.js`, `features/files/file-viewer.js` |
 | Nhấn giữ để xem đủ (cảm ứng) | thêm thuộc tính `data-peek` vào khối | `components/peek.js` |
 
 ## Bấm nút
