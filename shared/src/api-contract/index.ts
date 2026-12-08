@@ -1,6 +1,7 @@
 /* HỢP ĐỒNG API: mỗi nhóm API một file, gom lại ở đây. */
 import { ACCOUNT_ENDPOINTS } from './accounts';
 import { AUTH_ENDPOINTS } from './auth';
+import { CITE_ENDPOINTS } from './cites';
 import { FILE_ENDPOINTS } from './files';
 import { HEALTH_ENDPOINTS } from './health';
 import { MEMBER_INFO_ENDPOINTS } from './member-info';
@@ -16,6 +17,7 @@ import { WORK_GROUP_ENDPOINTS } from './work-groups';
 
 export * from './accounts';
 export * from './auth';
+export * from './cites';
 export * from './common';
 export * from './files';
 export * from './health';
@@ -34,6 +36,7 @@ export * from './work-groups';
 export const ENDPOINTS = {
   accounts: ACCOUNT_ENDPOINTS,
   auth: AUTH_ENDPOINTS,
+  cites: CITE_ENDPOINTS,
   files: FILE_ENDPOINTS,
   health: HEALTH_ENDPOINTS,
   memberInfo: MEMBER_INFO_ENDPOINTS,

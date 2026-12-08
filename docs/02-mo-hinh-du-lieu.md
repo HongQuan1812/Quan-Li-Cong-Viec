@@ -89,7 +89,8 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `file` | Tệp chứa đoạn trích (tệp của nguồn, hoặc tệp riêng của tổ hợp) |
 | vị trí | Một trong: `page` (PDF, Word; có thể `pageEnd`) · `sheet` + `range` (Excel, vd `B2:D2`) · `start` + `end` (ghi âm, `HH:mm:ss`) · `box` `[x, y, rộng, cao]` theo % (ảnh) |
 | `text` | Nguyên văn đoạn trích (sửa được nếu máy đọc sai) |
-| `by` | Người thêm |
+| `by` | Người thêm; AI trích thì không có ("AI trích") |
+| `at` | Lúc thêm (bản thật; giữ thứ tự đoạn trích trong việc) |
 
 ## Nguồn (`db.sources`)
 
@@ -162,7 +163,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `TeamInfoField`, `MemberInfo` (member, field, profileValue \| ownValue, ownFile) | | |
 | `ProfileField`, `ProfileValue` (thứ tự để biết giá trị chính) | `profiles` | |
 | `Task` | việc | `doers`, `acc`, `fin` → bảng `TaskDoer` (task, user, acceptedAt, finishedAt) |
-| `TaskCite` (task, file, vị trí JSONB, text, by) | `cites` | |
+| `TaskCite` (task, file, vị trí JSONB, text, by, at) | `cites` | Xóa việc thì xóa đoạn trích. Thêm đoạn trích vào việc chưa gắn nguồn: thêm dòng `TaskSource` |
 | `TaskReport`, `TaskRegistration`, `TaskRead`, `TaskRegive` | | |
 | `TaskSource` (task, source) | `srcs` | |
 | `Source`, `SourceShare` (source, team) | nguồn | |

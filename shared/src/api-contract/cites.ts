@@ -1,0 +1,129 @@
+/* HỢP ĐỒNG nhóm API Đoạn trích (docs 06, mục Đoạn trích, Trình Preview).
+   Trình Preview lấy mọi đoạn trích trong một tệp, gom theo việc, chỉ việc mình xem được (docs 03); kèm các việc nhận được đoạn trích mới.
+   Thêm / sửa chữ / xóa đoạn trích lưu ngay, không chờ 10 giây (docs 09); cần sửa được đoạn trích của việc (canEditTask, canEditCites của bản mẫu).
+   Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn. Đoạn trích của việc đang soạn ở form việc: đi cùng form việc (6f5).
+   Chưa có ở đây: tệp riêng của tổ hợp (6g). */
+import { z } from 'zod';
+import { CitePlaceSchema } from '../aux-schema/cites';
+import { TASK_STATUSES } from '../aux-schema/tasks--status';
+import { CITE_TEXT_MAX_LENGTH } from '../business-rules/cites';
+import { PersonSchema } from './common';
+import { TaskTeamSchema } from './tasks';
+
+/* ---------- Đường dẫn (phần sau /api) ---------- */
+
+export const CITE_ENDPOINTS = {
+  /** GET ?taskId=<việc đang mở> &teamId=<nhóm đang xem> → FileCitesResponse: đoạn trích trong tệp, gom theo việc.
+   *  Giới hạn nhóm: có taskId thì nhóm của việc (việc đó lên đầu); không thì teamId; không có cả hai thì mọi nhóm. Không xem được tệp: 404 */
+  file: '/files/:fileId/cites',
+  /** POST CreateCiteRequest → Cite (201): thêm đoạn trích vào việc. Không sửa được đoạn trích: 403 · tệp không dùng được cho việc, vị trí sai loại tệp: 422 */
+  task: '/tasks/:taskId/cites',
+  /** PUT EditCiteRequest → Cite: sửa chữ · DELETE (204): xóa. Không sửa được đoạn trích của việc: 403 */
+  cite: '/cites/:citeId',
+} as const;
+
+/**
+ * Đường dẫn API đoạn trích trong một tệp.
+ * @param fileId  id tệp
+ * @returns       vd '/files/df1/cites'
+ */
+export const fileCitesPath = (fileId: string) => CITE_ENDPOINTS.file.replace(':fileId', encodeURIComponent(fileId));
+
+/**
+ * Đường dẫn API thêm đoạn trích vào một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/cites'
+ */
+export const taskCitesPath = (taskId: number) => CITE_ENDPOINTS.task.replace(':taskId', String(taskId));
+
+/**
+ * Đường dẫn API một đoạn trích.
+ * @param citeId  id đoạn trích
+ * @returns       vd '/cites/c-1'
+ */
+export const citePath = (citeId: string) => CITE_ENDPOINTS.cite.replace(':citeId', encodeURIComponent(citeId));
+
+/* ---------- Schema ---------- */
+
+/** Chữ của đoạn trích: bỏ khoảng trắng hai đầu, không trống. */
+const CiteTextSchema = z.string().trim().min(1, 'Nhập nội dung đoạn trích').max(CITE_TEXT_MAX_LENGTH);
+
+/** Một đoạn trích. */
+export const CiteSchema = z.object({
+  id: z.string(),
+  fileId: z.string(),
+  place: CitePlaceSchema,
+  text: z.string(),
+  /** người thêm; AI trích, tài khoản đã xóa: null */
+  by: PersonSchema.nullable(),
+  /** AI trích (hiện "AI trích" thay cho "Trích bởi …") */
+  ai: z.boolean(),
+  /** lúc thêm, giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
+  at: z.string(),
+});
+export type Cite = z.infer<typeof CiteSchema>;
+
+/** Việc ở bảng Đoạn trích: tên, trạng thái hiện (nhãn), mình sửa được đoạn trích của việc không (nút Sửa, Xóa). */
+export const CiteTaskSchema = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  status: z.enum(TASK_STATUSES),
+  canEditCites: z.boolean(),
+});
+export type CiteTask = z.infer<typeof CiteTaskSchema>;
+
+/** Các đoạn trích của một việc trong tệp, theo lúc thêm. */
+export const FileCiteGroupSchema = z.object({ task: CiteTaskSchema, cites: z.array(CiteSchema) });
+export type FileCiteGroup = z.infer<typeof FileCiteGroupSchema>;
+
+/** Việc nhận được đoạn trích mới (bước Cho công việc). */
+export const CiteTargetSchema = z.object({ id: z.number().int().positive(), title: z.string() });
+export type CiteTarget = z.infer<typeof CiteTargetSchema>;
+
+/** Trả về từ GET đoạn trích trong tệp. */
+export const FileCitesResponseSchema = z.object({
+  /** nhóm đang giới hạn (dòng phụ "Nhóm A" / "Cá nhân"); mọi nhóm: null */
+  team: TaskTeamSchema.nullable(),
+  /** gom theo việc: việc đang mở lên đầu, còn lại theo lúc thêm việc; việc không có đoạn trích trong tệp thì không có */
+  groups: z.array(FileCiteGroupSchema),
+  /** việc mình sửa được đoạn trích, cùng nhóm: đang gắn nguồn chứa tệp, và việc khác (sẽ gắn thêm nguồn); việc đang mở lên đầu */
+  targets: z.object({ linked: z.array(CiteTargetSchema), other: z.array(CiteTargetSchema) }),
+});
+export type FileCitesResponse = z.infer<typeof FileCitesResponseSchema>;
+
+/** Body POST thêm đoạn trích. */
+export const CreateCiteRequestSchema = z.object({ fileId: z.string().min(1), place: CitePlaceSchema, text: CiteTextSchema });
+export type CreateCiteRequest = z.infer<typeof CreateCiteRequestSchema>;
+
+/** Body PUT sửa chữ đoạn trích. */
+export const EditCiteRequestSchema = z.object({ text: CiteTextSchema });
+export type EditCiteRequest = z.infer<typeof EditCiteRequestSchema>;
+
+/* ---------- Câu thông báo ---------- */
+
+export const CITE_MESSAGES = {
+  /** PUT sửa chữ */
+  saved: 'Đã lưu đoạn trích.',
+  /** DELETE (dòng báo kèm Hoàn tác trong Trình Preview) */
+  removed: 'Đã xóa đoạn trích.',
+  /** 403: không sửa được đoạn trích của việc */
+  forbidden: 'Bạn không sửa được đoạn trích của việc này.',
+  /** 404: không có đoạn trích, hoặc việc chứa nó mình không xem được */
+  notFound: 'Không có đoạn trích này, hoặc bạn không có quyền xem.',
+  /** 422: tệp không thuộc nguồn mà nhóm của việc dùng được */
+  fileNotAllowed: 'Không trích được từ tệp này cho việc này.',
+  /** 422: vị trí không đúng dạng của loại tệp (vd trang cho tệp Excel) */
+  placeNotFit: 'Vị trí đoạn trích không hợp với loại tệp.',
+  /** Mất tệp: nút Thêm đoạn trích khóa (title), bước 1 */
+  fileLost: 'Mất tệp, không chọn được đoạn trích.',
+  /** Ghi âm chưa có transcript: bước 1 */
+  noTranscript: 'Ghi âm chưa có transcript, chưa chọn được đoạn trích.',
+  /** Vùng chọn trên Excel không có chữ */
+  emptyRange: 'Vùng đang chọn không có chữ.',
+  /**
+   * Thêm xong, vẫn ở chế độ Thêm.
+   * @param taskTitle  tên việc nhận đoạn trích
+   * @returns          câu báo
+   */
+  added: (taskTitle: string) => `Đã thêm vào ${taskTitle}. Chọn tiếp nếu cần trích thêm.`,
+} as const;

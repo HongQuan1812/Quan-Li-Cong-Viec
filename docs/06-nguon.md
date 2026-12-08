@@ -97,7 +97,7 @@ Tệp gốc                                            [Thay tệp]
 | Trang nguồn, trang tổ hợp | Nút **Thay tệp** ở mục Tệp gốc / Tệp riêng (mở form sửa, chọn tệp khác từ máy hoặc Drive) | |
 | Trang việc, khung Nguồn | Nhãn **Mất tệp** sau dòng phụ của nguồn / tệp riêng. **+ Thêm đoạn trích** khóa, title "Mất tệp, không chọn được đoạn trích." (form việc cũng vậy) | Nhãn **Tệp đã sửa**. Thêm đoạn trích vẫn dùng được |
 | Form việc, chọn nguồn / tổ hợp | Dòng nguồn: nhãn **Mất tệp**. Dòng tổ hợp: nhãn như thẻ tổ hợp. Chọn tổ hợp: danh sách nguồn / tệp riêng bên dưới có nhãn **Mất tệp** từng dòng. Vẫn chọn được, chỉ báo | Như cột trái, nhãn **Tệp đã sửa** |
-| Trình xem | "Mất tệp" + lí do, ẩn Tải về. Mở từ đoạn trích: hiện **mọi đoạn trích đã lưu** của việc trong tệp đó (đoạn đang xem tô vàng), bấm một đoạn để xem / sửa chữ / xóa. Nút chế độ **Thêm đoạn trích** khóa, title "Mất tệp, không chọn được đoạn trích." | Dải vàng "Tệp đã sửa trên máy chủ / trên Google Drive lúc …, sau khi thêm. Đoạn trích có thể lệch." + nút **Đã kiểm tra** (bỏ cảnh báo, lưu ngay; tải lại trang vẫn giữ) |
+| Trình Preview | "Mất tệp" + lí do, ẩn Tải về. Bảng Đoạn trích vẫn hiện các đoạn đã lưu (xem chữ, sửa chữ, xóa). Nút **Thêm đoạn trích** khóa, title "Mất tệp, không chọn được đoạn trích." | Dải vàng "Tệp đã sửa trên máy chủ / trên Google Drive lúc …, sau khi thêm. Đoạn trích có thể lệch." + nút **Đã kiểm tra** (bỏ cảnh báo, lưu ngay; tải lại trang vẫn giữ) |
 | Đoạn trích | Đã lưu chữ lúc trích, vẫn đọc được ở trang việc / trang nguồn | |
 | Tóm tắt, trích việc bằng AI | Nút khóa, title "Mất tệp <tên>. AI không đọc được." Ghi âm còn transcript thì không khóa ([07](07-ai.md)) | Không khóa, AI đọc bản hiện tại |
 
@@ -205,7 +205,7 @@ Các tệp soạn ngay trên Drive không có bản tệp thật. Máy chủ g�
 ## Trang nguồn
 
 - **Nội dung tóm tắt**, nút Tóm tắt bằng AI (người sửa được nguồn).
-- **Tệp gốc**: bấm để mở trình xem. Ghi âm: nghe, xem lời thoại theo mốc giờ, tạo / sửa / xóa transcript (cần `editSources`).
+- **Tệp gốc**: bấm để mở Trình Preview (tệp + đoạn trích của các việc trong nhóm, xem mục Đoạn trích, Trình Preview). Ghi âm: nghe, xem lời thoại theo mốc giờ, tạo / sửa / xóa transcript (cần `editSources`).
 - **Công việc gắn nguồn này**: cùng khung với **Danh sách công việc** của Phân công, Việc của tôi (tìm, sắp xếp, lọc, các nhóm Trạng thái việc / Riêng bạn), thêm nút đoạn trích dưới dòng việc. Chỉ việc mình xem được ([03](03-quyen.md)); nút Trích việc bằng AI, + Thêm việc. Trang tổ hợp (Công việc của tổ hợp) cũng vậy. Tìm, lọc ở đây riêng, không lẫn với Phân công; sang nguồn / tổ hợp khác thì bỏ.
 - Khung bên phải: trạng thái trích việc, loại, chủ thể, ngày, số việc; nhóm sở hữu và **Chia sẻ cho**; lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
 
@@ -243,22 +243,54 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
 - Người nhóm B thấy X nếu là thành viên B và có `viewSources` / `editSources` / `shareSources` ở B.
 - Danh sách nguồn ghi dòng phụ "Nhóm A chia sẻ".
 
-## Đoạn trích
+## Đoạn trích, Trình Preview
 
-Mở tệp gốc để chọn đoạn, tùy loại tệp:
+Đoạn trích là một chỗ trong tệp của nguồn (hoặc tệp riêng của tổ hợp) làm bằng chứng cho một việc. Trích chỉ ghi vào việc, không sửa nguồn.
 
-| Tệp | Cách chọn | Vị trí lưu |
-|---|---|---|
-| PDF, Word | Bôi đen, qua nhiều đoạn, nhiều trang được | Trang đầu (và trang cuối nếu khác) |
-| Excel | Nhấn giữ một ô rồi kéo | Sheet + vùng ô |
-| Ghi âm | Bôi đen lời thoại; lấy trọn các câu bị bôi | Giờ bắt đầu – kết thúc |
-| Ảnh | Kéo khung; chữ lấy từ các dòng có tâm trong khung | Khung theo % |
+**Trình Preview** là chỗ duy nhất để xem tệp và xem, thêm, sửa, xóa đoạn trích (`openPreview` của bản mẫu). Mọi lối vào đều mở nó: mở tệp gốc, bấm một đoạn trích (trang việc, trang nguồn), **+ Thêm đoạn trích** (trang việc, form việc).
 
-- Ô chữ hiện đoạn trích, **sửa được** nếu máy đọc sai.
-- Trình xem có hai chế độ: **Xem** (bấm khung tô vàng để xem, sửa, xóa) và **Thêm**. Thêm xong vẫn ở lại để trích tiếp.
-- Mở từ một đoạn trích ở trang việc: vào chế độ Xem, chọn sẵn đoạn đó; nút ‹ › qua lại giữa các đoạn, kể cả ở tệp khác.
-- Người không sửa được đoạn trích ([03](03-quyen.md), `canEditCites`) thì chỉ xem.
-- Ghi âm chưa có transcript thì không chọn đoạn được.
+### Bố cục
+
+- Thanh trên: loại tệp, tên, cỡ (Google Drive: tài khoản), Sửa / Xóa transcript (ghi âm), Tải về, nút **Đoạn trích** kèm tổng số đoạn (ẩn / hiện bảng; nhớ lựa chọn trên máy này), ×.
+- **Tệp** và **bảng Đoạn trích**. Màn hình rộng: bảng bên trái tệp, rộng 380 px (≤ 900 px: 330 px). ≤ 720 px: tệp ở trên, bảng thành tấm dưới, cao tối đa 52% màn hình; nút Đoạn trích chỉ còn biểu tượng và số.
+- Bảng mở sẵn theo lựa chọn đã nhớ; mở từ một đoạn trích hoặc từ + Thêm đoạn trích thì luôn mở.
+- Tổ hợp nhiều tệp riêng: dải tab tệp trên tệp, mỗi tab ghi số đoạn trích trong tệp đó (6g).
+
+### Đoạn trích nào hiện
+
+- Đoạn trích trong các tệp của nguồn (tổ hợp) đang mở, của **mọi việc mình xem được** ([03](03-quyen.md)). Việc không xem được thì coi như không có: không hiện, không đếm.
+- Giới hạn một nhóm: mở từ một việc thì nhóm của việc đó; mở từ trang nguồn, Kho nguồn thì nhóm đang xem; ở Nguồn của tôi (mọi nhóm) thì không giới hạn.
+- Gom theo việc. Việc đang mở (hoặc việc đang soạn ở form việc) lên đầu, nhãn **Việc đang mở** / **Đang soạn**; các việc khác theo thứ tự thêm.
+- Mỗi việc một màu bút dạ (6 màu, quay vòng), dùng cho chấm đầu nhóm, viền đoạn trích trong bảng và khung tô trên tệp.
+
+### Chế độ Xem
+
+- Trên tệp: tô mọi đoạn trích đang hiện theo màu của việc. Di chuột lên khung tô: hiện tên việc và vị trí. Bấm: chọn đoạn đó.
+- Bảng, đầu: **Đoạn trích**, dòng phụ "N đoạn trích · M công việc · Nhóm A" (chưa có: "Chưa có đoạn trích nào"). Ô **Tìm đoạn trích** (khi có hơn 2 đoạn; tìm trong chữ, tên việc, vị trí). Nút **Lọc theo việc** (khi có hơn 1 việc): danh sách việc để tích chọn nhiều, mỗi việc ghi số đoạn, **Bỏ chọn**; không tích việc nào là xem tất cả; Esc hoặc bấm ra ngoài thì đóng danh sách.
+- Mỗi việc: chấm màu, tên việc (bấm sang trang việc), nhãn trạng thái, số đoạn. Mỗi đoạn: vị trí (tổ hợp nhiều tệp: thêm tên tệp), chữ.
+- Chọn một đoạn: tô đậm trên tệp (các đoạn khác mờ đi), cuộn tới; đoạn ở tệp khác thì đổi tệp. Bấm lại đoạn đang chọn: bỏ chọn. Dưới đoạn đang chọn: "Trích bởi <người>" hoặc "AI trích"; **Sửa** (ô chữ, Hủy / Lưu), **Xóa** khi sửa được đoạn trích của việc đó (`canEditCites`, [03](03-quyen.md)). Lưu ngay, không chờ 10 giây ([09](09-quy-uoc-giao-dien.md)); xóa xong có dòng báo kèm **Hoàn tác** ngay trong Trình Preview.
+- Chân bảng: ▲ ▼ qua lại các đoạn đang hiện (theo tìm, lọc), "n / N" (chưa chọn: "N đoạn"); nút **+ Thêm đoạn trích** khi có việc nhận được đoạn trích (xem dưới).
+- Chưa có đoạn trích: "Chưa có đoạn trích. Bấm Thêm đoạn trích, rồi bôi đen hoặc khoanh vùng ngay trên tệp." (không thêm được: "Các đoạn trích của công việc trong nhóm sẽ hiện ở đây."). Tìm, lọc không ra: "Không có đoạn trích khớp".
+
+### Chế độ Thêm
+
+Bảng đổi thành **Thêm đoạn trích** (nút ‹ Đoạn trích để quay lại), 3 bước:
+
+1. **Chọn trên tệp**, tùy loại tệp:
+
+| Tệp | Cách chọn | Vị trí lưu | Ghi bằng lời |
+|---|---|---|---|
+| PDF, Word | Bôi đen, qua nhiều đoạn, nhiều trang được | Trang đầu (và trang cuối nếu khác) | Trang 2 · Trang 2–3 |
+| Excel | Nhấn giữ một ô rồi kéo | Sheet + vùng ô | Sheet Phân công, ô B4:D4 |
+| Ghi âm | Bôi đen lời thoại; lấy trọn các câu bị bôi | Giờ bắt đầu – kết thúc | 00:14:05 → 00:14:32 |
+| Ảnh | Kéo khung; chữ lấy từ các dòng có tâm trong khung | Khung theo % | Vùng khoanh trên ảnh |
+
+2. **Kiểm tra nội dung**: ô chữ hiện chữ trong vùng chọn, **sửa được** nếu máy đọc sai; vùng không có chữ thì gõ câu trích.
+3. **Cho công việc**: chọn việc nhận đoạn trích, chỉ việc mình sửa được đoạn trích (`canEditCites`), cùng nhóm: nhóm **Đang gắn nguồn này** (việc thuộc tổ hợp chứa nguồn cũng tính) và **Việc khác trong nhóm (sẽ gắn thêm nguồn này)** (trừ việc thuộc tổ hợp). Mở từ tổ hợp: chỉ việc thuộc tổ hợp. Mặc định: việc đang mở. Mở từ form việc: chỉ việc đang soạn, không chọn.
+
+- Bấm **+ Thêm đoạn trích**: lưu vào việc; việc chưa gắn nguồn này thì gắn luôn. Vẫn ở chế độ Thêm, báo "Đã thêm vào <việc>. Chọn tiếp nếu cần trích thêm." **Xong**: về chế độ Xem.
+- Mất tệp, tệp chưa xem trước được, ghi âm chưa có transcript: không chọn được, bước 1 ghi lí do.
+- Việc đang soạn ở form việc: đoạn trích chỉ ghi vào form, lưu cùng việc khi bấm Thêm / Lưu.
 
 ## Xóa
 
