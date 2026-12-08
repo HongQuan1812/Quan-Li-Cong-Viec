@@ -1,6 +1,6 @@
 /* Đọc việc từ database và đổi sang dạng hợp đồng API (TaskSummary, TaskDetail). Dùng chung cho đọc danh sách, trang việc, sau khi thêm / đổi việc. */
-import type { RichTextDoc, TaskDetail, TaskSummary, TeamAccess } from '@qlcv/shared';
-import { TaskRepeatSchema, canApproveTask } from '@qlcv/shared';
+import type { RichTextDoc, TaskDetail, TaskSignupMark, TaskSignupPeople, TaskSummary, TeamAccess } from '@qlcv/shared';
+import { TaskRepeatSchema, canApproveTask, canViewMembers } from '@qlcv/shared';
 import { toVietnamTime } from '../common/vietnam-time';
 import type { Prisma } from '../generated/prisma/client';
 
@@ -15,7 +15,8 @@ const GONE_SELECT = { select: { user: PERSON_SELECT, role: true }, orderBy: { po
 
 /**
  * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
- * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ.
+ * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
+ * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước.
  */
 export const TASK_INCLUDE = {
   team: { select: { id: true, name: true, personal: true } },
@@ -26,13 +27,16 @@ export const TASK_INCLUDE = {
   workGroup: WORK_GROUP_SELECT,
   myWorkGroups: { select: { userId: true, workGroup: WORK_GROUP_SELECT } },
   regives: { where: { doneAt: null }, select: { id: true, at: true, gone: GONE_SELECT } },
+  registrations: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
+  reads: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
 } satisfies Prisma.TaskInclude;
 
 export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
 
-/** Trang việc đọc thêm Lịch sử, báo cáo tiến độ (danh sách không cần): cũ nhất trước, cùng lúc thì theo thứ tự ghi. */
+/** Trang việc đọc thêm Lịch sử, báo cáo tiến độ (danh sách không cần): cũ nhất trước, cùng lúc thì theo thứ tự ghi; thành viên nhóm theo thứ tự vào (mục Đăng kí: ai chưa đọc). */
 export const TASK_DETAIL_INCLUDE = {
   ...TASK_INCLUDE,
+  team: { select: { id: true, name: true, personal: true, members: { select: { user: PERSON_SELECT }, orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }] } } },
   events: { include: { by: PERSON_SELECT, regive: { select: { gone: GONE_SELECT } } }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
   reports: { include: { by: PERSON_SELECT }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.TaskInclude;
@@ -70,6 +74,15 @@ const vietnamTimeOrNull = (moment: Date | null) => (moment ? toVietnamTime(momen
 export const pendingRegiveOf = (row: TaskRow) => (row.status === 'proposed' ? row.regives[0] : undefined);
 
 /**
+ * Tình trạng của một người ở việc cho tự đăng kí: đã đăng kí, đã đọc (hủy đăng kí cũng là đã đọc).
+ * @param row     dòng việc kèm lượt đăng kí, người đã đọc
+ * @param userId  id người đó
+ * @returns       'registered' · 'read' · null
+ */
+const signupMarkOf = (row: TaskRow, userId: string): TaskSignupMark | null =>
+  row.registrations.some((registration) => registration.user.id === userId) ? 'registered' : row.reads.some((read) => read.user.id === userId) ? 'read' : null;
+
+/**
  * Việc theo TaskSummarySchema.
  * @param row     dòng việc kèm các bảng của TASK_INCLUDE
  * @param access  quyền của người đang xem ở nhóm của việc
@@ -80,7 +93,8 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
   const pendingRegive = pendingRegiveOf(row);
   return {
     id: row.id,
-    team: row.team,
+    // Trang việc đọc thêm thành viên nhóm: không gửi kèm
+    team: { id: row.team.id, name: row.team.name, personal: row.team.personal },
     title: row.title,
     status: row.status,
     due: vietnamTimeOrNull(row.due),
@@ -102,6 +116,30 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
     // Việc cá nhân: nhóm công việc của việc là của tôi; việc của nhóm: nhóm công việc của tôi đã gắn
     myWorkGroup: row.team.personal ? row.workGroup : (row.myWorkGroups.find((link) => link.userId === userId)?.workGroup ?? null),
     regive: pendingRegive ? { at: toVietnamTime(pendingRegive.at), gone: pendingRegive.gone } : null,
+    signupCount: row.registrations.length,
+    mySignup: signupMarkOf(row, userId),
+  };
+}
+
+/**
+ * Mục Đăng kí ở trang việc (regSection của bản mẫu): việc cho tự đăng kí đã mở, kể cả đã chốt người; người có quyền Xem thành viên thấy thêm ai đã đọc, ai chưa đọc.
+ * @param row     dòng việc kèm các bảng của TASK_DETAIL_INCLUDE
+ * @param access  quyền của người đang xem ở nhóm của việc
+ * @returns       theo TaskSignupPeopleSchema; việc giao cho người, việc Chờ duyệt: null
+ */
+function signupPeopleOf(row: TaskDetailRow, access: TeamAccess): TaskSignupPeople | null {
+  if (row.need === null || row.status === 'proposed') return null;
+  const entry = ({ user, at }: { user: { id: string; name: string }; at: Date }) => ({ user, at: toVietnamTime(at) });
+  const registered = new Set(row.registrations.map((registration) => registration.user.id));
+  const readers = new Set(row.reads.map((read) => read.user.id));
+  const seesMembers = canViewMembers(access);
+  return {
+    registrations: row.registrations.map(entry),
+    reads: seesMembers ? row.reads.filter((read) => !registered.has(read.user.id)).map(entry) : null,
+    // Chưa đọc: thành viên chưa đăng kí, chưa đọc, trừ người mở đăng kí
+    unread: seesMembers
+      ? row.team.members.map((member) => member.user).filter((user) => user.id !== row.createdById && !registered.has(user.id) && !readers.has(user.id))
+      : null,
   };
 }
 
@@ -123,5 +161,6 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: str
     history: row.events.map((event) => ({ kind: event.kind, by: event.by, at: toVietnamTime(event.at), gone: event.regive?.gone ?? [] })),
     // Nội dung báo cáo đã kiểm bằng RichTextDocSchema lúc lưu
     reports: row.reports.map((report) => ({ id: report.id, by: report.by, at: toVietnamTime(report.at), content: report.content as unknown as RichTextDoc })),
+    signupPeople: signupPeopleOf(row, access),
   };
 }

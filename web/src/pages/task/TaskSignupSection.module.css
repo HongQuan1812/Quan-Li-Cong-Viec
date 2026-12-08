@@ -1,0 +1,38 @@
+/* Mục Đăng kí ở trang việc (calendar.css, detail.css của bản mẫu: .regList, .regChips, .regCount). */
+
+/* đầu mục: tên, dòng số người cạnh tên (thẳng chân chữ), các nút bên phải */
+.title{align-self:baseline}
+.summary{align-self:baseline;margin-right:auto;color:var(--muted);font-size:13.5px}
+.actions{display:flex;flex-wrap:wrap;gap:4px}
+
+/* tên nhóm người, số người bên cạnh (.pgroup, .psecCount) */
+.group{margin:12px 0 6px;font-size:12px;font-weight:600;color:var(--muted)}
+.group:first-child{margin-top:0}
+.count{margin-left:4px;padding:0 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);font-size:11.5px;font-weight:500;line-height:18px}
+
+/* người đã đăng kí: số thứ tự, tên, lúc đăng kí, nhãn */
+.list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.list li{display:grid;grid-template-columns:24px minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:6px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.list li:last-child{border-bottom:0}
+.list small{color:var(--muted);font-variant-numeric:tabular-nums}
+.number{font-variant-numeric:tabular-nums;color:var(--faint);text-align:right}
+.name{display:inline-flex;align-items:center;gap:10px;min-width:0;overflow-wrap:anywhere}
+
+/* nhãn Được xếp / Không được xếp (.chip, .s-ontime) */
+.tag{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.picked{background:var(--s-duyet-bg);border-color:transparent;color:var(--s-duyet-fg)}
+
+/* người đã đọc / chưa đọc: các ô xếp hàng ngang, xuống dòng khi hết chỗ */
+.chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border:1px solid var(--line);border-radius:999px;font-size:13.5px}
+.chipText{display:grid;line-height:1.25}
+.chipText small{color:var(--muted);font-size:11.5px;font-variant-numeric:tabular-nums}
+.unread{color:var(--muted)}
+.unread>[aria-hidden]{background:var(--line);color:var(--muted)}
+
+/* điện thoại: giờ đăng kí, nhãn xuống dòng dưới tên */
+@media (max-width:620px){
+  .list li{grid-template-columns:24px minmax(0,1fr) auto}
+  .list li>small{grid-column:2;grid-row:2;margin-top:-6px}
+  .list li>:last-child{grid-column:3;grid-row:1}
+}

@@ -1,10 +1,21 @@
 /* Thao tác của người theo dõi, người thực hiện với việc: chờ 10 giây hoàn tác rồi mới gửi (docs 09, change() của bản mẫu).
    Hộp chờ ghi việc gì (như bản mẫu: câu báo bỏ chữ "Đã"); xong thì báo, dòng việc ở danh sách chớp sáng; hoàn tác cũng chớp (vẫn như cũ).
-   Trang việc (nút ở đầu trang, hàng nút ở đáy, hộp Sửa, Đổi người, Thêm báo cáo tiến độ, nút Xóa) dùng; ô tích ở danh sách việc dùng lại (hết giờ thì dòng thu lại rồi mới gửi, như bản mẫu).
+   Trang việc (nút ở đầu trang: Tiếp nhận, Đã đọc, Đăng kí / Hủy đăng kí; hàng nút ở đáy, hộp Sửa, Đổi người, Thêm báo cáo tiến độ, nút Xóa) dùng; ô tích ở danh sách việc dùng lại (hết giờ thì dòng thu lại rồi mới gửi, như bản mẫu).
    Xóa: lúc chờ thì nút Xóa đổi thành "Đang chờ xóa"; xóa xong mà còn đang ở trang của việc đó thì về trang trước (như bản mẫu). */
 import { useNavigate } from 'react-router';
 import { TASK_MESSAGES, type AddTaskReportRequest, type EditTaskRequest, type TaskAcceptRole, type TaskPeople, type TaskSummary, type TaskTick } from '@qlcv/shared';
-import { useAcceptTask, useAddTaskReport, useCompleteTask, useDeleteTask, useEditTask, useFinishTask, useReassignTask } from '../../api/tasks';
+import {
+  useAcceptTask,
+  useAddTaskReport,
+  useCompleteTask,
+  useDeleteTask,
+  useEditTask,
+  useFinishTask,
+  useMarkTaskRead,
+  useReassignTask,
+  useRegisterTask,
+  useUnregisterTask,
+} from '../../api/tasks';
 import { taskPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
@@ -36,6 +47,7 @@ export const useTaskDeleting = (taskId: number) => deleting.useHas(taskKey(taskI
 /**
  * Lệnh thao tác với việc có hẹn giờ 10 giây.
  * @returns  scheduleAccept: tiếp nhận · scheduleFinish: báo xong phần việc · scheduleComplete: xác nhận hoàn thành · scheduleTick: thao tác của ô tích ở danh sách ·
+ *           scheduleRegister / scheduleUnregister: đăng kí / hủy đăng kí · scheduleMarkRead: Đã đọc ·
  *           scheduleEdit: sửa · scheduleReassign: đổi người · scheduleReport: gửi báo cáo tiến độ · scheduleDelete: xóa ·
  *           isPending: việc đó đang chờ một thao tác không
  */
@@ -49,6 +61,9 @@ export function useTaskActions() {
   const reassignTask = useReassignTask();
   const addTaskReport = useAddTaskReport();
   const deleteTask = useDeleteTask();
+  const registerTask = useRegisterTask();
+  const unregisterTask = useUnregisterTask();
+  const markTaskRead = useMarkTaskRead();
   const navigate = useNavigate();
 
   /**
@@ -101,6 +116,12 @@ export function useTaskActions() {
       if (action === 'finish') schedule(task, TASK_MESSAGES.finished, () => finishTask.mutateAsync(task.id), true);
       else schedule(task, action === 'both' ? TASK_MESSAGES.markedDone : TASK_MESSAGES.completed, () => completeTask.mutateAsync(task.id), true);
     },
+    /** Đăng kí việc đang mở đăng kí. */
+    scheduleRegister: (task: TaskSummary) => schedule(task, TASK_MESSAGES.registered, () => registerTask.mutateAsync(task.id)),
+    /** Hủy đăng kí (vẫn tính là đã đọc). */
+    scheduleUnregister: (task: TaskSummary) => schedule(task, TASK_MESSAGES.unregistered, () => unregisterTask.mutateAsync(task.id)),
+    /** Đã đọc: báo đã biết việc, chưa đăng kí. */
+    scheduleMarkRead: (task: TaskSummary) => schedule(task, TASK_MESSAGES.markedRead, () => markTaskRead.mutateAsync(task.id)),
     /** Sửa việc (hộp Sửa công việc). */
     scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest) => schedule(task, TASK_MESSAGES.saved, () => editTask.mutateAsync({ taskId: task.id, taskInput })),
     /** Đổi người của việc đã giao (hộp Đổi người). */

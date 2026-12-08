@@ -1,5 +1,6 @@
 /* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi (từng nhóm của danh sách, số việc, thống kê), trang việc, người chọn được khi giao, thêm việc,
-   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
+   khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ,
+   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí.
    Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa;
    báo cáo tiến độ không đổi danh sách nên chỉ thay trang việc bằng việc máy chủ trả về. */
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +14,8 @@ import {
   taskPath,
   taskPeoplePath,
   taskPlanPath,
+  taskReadPath,
+  taskRegistrationPath,
   taskReportsPath,
   TASK_LIST_GROUP_PARAM,
   teamTaskCountsPath,
@@ -225,16 +228,41 @@ export function useCompleteTask() {
 }
 
 /**
- * Một bước của việc không cần body (POST đường dẫn của việc), xong thì tải lại mọi dữ liệu việc.
+ * Một bước của việc không cần body (POST / DELETE đường dẫn của việc), xong thì tải lại mọi dữ liệu việc.
  * @param pathOf  đường dẫn API theo id việc
+ * @param method  POST (mặc định) · DELETE (hủy đăng kí)
  * @returns       kết quả useMutation, mutateAsync(taskId)
  */
-function useTaskStepMutation(pathOf: (taskId: number) => string) {
+function useTaskStepMutation(pathOf: (taskId: number) => string, method: 'POST' | 'DELETE' = 'POST') {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (taskId: number) => apiFetch<TaskDetail>(pathOf(taskId), { method: 'POST' }),
+    mutationFn: (taskId: number) => apiFetch<TaskDetail>(pathOf(taskId), { method }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   });
+}
+
+/**
+ * Đăng kí việc đang mở đăng kí: mutateAsync(taskId) → việc sau khi đăng kí.
+ * @returns  kết quả useMutation
+ */
+export function useRegisterTask() {
+  return useTaskStepMutation(taskRegistrationPath);
+}
+
+/**
+ * Hủy đăng kí (vẫn tính là đã đọc): mutateAsync(taskId) → việc sau khi hủy.
+ * @returns  kết quả useMutation
+ */
+export function useUnregisterTask() {
+  return useTaskStepMutation(taskRegistrationPath, 'DELETE');
+}
+
+/**
+ * Đã đọc việc đang mở đăng kí: mutateAsync(taskId) → việc sau khi ghi.
+ * @returns  kết quả useMutation
+ */
+export function useMarkTaskRead() {
+  return useTaskStepMutation(taskReadPath);
 }
 
 /**

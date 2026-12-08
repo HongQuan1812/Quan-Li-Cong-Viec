@@ -58,7 +58,9 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
   const completed = task.status === 'done';
   // Thời gian: khung thời gian ("Diễn ra …") hoặc hạn chót
   const when = task.start && task.end ? formatTaskSpan({ start: task.start, end: task.end, allDay: task.allDay, repeat: task.repeat }) : task.due ? formatTaskDue(task.due, task.allDay) : 'Chưa có hạn';
-  const doers = task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
+  // Đang mở đăng kí: số người đã đăng kí / cần (như bản mẫu)
+  const doers =
+    task.status === 'signup' ? `${task.signupCount}/${task.need ?? 1} người đã đăng kí` : task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
   const workGroup = workGroupView === 'mine' ? task.myWorkGroup : task.workGroup;
   const linkProps = { to: taskPagePath(task.id), state: { backTo } };
   const key = taskKey(task.id);
@@ -89,7 +91,7 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
         </button>
       ) : (
         <Link {...linkProps} {...checkProps} title={tick.tip} tabIndex={-1}>
-          {tick.kind === 'checked' || tick.mineDone ? TICK_ICON : tick.kind === 'go' ? DASH_ICON : null}
+          {tick.kind === 'checked' || tick.mineDone || tick.ticked ? TICK_ICON : tick.kind === 'go' ? DASH_ICON : null}
         </Link>
       )}
       <Link {...linkProps} className={styles.link} aria-label={`Mở chi tiết: ${task.title}`}>

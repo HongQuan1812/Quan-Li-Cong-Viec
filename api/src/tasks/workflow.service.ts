@@ -17,7 +17,10 @@ import {
   canFinishAndCompleteTask,
   canEditTaskPlan,
   canFinishTask,
+  canMarkTaskRead,
   canReassignTask,
+  canRegisterTask,
+  canUnregisterTask,
   canReportTask,
   reassignTaskPeople,
   taskCreateErrors,
@@ -483,6 +486,53 @@ export class WorkflowService {
     return this.changeLockedTask(taskId, userId, (task, now) => {
       if (!canReportTask(task, userId)) throw new ApiException(409, TASK_MESSAGES.cannotReport);
       return { reports: { create: { byId: userId, at: now, content: reportInput.content as unknown as Prisma.InputJsonValue } } };
+    });
+  }
+
+  /**
+   * Đăng kí việc đang mở đăng kí (docs 05; đã chờ 10 giây ở giao diện): ghi lượt đăng kí, dòng Đăng kí ở Lịch sử. Đã đọc trước đó vẫn giữ.
+   * @param taskId  id việc
+   * @param userId  người đăng kí (thấy được việc là thành viên nhóm)
+   * @returns       việc sau khi đăng kí
+   * @throws        ApiException 404 không thấy việc · 409 hết hạn đăng kí, không còn mở đăng kí, đã đăng kí
+   */
+  registerTask(taskId: number, userId: string): Promise<TaskDetail> {
+    return this.changeLockedTask(taskId, userId, (task, now) => {
+      if (!canRegisterTask(task, toVietnamTime(now))) throw new ApiException(409, TASK_MESSAGES.cannotRegister);
+      return { registrations: { create: { userId, at: now } }, events: { create: { kind: 'register', byId: userId, at: now } } };
+    });
+  }
+
+  /**
+   * Hủy đăng kí (docs 05): bỏ lượt đăng kí và dòng Đăng kí ở Lịch sử (như bản mẫu, Lịch sử chỉ ghi lượt còn giữ); vẫn tính là đã đọc (chưa đọc thì ghi Đã đọc lúc hủy).
+   * @param taskId  id việc
+   * @param userId  người hủy
+   * @returns       việc sau khi hủy
+   * @throws        ApiException 404 không thấy việc · 409 chưa đăng kí, hết hạn đăng kí, không còn mở đăng kí
+   */
+  async unregisterTask(taskId: number, userId: string): Promise<TaskDetail> {
+    const hasRead = (await this.prisma.taskRead.count({ where: { taskId, userId } })) > 0;
+    return this.changeLockedTask(taskId, userId, (task, now) => {
+      if (!canUnregisterTask(task, toVietnamTime(now))) throw new ApiException(409, TASK_MESSAGES.cannotUnregister);
+      return {
+        registrations: { delete: { taskId_userId: { taskId, userId } } },
+        ...(hasRead ? {} : { reads: { create: { userId, at: now } } }),
+        events: { deleteMany: { kind: 'register', byId: userId }, ...(hasRead ? {} : { create: { kind: 'read', byId: userId, at: now } }) },
+      };
+    });
+  }
+
+  /**
+   * Đã đọc (docs 05): báo đã biết việc, chưa đăng kí; còn hạn thì vẫn đăng kí được sau.
+   * @param taskId  id việc
+   * @param userId  người bấm
+   * @returns       việc sau khi ghi
+   * @throws        ApiException 404 không thấy việc · 409 đã đọc / đã đăng kí, hết hạn đăng kí, không còn mở đăng kí
+   */
+  markTaskRead(taskId: number, userId: string): Promise<TaskDetail> {
+    return this.changeLockedTask(taskId, userId, (task, now) => {
+      if (!canMarkTaskRead(task, toVietnamTime(now))) throw new ApiException(409, TASK_MESSAGES.cannotMarkRead);
+      return { reads: { create: { userId, at: now } }, events: { create: { kind: 'read', byId: userId, at: now } } };
     });
   }
 

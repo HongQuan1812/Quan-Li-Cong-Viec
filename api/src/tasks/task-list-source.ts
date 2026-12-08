@@ -32,11 +32,20 @@ const isOneOf = (value: Prisma.Sql, values: readonly string[]) => (values.length
 const isDoerSql = (userId: string, extra: Prisma.Sql = Prisma.sql`TRUE`) =>
   Prisma.sql`EXISTS (SELECT 1 FROM "TaskDoer" d WHERE d."taskId" = t.id AND d."userId" = ${userId} AND ${extra})`;
 
+/**
+ * Mình đã đăng kí / đã đọc việc t (mySignup của TaskSummary).
+ * @param userId  id người đang xem
+ * @returns       biểu thức SQL
+ */
+const registeredSql = (userId: string) => Prisma.sql`EXISTS (SELECT 1 FROM "TaskRegistration" rg WHERE rg."taskId" = t.id AND rg."userId" = ${userId})`;
+const readSql = (userId: string) => Prisma.sql`EXISTS (SELECT 1 FROM "TaskRead" rd WHERE rd."taskId" = t.id AND rd."userId" = ${userId})`;
+
 /** Việc t đang chờ giao lại (có người rời nhóm; regive của TaskSummary). */
 const regiveSql = Prisma.sql`(t.status = 'proposed' AND EXISTS (SELECT 1 FROM "TaskRegive" r WHERE r."taskId" = t.id AND r."doneAt" IS NULL))`;
 
 /**
- * Việc t thuộc Việc của tôi (isMyTask): việc Chờ duyệt mình duyệt được hoặc mình thêm (đang chờ giao lại: thêm người còn lại); việc khác mình thực hiện, theo dõi.
+ * Việc t thuộc Việc của tôi (isMyTask): việc Chờ duyệt mình duyệt được hoặc mình thêm (đang chờ giao lại: thêm người còn lại);
+ * việc khác mình thực hiện, theo dõi; việc đang mở đăng kí thêm việc mình đã đăng kí, đã đọc.
  * @param userId      id người đang xem
  * @param canApprove  biểu thức: mình có quyền Duyệt và giao việc ở nhóm của việc
  * @returns           biểu thức SQL
@@ -44,17 +53,20 @@ const regiveSql = Prisma.sql`(t.status = 'proposed' AND EXISTS (SELECT 1 FROM "T
 function isMyTaskSql(userId: string, canApprove: Prisma.Sql): Prisma.Sql {
   const involved = Prisma.sql`(t."followerId" = ${userId} OR ${isDoerSql(userId)})`;
   return Prisma.sql`(CASE WHEN t.status = 'proposed' THEN (${canApprove} OR (NOT t.ai AND t."createdById" = ${userId}) OR (${regiveSql} AND ${involved}))
+    WHEN t.status = 'signup' THEN (${involved} OR ${registeredSql(userId)} OR ${readSql(userId)})
     ELSE ${involved} END)`;
 }
 
 /**
- * Nhóm của việc t ở danh sách (taskListGroupOf): Cần giao lại (việc đang chờ giao lại) · Hoàn thành · Chờ duyệt · Đang mở đăng kí · Xong phần mình · Quá hạn (qua hạn chót) · Cần thực hiện.
+ * Nhóm của việc t ở danh sách (taskListGroupOf): Cần giao lại (việc đang chờ giao lại) · Hoàn thành · Chờ duyệt ·
+ * Đã đăng kí / Đã đọc / Đang mở đăng kí · Xong phần mình · Quá hạn (qua hạn chót) · Cần thực hiện.
  * @param userId  id người đang xem
  * @returns       biểu thức chữ, giá trị là TaskListGroup
  */
 const listGroupSql = (userId: string) => Prisma.sql`(CASE
   WHEN ${regiveSql} THEN 'regive'
-  WHEN t.status = 'done' THEN 'done' WHEN t.status = 'proposed' THEN 'pending' WHEN t.status = 'signup' THEN 'signup'
+  WHEN t.status = 'done' THEN 'done' WHEN t.status = 'proposed' THEN 'pending'
+  WHEN t.status = 'signup' THEN (CASE WHEN ${registeredSql(userId)} THEN 'registered' WHEN ${readSql(userId)} THEN 'read' ELSE 'signup' END)
   WHEN ${isDoerSql(userId, Prisma.sql`d."finishedAt" IS NOT NULL`)} THEN 'mine'
   WHEN t.due < now() THEN 'late' ELSE 'active' END)`;
 

@@ -257,6 +257,29 @@ export class TasksController {
     return this.workflowService.addReport(parseTaskId(taskId), user.id, reportInput);
   }
 
+  /** @throws  404 không thấy việc · 409 hết hạn đăng kí, không còn mở đăng kí, đã đăng kí */
+  @Post(TASK_ENDPOINTS.taskRegistration)
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  registerTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
+    return this.workflowService.registerTask(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 409 chưa đăng kí, hết hạn đăng kí, không còn mở đăng kí */
+  @Delete(TASK_ENDPOINTS.taskRegistration)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  unregisterTask(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
+    return this.workflowService.unregisterTask(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 409 đã đọc / đã đăng kí, hết hạn đăng kí, không còn mở đăng kí */
+  @Post(TASK_ENDPOINTS.taskRead)
+  @HttpCode(200)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
+  markTaskRead(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
+    return this.workflowService.markTaskRead(parseTaskId(taskId), user.id);
+  }
+
   /** @throws  404 không thấy việc · 422 nhóm công việc không phải của mình */
   @Put(TASK_ENDPOINTS.taskMyWorkGroup)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })

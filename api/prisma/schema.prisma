@@ -42,6 +42,8 @@ model User {
   taskEvents         TaskEvent[]
   taskReports        TaskReport[]
   taskRegivesGone    TaskRegiveGone[]
+  taskRegistrations  TaskRegistration[]
+  taskReads          TaskRead[]
   // Nhóm công việc của tôi mình gắn cho việc của nhóm
   taskMyWorkGroups   TaskMyWorkGroup[]
 }
@@ -340,11 +342,13 @@ model Task {
   workGroupId        String?
   workGroup          WorkGroup? @relation(fields: [workGroupId], references: [id], onDelete: SetNull)
 
-  doers        TaskDoer[]
-  events       TaskEvent[]
-  regives      TaskRegive[]
-  reports      TaskReport[]
-  myWorkGroups TaskMyWorkGroup[]
+  doers         TaskDoer[]
+  events        TaskEvent[]
+  regives       TaskRegive[]
+  reports       TaskReport[]
+  myWorkGroups  TaskMyWorkGroup[]
+  registrations TaskRegistration[]
+  reads         TaskRead[]
 
   @@index([teamId])
   @@index([followerId])
@@ -380,6 +384,8 @@ enum TaskEventKind {
   finish
   complete
   sendBack
+  read
+  register
 }
 
 // Lịch sử việc (docs 04, mục Lịch sử việc): mỗi thao tác một dòng, ghi lúc làm trong workflow.service.ts
@@ -477,4 +483,28 @@ model TaskMyWorkGroup {
   @@id([taskId, userId])
   @@index([userId])
   @@index([workGroupId])
+}
+
+// Lượt đăng kí việc cho tự đăng kí (docs 05): mỗi người một lượt; hủy đăng kí thì xóa dòng (và ghi Đã đọc)
+model TaskRegistration {
+  taskId Int
+  task   Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([taskId, userId])
+  @@index([userId])
+}
+
+// Người đã đọc việc cho tự đăng kí (bấm Đã đọc, hoặc hủy đăng kí): mỗi người một dòng, giữ cả khi đăng kí sau đó
+model TaskRead {
+  taskId Int
+  task   Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([taskId, userId])
+  @@index([userId])
 }

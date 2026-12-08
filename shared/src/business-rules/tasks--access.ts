@@ -46,7 +46,7 @@ export function canSeeTask(access: TeamAccess, task: TaskRuleInput, userId: stri
 /**
  * Việc có thuộc Việc của tôi không (isMine của bản mẫu): mình thực hiện, theo dõi, hoặc việc Chờ duyệt mình duyệt được / mình thêm.
  * Người được chọn trước ở việc Chờ duyệt chưa thấy việc: duyệt mới là giao cho họ. Việc đang chờ giao lại (có người rời nhóm): người còn lại vẫn thấy.
- * Việc đang mở đăng kí mà mình đã đọc: thêm ở bước Lịch.
+ * Việc đang mở đăng kí: thêm việc mình đã đăng kí hoặc đã đọc (docs 05).
  * @param access  quyền của người đó ở nhóm của việc
  * @param task    việc
  * @param userId  id người đó
@@ -55,7 +55,7 @@ export function canSeeTask(access: TeamAccess, task: TaskRuleInput, userId: stri
 export function isMyTask(access: TeamAccess, task: TaskRuleInput, userId: string): boolean {
   const involved = isTaskDoer(task, userId) || isTaskFollower(task, userId);
   if (task.status === 'proposed') return canApproveTask(access) || isTaskCreator(task, userId) || (task.regive !== null && involved);
-  return involved;
+  return involved || (task.status === 'signup' && task.mySignup !== null);
 }
 
 /**
@@ -175,4 +175,44 @@ export function showsTaskReports(task: Pick<TaskRuleInput, 'status' | 'regive'>)
  */
 export function canReportTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 'doers'>, userId: string): boolean {
   return (task.status === 'assigned' || task.status === 'doing') && (isTaskFollower(task, userId) || isTaskDoer(task, userId));
+}
+
+/**
+ * Việc còn nhận đăng kí không (canRegister của bản mẫu; docs 05): việc đang mở đăng kí, chưa tới hạn đăng kí. Ai thấy việc là thành viên nhóm (canSeeTask).
+ * @param task  việc
+ * @param now   giờ Việt Nam hiện tại 'YYYY-MM-DDTHH:mm'
+ * @returns     true nếu còn đăng kí / hủy đăng kí / bấm Đã đọc được
+ */
+export function isTaskSignupOpen(task: Pick<TaskRuleInput, 'status'> & { closeAt: string | null }, now: string): boolean {
+  return task.status === 'signup' && task.closeAt !== null && task.closeAt > now;
+}
+
+/**
+ * Người đang xem đăng kí được không (nút Đăng kí): việc còn nhận đăng kí, mình chưa đăng kí (đã đọc vẫn đăng kí được).
+ * @param task  việc (mySignup của người đang xem)
+ * @param now   giờ Việt Nam hiện tại
+ * @returns     true nếu đăng kí được
+ */
+export function canRegisterTask(task: Pick<TaskRuleInput, 'status' | 'mySignup'> & { closeAt: string | null }, now: string): boolean {
+  return isTaskSignupOpen(task, now) && task.mySignup !== 'registered';
+}
+
+/**
+ * Người đang xem hủy đăng kí được không (nút Hủy đăng kí, riêng với nút Đăng kí): việc còn nhận đăng kí, mình đã đăng kí.
+ * @param task  việc (mySignup của người đang xem)
+ * @param now   giờ Việt Nam hiện tại
+ * @returns     true nếu hủy được
+ */
+export function canUnregisterTask(task: Pick<TaskRuleInput, 'status' | 'mySignup'> & { closeAt: string | null }, now: string): boolean {
+  return isTaskSignupOpen(task, now) && task.mySignup === 'registered';
+}
+
+/**
+ * Người đang xem bấm Đã đọc được không: việc còn nhận đăng kí, mình chưa đăng kí, chưa đọc (đăng kí là đã đọc).
+ * @param task  việc (mySignup của người đang xem)
+ * @param now   giờ Việt Nam hiện tại
+ * @returns     true nếu bấm được
+ */
+export function canMarkTaskRead(task: Pick<TaskRuleInput, 'status' | 'mySignup'> & { closeAt: string | null }, now: string): boolean {
+  return isTaskSignupOpen(task, now) && task.mySignup === null;
 }

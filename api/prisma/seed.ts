@@ -130,6 +130,8 @@ try {
       ...doers.flatMap(([userId, acceptedAt]) => event('acceptDo', userId, acceptedAt)),
       ...doers.flatMap(([userId, , finishedAt]) => event('finish', userId, finishedAt)),
       ...event('complete', seedTask.follower, seedTask.doneAt),
+      ...(seedTask.reads ?? []).flatMap(([userId, at]) => event('read', userId, at)),
+      ...(seedTask.registrations ?? []).flatMap(([userId, at]) => event('register', userId, at)),
     ];
   };
   for (const seedTask of SEED_TASKS) {
@@ -163,6 +165,8 @@ try {
         },
         events: { create: eventsOf(seedTask) },
         reports: { create: (seedTask.reports ?? []).map((report) => ({ byId: report.by, at: moment(report.at)!, content: report.content })) },
+        registrations: { create: (seedTask.registrations ?? []).map(([userId, at]) => ({ userId, at: moment(at)! })) },
+        reads: { create: (seedTask.reads ?? []).map(([userId, at]) => ({ userId, at: moment(at)! })) },
       },
     });
     // Lần giao lại đang chờ, kèm dòng Về Chờ duyệt ở Lịch sử

@@ -5,7 +5,9 @@
    Việc 19, 20 đang chờ giao lại: Hồ Thanh Tâm (u8) đã rời Phòng Đào tạo.
    Việc 21–25 không có ở bản mẫu: việc Chờ duyệt do thành viên thêm, đã chọn trước phân công (chưa ai tiếp nhận): giao cho người, khung thời gian (#23), cho tự đăng kí (#24),
    lặp Thứ Ba, Thứ Năm hằng tuần (#25).
-   Việc 26 không có ở bản mẫu: việc Đang mở đăng kí đã duyệt (chưa ai đăng kí; đăng kí, chốt người ở bước Lịch).
+   Việc 26 không có ở bản mẫu: việc Đang mở đăng kí đã duyệt (chưa ai đăng kí).
+   Việc 50–54, 913–921: việc cho tự đăng kí của bản mẫu (seed-calendar.js), cùng mã, kèm lượt đăng kí, người đã đọc; thời điểm tính theo tuần của ngày seed (wk),
+   nửa đã hết hạn đăng kí (chờ Chốt người), nửa còn hạn. Các việc khác trên lịch của bản mẫu thêm ở bước Lịch.
    Việc AI đề xuất không có nội dung riêng: nội dung là nguyên văn các đoạn trích nối lại (taskContent của bản mẫu). */
 import type { TaskRepeat } from '../api-contract/tasks';
 import type { RichTextDoc, RichTextNode } from '../aux-schema/rich-text';
@@ -13,10 +15,12 @@ import type { TaskAcceptRole, TaskStoredStatus } from '../aux-schema/tasks--stat
 
 /** Thời điểm so với ngày seed. */
 export interface SeedMoment {
-  /** số ngày so với hôm nay (âm là đã qua) */
+  /** số ngày so với hôm nay (âm là đã qua); fromMonday: so với Thứ Hai của tuần seed */
   day: number;
   /** giờ 'HH:mm' */
   time: string;
+  /** đếm day từ Thứ Hai của tuần chứa ngày seed (WK của bản mẫu) */
+  fromMonday?: true;
 }
 
 export interface SeedTask {
@@ -58,6 +62,10 @@ export interface SeedTask {
   reports?: readonly SeedTaskReport[];
   /** lần giao lại đang chờ (việc về Chờ duyệt vì có người rời nhóm): lúc về Chờ duyệt, [người đã rời, phần người đó giữ] */
   regive?: { at: SeedMoment; gone: readonly (readonly [string, TaskAcceptRole])[] };
+  /** cho tự đăng kí: [người đăng kí, lúc đăng kí], sớm nhất trước */
+  registrations?: readonly (readonly [string, SeedMoment])[];
+  /** cho tự đăng kí: [người đã đọc mà không đăng kí, lúc bấm Đã đọc] */
+  reads?: readonly (readonly [string, SeedMoment])[];
 }
 
 /** Một báo cáo tiến độ mẫu. */
@@ -74,6 +82,30 @@ export interface SeedTaskReport {
  * @returns     SeedMoment
  */
 const at = (day: number, time = '17:00'): SeedMoment => ({ day, time });
+
+/**
+ * Thời điểm ở tuần cách tuần seed w tuần (WK của bản mẫu).
+ * @param week     số tuần so với tuần seed
+ * @param weekday  thứ, 0 = Thứ Hai
+ * @param time     giờ 'HH:mm'
+ * @returns        SeedMoment
+ */
+const wk = (week: number, weekday: number, time: string): SeedMoment => ({ day: week * 7 + weekday, time, fromMonday: true });
+
+/**
+ * Lùi một thời điểm mẫu một số giờ (regsBefore của bản mẫu).
+ * @param moment  thời điểm
+ * @param hours   số giờ lùi (có thể lẻ, vd 71.9)
+ * @returns       SeedMoment cùng kiểu đếm ngày
+ */
+function hoursBefore(moment: SeedMoment, hours: number): SeedMoment {
+  const [hour, minute] = moment.time.split(':').map(Number) as [number, number];
+  const minutes = moment.day * 1440 + hour * 60 + minute - Math.round(hours * 60);
+  const day = Math.floor(minutes / 1440);
+  const rest = minutes - day * 1440;
+  const time = `${String(Math.floor(rest / 60)).padStart(2, '0')}:${String(rest % 60).padStart(2, '0')}`;
+  return moment.fromMonday ? { day, time, fromMonday: true } : { day, time };
+}
 
 /**
  * Một đoạn văn có định dạng.
@@ -99,7 +131,10 @@ const doc = (...blocks: RichTextNode[]): RichTextDoc => ({ type: 'doc', content:
  * @returns       'YYYY-MM-DDTHH:mm'
  */
 export function seedMomentToVietnamTime(moment: SeedMoment, today: string): string {
-  const day = new Date(Date.parse(`${today}T00:00:00Z`) + moment.day * 86_400_000).toISOString().slice(0, 10);
+  const todayMs = Date.parse(`${today}T00:00:00Z`);
+  // Thứ Hai của tuần seed: lùi về theo thứ của hôm nay (getUTCDay: 0 = Chủ nhật)
+  const mondayShift = moment.fromMonday ? -((new Date(todayMs).getUTCDay() + 6) % 7) : 0;
+  const day = new Date(todayMs + (moment.day + mondayShift) * 86_400_000).toISOString().slice(0, 10);
   return `${day}T${moment.time}`;
 }
 
@@ -545,4 +580,88 @@ export const SEED_TASKS: readonly SeedTask[] = [
     closeAt: at(7),
     series: 'Coi thi bổ sung đợt thi học kỳ I',
   },
+  ...signupSeedTasks(),
 ];
+
+/**
+ * Việc cho tự đăng kí của bản mẫu (open, signup trong seed-calendar.js): hạn đăng kí tính theo ngày seed (bản mẫu: theo lúc mở trang),
+ * lượt đăng kí, đã đọc tính lùi từ hạn đăng kí nếu đã qua, không thì từ đầu ngày seed; việc tạo 7 ngày trước mốc đó.
+ * @returns  các việc
+ */
+function signupSeedTasks(): SeedTask[] {
+  // closedAgo(k): 17:00 của k ngày trước · closesIn(k): 17:00 của k ngày sau
+  const closedAgo = (days: number) => at(-days);
+  const closesIn = (days: number) => at(days);
+  const baseOf = (closeAt: SeedMoment) => (closeAt.day < 0 ? closeAt : at(0, '00:00'));
+  const marks = (closeAt: SeedMoment, list: readonly (readonly [string, number])[]) => list.map(([userId, hours]) => [userId, hoursBefore(baseOf(closeAt), hours)] as const);
+  const dutyContent = 'Trực bàn tiếp sinh viên ở phòng A.101: nhận hồ sơ, trả lời câu hỏi về đăng kí học phần, ghi sổ tiếp dân.';
+  const toeicContent = 'Đối chiếu chứng chỉ TOEIC sinh viên nộp với danh sách của đơn vị tổ chức thi, ghi kết quả xét chuẩn đầu ra.';
+
+  // một việc: đầu việc là tên việc, Đang mở đăng kí, người mở đăng kí là người theo dõi
+  const signup = (
+    id: number,
+    fields: Pick<SeedTask, 'title' | 'content' | 'need' | 'follower' | 'start' | 'end' | 'allDay' | 'repeat'> & {
+      closeAt: SeedMoment;
+      regs?: readonly (readonly [string, number])[];
+      readers?: readonly (readonly [string, number])[];
+    },
+  ): SeedTask => ({
+    id,
+    teamId: 't1',
+    title: fields.title,
+    content: fields.content,
+    status: 'signup',
+    ai: false,
+    createdBy: fields.follower!,
+    createdAt: hoursBefore(baseOf(fields.closeAt), 7 * 24),
+    due: fields.end!,
+    start: fields.start,
+    end: fields.end,
+    allDay: fields.allDay,
+    repeat: fields.repeat,
+    series: fields.title,
+    need: fields.need,
+    closeAt: fields.closeAt,
+    follower: fields.follower,
+    registrations: marks(fields.closeAt, fields.regs ?? []),
+    reads: marks(fields.closeAt, fields.readers ?? []),
+  });
+  const duty = (id: number, weekday: number, regs: readonly (readonly [string, number])[]) =>
+    signup(id, { title: 'Trực phòng tiếp sinh viên', content: dutyContent, need: 2, follower: 'u3', start: wk(1, weekday, '07:30'), end: wk(1, weekday, '11:30'), closeAt: closedAgo(1), regs });
+  const allDay = (week: number, weekday: number) => ({ start: wk(week, weekday, '00:00'), end: wk(week, weekday, '23:59'), allDay: true });
+  const fridayContent = 'Lặp chiều Thứ Sáu hằng tuần trong 4 tuần. Tạo thành mỗi buổi một việc riêng: đăng kí buổi nào thì bấm vào buổi đó, mỗi buổi cần 2 người.';
+  const fridayRegs: (readonly (readonly [string, number])[])[] = [[['u4', 50], ['u9', 48], ['u12', 24]], [['u1', 46], ['u12', 23.9]], [['u5', 30]], []];
+  const libraryRegs: (readonly (readonly [string, number])[])[] = [[['u4', 30], ['u9', 26]], [['u1', 20]]];
+
+  return [
+    // Tuần sau, đã hết hạn: Thứ Ba thừa 1 người · Thứ Năm thiếu 1 người · Xét TOEIC 5 người, cần 3 · Trực tư vấn tuyển sinh hết hạn từ hôm kia, Lê Minh Anh (u1) có đăng kí
+    duty(50, 1, [['u4', 50], ['u9', 49], ['u12', 30]]),
+    duty(51, 3, [['u10', 40]]),
+    signup(52, { title: 'Xét TOEIC', content: toeicContent, need: 3, follower: 'u2', start: wk(1, 5, '08:00'), end: wk(1, 5, '11:30'), closeAt: closedAgo(1),
+      regs: [['u4', 72], ['u5', 71.9], ['u9', 70], ['u11', 50], ['u15', 26]] }),
+    signup(53, { title: 'Trực tư vấn tuyển sinh', content: 'Tư vấn tuyển sinh văn bằng 2 tại sảnh nhà B, sáng Thứ Bảy.', need: 2, follower: 'u2',
+      start: wk(1, 5, '07:30'), end: wk(1, 5, '11:00'), closeAt: closedAgo(2), regs: [['u5', 80], ['u1', 78], ['u12', 60]], readers: [['u4', 70], ['u6', 40]] }),
+    // còn hạn, Lê Minh Anh (u1) đã đăng kí
+    signup(54, { title: 'Hỗ trợ lễ tốt nghiệp', content: 'Đón tân cử nhân, phát lễ phục, hướng dẫn chỗ ngồi tại hội trường lớn, sáng Chủ nhật.', need: 3, follower: 'u2',
+      start: wk(1, 6, '08:00'), end: wk(1, 6, '11:30'), closeAt: closesIn(2), regs: [['u1', 20]], readers: [['u4', 30], ['u5', 26], ['u9', 10]] }),
+    // lặp tối Thứ Tư hằng tuần, mỗi tuần một ca; còn hạn
+    ...libraryRegs.map((regs, index) =>
+      signup(913 + index, { title: 'Trực thư viện tối Thứ Tư', content: 'Lặp tối Thứ Tư hằng tuần, mỗi tuần một buổi, mỗi buổi 1 người.', need: 1, follower: 'u3',
+        start: wk(index + 1, 2, '17:30'), end: wk(index + 1, 2, '20:30'), closeAt: closesIn(1), regs }),
+    ),
+    signup(915, { title: 'Hỗ trợ ngày hội tuyển sinh', content: 'Cả ngày Thứ Bảy, cần 4 người.', need: 4, follower: 'u2', ...allDay(2, 5), closeAt: closesIn(3),
+      regs: [['u5', 45], ['u15', 22]], readers: [['u4', 30], ['u11', 20]] }),
+    // đã hết hạn
+    signup(916, { title: 'Coi thi tại phân hiệu Bình Dương', content: 'Đi 2 ngày liền, ở lại qua đêm, cần 2 người.', need: 2, follower: 'u3',
+      start: wk(2, 1, '07:00'), end: wk(2, 2, '17:00'), closeAt: closedAgo(1), regs: [['u4', 75], ['u6', 52], ['u11', 28]], readers: [['u5', 60], ['u12', 40]] }),
+    // lặp chiều Thứ Sáu trong 4 tuần, mỗi buổi một việc: ca 1 đủ người · ca 2 có Lê Minh Anh (u1) · ca 3 thiếu 1 · ca 4 chưa ai
+    ...fridayRegs.map((regs, index) =>
+      signup(917 + index, { title: 'Trực hỗ trợ sinh viên chiều Thứ Sáu', content: fridayContent, need: 2, follower: 'u3',
+        start: wk(index + 1, 4, '13:30'), end: wk(index + 1, 4, '16:30'), closeAt: closesIn(2), regs }),
+    ),
+    // lặp tối Thứ Ba trong 4 tuần, một việc cho cả đợt; đã hết hạn
+    signup(921, { title: 'Trợ giảng lớp bồi dưỡng tối Thứ Ba', need: 2, follower: 'u2', start: wk(1, 1, '18:00'), end: wk(4, 1, '20:30'), repeat: { days: [1] },
+      content: 'Lặp tối Thứ Ba hằng tuần trong 4 tuần, tạo thành một việc cho cả đợt: đăng kí 1 lần là nhận đủ 4 buổi, cần 2 người.',
+      closeAt: closedAgo(2), regs: [['u10', 54], ['u15', 30]] }),
+  ];
+}

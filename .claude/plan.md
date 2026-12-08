@@ -69,6 +69,16 @@ Chờ bước khác: ô Nguồn (bước 6) · Mở đăng kí, Chốt người 
 | 4g | Người rời nhóm | Việc đã giao, chưa xong của người rời nhóm / bị bỏ về Chờ duyệt, gộp nhiều lần rời · nhóm Cần giao lại ở danh sách việc · đã làm: bảng `TaskRegive`, `TaskRegiveGone`, sự kiện `sendBack` (Về Chờ duyệt) nối lần giao lại; `sendBackToPending` ở `workflow.service.ts`, gọi lúc rời nhóm, duyệt rời, bỏ khỏi nhóm; việc đang chờ giao lại mà thêm người rời cũng gộp (bản mẫu bỏ sót); việc Chờ duyệt thường thì chỉ bỏ người đó khỏi khung Dự kiến giao việc · `regive` của TaskSummary; cùng luật với Chờ duyệt thường (người thêm, người duyệt sửa, đổi phân công, giao cho người hoặc mở đăng kí; người còn lại chỉ xem, vẫn thấy Người liên quan, Báo cáo tiến độ); ai thấy cũng ở nhóm Cần giao lại; duyệt là làm lại từ đầu như trạng thái mới: giao cho người thì mọi người, kể cả người cũ được giữ lại, tiếp nhận lại; mở đăng kí thì người cũ đăng kí lại; người cũ vẫn ở Lịch sử · seed việc 19, 20 như bản mẫu | ✓ |
 | 4h | Việc theo thành viên | Cột Việc chưa xong ở bảng Thành viên · khung Công việc theo thành viên (để sau từ bước 3) · đã làm: Việc chưa xong = việc Đã giao / Đang làm người đó theo dõi hoặc thực hiện (như khung Theo nhóm), tính bằng SQL (`openTaskCountSql`), sắp xếp / lọc / Xuất Excel được · khung Công việc theo thành viên: `GET /teams/:teamId/member-work`, `…/member-work/export` (sheet Tổng + mỗi việc một sheet, ô tô màu theo mức); máy chủ đếm bằng `memberWorkTable` của shared (kì Năm / Tháng / Tuần, Xem theo ngày, Vai trò, Trạng thái, ô Việc); kì dùng chung `periods.ts`, `PeriodNav` (bước 5 dùng lại); `PickMenu`, `Heatmap`; bấm tên người sang Phân công lọc Người liên quan · cột Lượt đăng kí: bước 5 | ✓ |
 
+### Bước 5: Đăng kí ca, Lịch
+
+Nhánh `lich` (tách từ `cong-viec`). Làm **từng phần một** như bước 3.
+
+| # | Phần | Gồm | |
+|---|---|---|---|
+| 5a | Đăng kí ca | Đăng kí / Hủy đăng kí (hai nút riêng), Đã đọc · mục Đăng kí ở trang việc (ai đăng kí, Được xếp / Không được xếp; người có quyền Xem thành viên thấy thêm Đã đọc, Chưa đọc) · nhóm Đã đăng kí, Đã đọc ở danh sách việc · đã làm: bảng `TaskRegistration`, `TaskRead`, sự kiện `register`, `read` (hủy đăng kí thì bỏ dòng Đăng kí, ghi Đã đọc như bản mẫu); `POST/DELETE /tasks/:taskId/registration`, `POST /tasks/:taskId/read`; luật `canRegisterTask`, `canUnregisterTask`, `canMarkTaskRead` ở `shared/`; `mySignup`, `signupCount` của TaskSummary, `signupPeople` của trang việc; Việc của tôi thêm việc đang mở đăng kí mình đã đăng kí / đã đọc · seed việc 50–54, 913–921 của bản mẫu (kèm lượt đăng kí, đã đọc) · Chốt người chuyển sang 5b (nút ở thẻ Lịch) | |
+| 5b | Lịch | Lịch Năm / Tháng / Tuần (thẻ Lịch của nhóm, Lịch của tôi) · Chốt người (lí do xếp) · việc hạn chót cũng lên lịch (docs 05) · seed các việc khác trên lịch của bản mẫu | |
+| 5c | Lượt đăng kí | Cột Lượt đăng kí ở khung Công việc theo thành viên (để sau từ 4h) | |
+
 ## Giai đoạn 2: Triển khai
 
 Khung Docker, CI/CD đã có từ bước 0 (chép Cổng). Làm khi app đủ dùng.

@@ -1,12 +1,13 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
-   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc.
+   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc,
+   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí (docs 05).
    Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): tìm, Sắp xếp, Lọc theo các cột TASK_LIST_QUERY_FIELDS; mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…)
    hỏi bằng tham số group (ngoài bộ lọc của người dùng), tải từng trang khi cuộn; số việc của từng nhóm hỏi riêng (counts). Khung thống kê (Theo trạng thái, Theo nhóm) hỏi stats.
    Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
 import { TASK_EVENT_KINDS } from '../aux-schema/tasks--events';
-import { TASK_ACCEPT_ROLES, TASK_STATUSES, TASK_STATUS_LABEL, TASK_STORED_STATUSES, type TaskStatus } from '../aux-schema/tasks--status';
+import { TASK_ACCEPT_ROLES, TASK_SIGNUP_MARKS, TASK_STATUSES, TASK_STATUS_LABEL, TASK_STORED_STATUSES, type TaskStatus } from '../aux-schema/tasks--status';
 import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
 import { TASK_LIST_GROUPS, type TaskListGroup } from '../business-rules/tasks--list';
 import { taskStatusOf } from '../business-rules/tasks--status';
@@ -56,6 +57,10 @@ export const TASK_ENDPOINTS = {
   taskReports: '/tasks/:taskId/reports',
   /** PUT SetMyWorkGroupRequest → TaskDetail: gắn / bỏ nhóm công việc của tôi cho việc (ai xem được việc cũng được; việc cá nhân: đổi nhóm công việc của việc) */
   taskMyWorkGroup: '/tasks/:taskId/my-work-group',
+  /** POST → TaskDetail: đăng kí việc đang mở đăng kí (còn hạn, chưa đăng kí: canRegisterTask) · DELETE → TaskDetail: hủy đăng kí (canUnregisterTask), vẫn tính là đã đọc */
+  taskRegistration: '/tasks/:taskId/registration',
+  /** POST → TaskDetail: Đã đọc, báo đã biết việc, chưa đăng kí (canMarkTaskRead); còn hạn thì vẫn đăng kí được sau */
+  taskRead: '/tasks/:taskId/read',
 } as const;
 
 /**
@@ -175,6 +180,24 @@ export function taskMyWorkGroupPath(taskId: number): string {
   return TASK_ENDPOINTS.taskMyWorkGroup.replace(':taskId', String(taskId));
 }
 
+/**
+ * Đường dẫn API đăng kí / hủy đăng kí một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/registration'
+ */
+export function taskRegistrationPath(taskId: number): string {
+  return TASK_ENDPOINTS.taskRegistration.replace(':taskId', String(taskId));
+}
+
+/**
+ * Đường dẫn API Đã đọc một việc.
+ * @param taskId  id việc
+ * @returns       vd '/tasks/5/read'
+ */
+export function taskReadPath(taskId: number): string {
+  return TASK_ENDPOINTS.taskRead.replace(':taskId', String(taskId));
+}
+
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
 /** Giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
@@ -284,6 +307,10 @@ export const TaskSummarySchema = z.object({
   myWorkGroup: WorkGroupSchema.nullable(),
   /** việc Chờ duyệt vì có người rời nhóm, đang chờ giao lại; không: null */
   regive: TaskRegiveSchema.nullable(),
+  /** cho tự đăng kí: số người đã đăng kí; giao cho người: 0 */
+  signupCount: z.number().int().min(0),
+  /** cho tự đăng kí: tình trạng của người đang xem (đã đăng kí · đã đọc); chưa làm gì, giao cho người: null */
+  mySignup: z.enum(TASK_SIGNUP_MARKS).nullable(),
 });
 export type TaskSummary = z.infer<typeof TaskSummarySchema>;
 
@@ -311,6 +338,21 @@ export const TaskReportSchema = z.object({
 });
 export type TaskReport = z.infer<typeof TaskReportSchema>;
 
+/** Một lượt đăng kí, đã đọc: người, lúc làm (giờ Việt Nam 'YYYY-MM-DDTHH:mm'). */
+export const TaskSignupEntrySchema = z.object({ user: PersonSchema, at: z.string() });
+export type TaskSignupEntry = z.infer<typeof TaskSignupEntrySchema>;
+
+/** Mục Đăng kí ở trang việc (regSection của bản mẫu; docs 05). */
+export const TaskSignupPeopleSchema = z.object({
+  /** người đã đăng kí, sớm nhất trước */
+  registrations: z.array(TaskSignupEntrySchema),
+  /** người đã đọc mà không đăng kí, sớm nhất trước; không có quyền Xem thành viên: null */
+  reads: z.array(TaskSignupEntrySchema).nullable(),
+  /** thành viên chưa đọc (trừ người mở đăng kí), theo thứ tự vào nhóm; không có quyền Xem thành viên: null */
+  unread: z.array(PersonSchema).nullable(),
+});
+export type TaskSignupPeople = z.infer<typeof TaskSignupPeopleSchema>;
+
 export const TaskDetailSchema = TaskSummarySchema.extend({
   content: RichTextDocSchema,
   /** người bấm Duyệt và giao; việc thêm và giao ngay: null */
@@ -322,6 +364,8 @@ export const TaskDetailSchema = TaskSummarySchema.extend({
   history: z.array(TaskEventSchema),
   /** Báo cáo tiến độ, cũ nhất trước */
   reports: z.array(TaskReportSchema),
+  /** mục Đăng kí: việc cho tự đăng kí đã mở (kể cả đã chốt người); việc giao cho người, việc Chờ duyệt: null */
+  signupPeople: TaskSignupPeopleSchema.nullable(),
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 
@@ -685,6 +729,10 @@ export const TASK_MESSAGES = {
   deleted: 'Đã xóa công việc',
   /** POST báo cáo tiến độ (như bản mẫu) */
   reported: 'Đã gửi báo cáo tiến độ',
+  /** POST đăng kí, DELETE hủy đăng kí, POST Đã đọc (như bản mẫu) */
+  registered: 'Đã đăng kí việc',
+  unregistered: 'Đã hủy đăng kí',
+  markedRead: 'Đã ghi nhận bạn đã đọc',
   /** POST xác nhận hoàn thành khi mình là người thực hiện cuối cùng kiêm người theo dõi: báo xong luôn (ô tích ở danh sách, như bản mẫu) */
   markedDone: 'Đã đánh dấu hoàn thành công việc',
   titleRequired: 'Nhập tên công việc.',
@@ -733,6 +781,10 @@ export const TASK_MESSAGES = {
   cannotComplete: 'Việc này không còn chờ bạn xác nhận hoàn thành.',
   /** Báo cáo tiến độ mà không phải người theo dõi / người thực hiện, hoặc việc không Đã giao / Đang làm (409) */
   cannotReport: 'Chỉ người theo dõi, người thực hiện gửi được báo cáo, khi việc đã giao và chưa hoàn thành.',
+  /** Đăng kí / hủy đăng kí / Đã đọc khi việc không còn mở đăng kí, đã hết hạn đăng kí, hoặc đã đăng kí / chưa đăng kí / đã đọc rồi (409) */
+  cannotRegister: 'Việc đã hết hạn đăng kí hoặc không còn mở đăng kí.',
+  cannotUnregister: 'Bạn chưa đăng kí việc này, hoặc đã hết hạn đăng kí.',
+  cannotMarkRead: 'Bạn đã đọc hoặc đã đăng kí việc này, hoặc đã hết hạn đăng kí.',
   /** Xác nhận hoàn thành khi còn người thực hiện chưa báo xong (409) */
   doersNotFinished: 'Còn người thực hiện chưa báo xong phần việc.',
   /** Lí do khóa nút Xác nhận hoàn thành (title của nút, như bản mẫu) */

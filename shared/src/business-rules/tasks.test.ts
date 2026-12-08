@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC, type RichTextDoc } from '../aux-schema/rich-text';
 import { TASK_MESSAGES, taskCreateErrors, taskEditErrors, taskPlanErrors, taskReportError, type TaskPlan } from '../api-contract/tasks';
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
-import { canAcceptTask, canCompleteTask, canDeleteTask, canEditTask, canEditTaskPlan, canReassignTask, canFinishAndCompleteTask, canFinishTask, canReportTask, canSeeTask, isMyTask, showsCompleteTask, showsTaskReports, taskCreateMode } from './tasks--access';
+import { canAcceptTask, canCompleteTask, canMarkTaskRead, canRegisterTask, canUnregisterTask, canDeleteTask, canEditTask, canEditTaskPlan, canReassignTask, canFinishAndCompleteTask, canFinishTask, canReportTask, canSeeTask, isMyTask, showsCompleteTask, showsTaskReports, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
 import { allTaskPeopleAccepted, allTaskDoersFinished, reassignTaskPeople, taskEventTone, taskGoneText, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
@@ -23,6 +23,7 @@ const doing: TaskRuleInput = {
     { user: { id: 'chi' }, acceptedAt: '2026-12-01T09:00', finishedAt: null },
   ],
   regive: null,
+  mySignup: null,
 };
 
 /** Quyền của một người ở nhóm thường. */
@@ -404,5 +405,30 @@ describe('người rời nhóm: giao lại', () => {
         { user: { id: 'binh', name: 'Bình' }, role: 'do' },
       ]),
     ).toBe('Bình (thực hiện), An (theo dõi)');
+  });
+});
+
+describe('đăng kí việc đang mở đăng kí', () => {
+  const open: TaskRuleInput & { closeAt: string | null } = { ...doing, status: 'signup', follower: { id: 'an' }, doers: [], closeAt: '2026-12-08T17:00' };
+
+  it('đăng kí, hủy đăng kí, Đã đọc: còn hạn đăng kí, theo tình trạng của mình', () => {
+    expect([canRegisterTask(open, NOW), canUnregisterTask(open, NOW), canMarkTaskRead(open, NOW)]).toEqual([true, false, true]);
+    const read = { ...open, mySignup: 'read' as const };
+    expect([canRegisterTask(read, NOW), canUnregisterTask(read, NOW), canMarkTaskRead(read, NOW)]).toEqual([true, false, false]);
+    const registered = { ...open, mySignup: 'registered' as const };
+    expect([canRegisterTask(registered, NOW), canUnregisterTask(registered, NOW), canMarkTaskRead(registered, NOW)]).toEqual([false, true, false]);
+    // hết hạn đăng kí, đã chốt người: không gì cả
+    expect(canRegisterTask({ ...open, closeAt: '2026-12-07T09:59' }, NOW)).toBe(false);
+    expect(canUnregisterTask({ ...registered, status: 'assigned' }, NOW)).toBe(false);
+  });
+
+  it('Việc của tôi, nhóm ở danh sách, ô tích', () => {
+    expect(isMyTask(accessWith(), open, 'em')).toBe(false);
+    expect(isMyTask(accessWith(), { ...open, mySignup: 'read' }, 'em')).toBe(true);
+    expect(taskListGroupOf(open, 'em', NOW)).toBe('signup');
+    expect(taskListGroupOf({ ...open, mySignup: 'registered' }, 'em', NOW)).toBe('registered');
+    expect(taskListGroupOf({ ...open, mySignup: 'read' }, 'em', NOW)).toBe('read');
+    expect(taskTickOf({ ...open, mySignup: 'registered' }, 'em', false)).toMatchObject({ kind: 'mine', ticked: true });
+    expect(taskTickOf({ ...open, mySignup: 'read' }, 'em', false)).toMatchObject({ kind: 'go', tip: 'Bạn đã đọc · vào trang để đăng kí' });
   });
 });

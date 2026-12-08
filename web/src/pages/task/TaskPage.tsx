@@ -1,5 +1,5 @@
-/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Tiếp nhận) ·
-   thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
+/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Đã đọc, Đăng kí / Hủy đăng kí, Tiếp nhận) ·
+   thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Đăng kí (việc cho tự đăng kí) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
    khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) ·
    khung Thông tin công việc (Thông tin chung có Nhóm công việc, ô chọn Nhóm công việc của tôi; Người liên quan có nút Đổi người; Lịch sử).
    Thêm ở các phần sau: Nguồn (bước Nguồn). */
@@ -53,6 +53,7 @@ import pageStyles from '../../styles/page.module.css';
 import { TaskPlanSection } from './TaskPlanSection';
 import { MyWorkGroupSelect } from './MyWorkGroupSelect';
 import { TaskReportsSection } from './TaskReportsSection';
+import { TaskSignupButtons, TaskSignupSection } from './TaskSignupSection';
 import styles from './TaskPage.module.css';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
@@ -102,7 +103,12 @@ function noticeText(task: TaskDetail, status: TaskStatus, now: string): ReactNod
   const left = task.due ? msBetween(now, task.due) : 0;
   switch (status) {
     case 'signup':
-      return <b>Đang mở đăng kí.</b>;
+      return (
+        <>
+          <b>Đang mở đăng kí:</b> {task.signupCount}/{task.need ?? 1} người đã đăng kí, hạn đăng kí {task.closeAt ? formatDateTime(task.closeAt) : '—'}. Hết hạn đăng kí, người có
+          quyền Duyệt và giao việc bấm Chốt người ở trang Lịch để giao việc.
+        </>
+      );
     case 'proposed':
       // Về Chờ duyệt vì có người rời nhóm: câu đầu ghi ai đã rời, còn lại như Chờ duyệt thường
       return (
@@ -221,7 +227,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   }
 
   // Nút ở đầu trang: mở khung Thông tin công việc · Sửa (việc chưa xong; người duyệt, theo dõi, thêm việc) · Xóa (người duyệt, người thêm việc; đang chờ xóa thì ghi "Đang chờ xóa") ·
-  // Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
+  // Đã đọc, Đăng kí / Hủy đăng kí (việc còn nhận đăng kí) · Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
   const pending = isPending(task.id);
   const headActions = (
     <>
@@ -242,6 +248,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
           </Button>
         )
       )}
+      <TaskSignupButtons task={task} inHead pending={pending} />
       {TASK_ACCEPT_ROLES.filter((role) => canAcceptTask(task, user.id, role)).map((role) => (
         <Button key={role} variant="primary" disabled={pending} onClick={() => scheduleAccept(task, role)}>
           {TASK_ACCEPT_LABEL[role]}
@@ -297,6 +304,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
             )}
             <RichTextView value={task.content} />
           </section>
+          {task.signupPeople && <TaskSignupSection task={task} pending={pending} />}
           {showsTaskReports(task) && (
             <TaskReportsSection task={task} canReport={canReportTask(task, user.id)} pending={pending} onAdd={() => setDialog({ kind: 'report' })} />
           )}

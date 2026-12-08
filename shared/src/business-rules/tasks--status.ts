@@ -1,6 +1,6 @@
 /* Luật trạng thái công việc (docs 04, task-status.js của bản mẫu): trạng thái hiện tính từ trạng thái lưu và thời gian,
    ai đã tiếp nhận / báo xong. Máy chủ tính khi trả việc; giao diện tính lại khi cần (còn bao lâu). */
-import type { TaskAcceptRole, TaskStatus, TaskStoredStatus } from '../aux-schema/tasks--status';
+import type { TaskAcceptRole, TaskSignupMark, TaskStatus, TaskStoredStatus } from '../aux-schema/tasks--status';
 import type { TaskEventKind } from '../aux-schema/tasks--events';
 
 /** Còn từ ngần này ngày trở xuống tới hạn chót thì Sắp tới hạn (SOON_DAYS của bản mẫu). */
@@ -45,6 +45,8 @@ export interface TaskRuleInput {
   doers: readonly TaskDoerRef[];
   /** việc Chờ duyệt vì có người rời nhóm, đang chờ giao lại; không: null */
   regive: { gone: readonly TaskGoneRef[] } | null;
+  /** việc cho tự đăng kí: tình trạng của người đang xem (đã đăng kí · đã đọc); chưa làm gì, việc giao cho người: null */
+  mySignup: TaskSignupMark | null;
 }
 
 /**
@@ -139,6 +141,8 @@ export function taskEventTone(kind: TaskEventKind, task: Pick<TaskRuleInput, 'du
       return taskStatusOf({ ...task, status: 'done' }, '');
     case 'savePlan':
     case 'finish':
+    case 'read':
+    case 'register':
       return null;
   }
 }

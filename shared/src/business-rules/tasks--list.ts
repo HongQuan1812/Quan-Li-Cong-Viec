@@ -28,7 +28,8 @@ export const TASK_LIST_PARTS = [
 
 /**
  * Việc nằm ở nhóm nào của danh sách (todoGroupKey của bản mẫu).
- * Việc đang chờ giao lại (có người rời nhóm) ở Cần giao lại, ai thấy việc cũng vậy; Đã đăng kí / Đã đọc (bước Lịch) thêm sau; mình đã báo xong phần mình mà việc chưa hoàn thành thì ở Xong phần mình.
+ * Việc đang chờ giao lại (có người rời nhóm) ở Cần giao lại, ai thấy việc cũng vậy; việc đang mở đăng kí mình đã đăng kí ở Đã đăng kí, đã đọc ở Đã đọc;
+ * mình đã báo xong phần mình mà việc chưa hoàn thành thì ở Xong phần mình.
  * @param task        việc
  * @param userId      người đang xem
  * @param now         giờ Việt Nam hiện tại 'YYYY-MM-DDTHH:mm'
@@ -38,12 +39,12 @@ export function taskListGroupOf(task: TaskRuleInput, userId: string, now: string
   if (task.regive) return 'regive';
   if (task.status === 'done') return 'done';
   if (task.status === 'proposed') return 'pending';
-  if (task.status === 'signup') return 'signup';
+  if (task.status === 'signup') return task.mySignup ?? 'signup';
   if (task.doers.some((doer) => doer.user.id === userId && doer.finishedAt)) return 'mine';
   return taskStatusOf(task, now) === 'late' ? 'late' : 'active';
 }
 
-/** Kiểu ô đánh dấu: checked đã xong · finish / done / both bấm được · mine mình đã xong phần mình · half người theo dõi chờ người làm · go phải vào trang. */
+/** Kiểu ô đánh dấu: checked đã xong · finish / done / both bấm được · mine mình đã xong phần mình hoặc đã đăng kí · half người theo dõi chờ người làm · go phải vào trang. */
 export type TaskTickKind = 'checked' | 'finish' | 'done' | 'both' | 'mine' | 'half' | 'go';
 
 /** Ô đánh dấu ở đầu dòng việc. */
@@ -55,11 +56,13 @@ export interface TaskTick {
   action?: 'finish' | 'done' | 'both';
   /** mình là người làm và đã xong phần mình (ô có dấu tích, chữ nhạt) */
   mineDone?: boolean;
+  /** ô có dấu tích mà không gạch tên (đã đăng kí việc đang mở đăng kí) */
+  ticked?: boolean;
 }
 
 /**
  * Ô đánh dấu của một việc (todoTick của bản mẫu): bước tiếp theo của mình có làm bằng một cú bấm được không.
- * Việc đang mở đăng kí: bước Lịch thêm Đã đăng kí, Đã đọc.
+ * Việc đang mở đăng kí: mình đã đăng kí thì ô có dấu tích (như xong phần mình, không gạch tên); đã đọc thì nhắc còn đăng kí được.
  * @param task        việc
  * @param userId      người đang xem
  * @param canApprove  người đang xem duyệt được việc ở nhóm của việc
@@ -68,6 +71,10 @@ export interface TaskTick {
 export function taskTickOf(task: TaskRuleInput, userId: string, canApprove: boolean): TaskTick {
   // Xong rồi
   if (task.status === 'done') return { kind: 'checked', tip: 'Đã hoàn thành' };
+
+  // Đang mở đăng kí: đã đăng kí · đã đọc
+  if (task.status === 'signup' && task.mySignup === 'registered') return { kind: 'mine', tip: 'Bạn đã đăng kí · vào trang để xem', ticked: true };
+  if (task.status === 'signup' && task.mySignup === 'read') return { kind: 'go', tip: 'Bạn đã đọc · vào trang để đăng kí' };
 
   // Chờ duyệt, đang mở đăng kí, chưa đủ người tiếp nhận: phải vào trang
   if (task.status !== 'doing') {

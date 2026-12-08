@@ -1,5 +1,5 @@
 /* Test nhóm API tasks (docs 04): ai thấy việc nào, Việc của tôi, trang việc, thêm việc, khung Phân công của việc Chờ duyệt, tiếp nhận, báo xong, xác nhận hoàn thành,
-   sửa, đổi người, xóa, người rời nhóm (giao lại). Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–25).
+   sửa, đổi người, xóa, người rời nhóm (giao lại), đăng kí / hủy đăng kí / Đã đọc. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–26, 50–54, 913–921).
    Việc mẫu chỉ đọc; thêm việc thử trên nhóm do tài khoản test tạo (xóa khi xong, việc xóa theo nhóm). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -39,6 +39,8 @@ import {
   taskPath,
   taskPeoplePath,
   taskPlanPath,
+  taskReadPath,
+  taskRegistrationPath,
   taskReportsPath,
   teamTasksPath,
   type CreateTaskRequest,
@@ -127,7 +129,7 @@ describe('tasks', () => {
 
   /**
    * Nhóm mới: chủ nhóm theo dõi (tự tiếp nhận lúc giao), hai thành viên thực hiện.
-   * @returns  ba người, hàm giao một việc mới cho họ (Đã giao)
+   * @returns  nhóm, ba người, hàm giao một việc mới cho họ (Đã giao)
    */
   const teamWithTwoDoers = async () => {
     const owner = await createTestUser(app, TEST_EMAIL_PREFIX);
@@ -144,7 +146,7 @@ describe('tasks', () => {
     await call(second.cookie, 'post', `/teams/${team.id}/join`).expect(200);
     const giveTask = async () =>
       createdTask((await call(owner.cookie, 'post', teamTasksPath(team.id)).send(filledTask({ followerId: owner.userId, doerIds: [first.userId, second.userId] })).expect(201)).body);
-    return { owner, first, second, giveTask };
+    return { team, owner, first, second, giveTask };
   };
 
   beforeAll(async () => {
@@ -157,17 +159,21 @@ describe('tasks', () => {
   });
 
   it('thẻ Phân công: Xem mọi việc thấy hết; người duyệt thấy thêm việc Chờ duyệt; người thường chỉ thấy việc mình làm, theo dõi', async () => {
-    expect(await listIds('u2', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, 26]);
-    expect(await listIds('u3', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, 26]);
-    // Việc 20 đang chờ giao lại: người thực hiện còn lại vẫn thấy; việc 26 đang mở đăng kí: cả nhóm thấy
-    expect(await listIds('u4', teamTasksPath('t1'))).toEqual([4, 5, 7, 8, 12, 20, 21, 22, 25, 26]);
+    // Việc đang mở đăng kí (26, 50–54, 913–921): cả nhóm thấy
+    const signupIds = [26, 50, 51, 52, 53, 54, 913, 914, 915, 916, 917, 918, 919, 920, 921];
+    expect(await listIds('u2', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, ...signupIds]);
+    expect(await listIds('u3', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, ...signupIds]);
+    // Việc 20 đang chờ giao lại: người thực hiện còn lại vẫn thấy
+    expect(await listIds('u4', teamTasksPath('t1'))).toEqual([4, 5, 7, 8, 12, 20, 21, 22, 25, ...signupIds]);
     // Người được chọn trước ở việc Chờ duyệt chưa thấy việc
     expect(await listIds('u5', teamTasksPath('t1'))).not.toContain(21);
     await call(await loginAs(app, 'u4'), 'get', teamTasksPath('t2')).expect(404);
   });
 
   it('Việc của tôi gom mọi nhóm; danh sách xếp việc mới tạo lên trên', async () => {
-    expect(await listIds('u3', '/tasks/mine')).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26]);
+    // Việc đang mở đăng kí: việc mình theo dõi (26, 50, 51, 913, 914, 916–920), cộng việc mình đã đăng kí / đã đọc
+    expect(await listIds('u3', '/tasks/mine')).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26, 50, 51, 913, 914, 916, 917, 918, 919, 920]);
+    expect(await listIds('u4', '/tasks/mine')).toEqual(expect.arrayContaining([50, 52, 53, 54, 913, 915, 916, 917]));
     const { tasks } = await listPage(await loginAs(app, 'u3'), '/tasks/mine', { pageSize: LIST_PAGE_SIZE_MAX });
     const createdTimes = tasks.map((task) => task.createdAt);
     expect(createdTimes).toEqual([...createdTimes].sort().reverse());
@@ -651,6 +657,55 @@ describe('tasks', () => {
     // Giao lại bằng cách cho tự đăng kí: làm lại từ đầu (không còn người thực hiện, người theo dõi chưa tiếp nhận), Đang mở đăng kí, đóng lần giao lại
     const reopened = TaskDetailSchema.parse((await call(owner.cookie, 'post', approveTaskPath(merged.id)).send(signupPlan({ followerId: owner.userId })).expect(200)).body);
     expect([reopened.status, reopened.regive, reopened.doers, reopened.followerAcceptedAt, reopened.history.at(-1)?.kind]).toEqual(['signup', null, [], null, 'approveSignup']);
+  });
+
+  it('đăng kí: Đã đọc, đăng kí, hủy đăng kí (vẫn là đã đọc); Việc của tôi; mục Đăng kí; hết hạn thì thôi', async () => {
+    const { team, owner, first, second } = await teamWithTwoDoers();
+    const task = createdTask((await call(owner.cookie, 'post', teamTasksPath(team.id)).send(filledTask({ ...signupPlan(), followerId: owner.userId })).expect(201)).body);
+    expect([task.status, task.signupCount, task.mySignup]).toEqual(['signup', 0, null]);
+    const detail = async (cookie: string) => TaskDetailSchema.parse((await call(cookie, 'get', taskPath(task.id)).expect(200)).body);
+    const myIds = async (cookie: string, group: TaskListGroup) => (await listPage(cookie, ENDPOINTS.tasks.myTasks, {}, group)).tasks.map((mine) => mine.id);
+
+    // Chưa làm gì: không ở Việc của tôi; Đã đọc: vào nhóm Đã đọc, không bấm lại được
+    expect(await myIds(first.cookie, 'signup')).not.toContain(task.id);
+    const read = TaskDetailSchema.parse((await call(first.cookie, 'post', taskReadPath(task.id)).expect(200)).body);
+    expect(read.mySignup).toBe('read');
+    expect(await myIds(first.cookie, 'read')).toContain(task.id);
+    expect((await call(first.cookie, 'post', taskReadPath(task.id)).expect(409)).body.message).toBe(TASK_MESSAGES.cannotMarkRead);
+
+    // Đăng kí: nhóm Đã đăng kí, không đăng kí lại được; chưa đăng kí thì không hủy được
+    const registered = TaskDetailSchema.parse((await call(first.cookie, 'post', taskRegistrationPath(task.id)).expect(200)).body);
+    expect([registered.mySignup, registered.signupCount]).toEqual(['registered', 1]);
+    expect(await myIds(first.cookie, 'registered')).toContain(task.id);
+    expect((await call(first.cookie, 'post', taskRegistrationPath(task.id)).expect(409)).body.message).toBe(TASK_MESSAGES.cannotRegister);
+    expect((await call(second.cookie, 'delete', taskRegistrationPath(task.id)).expect(409)).body.message).toBe(TASK_MESSAGES.cannotUnregister);
+    await call(second.cookie, 'post', taskRegistrationPath(task.id)).expect(200);
+
+    // Hủy đăng kí: về Đã đọc, Lịch sử bỏ dòng Đăng kí của người đó
+    const cancelled = TaskDetailSchema.parse((await call(first.cookie, 'delete', taskRegistrationPath(task.id)).expect(200)).body);
+    expect([cancelled.mySignup, cancelled.signupCount]).toEqual(['read', 1]);
+    expect(cancelled.history.map((event) => [event.kind, event.by?.id])).toEqual([
+      ['createSignup', owner.userId],
+      ['read', first.userId],
+      ['register', second.userId],
+    ]);
+
+    // Mục Đăng kí: chủ nhóm (Xem thành viên) thấy ai đăng kí, ai đã đọc, ai chưa đọc
+    expect((await detail(owner.cookie)).signupPeople).toMatchObject({
+      registrations: [{ user: { id: second.userId } }],
+      reads: [{ user: { id: first.userId } }],
+      unread: [],
+    });
+
+    // Việc đã hết hạn đăng kí (việc mẫu 50): không đăng kí, không bấm Đã đọc được; việc giao cho người không có mục Đăng kí
+    const u5 = await loginAs(app, 'u5');
+    await call(u5, 'post', taskRegistrationPath(50)).expect(409);
+    await call(u5, 'post', taskReadPath(50)).expect(409);
+    expect(TaskDetailSchema.parse((await call(u5, 'get', taskPath(50)).expect(200)).body).signupPeople?.registrations.map((entry) => entry.user.id)).toEqual(['u4', 'u9', 'u12']);
+    expect(TaskDetailSchema.parse((await call(u5, 'get', taskPath(5)).expect(200)).body).signupPeople).toBeNull();
+
+    // Người ngoài: không thấy việc
+    await call(await loginAs(app, 'u1'), 'post', taskRegistrationPath(task.id)).expect(404);
   });
 
   it('thêm việc cá nhân: mình làm, mình theo dõi, vào thẳng Đang làm; chỉ mình thấy', async () => {
