@@ -17,7 +17,16 @@
 .time{font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
 .people{color:var(--muted);line-height:1.35}
 .need{color:var(--danger)}
-.regLine{color:var(--s-reg-fg);font-weight:600}
+/* dòng đăng kí (regLine của bản mẫu): số người / cần, nút Đăng kí / Hủy đăng kí nằm trên link phủ khối */
+.regLine{display:flex;flex-direction:column;align-items:stretch;gap:5px;width:100%}
+.regLine small{color:var(--faint)}
+.regButton{position:relative;z-index:1;border:1px solid var(--s-reg-fg);background:var(--surface);color:var(--s-reg-fg);border-radius:999px;padding:3px 6px;white-space:nowrap;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.regButton:hover{background:var(--s-reg-bg)}
+.regButton.cancel{border-color:var(--line);color:var(--danger);font-weight:500}
+.regButton.cancel:hover{background:var(--danger-soft);border-color:var(--danger)}
+.regMine{color:var(--ok);font-size:12px;font-weight:600;text-align:center}
+/* chớp ngày vừa chọn (bấm số ngày, "+N việc"): lớp phủ kín ô ngày / đầu cột / cột */
+.dayFlash{position:absolute!important;inset:0;border-radius:inherit;pointer-events:none}
 .title,.people{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;max-width:100%}
 /* khối cao vừa: tên tối đa 2 dòng, người làm 1 dòng · khối thấp: tên 1 dòng cạnh giờ */
 .mid .title{-webkit-line-clamp:2}
@@ -36,14 +45,17 @@
 .block:focus-within :is(.title,.people),.block:global(.isPeek) :is(.title,.people),.block:global(.isLinked) :is(.title,.people){-webkit-line-clamp:unset}
 .block:focus-within :is(.time,.pill,.team),.block:global(.isPeek) :is(.time,.pill,.team),.block:global(.isLinked) :is(.time,.pill,.team){display:block}
 .block:focus-within .people,.block:global(.isPeek) .people,.block:global(.isLinked) .people{display:-webkit-box}
-.block:focus-within .regLine,.block:global(.isPeek) .regLine,.block:global(.isLinked) .regLine{display:block}
+.block:focus-within .regLine,.block:global(.isPeek) .regLine,.block:global(.isLinked) .regLine{display:flex}
 .block:focus-within .inline,.block:global(.isPeek) .inline,.block:global(.isLinked) .inline{display:none}
+/* chạm mở khối: mở ra mượt, không bật ra đột ngột (peekIn của bản mẫu) */
+@keyframes peekIn{from{opacity:.55;transform:scale(.97)}to{opacity:1;transform:none}}
+.block:global(.isPeek){animation:peekIn .16s ease-out;transform-origin:top left}
 @media (hover:hover){
   .block:hover{z-index:4;height:auto!important;min-height:var(--h);min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
   .block:hover :is(.title,.people){-webkit-line-clamp:unset}
   .block:hover :is(.time,.pill,.team){display:block}
   .block:hover .people{display:-webkit-box}
-  .block:hover .regLine{display:block}
+  .block:hover .regLine{display:flex}
   .block:hover .inline{display:none}
 }
 @media (hover:none){
@@ -54,7 +66,9 @@
 /* tuần: trục giờ, mỗi việc một khối đặt theo giờ */
 .week{min-width:940px}
 .weekHead,.weekBody,.strip{display:grid;grid-template-columns:var(--cols)}
-.weekDay{display:flex;align-items:baseline;gap:6px;white-space:nowrap;padding:6px 8px;margin:0 2px 6px;border-radius:9px;font-size:13px;font-weight:600}
+.weekDay{position:relative;display:flex;align-items:baseline;gap:6px;white-space:nowrap;padding:6px 8px;margin:0 2px 6px;border-radius:9px;font-size:13px;font-weight:600}
+/* thứ, ngày dính ở mép trái / phải của khung trượt khi cột rộng hơn màn hình; chỉ dính trong ô đầu cột của mình, qua ngày khác thì ngày đó thay chỗ */
+.dayLabel{position:sticky;left:8px;right:8px;display:inline-flex;align-items:baseline;gap:6px}
 .weekDay b{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
 .weekDay.today{background:var(--accent-soft)}
 .weekDay.today b{color:var(--accent)}
@@ -96,6 +110,32 @@
 }
 .more{position:relative;z-index:1;justify-self:start;align-self:start;margin-left:4px;border:0;background:none;padding:1px 6px;font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-radius:6px}
 .more:hover{background:var(--surface-2);color:var(--fg)}
+/* lúc đang chạm / bấm số ngày, "+N việc": nền xám, co lại một chút rồi mới sang lịch tuần */
+/* số ngày không co lại: nút số ngày phủ cả ô (::after), co lại thì lớp phủ co theo, nhả tay ra ngoài nút thì mất cú bấm; thay bằng tô nền cả ô */
+.more{transition:transform .12s,background-color .12s}
+.more:active{transform:scale(.9);background:var(--line);color:var(--fg)}
+.day:has(.dayNumber:active),.day.out:has(.dayNumber:active){background:var(--line)}
+.dayNumber:active{background:var(--line)}
+.day.today .dayNumber:active{background:var(--accent)}
+/* điện thoại: đủ 7 ngày trong một màn hình, không cuộn ngang; bỏ nút + (chạm ngày sang lịch tuần để thêm), thanh việc chỉ hiện vài chữ đầu, chạm để mở */
+@media (max-width:620px){
+  .month{min-width:0}
+  .monthHead,.monthWeek{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .monthHead span{padding:0 4px 6px;font-size:12px}
+  .monthWeek{grid-template-rows:30px repeat(var(--lanes),22px) minmax(20px,1fr);min-height:100px}
+  .day{padding:3px 2px 4px}
+  .dayTop{justify-content:center}
+  .dayNumber{min-width:24px;height:24px;font-size:12px}
+  .dayAdd{display:none}
+  .month .barCell{margin:0 2px}
+  .month .barCell.cutStart{margin-left:0}
+  .month .barCell.cutEnd{margin-right:0}
+  .month .bar{padding:2px 3px}
+  .month .bar .title{font-size:11px}
+  .month .bar:focus-within,.month .bar:global(.isPeek),.month .bar:global(.isLinked){min-width:160px}
+  .more{margin-left:0;padding:1px 3px;font-size:11px}
+  .moreWord{display:none}
+}
 
 /* thanh việc nằm ngang (lịch tháng, dải Cả ngày): ô giữ chỗ trong lưới; khối việc nổi bên trong, thu gọn một dòng */
 .barCell{position:relative;min-width:0;min-height:22px;margin:0 4px}

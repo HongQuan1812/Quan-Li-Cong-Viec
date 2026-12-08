@@ -1,7 +1,7 @@
 /* Cách xem Lịch của danh sách việc (calendar-page.js, calendar-year/month/week.js của bản mẫu; docs 05, mục Lịch): thẻ Phân công, Việc của tôi.
    Cùng tìm, lọc với cách xem Danh sách; chọn kì Năm / Tháng / Tuần. Việc có khung thời gian, việc hạn chót đều lên lịch (luật ở tasks--calendar.ts của shared).
    Khối việc thu gọn chỉ hiện một phần; di chuột / chọn bằng bàn phím / chạm một lần (lib/tapPeek) thì mở đủ. */
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   CALENDAR_MONTH_LANES,
@@ -9,6 +9,8 @@ import {
   TASK_STATUS_LABEL,
   WEEKDAY_NAMES,
   addDays,
+  canRegisterTask,
+  canUnregisterTask,
   calendarDayLanes,
   calendarHourRange,
   calendarItemsIn,
@@ -31,7 +33,10 @@ import { StatTile } from '../../components/StatTile';
 import type { BackTarget } from './taskBack';
 import { StatusPill } from './StatusPill';
 import { TASK_STATUS_COLOR } from './taskStatusColor';
+import { FLASH_CLASS, flash, useFlashing } from '../../lib/flash';
 import { linkPeekGroup } from '../../lib/tapPeek';
+import { taskKey } from './taskKey';
+import { useTaskActions } from './useTaskActions';
 import type { TaskListView } from './useTaskListView';
 import styles from './TaskCalendar.module.css';
 
@@ -53,8 +58,62 @@ interface CalendarContext {
   backTo: BackTarget;
   /** bấm + ở một ngày / ô giờ; không được thêm việc: không có */
   onAdd?: (time: CalendarAddTime) => void;
-  /** sang kì khác (bấm số ngày, "+N việc", thẻ tháng) */
+  /** sang kì khác (bấm số ngày, "+N việc", thẻ tháng); sang lịch tuần thì ngày vừa bấm chớp lên */
   goTo: (view: 'month' | 'week', date: string) => void;
+  /** nút Đăng kí / Hủy đăng kí trên khối (chờ 10 giây hoàn tác) */
+  register: (task: TaskSummary) => void;
+  unregister: (task: TaskSummary) => void;
+}
+
+/**
+ * Khóa chớp của một ngày trên lịch (flashDay của bản mẫu).
+ * @param day  'YYYY-MM-DD'
+ * @returns    khóa
+ */
+const dayFlashKey = (day: string) => `lich-ngay:${day}`;
+
+/**
+ * Lớp phủ chớp của một ngày (ô ngày lịch tháng, đầu cột, cột lịch tuần): phủ kín khối cha, chớp khi ngày đó vừa được chọn.
+ * @param day  'YYYY-MM-DD'
+ * @returns    lớp phủ
+ */
+function DayFlash({ day }: { day: string }) {
+  const markRef = useRef<HTMLSpanElement>(null);
+  const flashing = useFlashing(dayFlashKey(day), markRef);
+  return <span ref={markRef} className={`${styles.dayFlash} ${flashing ? FLASH_CLASS : ''}`} aria-hidden="true" />;
+}
+
+/**
+ * Dòng đăng kí trên khối (regLine của bản mẫu): số người / cần; còn nhận đăng kí thì nút Đăng kí, đã đăng kí thì ghi rõ và có nút Hủy đăng kí riêng.
+ * @param task     việc đang mở đăng kí
+ * @param context  xem CalendarContext
+ * @returns        dòng đăng kí
+ */
+function RegLine({ task, context }: { task: TaskSummary; context: CalendarContext }) {
+  const need = task.need ?? 1;
+  const canRegister = canRegisterTask(task, context.now);
+  const canUnregister = canUnregisterTask(task, context.now);
+  return (
+    <span className={styles.regLine}>
+      <span className={task.signupCount < need ? styles.need : ''}>
+        {task.signupCount}/{need} đăng kí
+      </span>
+      {canUnregister ? (
+        <>
+          <span className={styles.regMine}>✓ Bạn đã đăng kí</span>
+          <button type="button" className={`${styles.regButton} ${styles.cancel}`} onClick={() => context.unregister(task)}>
+            Hủy đăng kí
+          </button>
+        </>
+      ) : canRegister ? (
+        <button type="button" className={styles.regButton} onClick={() => context.register(task)}>
+          Đăng kí
+        </button>
+      ) : (
+        <small>Hết hạn đăng kí</small>
+      )}
+    </span>
+  );
 }
 
 /**
@@ -89,9 +148,7 @@ function BlockBody({ item, context, inline }: { item: Item; context: CalendarCon
       </span>
       <span className={styles.time}>{calendarTimeText(item)}</span>
       {signup ? (
-        <span className={styles.regLine}>
-          {task.signupCount}/{task.need ?? 1} người đã đăng kí
-        </span>
+        <RegLine task={task} context={context} />
       ) : (
         <span className={styles.people}>{task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : <span className={styles.need}>Chưa phân công</span>}</span>
       )}
@@ -140,19 +197,42 @@ function Bar({ item, column, row, long, cutStart, cutEnd, toLeft, toTop, inline,
   context: CalendarContext;
 }) {
   const cellClass = [styles.barCell, cutStart && styles.cutStart, cutEnd && styles.cutEnd, toLeft && styles.toLeft, toTop && styles.toTop].filter(Boolean).join(' ');
+  const flashing = useFlashing(taskKey(item.task.id));
   return (
     <div className={cellClass} style={{ gridColumn: column, gridRow: row }}>
       <div
-        className={`${styles.block} ${styles.bar} ${styles.short} ${long ? styles.long : ''} ${item.due ? styles.due : ''}`}
+        className={`${styles.block} ${styles.bar} ${styles.short} ${long ? styles.long : ''} ${item.due ? styles.due : ''} ${flashing ? FLASH_CLASS : ''}`}
         style={colorStyle(item, context.now)}
         {...blockProps(item, context)}
-        // việc qua nhiều tuần cắt thành nhiều đoạn: các đoạn mở cùng nhau
+        // việc qua nhiều tuần cắt thành nhiều đoạn: các đoạn mở cùng nhau (di chuột, chọn bằng bàn phím)
         data-peek-group={item.key}
         onMouseEnter={(event) => linkPeekGroup(event.currentTarget, true)}
         onMouseLeave={(event) => linkPeekGroup(event.currentTarget, false)}
+        onFocus={(event) => linkPeekGroup(event.currentTarget, true)}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) linkPeekGroup(event.currentTarget, false);
+        }}
       >
         <BlockBody item={item} context={context} inline={inline} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Một khối việc đặt theo giờ ở lịch tuần (cwItem của bản mẫu); chớp khi việc vừa thêm / đổi.
+ * @param props  ô, lớp cỡ khối, vị trí
+ * @returns      khối
+ */
+function TimedBlock({ item, className, style, context }: { item: Item; className: string; style: CSSProperties; context: CalendarContext }) {
+  const flashing = useFlashing(taskKey(item.task.id));
+  return (
+    <div
+      className={`${styles.block} ${styles.item} ${className} ${item.due ? styles.due : ''} ${flashing ? FLASH_CLASS : ''}`}
+      style={{ ...colorStyle(item, context.now), ...style }}
+      {...blockProps(item, context)}
+    >
+      <BlockBody item={item} context={context} />
     </div>
   );
 }
@@ -192,8 +272,12 @@ function CalendarWeek({ monday, items, context }: { monday: string; items: Item[
           <span />
           {days.map(({ name, day }) => (
             <div key={day} className={`${styles.weekDay} ${day === today ? styles.today : ''}`}>
-              <span>{name}</span>
-              <b>{dayMonth(day)}</b>
+              <DayFlash day={day} />
+              {/* thứ, ngày bám mép khung trượt khi cột rộng hơn màn hình */}
+              <span className={styles.dayLabel}>
+                <span>{name}</span>
+                <b>{dayMonth(day)}</b>
+              </span>
             </div>
           ))}
         </div>
@@ -225,6 +309,7 @@ function CalendarWeek({ monday, items, context }: { monday: string; items: Item[
           </div>
           {days.map(({ name, day }, index) => (
             <div key={day} className={`${styles.column} ${day === today ? styles.today : ''}`} role="group" aria-label={`${name} ${dayMonth(day)}`}>
+              <DayFlash day={day} />
               {/* ô giờ trống: bấm để thêm việc vào giờ đó */}
               {context.onAdd &&
                 hourList.map((hour) => (
@@ -244,14 +329,13 @@ function CalendarWeek({ monday, items, context }: { monday: string; items: Item[
                 const height = Math.max(22, topOf(minutesOfDay(item.end)) - top) - 2;
                 const size = height < 56 ? styles.short : height < 120 ? styles.mid : '';
                 return (
-                  <div
+                  <TimedBlock
                     key={item.key}
-                    className={`${styles.block} ${styles.item} ${size} ${item.due ? styles.due : ''}`}
-                    style={{ ...colorStyle(item, context.now), top, height, '--h': `${height}px`, left: `calc(${lane} * 100% / ${lanes})`, width: `calc(100% / ${lanes} - 3px)` } as CSSProperties}
-                    {...blockProps(item, context)}
-                  >
-                    <BlockBody item={item} context={context} />
-                  </div>
+                    item={item}
+                    className={size ?? ''}
+                    style={{ top, height, '--h': `${height}px`, left: `calc(${lane} * 100% / ${lanes})`, width: `calc(100% / ${lanes} - 3px)` } as CSSProperties}
+                    context={context}
+                  />
                 );
               })}
               {day === today && nowMinutes >= hours.from * 60 && nowMinutes <= hours.to * 60 && <i className={styles.now} style={{ top: topOf(nowMinutes) }} aria-hidden="true" />}
@@ -295,6 +379,7 @@ function CalendarMonth({ range, month, items, context }: { range: { from: string
                   const out = day.slice(0, 7) !== month;
                   return (
                     <div key={day} className={`${styles.day} ${out ? styles.out : ''} ${day === today ? styles.today : ''}`} style={{ gridColumn: index + 1 }}>
+                      <DayFlash day={day} />
                       <div className={styles.dayTop}>
                         <button type="button" className={styles.dayNumber} aria-label={`Xem tuần có ngày ${dayMonth(day)}/${day.slice(0, 4)}`} onClick={() => context.goTo('week', day)}>
                           {Number(day.slice(8, 10))}
@@ -341,7 +426,8 @@ function CalendarMonth({ range, month, items, context }: { range: { from: string
                   const hidden = bars.filter((bar) => bar.lane >= CALENDAR_MONTH_LANES && bar.first <= index && bar.last >= index).length;
                   return hidden ? (
                     <button key={day} type="button" className={styles.more} style={{ gridColumn: index + 1, gridRow: CALENDAR_MONTH_LANES + 2 }} onClick={() => context.goTo('week', day)}>
-                      +{hidden} việc
+                      +{hidden}
+                      <span className={styles.moreWord}> việc</span>
                     </button>
                   ) : null;
                 })}
@@ -413,7 +499,19 @@ export function TaskCalendar({ scope, view, showTeam, backTo, onAdd }: TaskCalen
   const range = calendarRange(period.view, period.date);
   const query = useTaskCalendar(scope, view.criteria, range);
   const now = vietnamNow();
-  const context: CalendarContext = { now, showTeam, backTo, onAdd, goTo: (nextView, date) => setPeriod({ view: nextView, date }) };
+  const { scheduleRegister, scheduleUnregister } = useTaskActions();
+  const context: CalendarContext = {
+    now,
+    showTeam,
+    backTo,
+    onAdd,
+    goTo: (nextView, date) => {
+      setPeriod({ view: nextView, date });
+      if (nextView === 'week') flash([dayFlashKey(date)], true);
+    },
+    register: scheduleRegister,
+    unregister: scheduleUnregister,
+  };
 
   // thân lịch theo kiểu xem
   let body: ReactNode;
