@@ -529,17 +529,17 @@ describe('tasks', () => {
     expect(seeded.reports.map((seededReport) => seededReport.by?.id)).toEqual(['u5', 'u4']);
   });
 
-  it('sửa việc: người theo dõi, người thêm, người duyệt; sửa tên, nội dung, thời gian; kèm người thì đổi người', async () => {
+  it('sửa việc: người thêm, người duyệt; sửa tên, nội dung, thời gian; kèm người thì đổi người', async () => {
     const { owner, first, second, giveTask } = await teamWithTwoDoers();
     const task = await giveTask();
     const edit = (cookie: string, changes: Partial<EditTaskRequest> = {}) =>
       call(cookie, 'put', taskPath(task.id)).send({ ...filledTask({ title: 'Việc đã sửa', due: '2099-11-30T09:00' }), people: null, ...changes });
 
-    // Người thực hiện (không theo dõi, không thêm, không duyệt): không sửa được
+    // Người thực hiện (không thêm, không duyệt): không sửa được
     expect((await edit(first.cookie).expect(403)).body.message).toBe(TASK_MESSAGES.editForbidden);
     expect((await edit(owner.cookie, { title: ' ' }).expect(422)).body.message).toBe(TASK_MESSAGES.titleRequired);
 
-    // Người theo dõi kiêm người duyệt: sửa tên, hạn chót; trạng thái, người giữ nguyên
+    // Người duyệt: sửa tên, hạn chót; trạng thái, người giữ nguyên
     const edited = TaskDetailSchema.parse((await edit(owner.cookie).expect(200)).body);
     expect([edited.title, edited.due, edited.status, edited.doers.length]).toEqual(['Việc đã sửa', '2099-11-30T09:00', 'assigned', 2]);
 

@@ -105,7 +105,7 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 
 | Thao tác | Ai | Ghi chú |
 |---|---|---|
-| Sửa (cả form) | `canEditCites`: việc chưa xong; người duyệt, người thêm, hoặc người theo dõi (việc không Chờ duyệt) | Người duyệt sửa được cả người làm |
+| Sửa (cả form) | `canEditCites`: việc chưa xong; người duyệt hoặc người thêm (người theo dõi, người thực hiện thì không) | Người duyệt sửa được cả người làm |
 | Đổi người | `approve`, việc đã giao chưa xong | Người còn giữ thì giữ mốc tiếp nhận, xong phần việc. Người mới phải tiếp nhận; chưa đủ thì về Đã giao. Đổi người theo dõi thì người mới phải tiếp nhận lại |
 | Xóa | `approve`, hoặc người thêm (không phải việc AI) | Có 10 giây hoàn tác |
 

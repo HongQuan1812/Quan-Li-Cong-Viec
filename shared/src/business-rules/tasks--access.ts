@@ -125,16 +125,14 @@ export function canFinishAndCompleteTask(task: Pick<TaskRuleInput, 'status' | 'f
 
 /**
  * Người này sửa được việc không (nút Sửa ở đầu trang việc; canEditCites của bản mẫu): việc chưa Hoàn thành;
- * người có quyền Duyệt và giao việc, người thêm việc, hoặc người theo dõi khi việc không Chờ duyệt (Chờ duyệt thì người theo dõi chưa có hiệu lực;
- * việc về Chờ duyệt vì có người rời nhóm thì người còn lại chỉ xem).
+ * người có quyền Duyệt và giao việc hoặc người thêm việc. Người theo dõi, người thực hiện như nhau (chỉ khác vai trò trong việc): không sửa.
  * @param canApprove  người đó có quyền Duyệt và giao việc ở nhóm của việc (giao diện: task.canApprove)
  * @param task        việc
  * @param userId      id người đó
  * @returns           true nếu sửa được
  */
-export function canEditTask(canApprove: boolean, task: Pick<TaskRuleInput, 'status' | 'ai' | 'createdBy' | 'follower'>, userId: string): boolean {
-  if (task.status === 'done') return false;
-  return canApprove || isTaskCreator(task, userId) || (task.status !== 'proposed' && isTaskFollower(task, userId));
+export function canEditTask(canApprove: boolean, task: Pick<TaskRuleInput, 'status' | 'ai' | 'createdBy'>, userId: string): boolean {
+  return task.status !== 'done' && (canApprove || isTaskCreator(task, userId));
 }
 
 /**

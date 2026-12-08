@@ -275,8 +275,9 @@ describe('danh sách việc', () => {
 });
 
 describe('sửa, đổi người, xóa việc', () => {
-  it('sửa: việc chưa xong; người duyệt, người theo dõi, người thêm việc (không phải việc AI)', () => {
+  it('sửa: việc chưa xong; người duyệt, người thêm việc (không phải việc AI); người theo dõi như người thực hiện, không sửa', () => {
     expect(canEditTask(false, doing, 'an')).toBe(true);
+    expect(canEditTask(false, { ...doing, createdBy: { id: 'dung' } }, 'an')).toBe(false);
     expect(canEditTask(false, { ...doing, follower: { id: 'dung' } }, 'an')).toBe(true);
     expect(canEditTask(true, doing, 'dung')).toBe(true);
     expect(canEditTask(false, doing, 'binh')).toBe(false);
