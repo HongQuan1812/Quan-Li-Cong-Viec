@@ -104,6 +104,17 @@ describe('accounts', () => {
     expect(emptyCccd.accounts.map((account) => account.id).filter((id) => id.startsWith('u')).sort()).toEqual(['u5', 'u8']);
   });
 
+  it('lọc "không": CCCD không Trống thì bỏ người chưa có CCCD', async () => {
+    const all = await listAccounts();
+    const notEmptyCccd = await listAccounts({
+      filters: { join: 'and', children: [{ fieldKey: 'cccd', operator: 'empty', value: '', from: '', to: '', negate: true }] },
+    });
+    const ids = notEmptyCccd.accounts.map((account) => account.id);
+    expect(ids).not.toContain('u5');
+    expect(ids).not.toContain('u8');
+    expect(ids).toHaveLength(all.accounts.length - 2);
+  });
+
   it('CCCD đầy đủ theo id; người chưa có CCCD không có mặt; danh sách id sai thì 422', async () => {
     const response = await request(app.getHttpServer()).get('/api/accounts/cccds?userIds=u1,u5').set('Cookie', adminCookie).expect(200);
     expect(AccountCccdsResponseSchema.parse(response.body)).toEqual({ cccds: { u1: '079204010137' } });

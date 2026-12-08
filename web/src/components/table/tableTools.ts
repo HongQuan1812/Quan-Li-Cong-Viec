@@ -95,7 +95,7 @@ let nextFilterNodeId = 1;
  * @returns         điều kiện lọc chưa có giá trị (chưa có tác dụng)
  */
 export function createFilterRule(fieldKey: string, operator: FilterOperator = 'equals'): FilterRule {
-  return { id: nextFilterNodeId++, fieldKey, operator, value: '', from: '', to: '' };
+  return { id: nextFilterNodeId++, fieldKey, operator, value: '', from: '', to: '', negate: false };
 }
 
 /**
@@ -109,15 +109,15 @@ export function createFilterGroup(join: FilterJoin = 'and', children: FilterNode
 }
 
 /**
- * Bộ lọc gửi lên máy chủ: chỉ giữ mục đang có tác dụng (bỏ điều kiện chưa có giá trị, nhóm trống), bỏ số định danh.
+ * Bộ lọc gửi lên máy chủ: chỉ giữ mục đang có tác dụng (bỏ điều kiện chưa có giá trị, nhóm trống), bỏ số định danh; negate chỉ gửi khi bật.
  * @param group  nhóm lọc trên giao diện
  * @returns      nhóm lọc theo ListFilterGroup
  */
 export function toListFilters(group: FilterGroup): ListFilterGroup {
   const children = group.children.filter(isFilterActive).map((node): ListFilterNode => {
     if (isFilterGroup(node)) return toListFilters(node);
-    const { fieldKey, operator, value, from, to } = node;
-    return { fieldKey, operator, value, from, to };
+    const { fieldKey, operator, value, from, to, negate } = node;
+    return { fieldKey, operator, value, from, to, ...(negate && { negate }) };
   });
   return { join: group.join, children };
 }
@@ -157,7 +157,7 @@ export function removeFilterNode(group: FilterGroup, nodeId: number): FilterGrou
 }
 
 /**
- * Giá trị đang lọc bằng ô thống kê ở một cột: một điều kiện duy nhất ở tầng ngoài cùng của bộ lọc, "=" một giá trị hoặc "Trống"
+ * Giá trị đang lọc bằng ô thống kê ở một cột: một điều kiện duy nhất ở tầng ngoài cùng của bộ lọc, "=" một giá trị hoặc "Trống", không phủ định
  * (soleFilter của bản mẫu; để tô viền ô thống kê đang chọn, chấm xanh ở nút Thống kê).
  * @param group     nhóm lọc gốc
  * @param fieldKey  cột
@@ -166,7 +166,7 @@ export function removeFilterNode(group: FilterGroup, nodeId: number): FilterGrou
 export function quickFilterValue(group: FilterGroup, fieldKey: string): string | null | undefined {
   const rules = group.children.filter((node): node is FilterRule => !isFilterGroup(node) && node.fieldKey === fieldKey && isFilterActive(node));
   const [rule] = rules;
-  if (rules.length !== 1 || !rule) return undefined;
+  if (rules.length !== 1 || !rule || rule.negate) return undefined;
   return rule.operator === 'empty' ? null : rule.operator === 'equals' ? rule.value : undefined;
 }
 

@@ -184,7 +184,7 @@ function filterCondition(field: ListSourceField, filter: ListFilter): Prisma.Sql
 }
 
 /**
- * Điều kiện của một mục lọc (filterRows của shared): nhóm nối các mục có tác dụng bằng Và / Hoặc; không còn mục nào thì thỏa.
+ * Điều kiện của một mục lọc (filterRows của shared): điều kiện "không" thì phủ định; nhóm nối các mục có tác dụng bằng Và / Hoặc; không còn mục nào thì thỏa.
  * @param source  nguồn (các cột)
  * @param node    điều kiện hoặc nhóm lọc
  * @returns       biểu thức SQL; mục không có tác dụng: null
@@ -192,7 +192,8 @@ function filterCondition(field: ListSourceField, filter: ListFilter): Prisma.Sql
 function filterNodeCondition(source: ListSource, node: ListFilterNode): Prisma.Sql | null {
   if (!isFilterGroup(node)) {
     const field = source.fields.find((candidate) => candidate.key === node.fieldKey);
-    return field && isFilterActive(node) ? filterCondition(field, node) : null;
+    if (!field || !isFilterActive(node)) return null;
+    return node.negate ? Prisma.sql`(NOT ${filterCondition(field, node)})` : filterCondition(field, node);
   }
   const children = node.children.map((child) => filterNodeCondition(source, child)).filter((child) => child !== null);
   return children.length ? Prisma.sql`(${Prisma.join(children, node.join === 'and' ? ' AND ' : ' OR ')})` : null;
