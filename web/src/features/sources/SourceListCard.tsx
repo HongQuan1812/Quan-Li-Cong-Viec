@@ -1,11 +1,11 @@
 /* Thẻ Dung lượng nguồn và khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
-   Bảng: Tên nguồn (Nguồn của tôi: dòng phụ ghi nhóm sở hữu) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
+   Bảng: Tên nguồn (dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
    Ban hành (chủ thể, ngày) · Tạo (người, ngày) · Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
    Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó.
    Chưa có ở đây: Trích việc (6e), nút xóa (6h), thẻ Tổ hợp nguồn (6g). */
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, type SourceSummary } from '@qlcv/shared';
+import { SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, sourceOwnerLine, type SourceSummary } from '@qlcv/shared';
 import type { ListSource } from '../../api/lists';
 import { sourcePagePath } from '../../app/paths';
 import { ListCard } from '../../components/ListCard';
@@ -37,8 +37,8 @@ interface SourceListCardProps {
   source: ListSource<SourceSummary>;
   /** đường dẫn API thẻ Dung lượng nguồn */
   storagePath: string;
-  /** Nguồn của tôi: dòng phụ ghi nhóm sở hữu, lọc theo nhóm */
-  mine: boolean;
+  /** Kho nguồn đang xem (lọc Thuộc); Nguồn của tôi: null (lọc theo nhóm) */
+  viewTeamId: string | null;
   /** nút + Thêm nguồn (không thêm được: không có) */
   addButton: ReactNode;
   /** trang này, cho nút ‹ Quay lại của trang nguồn */
@@ -50,11 +50,11 @@ interface SourceListCardProps {
  * @param props  xem SourceListCardProps
  * @returns      hai khung
  */
-export function SourceListCard({ tableId, source, storagePath, mine, addButton, backTo }: SourceListCardProps) {
+export function SourceListCard({ tableId, source, storagePath, viewTeamId, addButton, backTo }: SourceListCardProps) {
   const navigate = useNavigate();
   const sourcesTable = useServerTable({ tableId, source, pageSize: PAGE_SIZE });
   const { searchText: query, sorting, filters, hasCriteria, isPageLoading, errorMessage } = sourcesTable;
-  const fields = sourceListFields(mine);
+  const fields = sourceListFields(viewTeamId);
   const field = (key: string) => fields.find((one) => one.key === key)!;
 
   return (
@@ -85,7 +85,7 @@ export function SourceListCard({ tableId, source, storagePath, mine, addButton, 
           <table className={tableStyles.table} aria-busy={isPageLoading}>
             <thead>
               <tr>
-                <HeaderCell field={field('title')} extra={mine ? [field('team')] : []} sorting={sorting} filters={filters} />
+                <HeaderCell field={field('title')} extra={[field(viewTeamId === null ? 'team' : 'owner')]} sorting={sorting} filters={filters} />
                 <HeaderCell field={field('type')} extra={[field('extension')]} sorting={sorting} filters={filters} />
                 <HeaderCell field={field('store')} sorting={sorting} filters={filters} />
                 <HeaderCell field={field('date')} extra={[field('issuer')]} label="Ban hành" sorting={sorting} filters={filters} />
@@ -105,7 +105,7 @@ export function SourceListCard({ tableId, source, storagePath, mine, addButton, 
               ) : sourcesTable.rows.length === 0 ? (
                 <MessageRow>{hasCriteria ? 'Không có nguồn nào khớp tìm kiếm hoặc bộ lọc.' : 'Chưa có nguồn nào.'}</MessageRow>
               ) : (
-                sourcesTable.rows.map((row) => <SourceRow key={row.id} source={row} query={query} mine={mine} onOpen={() => navigate(sourcePagePath(row.id), { state: { backTo } })} />)
+                sourcesTable.rows.map((row) => <SourceRow key={row.id} source={row} query={query} viewTeamId={viewTeamId} onOpen={() => navigate(sourcePagePath(row.id), { state: { backTo } })} />)
               )}
             </tbody>
           </table>
@@ -129,11 +129,12 @@ export function SourceListCard({ tableId, source, storagePath, mine, addButton, 
  * Một dòng nguồn (sourceRow của bản mẫu); bấm hoặc Enter để mở trang nguồn.
  * @param source  nguồn
  * @param query   chữ đang tìm, để tô sáng
- * @param mine    Nguồn của tôi: dòng phụ ghi nhóm sở hữu
- * @param onOpen  mở trang nguồn
- * @returns       <tr>
+ * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null (dòng phụ nhóm, sourceOwnerLine)
+ * @param onOpen      mở trang nguồn
+ * @returns           <tr>
  */
-function SourceRow({ source, query, mine, onOpen }: { source: SourceSummary; query: string; mine: boolean; onOpen: () => void }) {
+function SourceRow({ source, query, viewTeamId, onOpen }: { source: SourceSummary; query: string; viewTeamId: string | null; onOpen: () => void }) {
+  const ownerLine = sourceOwnerLine(source, viewTeamId);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter') onOpen();
   };
@@ -143,9 +144,9 @@ function SourceRow({ source, query, mine, onOpen }: { source: SourceSummary; que
         <span className={tableStyles.wrapText}>
           <Highlight text={source.title} query={query} />
         </span>
-        {mine && (
-          <span className={tableStyles.subLine}>
-            <Highlight text={source.team.name} query={query} />
+        {ownerLine && (
+          <span className={`${tableStyles.subLine} ${viewTeamId === null ? '' : styles.sharedTag}`}>
+            <Highlight text={ownerLine} query={query} />
           </span>
         )}
       </td>

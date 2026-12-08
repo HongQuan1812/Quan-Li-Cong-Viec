@@ -1,6 +1,7 @@
-/* Ô thời điểm (dateTimeInput của bản mẫu): ô ngày dd/mm/yyyy và ô giờ, vd hạn chót của việc. Giờ để trống thì lấy giờ mặc định của ô. */
+/* Ô thời điểm (dateTimeInput của bản mẫu): ô ngày dd/mm/yyyy và ô giờ HH:mm (TimeInput, mọi máy như nhau), vd hạn chót của việc. Giờ để trống thì lấy giờ mặc định của ô. */
 import { isIsoDate } from '../lib/format';
 import { DateInput } from './DateInput';
+import { TimeInput } from './TimeInput';
 import styles from './DateTimeInput.module.css';
 
 /** Giờ mặc định của ô giờ (giờ hết hạn chót, như bản mẫu). */
@@ -54,7 +55,7 @@ export function DateTimeInput({ value, onChange, label, invalid = false, hideTim
   return (
     <span className={`${styles.dateTime} ${hideTime ? styles.dateOnly : ''}`}>
       <DateInput aria-label={label} aria-invalid={invalid} value={value.date} onValueChange={(date) => onChange({ ...value, date })} />
-      {!hideTime && <input type="time" aria-label={`Giờ, ${label.toLowerCase()}`} value={value.time} onChange={(event) => onChange({ ...value, time: event.target.value })} />}
+      {!hideTime && <TimeInput aria-label={`Giờ, ${label.toLowerCase()}`} value={value.time} onValueChange={(time) => onChange({ ...value, time })} />}
     </span>
   );
 }

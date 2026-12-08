@@ -7,7 +7,7 @@ import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator'
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import type { User } from '../generated/prisma/client';
-import { sourceAccessOf } from '../sources/source-access';
+import { sourceViewById } from '../sources/source-access';
 import { contentTypeOf } from './file-content-type';
 import { FilesService } from './files.service';
 
@@ -35,8 +35,8 @@ export class FilesController {
   @RequireLogin()
   @ApiOkResponse({ description: 'Nội dung tệp', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } })
   async content(@CurrentUser() viewer: User, @Param('fileId') fileId: string, @Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
-    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: { source: { select: { teamId: true } } } });
-    if (!file?.source || !(await sourceAccessOf(this.prisma, file.source.teamId, viewer.id))) throw new ApiException(404, FILE_MESSAGES.notFound);
+    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: { source: { select: { id: true } } } });
+    if (!file?.source || !(await sourceViewById(this.prisma, file.source.id, viewer.id))) throw new ApiException(404, FILE_MESSAGES.notFound);
 
     const { content } = await this.filesService.read(file);
     if (!content) throw new ApiException(404, FILE_MESSAGES.missing);

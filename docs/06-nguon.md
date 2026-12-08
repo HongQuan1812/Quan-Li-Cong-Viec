@@ -28,7 +28,7 @@ Chia sẻ cho   ☐ Cộng tác viên            ← đổi Thuộc nhóm thì d
 | Tên nguồn | Bắt buộc |
 | Thuộc nhóm | Bắt buộc, chỉ khi thêm mới (ở mọi chỗ: Nguồn của tôi, Kho nguồn, form việc). Gồm **Cá nhân** và các nhóm mình có `editSources`. Chọn sẵn: Nguồn của tôi → Cá nhân; Kho nguồn → nhóm đang xem. Thêm từ form việc ở trang nhóm, Việc của tôi: khóa theo nhóm đang chọn ("Nguồn thêm từ form việc thuộc nhóm của việc."). Sau khi thêm không đổi được |
 | Chia sẻ cho | Chỉ khi thêm mới, không bắt buộc. Hiện khi có `shareSources` ở nhóm đã chọn ở Thuộc nhóm (Cá nhân: luôn có). Tích các nhóm khác (trừ nhóm cá nhân, trừ chính nhóm sở hữu). Sau khi thêm: đổi bằng nút **Chia sẻ** ở trang nguồn (mục Chia sẻ) |
-| Chủ thể ban hành | Bắt buộc, gợi ý từ danh sách có sẵn (Ban giám hiệu, Trưởng phòng Đào tạo, Phòng Đào tạo, và những chủ thể đã nhập) |
+| Chủ thể ban hành | Bắt buộc, gõ tự do. Gợi ý chỉ gồm các chủ thể đã nhập ở những nguồn mình xem được (không có danh sách có sẵn; bản mẫu có sẵn Ban giám hiệu, Trưởng phòng Đào tạo, Phòng Đào tạo) |
 | Ngày ban hành | Bắt buộc, ngày và giờ |
 | Tệp gốc | Bắt buộc, **mỗi nguồn một tệp**. Lấy **Từ máy** (kéo thả, chọn tệp) hoặc từ **Google Drive** (mục dưới). Loại nguồn tính theo tệp: ghi âm → Ghi âm, ảnh → Hình ảnh, còn lại → Văn bản |
 | Transcript | Chỉ hiện khi tệp là ghi âm: **Tạo transcript bằng AI** hoặc **Dán transcript** (mỗi dòng nên có mốc giờ `[00:12:40]`) |

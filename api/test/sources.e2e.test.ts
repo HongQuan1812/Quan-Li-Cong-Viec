@@ -1,4 +1,4 @@
-/* Test nhóm API sources, files (6a, 6b): Kho nguồn, Nguồn của tôi (cột Tệp gốc, thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa.
+/* Test nhóm API sources, files (6a, 6b, 6c): Kho nguồn, Nguồn của tôi (cột Tệp gốc, thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa, chia sẻ nguồn.
    Cần database đã migrate và seed (nguồn mẫu của Phòng Đào tạo t1, Cộng tác viên t2). Nguồn thêm trong test thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -11,12 +11,14 @@ import {
   SourceDetailSchema,
   SourceIssuersResponseSchema,
   SourcePageResponseSchema,
+  SourceShareTeamsResponseSchema,
   SourceStorageResponseSchema,
   TEAM_PERMISSION_MESSAGES,
   fileContentPath,
   listQueryParams,
   plainTextToRichText,
   sourcePath,
+  sourceSharesPath,
   teamSourcesPath,
   teamSourcesStoragePath,
   type CreateSourceRequest,
@@ -28,6 +30,9 @@ import { loginAs } from './test-users';
 
 /** Lần hỏi trang mặc định: trang 1, chưa tìm, sắp xếp, lọc. */
 const FIRST_PAGE: ListQuery = { page: 1, pageSize: 50, search: '', sort: [], filters: { join: 'and', children: [] } };
+
+/** Nhóm riêng tư tạo trong test, không ai ở (xóa khi xong). */
+const PRIVATE_TEAM_ID = 'test-6c-rieng-tu';
 
 /** Tên nguồn thêm trong test (xóa khi xong). */
 const TEST_TITLE = 'Nguồn thử 6a';
@@ -68,6 +73,8 @@ describe('sources', () => {
     const added = await prisma.source.findMany({ where: { title: { startsWith: TEST_TITLE } }, select: { id: true, fileId: true } });
     await prisma.source.deleteMany({ where: { id: { in: added.map((source) => source.id) } } });
     await prisma.fileObject.deleteMany({ where: { id: { in: added.map((source) => source.fileId) } } });
+    await prisma.team.deleteMany({ where: { id: PRIVATE_TEAM_ID } });
+    await prisma.sourceShare.deleteMany({ where: { sourceId: 's1' } });
     await app.close();
   });
 
@@ -131,7 +138,7 @@ describe('sources', () => {
 
   it('thêm, sửa nguồn: kiểm ô, quyền Thêm, sửa nguồn; loại theo tệp; thay tệp; chủ thể gợi ý', async () => {
     const editor = await loginAs(app, 'u3');
-    const sourceInput: CreateSourceRequest = { teamId: 't1', title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử') };
+    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử') };
 
     // Thiếu tệp, tệp sai định dạng: 422; Chuyên viên (chỉ Xem nguồn): 403; nhóm không có quyền nguồn: 404
     expect((await sendSource(editor, 'post', '/sources', sourceInput, null).expect(422)).body.message).toBe(SOURCE_MESSAGES.fileRequired);
@@ -144,7 +151,9 @@ describe('sources', () => {
     const created = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['Biên bản họp.m4a', 'am thanh']).expect(201)).body);
     expect(created).toMatchObject({ team: { id: 't1' }, type: 'audio', issuer: 'Khoa Luật Hình sự', file: { name: 'Biên bản họp.m4a', size: 8, missing: false }, canEdit: true });
     const issuers = SourceIssuersResponseSchema.parse((await call(editor, 'get', '/sources/issuers').expect(200)).body).issuers;
-    expect(issuers.slice(0, 3)).toEqual(['Ban giám hiệu', 'Trưởng phòng Đào tạo', 'Phòng Đào tạo']);
+    // chỉ các chủ thể đã nhập ở nguồn mình xem được, mỗi chủ thể một lần (không có danh sách có sẵn)
+    expect(new Set(issuers).size).toBe(issuers.length);
+    expect(issuers).toContain('Phòng Đào tạo và các khoa');
     expect(issuers).toContain('Khoa Luật Hình sự');
 
     // Sửa không gửi tệp: giữ tệp; gửi tệp: thay tệp, loại tính lại, tệp cũ không còn
@@ -174,5 +183,64 @@ describe('sources', () => {
     expect(created.team).toMatchObject({ personal: true, name: SOURCE_MESSAGES.personalTeam });
     expect((await sourcesPage(owner, '/sources/mine', { search: `${TEST_TITLE} cá nhân` })).sources.map((source) => source.id)).toEqual([created.id]);
     await call(await loginAs(app, 'u4'), 'get', sourcePath(created.id)).expect(404);
+  });
+
+  it('chia sẻ nguồn: Kho nguồn, Nguồn của tôi gồm nguồn được chia sẻ; nhóm được chia sẻ chỉ xem; giữ nhóm riêng tư mình không thấy', async () => {
+    // s4 của Phòng Đào tạo chia sẻ cho Cộng tác viên: ở Kho nguồn t2, lọc Thuộc
+    const coordinator = await loginAs(app, 'u1');
+    const shared = await sourcesPage(coordinator, teamSourcesPath('t2'), { filters: { join: 'and', children: [{ fieldKey: 'owner', operator: 'equals', value: 'shared', from: '', to: '' }] } });
+    expect(shared.sources.map((source) => source.id)).toEqual(['s4']);
+    expect(shared.sources[0]).toMatchObject({ team: { id: 't1' }, shared: [{ id: 't2', name: 'Cộng tác viên' }], viaShare: false, canShare: true });
+    const own = await sourcesPage(coordinator, teamSourcesPath('t2'), { filters: { join: 'and', children: [{ fieldKey: 'owner', operator: 'equals', value: 'own', from: '', to: '' }] } });
+    expect(own.sources.some((source) => source.id === 's4')).toBe(false);
+    expect(SourceStorageResponseSchema.parse((await call(coordinator, 'get', teamSourcesStoragePath('t2')).expect(200)).body).sourceCount).toBe(own.total + 1);
+
+    // Nguồn của tôi: không lặp nguồn; lọc Nhóm khớp cả nhóm được chia sẻ
+    const mine = await sourcesPage(coordinator, '/sources/mine');
+    expect(mine.sources.filter((source) => source.id === 's4')).toHaveLength(1);
+    const ofTeam = await sourcesPage(coordinator, '/sources/mine', { filters: { join: 'and', children: [{ fieldKey: 'team', operator: 'equals', value: 't2', from: '', to: '' }] } });
+    expect(ofTeam.sources.map((source) => source.id)).toContain('s4');
+
+    // Nhóm chia sẻ được: nhóm mình ở và nhóm công khai, không có nhóm cá nhân, nhóm riêng tư mình không ở
+    const owner = await loginAs(app, 'u5');
+    const prisma = app.get(PrismaService);
+    await prisma.team.create({ data: { id: PRIVATE_TEAM_ID, name: 'Nhóm riêng 6c', createdById: 'u2', ownerId: 'u2' } });
+    const shareTeams = SourceShareTeamsResponseSchema.parse((await call(owner, 'get', '/sources/share-teams').expect(200)).body).teams.map((team) => team.id);
+    expect(shareTeams).toEqual(expect.arrayContaining(['t1', 't2', 't3', 't4']));
+    expect(shareTeams.some((teamId) => teamId === PRIVATE_TEAM_ID || teamId.startsWith('p-'))).toBe(false);
+
+    // Nguồn cá nhân chia sẻ cho Phòng Đào tạo, t3: bỏ nhóm không chia sẻ được
+    const created = SourceDetailSchema.parse(
+      (
+        await sendSource(
+          owner,
+          'post',
+          '/sources',
+          { teamId: null, sharedTeamIds: ['t1', 't3', PRIVATE_TEAM_ID], title: `${TEST_TITLE} chia sẻ`, issuer: 'Tôi', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC },
+          ['chia-se.pdf', 'x'],
+        ).expect(201)
+      ).body,
+    );
+    expect(created.shared.map((team) => team.id)).toEqual(['t1', 't3']);
+
+    // Người ở nhóm được chia sẻ (u4: Xem nguồn ở t1): thấy, mở tệp được; không sửa, không chia sẻ được
+    const viewer = await loginAs(app, 'u4');
+    const seen = SourceDetailSchema.parse((await call(viewer, 'get', sourcePath(created.id)).expect(200)).body);
+    expect(seen).toMatchObject({ team: { personal: true, name: SOURCE_MESSAGES.personalTeamOf('Võ Quốc Huy') }, viaShare: true, canEdit: false, canShare: false });
+    await call(viewer, 'get', fileContentPath(seen.file.id)).expect(200);
+    expect((await call(viewer, 'put', sourceSharesPath(created.id)).send({ teamIds: [] }).expect(403)).body.message).toBe(SOURCE_MESSAGES.shareForbidden);
+    await sendSource(viewer, 'put', sourcePath(created.id), { title: 'x', issuer: 'x', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC }, null).expect(403);
+    const inTeam = await sourcesPage(viewer, teamSourcesPath('t1'), { search: `${TEST_TITLE} chia sẻ` });
+    expect(inTeam.sources.map((source) => source.id)).toEqual([created.id]);
+    // Không ở nhóm nào được chia sẻ: 404
+    await call(await loginAs(app, 'u7'), 'get', sourcePath(created.id)).expect(404);
+
+    // Lưu chia sẻ: bỏ tích là thôi chia sẻ; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ, không trả tên
+    await prisma.sourceShare.create({ data: { sourceId: 's1', teamId: PRIVATE_TEAM_ID } });
+    const editor = await loginAs(app, 'u3');
+    const saved = SourceDetailSchema.parse((await call(editor, 'put', sourceSharesPath('s1')).send({ teamIds: ['t4', 't1'] }).expect(200)).body);
+    expect(saved.shared.map((team) => team.id)).toEqual(['t4']);
+    expect((await prisma.sourceShare.findMany({ where: { sourceId: 's1' } })).map((share) => share.teamId).sort()).toEqual([PRIVATE_TEAM_ID, 't4'].sort());
+    expect((await call(viewer, 'put', sourceSharesPath('s1')).send({ teamIds: [] }).expect(403)).body.message).toBe(SOURCE_MESSAGES.shareForbidden);
   });
 });

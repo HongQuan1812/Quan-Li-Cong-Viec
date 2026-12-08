@@ -1,24 +1,28 @@
 /* Hộp Thêm nguồn / Sửa nguồn (openSrcForm của bản mẫu, docs 06 mục Thêm, sửa nguồn).
-   Thông tin nguồn: Tên nguồn, Thuộc nhóm (chỉ khi thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn), Chủ thể ban hành (gợi ý), Ngày ban hành ·
+   Thông tin nguồn: Tên nguồn, Thuộc nhóm (chỉ khi thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn),
+   Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có), Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành ·
    Tệp gốc: mỗi nguồn một tệp, từ máy (kéo thả, chọn tệp) · Nội dung tóm tắt (không bắt buộc).
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
-   Chưa có ở đây: Chia sẻ cho (6c), Google Drive (bước 7), Transcript, Tóm tắt bằng AI (6d, bước 9), thêm từ form việc (6e). */
+   Chưa có ở đây: Google Drive (bước 7), Transcript, Tóm tắt bằng AI (6d, bước 9), thêm từ form việc (6e). */
 import { useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
   SOURCE_FILE_ACCEPT,
   SOURCE_FILE_HINT,
   SOURCE_MESSAGES,
-  can,
+  canEditSources,
+  canShareSources,
+  type CreateSourceRequest,
   type EditSourceRequest,
   sourceFileError,
   sourceFormErrors,
+  teamAccessOf,
   vietnamNow,
   type RichTextDoc,
   type SourceDetail,
   type SourceFormErrors,
 } from '@qlcv/shared';
-import { useSourceIssuers } from '../../api/sources';
+import { useSourceIssuers, useSourceShareTeams } from '../../api/sources';
 import { useMyTeams } from '../../api/teams';
 import { Button } from '../../components/Button';
 import { DateTimeInput, dateTimeOf, dateTimeValueOf } from '../../components/DateTimeInput';
@@ -26,12 +30,18 @@ import { Field } from '../../components/Field';
 import { FieldGroup } from '../../components/FieldGroup';
 import { FileDropZone } from '../../components/FileDropZone';
 import { Modal } from '../../components/Modal';
+import { useAuth } from '../auth/useAuth';
+import { SuggestInput } from '../../components/SuggestInput';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
 import { FileList, FileRow } from '../files/FileRow';
 import formStyles from '../tasks/TaskFormDialog.module.css';
+import { ShareTeamChoices } from './ShareTeamChoices';
 
 /** Giá trị của Cá nhân ở ô Thuộc nhóm (gửi teamId null). */
 const PERSONAL = '';
+
+/** Nhóm sở hữu, nhóm được chia sẻ của nguồn mới (ô Thuộc nhóm, Chia sẻ cho). */
+export type SourcePlacement = Pick<CreateSourceRequest, 'teamId' | 'sharedTeamIds'>;
 
 /** Mở hộp: thêm nguồn (chọn sẵn nhóm ở Thuộc nhóm; Cá nhân: null) hoặc sửa một nguồn. */
 export type SourceFormTarget = { kind: 'add'; teamId: string | null } | { kind: 'edit'; source: SourceDetail };
@@ -40,8 +50,8 @@ interface SourceFormDialogProps {
   /** đang mở; đóng: null */
   target: SourceFormTarget | null;
   onClose: () => void;
-  /** bấm Lưu nguồn (đã kiểm): các ô, nhóm ở Thuộc nhóm (thêm; Cá nhân: null), tệp gốc mới (sửa mà giữ tệp cũ: null) */
-  onSubmit: (sourceInput: EditSourceRequest, teamId: string | null, file: File | null) => void;
+  /** bấm Lưu nguồn (đã kiểm): các ô, Thuộc nhóm (Cá nhân: null) và Chia sẻ cho (thêm), tệp gốc mới (sửa mà giữ tệp cũ: null) */
+  onSubmit: (sourceInput: EditSourceRequest, placement: SourcePlacement, file: File | null) => void;
 }
 
 /**
@@ -67,8 +77,15 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   const issuers = useSourceIssuers(true).data ?? [];
 
   // Thuộc nhóm: Cá nhân trước, rồi các nhóm mình có Thêm, sửa nguồn
-  const ownerTeams = (useMyTeams().data ?? []).filter((team) => can({ isOwner: false, personal: false, permissions: team.myPermissions }, 'editSources'));
+  const userId = useAuth().user.id;
+  const ownerTeams = (useMyTeams().data ?? []).filter((team) => canEditSources(teamAccessOf(team, userId)));
   const [teamId, setTeamId] = useState(target.kind === 'add' ? (target.teamId ?? PERSONAL) : PERSONAL);
+
+  // Chia sẻ cho: các nhóm khác nhóm đã chọn, khi có Chia sẻ nguồn ở nhóm đó (Cá nhân: luôn có); đổi nhóm thì giữ các nhóm đang tích
+  const owner = ownerTeams.find((team) => team.id === teamId);
+  const canShare = !editing && (teamId === PERSONAL || (!!owner && canShareSources(teamAccessOf(owner, userId))));
+  const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
+  const [sharedTeamIds, setSharedTeamIds] = useState<string[]>([]);
   const [title, setTitle] = useState(editing?.title ?? '');
   const [issuer, setIssuer] = useState(editing?.issuer ?? '');
   const [date, setDate] = useState(() => dateTimeValueOf(editing?.date ?? vietnamNow()));
@@ -108,7 +125,8 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     onClose();
-    onSubmit(sourceInput, teamId || null, file);
+    const allowed = canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [];
+    onSubmit(sourceInput, { teamId: teamId || null, sharedTeamIds: allowed }, file);
   }
 
   const shownFile = file ? { name: file.name, size: file.size } : keptFile;
@@ -141,24 +159,20 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             </select>
           </Field>
         )}
+        {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
         <Field label="Chủ thể ban hành" required hint="Đơn vị hoặc người ban hành nguồn này." error={errors.issuer}>
-          <input
+          <SuggestInput
             autoComplete="off"
-            list="source-issuers"
             placeholder="VD: Ban giám hiệu, Trưởng phòng Đào tạo"
             value={issuer}
+            suggestions={issuers}
             aria-invalid={!!errors.issuer}
-            onChange={(event) => {
-              setIssuer(event.target.value);
+            onChange={(nextIssuer) => {
+              setIssuer(nextIssuer);
               clearError('issuer');
             }}
           />
         </Field>
-        <datalist id="source-issuers">
-          {issuers.map((name) => (
-            <option key={name} value={name} />
-          ))}
-        </datalist>
         <Field label="Ngày ban hành" required error={errors.date} tag="div">
           <DateTimeInput
             label="Ngày ban hành"

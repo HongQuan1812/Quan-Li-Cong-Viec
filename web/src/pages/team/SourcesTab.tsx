@@ -26,7 +26,7 @@ export function SourcesTab() {
         tableId={`team.${team.id}.sources`}
         source={source}
         storagePath={teamSourcesStoragePath(team.id)}
-        mine={false}
+        viewTeamId={team.id}
         backTo={{ label: 'Kho nguồn', path: teamPagePath(team.id, 'sources') }}
         addButton={
           canEditSources(access) && (
@@ -36,7 +36,7 @@ export function SourcesTab() {
           )
         }
       />
-      <SourceFormDialog target={form} onClose={() => setForm(null)} onSubmit={(sourceInput, teamId, file) => scheduleCreate({ ...sourceInput, teamId }, file!)} />
+      <SourceFormDialog target={form} onClose={() => setForm(null)} onSubmit={(sourceInput, placement, file) => scheduleCreate({ ...sourceInput, ...placement }, file!)} />
     </>
   );
 }

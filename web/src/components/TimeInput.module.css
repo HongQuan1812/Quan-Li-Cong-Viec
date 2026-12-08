@@ -1,0 +1,6 @@
+/* Bảng chọn giờ: hai cột trượt riêng (giờ, phút), khung như danh sách của GroupSelect; canh mép phải ô giờ (ô giờ nằm bên phải ô ngày). */
+.panel{position:absolute;top:calc(100% + 6px);right:0;z-index:30;display:grid;grid-template-columns:repeat(2,64px);gap:4px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);animation:pop .12s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.column{display:grid;align-content:start;gap:2px;max-height:240px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.column+.column{padding-left:4px;border-left:1px solid var(--line)}
+.cell{justify-content:center;font-variant-numeric:tabular-nums}

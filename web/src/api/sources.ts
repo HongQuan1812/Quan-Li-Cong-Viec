@@ -1,16 +1,19 @@
-/* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, thẻ Dung lượng nguồn, trang nguồn, thêm, sửa nguồn (multipart), chủ thể ban hành gợi ý; đường dẫn tệp gốc. */
+/* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, thẻ Dung lượng nguồn, trang nguồn, thêm, sửa nguồn (multipart), chia sẻ, các nhóm chia sẻ được,
+   chủ thể ban hành gợi ý; đường dẫn tệp gốc. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   SOURCE_FORM_PARTS,
   fileContentPath,
   sourcePath,
+  sourceSharesPath,
   teamSourcesPath,
   type CreateSourceRequest,
   type EditSourceRequest,
   type SourceDetail,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourceShareTeamsResponse,
   type SourceStorageResponse,
   type SourceSummary,
 } from '@qlcv/shared';
@@ -77,6 +80,20 @@ export function useSourceIssuers(enabled: boolean) {
 }
 
 /**
+ * Các nhóm chia sẻ được (ô Chia sẻ cho, hộp Chia sẻ cho nhóm khác): nhóm mình ở và nhóm công khai, theo tên.
+ * @param enabled  true = tải (hộp đang mở)
+ * @returns        kết quả useQuery; data = các nhóm
+ */
+export function useSourceShareTeams(enabled: boolean) {
+  return useQuery({
+    queryKey: [...SOURCES_KEY, 'share-teams'],
+    queryFn: () => apiFetch<SourceShareTeamsResponse>(ENDPOINTS.sources.shareTeams),
+    select: (response) => response.teams,
+    enabled,
+  });
+}
+
+/**
  * Body multipart của thêm / sửa nguồn.
  * @param sourceInput  các ô
  * @param file         tệp gốc; sửa mà không đổi tệp: null
@@ -109,6 +126,12 @@ export const useCreateSource = () =>
 export const useUpdateSource = () =>
   useSourceMutation(({ sourceId, sourceInput, file }: { sourceId: string; sourceInput: EditSourceRequest; file: File | null }) =>
     apiFetch<SourceDetail>(sourcePath(sourceId), { method: 'PUT', body: sourceFormData(sourceInput, file) }),
+  );
+
+/** Lưu danh sách nhóm được chia sẻ. */
+export const useShareSource = () =>
+  useSourceMutation(({ sourceId, teamIds }: { sourceId: string; teamIds: string[] }) =>
+    apiFetch<SourceDetail>(sourceSharesPath(sourceId), { method: 'PUT', body: JSON.stringify({ teamIds }) }),
   );
 
 /**

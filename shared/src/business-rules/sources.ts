@@ -1,6 +1,6 @@
-/* Luật của nguồn (docs 06, 03): loại nguồn theo tệp gốc, nhãn đuôi tệp, ai thêm / sửa được nguồn, thẻ Dung lượng nguồn. */
+/* Luật của nguồn (docs 06, 03): loại nguồn theo tệp gốc, nhãn đuôi tệp, ai thêm / sửa / chia sẻ được nguồn, dòng phụ nhóm sở hữu, thẻ Dung lượng nguồn. */
 import { SOURCE_FILE_EXTENSIONS, SOURCE_TYPES, type SourceType } from '../aux-schema/sources';
-import type { SourceStorageResponse } from '../api-contract/sources';
+import type { SourceStorageResponse, SourceSummary } from '../api-contract/sources';
 import { can, type TeamAccess } from './teams--permissions';
 
 /** Tệp gốc lớn nhất (MB): ghi âm cuộc họp có thể dài. */
@@ -11,9 +11,6 @@ export const SOURCE_FILE_ACCEPT = SOURCE_TYPES.flatMap((type) => SOURCE_FILE_EXT
 
 /** Câu gợi ý dưới khung chọn tệp gốc (FILE_HINT của bản mẫu). */
 export const SOURCE_FILE_HINT = 'PDF, Word, Excel, ghi âm (MP3, M4A, WAV), hình ảnh (PNG, JPG)';
-
-/** Chủ thể ban hành gợi ý sẵn, trước các chủ thể đã nhập (docs 06). */
-export const DEFAULT_SOURCE_ISSUERS: readonly string[] = ['Ban giám hiệu', 'Trưởng phòng Đào tạo', 'Phòng Đào tạo'];
 
 /**
  * Đuôi tệp, chữ thường.
@@ -46,6 +43,20 @@ export function sourceTypeOf(fileName: string): SourceType | null {
 
 /** Thêm nguồn vào nhóm, sửa nguồn của nhóm: quyền Thêm, sửa nguồn ở nhóm đó (nhóm cá nhân: luôn có). */
 export const canEditSources = (access: TeamAccess) => can(access, 'editSources');
+
+/** Chia sẻ nguồn của nhóm cho nhóm khác (ô Chia sẻ cho, hộp Chia sẻ cho nhóm khác): quyền Chia sẻ nguồn ở nhóm sở hữu (nhóm cá nhân: luôn có). */
+export const canShareSources = (access: TeamAccess) => can(access, 'shareSources');
+
+/**
+ * Dòng phụ dưới tên nguồn ở danh sách (sharedFrom của bản mẫu).
+ * @param source      nguồn
+ * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null
+ * @returns           Nguồn của tôi: "Nhóm A · chia sẻ cho B, C" · Kho nguồn, nguồn nhóm khác chia sẻ: "Nhóm A chia sẻ" · nguồn của nhóm: null
+ */
+export function sourceOwnerLine(source: Pick<SourceSummary, 'team' | 'shared'>, viewTeamId: string | null): string | null {
+  if (viewTeamId === null) return `Nhóm ${source.team.name}${source.shared.length ? ` · chia sẻ cho ${source.shared.map((team) => team.name).join(', ')}` : ''}`;
+  return source.team.id === viewTeamId ? null : `Nhóm ${source.team.name} chia sẻ`;
+}
 
 /**
  * Cỡ tệp dễ đọc (fileSizeText của bản mẫu).

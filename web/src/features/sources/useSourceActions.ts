@@ -1,14 +1,14 @@
-/* Thêm, sửa nguồn chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ở trang (không ở form) vì form đóng ngay khi bấm Lưu nguồn. */
+/* Thêm, sửa, chia sẻ nguồn chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ở trang (không ở form) vì form đóng ngay khi bấm Lưu nguồn. */
 import { useNavigate } from 'react-router';
 import { SOURCE_MESSAGES, type CreateSourceRequest, type EditSourceRequest } from '@qlcv/shared';
-import { useCreateSource, useUpdateSource } from '../../api/sources';
+import { useCreateSource, useShareSource, useUpdateSource } from '../../api/sources';
 import { sourcePagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { useUndoable } from '../undo/UndoProvider';
 
 /**
  * Các thao tác ghi nguồn.
- * @returns  scheduleCreate, scheduleSave
+ * @returns  scheduleCreate, scheduleSave, scheduleShare
  */
 export function useSourceActions() {
   const navigate = useNavigate();
@@ -16,6 +16,7 @@ export function useSourceActions() {
   const undoable = useUndoable();
   const createSource = useCreateSource();
   const updateSource = useUpdateSource();
+  const shareSource = useShareSource();
 
   /**
    * Gửi, báo kết quả.
@@ -64,5 +65,20 @@ export function useSourceActions() {
       },
     });
 
-  return { scheduleCreate, scheduleSave };
+  /**
+   * Lưu danh sách nhóm được chia sẻ.
+   * @param sourceId  id nguồn
+   * @param title     tên nguồn, cho dòng hoàn tác
+   * @param teamIds   các nhóm tích
+   */
+  const scheduleShare = (sourceId: string, title: string, teamIds: string[]) =>
+    undoable.run({
+      key: `chia-se-nguon:${sourceId}`,
+      message: `Lưu chia sẻ ${title}`,
+      perform: async () => {
+        await send(() => shareSource.mutateAsync({ sourceId, teamIds }), SOURCE_MESSAGES.sharesSaved);
+      },
+    });
+
+  return { scheduleCreate, scheduleSave, scheduleShare };
 }

@@ -225,6 +225,7 @@ try {
         },
         createdBy: { connect: { id: seedSource.createdBy } },
         createdAt: fromVietnamTime(seedSource.createdAt),
+        shares: { create: (seedSource.sharedWith ?? []).map((teamId) => ({ teamId })) },
       },
     });
   }

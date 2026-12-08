@@ -1,24 +1,28 @@
-/* Nguồn (docs 06): danh sách (Kho nguồn, Nguồn của tôi), thẻ Dung lượng nguồn, trang nguồn, thêm, sửa, chủ thể ban hành gợi ý.
-   Quyền: xem khi có một trong ba quyền nguồn ở nhóm sở hữu; thêm, sửa khi có Thêm, sửa nguồn ở nhóm đó (sourceAccessOf, canEditSources). */
+/* Nguồn (docs 06): danh sách (Kho nguồn, Nguồn của tôi), thẻ Dung lượng nguồn, trang nguồn, thêm, sửa, chia sẻ, chủ thể ban hành gợi ý.
+   Quyền: xem khi có một trong ba quyền nguồn ở nhóm sở hữu hoặc một nhóm được chia sẻ (sourceViewFrom); thêm, sửa khi có Thêm, sửa nguồn,
+   chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu. Tên nhóm riêng tư mình không ở không trả về. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
-  DEFAULT_SOURCE_ISSUERS,
   SOURCE_MESSAGES,
   canEditSources,
+  canShareSources,
   canSources,
   sourceFormErrors,
   sourceStorageOf,
   sourceTypeOf,
   type CreateSourceRequest,
   type EditSourceRequest,
+  type ShareSourceRequest,
   type ListQuery,
   type SourceDetail,
   type SourceFile,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourceShareTeamsResponse,
   type SourceStorageResponse,
   type SourceSummary,
+  type TaskTeam,
   type TeamAccess,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
@@ -27,19 +31,39 @@ import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import type { FileObject, Prisma } from '../generated/prisma/client';
 import { FilesService, type UploadedFile } from '../files/files.service';
-import { teamAccessOfMember } from '../tasks/task-rows';
 import { personalTeamId } from '../teams/personal-team';
-import { sourceAccessOf } from './source-access';
+import { accessByTeamOf, sourceViewFrom, sourcesOfTeams, type SourceView } from './source-access';
 import { sourceListSource } from './source-list-source';
 
-/** Các bảng đọc kèm nguồn: nhóm sở hữu, tệp gốc, người thêm. */
+/** Một nhóm đọc kèm nguồn: đủ để ghi tên (nhóm cá nhân của người khác: tên chủ), biết mình thấy được không. */
+const TEAM_SELECT = { id: true, name: true, personal: true, visibility: true, owner: { select: { name: true } } } satisfies Prisma.TeamSelect;
+
+type TeamRow = Prisma.TeamGetPayload<{ select: typeof TEAM_SELECT }>;
+
+/** Các bảng đọc kèm nguồn: nhóm sở hữu, nhóm được chia sẻ, tệp gốc, người thêm. */
 const SOURCE_INCLUDE = {
-  team: { select: { id: true, name: true, personal: true } },
+  team: { select: TEAM_SELECT },
+  shares: { select: { team: { select: TEAM_SELECT } } },
   file: true,
   createdBy: { select: { id: true, name: true } },
 } satisfies Prisma.SourceInclude;
 
 type SourceRow = Prisma.SourceGetPayload<{ include: typeof SOURCE_INCLUDE }>;
+
+/** Người xem: id, quyền ở mọi nhóm mình ở. */
+interface Viewer {
+  userId: string;
+  accessByTeam: Map<string, TeamAccess>;
+}
+
+/**
+ * Nhóm thấy được: nhóm mình ở hoặc nhóm công khai (không lộ tên nhóm riêng tư mình không ở), trừ nhóm cá nhân.
+ * @param team    nhóm
+ * @param viewer  người xem
+ * @returns       true nếu ghi tên nhóm được
+ */
+const isVisibleTeam = (team: Pick<TeamRow, 'id' | 'personal' | 'visibility'>, viewer: Viewer) =>
+  !team.personal && (viewer.accessByTeam.has(team.id) || team.visibility === 'public');
 
 @Injectable()
 export class SourcesService {
@@ -53,16 +77,36 @@ export class SourcesService {
   ) {}
 
   /**
+   * Tên một nhóm như ở ô Thuộc nhóm: nhóm cá nhân của mình "Cá nhân", của người khác "Cá nhân của <tên>".
+   * @param team    nhóm
+   * @param viewer  người xem
+   * @returns       id, tên, nhóm cá nhân không
+   */
+  private teamOf(team: TeamRow, viewer: Viewer): TaskTeam {
+    if (!team.personal) return { id: team.id, name: team.name, personal: false };
+    const name = team.id === personalTeamId(viewer.userId) ? SOURCE_MESSAGES.personalTeam : SOURCE_MESSAGES.personalTeamOf(team.owner.name);
+    return { id: team.id, name, personal: true };
+  }
+
+  /**
    * Nguồn theo SourceSummarySchema.
    * @param row     dòng nguồn
-   * @param access  quyền của người xem ở nhóm sở hữu
+   * @param view    quyền của người xem ở nhóm sở hữu
    * @param file    tệp gốc đã kiểm (còn không, đã sửa không)
+   * @param viewer  người xem
    * @returns       nguồn ở danh sách
    */
-  private toSummary(row: SourceRow, access: TeamAccess, file: SourceFile): SourceSummary {
+  private toSummary(row: SourceRow, view: SourceView, file: SourceFile, viewer: Viewer): SourceSummary {
+    const shared = row.shares
+      .map((share) => share.team)
+      .filter((team) => isVisibleTeam(team, viewer))
+      .map((team) => this.teamOf(team, viewer))
+      .sort((first, second) => first.name.localeCompare(second.name, 'vi'));
     return {
       id: row.id,
-      team: { id: row.team.id, name: row.team.personal ? SOURCE_MESSAGES.personalTeam : row.team.name, personal: row.team.personal },
+      team: this.teamOf(row.team, viewer),
+      shared,
+      viaShare: !view.ownerAccess,
       title: row.title,
       type: row.type,
       issuer: row.issuer,
@@ -70,33 +114,43 @@ export class SourcesService {
       file,
       createdBy: row.createdBy,
       createdAt: toVietnamTime(row.createdAt),
-      canEdit: canEditSources(access),
+      canEdit: !!view.ownerAccess && canEditSources(view.ownerAccess),
+      canShare: !!view.ownerAccess && canShareSources(view.ownerAccess),
     };
   }
 
   /**
-   * Quyền của mình ở mọi nhóm mình đang ở (kể cả nhóm cá nhân).
+   * Người xem kèm quyền ở mọi nhóm mình ở.
    * @param userId  người xem
-   * @returns       quyền theo id nhóm
+   * @returns       Viewer
    */
-  private async accessByTeam(userId: string): Promise<Map<string, TeamAccess>> {
-    const members = await this.prisma.member.findMany({ where: { userId }, include: { team: true, role: true } });
-    return new Map(members.map((member) => [member.teamId, teamAccessOfMember(member, userId)]));
+  private async viewerOf(userId: string): Promise<Viewer> {
+    return { userId, accessByTeam: await accessByTeamOf(this.prisma, userId) };
+  }
+
+  /**
+   * Quyền xem một nguồn.
+   * @param row     dòng nguồn
+   * @param viewer  người xem
+   * @returns       SourceView; không xem được: null
+   */
+  private viewOf(row: SourceRow, viewer: Viewer): SourceView | null {
+    return sourceViewFrom(viewer.accessByTeam, row.teamId, row.shares.map((share) => share.team.id));
   }
 
   /**
    * Một trang nguồn.
-   * @param teamIds    các nhóm của danh sách
-   * @param mine       Nguồn của tôi
-   * @param listQuery  trang, tìm, sắp xếp, lọc
-   * @param accessOf   quyền của mình ở một nhóm của danh sách
-   * @returns          theo SourcePageResponseSchema
+   * @param teamIds     các nhóm của danh sách (nguồn của các nhóm và nguồn chia sẻ cho các nhóm)
+   * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null
+   * @param listQuery   trang, tìm, sắp xếp, lọc
+   * @param viewer      người xem
+   * @returns           theo SourcePageResponseSchema
    */
-  private async page(teamIds: string[], mine: boolean, listQuery: ListQuery, accessOf: (teamId: string) => TeamAccess): Promise<SourcePageResponse> {
+  private async page(teamIds: string[], viewTeamId: string | null, listQuery: ListQuery, viewer: Viewer): Promise<SourcePageResponse> {
     await this.checkFiles(teamIds);
-    const { ids, ...pageMeta } = await findListPage<string>(this.prisma, sourceListSource(teamIds, mine), listQuery);
+    const { ids, ...pageMeta } = await findListPage<string>(this.prisma, sourceListSource(teamIds, viewTeamId, viewer.userId), listQuery);
     const rows = await this.prisma.source.findMany({ where: { id: { in: ids } }, include: SOURCE_INCLUDE });
-    const sources = sortByIds(ids, rows, (row) => row.id).map((row) => this.toSummary(row, accessOf(row.teamId), this.filesService.sourceFileOf(row.file)));
+    const sources = sortByIds(ids, rows, (row) => row.id).map((row) => this.toSummary(row, this.viewOf(row, viewer)!, this.filesService.sourceFileOf(row.file), viewer));
     return { sources, ...pageMeta };
   }
 
@@ -105,7 +159,7 @@ export class SourcesService {
    * @param teamIds  các nhóm của danh sách
    */
   private async checkFiles(teamIds: string[]): Promise<void> {
-    await this.filesService.checkMissing(await this.prisma.fileObject.findMany({ where: { source: { teamId: { in: teamIds } } } }));
+    await this.filesService.checkMissing(await this.prisma.fileObject.findMany({ where: { source: sourcesOfTeams(teamIds) } }));
   }
 
   /**
@@ -115,40 +169,39 @@ export class SourcesService {
    */
   private async storage(teamIds: string[]): Promise<SourceStorageResponse> {
     await this.checkFiles(teamIds);
-    const rows = await this.prisma.source.findMany({ where: { teamId: { in: teamIds } }, select: { type: true, file: { select: { sizeBytes: true, missingAt: true } } } });
+    const rows = await this.prisma.source.findMany({ where: sourcesOfTeams(teamIds), select: { type: true, file: { select: { sizeBytes: true, missingAt: true } } } });
     return sourceStorageOf(rows.map((row) => ({ type: row.type, size: row.file.sizeBytes, missing: !!row.file.missingAt })));
   }
 
   /**
    * Các nhóm mình vào được Kho nguồn (một trong ba quyền nguồn), kể cả nhóm cá nhân: phạm vi của Nguồn của tôi.
-   * @param userId  người xem
-   * @returns       quyền theo id nhóm (mọi nhóm mình ở), id các nhóm vào được Kho nguồn
+   * @param viewer  người xem
+   * @returns       id các nhóm
    */
-  private async sourceTeams(userId: string): Promise<{ accessByTeam: Map<string, TeamAccess>; teamIds: string[] }> {
-    const accessByTeam = await this.accessByTeam(userId);
-    return { accessByTeam, teamIds: [...accessByTeam].filter(([, access]) => canSources(access)).map(([teamId]) => teamId) };
+  private sourceTeams(viewer: Viewer): string[] {
+    return [...viewer.accessByTeam].filter(([, access]) => canSources(access)).map(([teamId]) => teamId);
   }
 
   /**
-   * Kho nguồn của một nhóm (quyền đã kiểm ở TeamAccessGuard).
+   * Kho nguồn của một nhóm (quyền đã kiểm ở TeamAccessGuard): nguồn của nhóm và nguồn nhóm khác chia sẻ cho.
    * @param teamId     nhóm
-   * @param access     quyền của mình ở nhóm
+   * @param userId     người xem
    * @param listQuery  trang, tìm, sắp xếp, lọc
    * @returns          một trang nguồn
    */
-  listTeam(teamId: string, access: TeamAccess, listQuery: ListQuery): Promise<SourcePageResponse> {
-    return this.page([teamId], false, listQuery, () => access);
+  async listTeam(teamId: string, userId: string, listQuery: ListQuery): Promise<SourcePageResponse> {
+    return this.page([teamId], teamId, listQuery, await this.viewerOf(userId));
   }
 
   /**
-   * Nguồn của tôi: nguồn ở mọi nhóm mình vào được Kho nguồn, kể cả nhóm cá nhân.
+   * Nguồn của tôi: nguồn ở mọi nhóm mình vào được Kho nguồn (kể cả nhóm cá nhân) và nguồn chia sẻ cho các nhóm đó.
    * @param userId     người xem
    * @param listQuery  trang, tìm, sắp xếp, lọc
    * @returns          một trang nguồn
    */
   async listMine(userId: string, listQuery: ListQuery): Promise<SourcePageResponse> {
-    const { accessByTeam, teamIds } = await this.sourceTeams(userId);
-    return this.page(teamIds, true, listQuery, (teamId) => accessByTeam.get(teamId)!);
+    const viewer = await this.viewerOf(userId);
+    return this.page(this.sourceTeams(viewer), null, listQuery, viewer);
   }
 
   /**
@@ -166,43 +219,72 @@ export class SourcesService {
    * @returns       dung lượng
    */
   async mineStorage(userId: string): Promise<SourceStorageResponse> {
-    return this.storage((await this.sourceTeams(userId)).teamIds);
+    return this.storage(this.sourceTeams(await this.viewerOf(userId)));
   }
 
   /**
-   * Chủ thể ban hành gợi ý: có sẵn, rồi các chủ thể đã nhập ở nguồn mình xem được (theo tên).
+   * Chủ thể ban hành gợi ý: các chủ thể đã nhập ở nguồn mình xem được (theo tên).
    * @param userId  người xem
    * @returns       theo SourceIssuersResponseSchema
    */
   async issuers(userId: string): Promise<SourceIssuersResponse> {
-    const { teamIds } = await this.sourceTeams(userId);
-    const used = await this.prisma.source.findMany({ where: { teamId: { in: teamIds } }, select: { issuer: true }, distinct: ['issuer'], orderBy: { issuer: 'asc' } });
-    return { issuers: [...new Set([...DEFAULT_SOURCE_ISSUERS, ...used.map((source) => source.issuer)])] };
+    const teamIds = this.sourceTeams(await this.viewerOf(userId));
+    const used = await this.prisma.source.findMany({ where: sourcesOfTeams(teamIds), select: { issuer: true }, distinct: ['issuer'], orderBy: { issuer: 'asc' } });
+    return { issuers: used.map((source) => source.issuer) };
+  }
+
+  /**
+   * Các nhóm chia sẻ được (hộp Chia sẻ cho nhóm khác, ô Chia sẻ cho): nhóm mình ở và nhóm công khai, trừ nhóm cá nhân, theo tên.
+   * @param userId  người xem
+   * @returns       theo SourceShareTeamsResponseSchema
+   */
+  async shareTeams(userId: string): Promise<SourceShareTeamsResponse> {
+    const teams = await this.prisma.team.findMany({
+      where: { personal: false, OR: [{ members: { some: { userId } } }, { visibility: 'public' }] },
+      select: { id: true, name: true },
+    });
+    return { teams: teams.sort((first, second) => first.name.localeCompare(second.name, 'vi')) };
+  }
+
+  /**
+   * Danh sách chia sẻ sau khi lưu: các nhóm tích trong số nhóm mình thấy (trừ nhóm sở hữu), giữ các nhóm đã chia sẻ mà mình không thấy.
+   * @param ownerTeamId  nhóm sở hữu
+   * @param chosen       các nhóm tích
+   * @param current      các nhóm đang được chia sẻ
+   * @param userId       người lưu
+   * @returns            id các nhóm được chia sẻ
+   */
+  private async nextShares(ownerTeamId: string, chosen: readonly string[], current: readonly string[], userId: string): Promise<string[]> {
+    const shareable = new Set((await this.shareTeams(userId)).teams.map((team) => team.id));
+    shareable.delete(ownerTeamId);
+    return [...new Set([...chosen.filter((teamId) => shareable.has(teamId)), ...current.filter((teamId) => !shareable.has(teamId))])];
   }
 
   /**
    * Đọc một nguồn mình xem được.
    * @param sourceId  id nguồn
    * @param userId    người xem
-   * @returns         dòng nguồn, quyền ở nhóm sở hữu
+   * @returns         dòng nguồn, quyền ở nhóm sở hữu, người xem
    * @throws          ApiException 404 không có nguồn, hoặc không xem được
    */
-  private async findVisible(sourceId: string, userId: string): Promise<{ row: SourceRow; access: TeamAccess }> {
+  private async findVisible(sourceId: string, userId: string): Promise<{ row: SourceRow; view: SourceView; viewer: Viewer }> {
     const row = await this.prisma.source.findUnique({ where: { id: sourceId }, include: SOURCE_INCLUDE });
-    const access = row && (await sourceAccessOf(this.prisma, row.teamId, userId));
-    if (!row || !access) throw new ApiException(404, SOURCE_MESSAGES[404]);
-    return { row, access };
+    const viewer = await this.viewerOf(userId);
+    const view = row && this.viewOf(row, viewer);
+    if (!row || !view) throw new ApiException(404, SOURCE_MESSAGES[404]);
+    return { row, view, viewer };
   }
 
   /**
    * Trang nguồn kèm nội dung tóm tắt; đọc tệp gốc để biết Mất tệp, Tệp đã sửa.
    * @param row     dòng nguồn
-   * @param access  quyền của người xem
+   * @param view    quyền của người xem ở nhóm sở hữu
+   * @param viewer  người xem
    * @returns       theo SourceDetailSchema
    */
-  private async toDetail(row: SourceRow, access: TeamAccess): Promise<SourceDetail> {
+  private async toDetail(row: SourceRow, view: SourceView, viewer: Viewer): Promise<SourceDetail> {
     const { file } = await this.filesService.read(row.file);
-    return { ...this.toSummary(row, access, file), summary: row.summary as unknown as SourceDetail['summary'] };
+    return { ...this.toSummary(row, view, file, viewer), summary: row.summary as unknown as SourceDetail['summary'] };
   }
 
   /**
@@ -213,8 +295,28 @@ export class SourcesService {
    * @throws          ApiException 404 (findVisible)
    */
   async get(sourceId: string, userId: string): Promise<SourceDetail> {
-    const { row, access } = await this.findVisible(sourceId, userId);
-    return this.toDetail(row, access);
+    const { row, view, viewer } = await this.findVisible(sourceId, userId);
+    return this.toDetail(row, view, viewer);
+  }
+
+  /**
+   * Lưu danh sách nhóm được chia sẻ (hộp Chia sẻ cho nhóm khác).
+   * @param sourceId    id nguồn
+   * @param shareInput  các nhóm tích
+   * @param userId      người lưu
+   * @returns           nguồn sau khi lưu
+   * @throws            ApiException 404 không xem được · 403 không có Chia sẻ nguồn ở nhóm sở hữu
+   */
+  async share(sourceId: string, shareInput: ShareSourceRequest, userId: string): Promise<SourceDetail> {
+    const { row, view } = await this.findVisible(sourceId, userId);
+    if (!view.ownerAccess || !canShareSources(view.ownerAccess)) throw new ApiException(403, SOURCE_MESSAGES.shareForbidden);
+
+    const teamIds = await this.nextShares(row.teamId, shareInput.teamIds, row.shares.map((share) => share.team.id), userId);
+    await this.prisma.$transaction([
+      this.prisma.sourceShare.deleteMany({ where: { sourceId } }),
+      this.prisma.sourceShare.createMany({ data: teamIds.map((teamId) => ({ sourceId, teamId })) }),
+    ]);
+    return this.get(sourceId, userId);
   }
 
   /**
@@ -255,14 +357,16 @@ export class SourcesService {
    * @param upload       tệp gốc
    * @param userId       người thêm
    * @returns            nguồn vừa thêm
-   * @throws             ApiException 422 ô sai · 403 không có Thêm, sửa nguồn ở nhóm (không ở nhóm: 404)
+   * @throws             ApiException 422 ô sai · 403 không có Thêm, sửa nguồn ở nhóm, hoặc chọn Chia sẻ cho mà không có Chia sẻ nguồn (không ở nhóm: 404)
    */
   async create(sourceInput: CreateSourceRequest, upload: UploadedFile | null, userId: string): Promise<SourceDetail> {
     this.check(sourceInput, upload, true);
     const teamId = sourceInput.teamId ?? personalTeamId(userId);
-    const access = await sourceAccessOf(this.prisma, teamId, userId);
-    if (!access) throw new ApiException(404, SOURCE_MESSAGES[404]);
+    const access = (await this.viewerOf(userId)).accessByTeam.get(teamId);
+    if (!access || !canSources(access)) throw new ApiException(404, SOURCE_MESSAGES[404]);
     if (!canEditSources(access)) throw new ApiException(403, SOURCE_MESSAGES[403]);
+    if (sourceInput.sharedTeamIds.length && !canShareSources(access)) throw new ApiException(403, SOURCE_MESSAGES.shareForbidden);
+    const sharedTeamIds = await this.nextShares(teamId, sourceInput.sharedTeamIds, [], userId);
 
     const sourceId = await this.withNewFile(upload!, async (transaction, file) => {
       const created = await transaction.source.create({
@@ -276,6 +380,7 @@ export class SourcesService {
           summary: sourceInput.summary as unknown as Prisma.InputJsonValue,
           fileId: file.id,
           createdById: userId,
+          shares: { create: sharedTeamIds.map((sharedTeamId) => ({ teamId: sharedTeamId })) },
         },
       });
       return created.id;
@@ -293,8 +398,8 @@ export class SourcesService {
    * @throws             ApiException 404 không xem được · 403 không có Thêm, sửa nguồn · 422 ô sai
    */
   async update(sourceId: string, sourceInput: EditSourceRequest, upload: UploadedFile | null, userId: string): Promise<SourceDetail> {
-    const { row, access } = await this.findVisible(sourceId, userId);
-    if (!canEditSources(access)) throw new ApiException(403, SOURCE_MESSAGES[403]);
+    const { row, view } = await this.findVisible(sourceId, userId);
+    if (!view.ownerAccess || !canEditSources(view.ownerAccess)) throw new ApiException(403, SOURCE_MESSAGES[403]);
     this.check(sourceInput, upload, false);
 
     const fields = {

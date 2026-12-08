@@ -25,7 +25,7 @@ export function MySourcesPage() {
         tableId="sources.mine"
         source={MY_SOURCES_SOURCE}
         storagePath={ENDPOINTS.sources.mineStorage}
-        mine
+        viewTeamId={null}
         backTo={{ label: PAGE_LABEL.mySources, path: PAGE_PATH.mySources }}
         addButton={
           <Button variant="primary" onClick={() => setForm({ kind: 'add', teamId: null })}>
@@ -33,7 +33,7 @@ export function MySourcesPage() {
           </Button>
         }
       />
-      <SourceFormDialog target={form} onClose={() => setForm(null)} onSubmit={(sourceInput, teamId, file) => scheduleCreate({ ...sourceInput, teamId }, file!)} />
+      <SourceFormDialog target={form} onClose={() => setForm(null)} onSubmit={(sourceInput, placement, file) => scheduleCreate({ ...sourceInput, ...placement }, file!)} />
     </div>
   );
 }

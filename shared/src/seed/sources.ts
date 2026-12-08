@@ -1,13 +1,16 @@
 /* Dữ liệu mẫu: nguồn (theo seed-sources.js của bản mẫu, cùng mã nguồn, mã tệp). Loại nguồn tính theo tệp gốc.
    Tệp gốc chưa có nội dung thật: seed dev ghi một tệp mẫu lên ổ đĩa máy chủ (trình xem tệp ở 6d thay bằng nội dung mẫu).
    s10: tệp đã mất trên máy chủ (Mất tệp) · s11: tệp trên máy chủ đã sửa sau khi thêm (Tệp đã sửa).
-   Chưa có ở đây: chia sẻ cho nhóm khác (s4 chia sẻ cho Cộng tác viên: 6c), nguồn AI tạo (s4, s10: bước 9; tạm ghi người yêu cầu là người thêm),
+   s4 chia sẻ cho Cộng tác viên (như bản mẫu).
+   Chưa có ở đây: nguồn AI tạo (s4, s10: bước 9; tạm ghi người yêu cầu là người thêm),
    nguồn có tệp trên Google Drive (sd1, sd2: bước 7). */
 
 export interface SeedSource {
   id: string;
   /** nhóm sở hữu, mặc định Phòng Đào tạo */
   teamId: string;
+  /** các nhóm được chia sẻ */
+  sharedWith?: string[];
   title: string;
   issuer: string;
   /** ngày ban hành, giờ Việt Nam */
@@ -80,6 +83,7 @@ export const SEED_SOURCES: SeedSource[] = [
   }),
   ofTraining({
     id: 's4',
+    sharedWith: ['t2'],
     issuer: 'Phòng Đào tạo',
     createdBy: 'u1',
     createdAt: '2026-11-29T10:15',

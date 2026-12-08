@@ -1,6 +1,7 @@
-/* HỢP ĐỒNG nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn, chủ thể ban hành gợi ý; tệp gốc.
+/* HỢP ĐỒNG nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa, chia sẻ nguồn, chủ thể ban hành gợi ý; tệp gốc.
+   Chia sẻ: nhóm được chia sẻ xem, gắn vào việc, trích được; không sửa, xóa, chia sẻ tiếp được. Tên nhóm riêng tư mình không ở không trả về.
    Thêm / sửa nguồn gửi multipart/form-data: trường 'source' là JSON (CreateSourceRequest / EditSourceRequest), trường 'file' là tệp gốc (sửa: không gửi thì giữ tệp cũ).
-   Chưa có ở đây: chia sẻ (6c), gắn vào việc, trạng thái trích việc, lịch sử (6e), tổ hợp (6g), xóa (6h), tệp Google Drive (bước 7). */
+   Chưa có ở đây: gắn vào việc, trạng thái trích việc, lịch sử (6e), tổ hợp (6g), xóa (6h), tệp Google Drive (bước 7). */
 import { z } from 'zod';
 import { RichTextDocSchema } from '../aux-schema/rich-text';
 import { SOURCE_TYPES, SOURCE_TYPE_LABEL, type SourceType } from '../aux-schema/sources';
@@ -15,15 +16,19 @@ import { TaskTeamSchema, isVietnamTime } from './tasks';
 export const SOURCE_ENDPOINTS = {
   /** POST multipart (source: CreateSourceRequest, file) → SourceDetail (201): thêm nguồn vào nhóm đã chọn ở Thuộc nhóm (teamId null: nhóm cá nhân); cần Thêm, sửa nguồn ở nhóm đó */
   create: '/sources',
-  /** GET ?<một trang> → SourcePageResponse: Nguồn của tôi, nguồn ở mọi nhóm mình vào được Kho nguồn (kể cả nhóm cá nhân), cột theo sourceListFields(true) */
+  /** GET ?<một trang> → SourcePageResponse: Nguồn của tôi, nguồn ở mọi nhóm mình vào được Kho nguồn (kể cả nhóm cá nhân) và nguồn chia sẻ cho các nhóm đó, cột theo sourceListFields(null) */
   mine: '/sources/mine',
   /** GET → SourceStorageResponse: thẻ Dung lượng nguồn của Nguồn của tôi (mọi nguồn, không theo tìm, lọc) */
   mineStorage: '/sources/mine/storage',
-  /** GET → SourceIssuersResponse: chủ thể ban hành gợi ý (có sẵn, rồi các chủ thể đã nhập ở nguồn mình xem được) */
+  /** GET → SourceShareTeamsResponse: các nhóm chia sẻ được (nhóm mình ở và nhóm công khai, trừ nhóm cá nhân), theo tên */
+  shareTeams: '/sources/share-teams',
+  /** GET → SourceIssuersResponse: chủ thể ban hành gợi ý: các chủ thể đã nhập ở nguồn mình xem được, theo tên */
   issuers: '/sources/issuers',
   /** GET → SourceDetail: trang nguồn (404 khi không xem được) · PUT multipart (source: EditSourceRequest, file nếu thay tệp) → SourceDetail: sửa nguồn, cần Thêm, sửa nguồn ở nhóm của nguồn */
   source: '/sources/:sourceId',
-  /** GET ?<một trang> → SourcePageResponse: Kho nguồn của nhóm (một trong ba quyền nguồn), cột theo sourceListFields(false) */
+  /** PUT ShareSourceRequest → SourceDetail: lưu danh sách nhóm được chia sẻ, cần Chia sẻ nguồn ở nhóm sở hữu; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ */
+  shares: '/sources/:sourceId/shares',
+  /** GET ?<một trang> → SourcePageResponse: Kho nguồn của nhóm (một trong ba quyền nguồn): nguồn của nhóm và nguồn nhóm khác chia sẻ cho, cột theo sourceListFields(teamId) */
   team: '/teams/:teamId/sources',
   /** GET → SourceStorageResponse: thẻ Dung lượng nguồn của Kho nguồn (quyền như Kho nguồn) */
   teamStorage: '/teams/:teamId/sources/storage',
@@ -35,6 +40,13 @@ export const SOURCE_ENDPOINTS = {
  * @returns         vd '/sources/s1'
  */
 export const sourcePath = (sourceId: string) => SOURCE_ENDPOINTS.source.replace(':sourceId', encodeURIComponent(sourceId));
+
+/**
+ * Đường dẫn API lưu chia sẻ của một nguồn.
+ * @param sourceId  id nguồn
+ * @returns         vd '/sources/s1/shares'
+ */
+export const sourceSharesPath = (sourceId: string) => SOURCE_ENDPOINTS.shares.replace(':sourceId', encodeURIComponent(sourceId));
 
 /**
  * Đường dẫn API Kho nguồn của một nhóm.
@@ -71,8 +83,12 @@ export type SourceFile = z.infer<typeof SourceFileSchema>;
 /** Một nguồn ở danh sách. Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
 export const SourceSummarySchema = z.object({
   id: z.string(),
-  /** nhóm sở hữu (Thuộc nhóm); nhóm cá nhân: personal = true, tên "Cá nhân" */
+  /** nhóm sở hữu (Thuộc nhóm); nhóm cá nhân: personal = true, tên "Cá nhân" (của người khác: "Cá nhân của <tên>") */
   team: TaskTeamSchema,
+  /** các nhóm được chia sẻ mà mình thấy được (nhóm mình ở, nhóm công khai), theo tên */
+  shared: z.array(TaskTeamSchema),
+  /** mình chỉ thấy nguồn qua nhóm được chia sẻ (không xem được Kho nguồn của nhóm sở hữu): chỉ xem, trích */
+  viaShare: z.boolean(),
   title: z.string(),
   type: z.enum(SOURCE_TYPES),
   /** chủ thể ban hành */
@@ -85,6 +101,8 @@ export const SourceSummarySchema = z.object({
   createdAt: z.string(),
   /** người đang xem sửa được nguồn (Thêm, sửa nguồn ở nhóm sở hữu) */
   canEdit: z.boolean(),
+  /** người đang xem chia sẻ được nguồn (Chia sẻ nguồn ở nhóm sở hữu) */
+  canShare: z.boolean(),
 });
 export type SourceSummary = z.infer<typeof SourceSummarySchema>;
 
@@ -109,6 +127,18 @@ export const SourceStorageResponseSchema = z.object({
 });
 export type SourceStorageResponse = z.infer<typeof SourceStorageResponseSchema>;
 
+/** Một nhóm ở danh sách chia sẻ. */
+export const SourceShareTeamSchema = z.object({ id: z.string(), name: z.string() });
+export type SourceShareTeam = z.infer<typeof SourceShareTeamSchema>;
+
+/** Trả về từ GET /sources/share-teams. */
+export const SourceShareTeamsResponseSchema = z.object({ teams: z.array(SourceShareTeamSchema) });
+export type SourceShareTeamsResponse = z.infer<typeof SourceShareTeamsResponseSchema>;
+
+/** Body của PUT /sources/:sourceId/shares: các nhóm được chia sẻ (bỏ tích là thôi chia sẻ). */
+export const ShareSourceRequestSchema = z.object({ teamIds: z.array(z.string()).max(200) });
+export type ShareSourceRequest = z.infer<typeof ShareSourceRequestSchema>;
+
 /** Trả về từ GET /sources/issuers. */
 export const SourceIssuersResponseSchema = z.object({ issuers: z.array(z.string()) });
 export type SourceIssuersResponse = z.infer<typeof SourceIssuersResponseSchema>;
@@ -122,8 +152,9 @@ const sourceFields = {
   summary: RichTextDocSchema,
 };
 
-/** Trường 'source' của POST /sources. teamId: nhóm ở Thuộc nhóm; null = nhóm cá nhân. Không đổi được sau khi thêm. */
-export const CreateSourceRequestSchema = z.object({ teamId: z.string().nullable(), ...sourceFields });
+/** Trường 'source' của POST /sources. teamId: nhóm ở Thuộc nhóm; null = nhóm cá nhân. Không đổi được sau khi thêm.
+    sharedTeamIds: ô Chia sẻ cho (cần Chia sẻ nguồn ở nhóm sở hữu khi có nhóm). */
+export const CreateSourceRequestSchema = z.object({ teamId: z.string().nullable(), sharedTeamIds: z.array(z.string()).max(200).default([]), ...sourceFields });
 export type CreateSourceRequest = z.infer<typeof CreateSourceRequestSchema>;
 
 /** Trường 'source' của PUT /sources/:sourceId. */
@@ -180,6 +211,7 @@ export const SOURCE_LIST_QUERY_FIELDS = [
   { key: 'createdBy', type: 'select' },
   { key: 'createdAt', type: 'datetime' },
   { key: 'team', type: 'select' },
+  { key: 'owner', type: 'select' },
 ] as const;
 
 /** Cột Tệp gốc: nơi lưu (giá trị của ô, sắp xếp theo đây). Google Drive: bước 7. */
@@ -192,15 +224,21 @@ export const SOURCE_STORE_OPTIONS = [
   { value: 'edited', label: 'Tệp đã sửa' },
 ] as const;
 
+/** Lựa chọn lọc Thuộc ở Kho nguồn (bản mẫu): nguồn của nhóm, nguồn nhóm khác chia sẻ. */
+export const SOURCE_OWNER_OPTIONS = [
+  { value: 'own', label: 'Của nhóm' },
+  { value: 'shared', label: 'Nhóm khác chia sẻ' },
+] as const;
+
 /** Thứ tự bảng nguồn khi chưa chọn sắp xếp: ngày ban hành mới trước. */
 export const SOURCE_LIST_DEFAULT_SORTING: ListSortRule[] = [{ id: 'date', desc: true }];
 
 /**
  * Các cột của bảng nguồn (sources() của bản mẫu: Tên nguồn, Loại kèm đuôi tệp, Tệp gốc, Ban hành, Tạo).
- * @param mine  Nguồn của tôi: thêm cột Nhóm (dòng phụ dưới tên nguồn)
- * @returns     cột theo thứ tự ở bảng Sắp xếp / Lọc
+ * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc · Nguồn của tôi (null): thêm cột Nhóm (dòng phụ dưới tên nguồn; lọc khớp cả nhóm được chia sẻ)
+ * @returns           cột theo thứ tự ở bảng Sắp xếp / Lọc
  */
-export function sourceListFields(mine: boolean): TableField<SourceSummary>[] {
+export function sourceListFields(viewTeamId: string | null): TableField<SourceSummary>[] {
   const fields: TableField<SourceSummary>[] = [
     { key: 'title', label: 'Tên nguồn', type: 'text', getValue: (source) => source.title },
     {
@@ -226,7 +264,19 @@ export function sourceListFields(mine: boolean): TableField<SourceSummary>[] {
     { key: 'createdBy', label: 'Người tạo', type: 'select', getValue: (source) => source.createdBy?.id ?? null, getLabel: (source) => source.createdBy?.name ?? '' },
     { key: 'createdAt', label: 'Ngày tạo', type: 'datetime', getValue: (source) => source.createdAt },
   ];
-  return mine ? [...fields, { key: 'team', label: 'Nhóm', type: 'select', getValue: (source) => source.team.id, getLabel: (source) => source.team.name }] : fields;
+  const ownerOption = (source: SourceSummary) => SOURCE_OWNER_OPTIONS[source.team.id === viewTeamId ? 0 : 1];
+  if (viewTeamId === null) return [...fields, { key: 'team', label: 'Nhóm', type: 'select', getValue: (source) => source.team.id, getLabel: (source) => source.team.name }];
+  return [
+    ...fields,
+    {
+      key: 'owner',
+      label: 'Thuộc',
+      type: 'select',
+      getValue: (source) => ownerOption(source).value,
+      getLabel: (source) => ownerOption(source).label,
+      options: SOURCE_OWNER_OPTIONS,
+    },
+  ];
 }
 
 /* ---------- Câu thông báo ---------- */
@@ -243,8 +293,16 @@ export const SOURCE_MESSAGES = {
   fileRequired: 'Chọn tệp gốc.',
   fileType: (name: string) => `Tệp ${name} không đúng định dạng (${SOURCE_FILE_HINT}).`,
   fileTooBig: (name: string) => `Tệp ${name} lớn hơn ${SOURCE_FILE_MAX_MB} MB.`,
+  /** PUT chia sẻ (như bản mẫu) */
+  sharesSaved: 'Đã lưu chia sẻ',
   /** Thuộc nhóm: nhóm cá nhân */
   personalTeam: 'Cá nhân',
+  /** Thuộc nhóm: nhóm cá nhân của người khác (teamLabel của bản mẫu) */
+  personalTeamOf: (name: string) => `Cá nhân của ${name}`,
+  /** Ô Chia sẻ cho, hộp Chia sẻ cho nhóm khác */
+  shareHint: 'Nhóm được chia sẻ xem và trích việc được, không sửa, không xóa được.',
+  /** Không có quyền Chia sẻ nguồn ở nhóm sở hữu (403) */
+  shareForbidden: 'Bạn không có quyền chia sẻ nguồn của nhóm này.',
   /** Không có quyền Thêm, sửa nguồn ở nhóm (403) */
   403: 'Bạn không có quyền thêm, sửa nguồn ở nhóm này.',
   /** Không có nguồn, hoặc không xem được (404) */

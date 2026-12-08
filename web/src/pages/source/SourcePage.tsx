@@ -1,7 +1,8 @@
 /* Trang nguồn (#/nguon/<id>; sourcePage của bản mẫu, docs 06 mục Trang nguồn).
    Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
-   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở tệp ở thẻ mới; nhãn Mất tệp / Tệp đã sửa). Khung bên phải: Thông tin chung.
-   Chưa có ở đây: Công việc gắn nguồn này, trạng thái trích việc, Lịch sử (6e), Tổ hợp (6g), Chia sẻ (6c), Xóa (6h), trình xem tệp, transcript (6d), Tóm tắt bằng AI (bước 9). */
+   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở tệp ở thẻ mới; nhãn Mất tệp / Tệp đã sửa).
+   Khung bên phải: Thông tin chung · Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu; nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích).
+   Chưa có ở đây: Công việc gắn nguồn này, trạng thái trích việc, Lịch sử (6e), Tổ hợp (6g), Xóa (6h), trình xem tệp, transcript (6d), Tóm tắt bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type SourceDetail } from '@qlcv/shared';
@@ -12,10 +13,11 @@ import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
 import { EditIcon } from '../../components/FieldList';
-import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, useInfoPanel } from '../../components/InfoPanel';
+import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoRowList, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
 import { FileList, FileRow } from '../../features/files/FileRow';
+import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
 import { useSourceActions } from '../../features/sources/useSourceActions';
 import type { BackTarget } from '../../features/tasks/taskBack';
@@ -28,16 +30,18 @@ const SIDE_PANEL_TITLE = 'Thông tin nguồn';
 /** Khóa nhớ ẩn khung, nhớ thu gọn mục (dùng chung mọi nguồn). */
 const SIDE_PANEL_STORAGE_KEY = 'sourcePanel.hidden';
 const GENERAL_STORAGE_KEY = 'sourcePanel.general.collapsed';
+const SHARE_STORAGE_KEY = 'sourcePanel.share.collapsed';
 
 /**
- * Trang để quay về: trang vừa rời (danh sách gửi theo đường dẫn); mở thẳng đường dẫn thì Kho nguồn của nhóm sở hữu (nguồn cá nhân: Nguồn của tôi).
+ * Trang để quay về: trang vừa rời (danh sách gửi theo đường dẫn); mở thẳng đường dẫn thì Kho nguồn của nhóm sở hữu
+ * (nguồn cá nhân, nguồn chỉ thấy qua nhóm được chia sẻ: Nguồn của tôi).
  * @param source  nguồn (chưa tải xong: null)
  * @returns       trang để quay về
  */
 function useSourceBackTarget(source: SourceDetail | null): BackTarget {
   const state = useLocation().state as { backTo?: BackTarget } | null;
   if (state?.backTo) return state.backTo;
-  if (source && !source.team.personal) return { label: 'Kho nguồn', path: teamPagePath(source.team.id, 'sources') };
+  if (source && !source.team.personal && !source.viaShare) return { label: 'Kho nguồn', path: teamPagePath(source.team.id, 'sources') };
   return { label: PAGE_LABEL.mySources, path: PAGE_PATH.mySources };
 }
 
@@ -73,10 +77,10 @@ export function SourcePage() {
 function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton: ReactNode }) {
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const [editing, setEditing] = useState(false);
-  const { scheduleSave } = useSourceActions();
+  const [sharing, setSharing] = useState(false);
+  const { scheduleSave, scheduleShare } = useSourceActions();
 
   const generalRows: [string, ReactNode][] = [
-    ['Thuộc nhóm', source.team.name],
     ['Loại nguồn', SOURCE_TYPE_LABEL[source.type]],
     ['Chủ thể ban hành', source.issuer],
     ['Ngày ban hành', formatDateTime(source.date)],
@@ -117,14 +121,46 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
+          <ShareSection source={source} onShare={() => setSharing(true)} />
         </InfoPanel>
       </InfoPanelColumns>
 
       <SourceFormDialog
         target={editing ? { kind: 'edit', source } : null}
         onClose={() => setEditing(false)}
-        onSubmit={(sourceInput, _teamId, file) => scheduleSave(source.id, sourceInput, file)}
+        onSubmit={(sourceInput, _placement, file) => scheduleSave(source.id, sourceInput, file)}
       />
+      <ShareSourceDialog source={sharing ? source : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(source.id, source.title, teamIds)} />
     </div>
+  );
+}
+
+/**
+ * Mục Nhóm của khung bên phải (shareSec của bản mẫu): nhóm sở hữu, các nhóm được chia sẻ, nút Chia sẻ.
+ * @param source   nguồn
+ * @param onShare  mở hộp Chia sẻ cho nhóm khác
+ * @returns        mục thu gọn được
+ */
+function ShareSection({ source, onShare }: { source: SourceDetail; onShare: () => void }) {
+  const shareButton = source.canShare && (
+    <Button size="sm" className={styles.shareButton} onClick={onShare}>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="18" cy="5" r="3" />
+        <circle cx="6" cy="12" r="3" />
+        <circle cx="18" cy="19" r="3" />
+        <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+      </svg>
+      Chia sẻ
+    </Button>
+  );
+  const rows: [string, ReactNode][] = [
+    ['Thuộc nhóm', source.team.name],
+    ['Chia sẻ cho', source.shared.length ? source.shared.map((team) => team.name).join(', ') : <span className={styles.need}>Chưa chia sẻ</span>],
+  ];
+  return (
+    <PanelSection title="Nhóm" action={shareButton} storageKey={SHARE_STORAGE_KEY}>
+      <InfoRowList rows={rows} />
+      {source.viaShare && <p className={styles.note}>Nhóm {source.team.name} chia sẻ nguồn này cho nhóm bạn: xem và trích việc được, không sửa, không xóa được.</p>}
+    </PanelSection>
   );
 }

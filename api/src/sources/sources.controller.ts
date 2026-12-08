@@ -1,5 +1,6 @@
-/* Nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart: trường 'source' là JSON, trường 'file' là tệp gốc), chủ thể gợi ý.
-   GET /sources/mine, /sources/mine/storage, /sources/issuers khai báo trước GET /sources/:sourceId để không bị route có tham số bắt mất. */
+/* Nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart: trường 'source' là JSON, trường 'file' là tệp gốc),
+   chia sẻ nguồn, các nhóm chia sẻ được, chủ thể gợi ý.
+   GET /sources/mine, /sources/mine/storage, /sources/share-teams, /sources/issuers khai báo trước GET /sources/:sourceId để không bị route có tham số bắt mất. */
 import { Body, Controller, Get, Param, Post, Put, Query, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -11,15 +12,19 @@ import {
   SOURCE_FORM_PARTS,
   SOURCE_LIST_QUERY_FIELDS,
   SOURCE_MESSAGES,
+  ShareSourceRequestSchema,
   SourceDetailSchema,
   SourceIssuersResponseSchema,
   SourcePageResponseSchema,
+  SourceShareTeamsResponseSchema,
   SourceStorageResponseSchema,
   TEAM_PERMISSION_MESSAGES,
   canSources,
+  type ShareSourceRequest,
   type SourceDetail,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourceShareTeamsResponse,
   type SourceStorageResponse,
 } from '@qlcv/shared';
 import type { ZodType } from 'zod';
@@ -27,6 +32,7 @@ import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator'
 import { ApiException } from '../common/api-exception';
 import { readListQuery } from '../common/list-page';
 import { openApiSchemaOf } from '../common/swagger';
+import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
 import type { UploadedFile } from '../files/files.service';
 import { CurrentTeam, RequireTeam, type TeamContext } from '../teams/team-access.guard';
@@ -41,8 +47,11 @@ interface MulterFile {
 /** Nhận tệp gốc tới hơn cỡ tối đa một chút, để tệp quá cỡ được báo bằng câu của shared (422) thay cho lỗi 413 của multer. */
 const fileInterceptor = FileInterceptor(SOURCE_FORM_PARTS.file, { limits: { fileSize: (SOURCE_FILE_MAX_MB + 1) * 1048576 } });
 
-/** Cột của Kho nguồn: như Nguồn của tôi, trừ cột Nhóm. */
+/** Cột của Kho nguồn: thêm cột lọc Thuộc, không có cột Nhóm. */
 const TEAM_SOURCE_FIELDS = SOURCE_LIST_QUERY_FIELDS.filter((field) => field.key !== 'team');
+
+/** Cột của Nguồn của tôi: thêm cột Nhóm, không có cột lọc Thuộc. */
+const MINE_SOURCE_FIELDS = SOURCE_LIST_QUERY_FIELDS.filter((field) => field.key !== 'owner');
 
 /**
  * Đọc phần chữ (chuỗi JSON ở trường 'source') và tệp gốc của body multipart.
@@ -80,7 +89,7 @@ export class SourcesController {
   @Get(SOURCE_ENDPOINTS.mine)
   @ApiOkResponse({ schema: openApiSchemaOf(SourcePageResponseSchema) })
   listMine(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<SourcePageResponse> {
-    return this.sourcesService.listMine(user.id, readListQuery(queryParams, SOURCE_LIST_QUERY_FIELDS));
+    return this.sourcesService.listMine(user.id, readListQuery(queryParams, MINE_SOURCE_FIELDS));
   }
 
   /** @returns  thẻ Dung lượng nguồn của Nguồn của tôi */
@@ -88,6 +97,13 @@ export class SourcesController {
   @ApiOkResponse({ schema: openApiSchemaOf(SourceStorageResponseSchema) })
   mineStorage(@CurrentUser() user: User): Promise<SourceStorageResponse> {
     return this.sourcesService.mineStorage(user.id);
+  }
+
+  /** @returns  các nhóm chia sẻ được: nhóm mình ở và nhóm công khai, trừ nhóm cá nhân */
+  @Get(SOURCE_ENDPOINTS.shareTeams)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceShareTeamsResponseSchema) })
+  shareTeams(@CurrentUser() user: User): Promise<SourceShareTeamsResponse> {
+    return this.sourcesService.shareTeams(user.id);
   }
 
   /** @returns  chủ thể ban hành gợi ý */
@@ -105,8 +121,8 @@ export class SourcesController {
   @Get(SOURCE_ENDPOINTS.team)
   @RequireTeam(canSources, TEAM_PERMISSION_MESSAGES.sources)
   @ApiOkResponse({ schema: openApiSchemaOf(SourcePageResponseSchema) })
-  listTeam(@CurrentTeam() { team, access }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<SourcePageResponse> {
-    return this.sourcesService.listTeam(team.id, access, readListQuery(queryParams, TEAM_SOURCE_FIELDS));
+  listTeam(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<SourcePageResponse> {
+    return this.sourcesService.listTeam(team.id, user.id, readListQuery(queryParams, TEAM_SOURCE_FIELDS));
   }
 
   /**
@@ -135,7 +151,7 @@ export class SourcesController {
   /**
    * Thêm nguồn.
    * @returns  nguồn vừa thêm (201)
-   * @throws   422 ô sai, thiếu tệp gốc · 403 không có Thêm, sửa nguồn ở nhóm · 404 không ở nhóm
+   * @throws   422 ô sai, thiếu tệp gốc · 403 không có Thêm, sửa nguồn ở nhóm, hoặc Chia sẻ cho mà không có Chia sẻ nguồn · 404 không ở nhóm
    */
   @Post(SOURCE_ENDPOINTS.create)
   @UseInterceptors(fileInterceptor)
@@ -161,5 +177,20 @@ export class SourcesController {
   ): Promise<SourceDetail> {
     const { sourceInput, upload } = readSourceForm(body[SOURCE_FORM_PARTS.source], file, EditSourceRequestSchema);
     return this.sourcesService.update(sourceId, sourceInput, upload, user.id);
+  }
+
+  /**
+   * Lưu danh sách nhóm được chia sẻ.
+   * @returns  nguồn sau khi lưu
+   * @throws   404 không xem được · 403 không có Chia sẻ nguồn ở nhóm sở hữu · 422 body sai
+   */
+  @Put(SOURCE_ENDPOINTS.shares)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
+  share(
+    @CurrentUser() user: User,
+    @Param('sourceId') sourceId: string,
+    @Body(new ZodValidationPipe(ShareSourceRequestSchema, SOURCE_MESSAGES[422])) shareInput: ShareSourceRequest,
+  ): Promise<SourceDetail> {
+    return this.sourcesService.share(sourceId, shareInput, user.id);
   }
 }

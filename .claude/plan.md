@@ -44,7 +44,7 @@ Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Du
 |---|---|---|---|
 | 6a | Thêm nguồn, trang nguồn | Thêm / sửa nguồn, trang nguồn, tải tệp lên máy chủ, Mất tệp / Tệp đã sửa | ✓ |
 | 6b | Kho nguồn, Nguồn của tôi | Cột Tệp gốc, thẻ Dung lượng nguồn (phần Tổ hợp: 6g) | ✓ |
-| 6c | Chia sẻ nguồn | Ô Chia sẻ cho lúc thêm · hộp Chia sẻ cho nhóm khác ở trang nguồn · ẩn nhóm riêng tư mình không ở, giữ nhóm đã chia sẻ từ trước · nhóm được chia sẻ chỉ xem, gắn vào việc, trích · dòng phụ "Nhóm A chia sẻ" | |
+| 6c | Chia sẻ nguồn | Ô Chia sẻ cho, hộp Chia sẻ cho nhóm khác, nhóm được chia sẻ chỉ xem, dòng phụ "Nhóm A chia sẻ" | ✓ |
 | 6d | Trình xem tệp | Trình xem PDF / Word / Excel / ảnh / ghi âm (pdf.js, docx-preview, exceljs của Cổng) · ghi âm: nghe, lời thoại theo mốc giờ, dán / sửa / xóa transcript · xem trước Excel ở thẻ Thành viên (để sau từ 3c) | |
 | 6e | Gắn nguồn vào việc | Ô Nguồn ở form việc (chọn nguồn, thêm nguồn từ form việc: khóa Thuộc nhóm theo việc) · mục Công việc gắn nguồn này ở trang nguồn · trạng thái Đã / Chưa trích việc · lịch sử nguồn (tạo, gắn vào việc) | |
 | 6f | Đoạn trích | Chọn đoạn theo loại tệp (PDF / Word bôi đen, Excel kéo vùng ô, ghi âm theo lời thoại, ảnh kéo khung), lưu vị trí · sửa chữ đoạn trích · chế độ Xem / Thêm, ‹ › qua lại các đoạn · đoạn trích ở trang việc · `canEditCites` | |
