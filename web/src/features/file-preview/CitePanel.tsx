@@ -192,7 +192,7 @@ export function CitePanel({ preview, onLeave, pickState }: CitePanelProps) {
                     onChange={(event) => preview.setSearch(event.target.value)}
                   />
                 </label>
-                {groups.length > 1 && <TaskFilter preview={preview} />}
+                <TaskFilter preview={preview} />
               </div>
             )}
           </div>
