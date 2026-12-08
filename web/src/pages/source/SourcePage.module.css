@@ -10,6 +10,5 @@
 /* mục Nhóm: "Chưa chia sẻ" (need của bản mẫu), dòng ghi chú khi nguồn do nhóm khác chia sẻ (metaNote) */
 .need{color:var(--danger)}
 .note{margin:9px 0 0;color:var(--muted);font-size:12.5px}
-/* nút Chia sẻ ở đầu mục Nhóm: nút viền nhỏ có biểu tượng (thắng kiểu chữ xanh của nút đầu mục) */
-button.shareButton.shareButton{min-height:30px;padding:0 12px;border:1px solid var(--line-2);background:var(--surface);color:var(--fg);font-size:13px}
-button.shareButton.shareButton:hover{background:var(--hover)}
+/* nút Chia sẻ ở đầu mục Nhóm: chữ như nút đầu mục của bản mẫu, thêm biểu tượng chia sẻ bên trái */
+button.shareButton{display:inline-flex;align-items:center;gap:5px}
