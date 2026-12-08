@@ -29,6 +29,8 @@ export interface SeedTask {
   id: number;
   /** nhóm của việc, mặc định Phòng Đào tạo */
   teamId: string;
+  /** các nguồn gắn với việc (id nguồn mẫu; srcs của bản mẫu, việc thuộc tổ hợp: các nguồn của tổ hợp), gắn lúc thêm việc */
+  sources?: string[];
   /** nhóm công việc (key trong workGroups của nhóm, vd 'wg1'); không thuộc nhóm nào: bỏ trống */
   workGroup?: string;
   title: string;
@@ -143,6 +145,7 @@ export function seedMomentToVietnamTime(moment: SeedMoment, today: string): stri
 export const SEED_TASKS: readonly SeedTask[] = [
   {
     id: 1,
+    sources: ['s1'],
     teamId: 't1',
     workGroup: 'wg3',
     title: 'Cập nhật thời khóa biểu học kỳ II lên cổng thông tin',
@@ -155,6 +158,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 2,
+    sources: ['s2'],
     teamId: 't1',
     workGroup: 'wg2',
     title: 'Tổng hợp danh sách sinh viên đủ điều kiện xét tốt nghiệp đợt tháng 12',
@@ -167,6 +171,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 3,
+    sources: ['s3'],
     teamId: 't1',
     title: 'Rà soát đề cương học phần còn thiếu',
     content: 'Rà soát các đề cương học phần còn thiếu, đề nghị các khoa bổ sung. … Hạn nộp đề cương học phần bổ sung về Phòng: trước ngày 15/12/2026.',
@@ -178,6 +183,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 4,
+    sources: ['s1', 's11'],
     teamId: 't1',
     workGroup: 'wg3',
     title: 'Gửi thông báo đăng ký học phần học kỳ II cho sinh viên',
@@ -200,6 +206,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 5,
+    sources: ['s2'],
     teamId: 't1',
     title: 'Xử lý dứt điểm đơn xin miễn học phần tồn đọng',
     content: 'Đơn xin miễn học phần đang tồn khá nhiều, cần xử lý dứt điểm trong tuần tới. … Phần đơn miễn học phần, thứ Sáu này báo lại cho chị số đơn còn tồn.',
@@ -224,6 +231,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 6,
+    sources: ['s3'],
     teamId: 't1',
     workGroup: 'wg1',
     title: 'Lập kế hoạch tổ chức thi kết thúc học phần học kỳ I',
@@ -270,6 +278,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 8,
+    sources: ['s1', 's11'],
     teamId: 't1',
     title: 'Báo cáo tình hình học vụ tháng 11',
     content: 'Hoàn thành báo cáo tình hình học vụ tháng 11 gửi Ban giám hiệu.',
@@ -288,6 +297,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 9,
+    sources: ['s3'],
     teamId: 't1',
     title: 'Chuẩn bị hồ sơ kiểm định chương trình đào tạo',
     content: 'Chuẩn bị hồ sơ phục vụ kiểm định chương trình đào tạo.',
@@ -327,6 +337,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 11,
+    sources: ['s8'],
     teamId: 't1',
     workGroup: 'wg1',
     title: 'Lập danh sách sinh viên thi lại học kỳ I',
@@ -339,6 +350,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 12,
+    sources: ['s9'],
     teamId: 't1',
     workGroup: 'wg2',
     title: 'Lập lịch bảo vệ khóa luận tốt nghiệp đợt tháng 1/2027',
@@ -357,6 +369,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 13,
+    sources: ['s9'],
     teamId: 't1',
     workGroup: 'wg2',
     title: 'Thông báo lịch bảo vệ khóa luận cho sinh viên và giảng viên hướng dẫn',
@@ -369,6 +382,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 14,
+    sources: ['s10'],
     teamId: 't1',
     workGroup: 'wg1',
     title: 'In đề thi kết thúc học phần học kỳ I',
@@ -381,6 +395,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 15,
+    sources: ['s10'],
     teamId: 't1',
     workGroup: 'wg1',
     title: 'Phân công cán bộ coi thi học kỳ I',
@@ -393,6 +408,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 16,
+    sources: ['s20'],
     teamId: 't2',
     title: 'Trực fanpage tư vấn tuyển sinh văn bằng 2',
     content: 'Trả lời tin nhắn trên fanpage trong ngày, câu khó thì chuyển cho Phòng Đào tạo.',
@@ -411,6 +427,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 17,
+    sources: ['s20'],
     teamId: 't2',
     title: 'Trực bàn tư vấn tại sảnh A sáng thứ Bảy',
     content: 'Chuẩn bị tờ rơi, danh sách câu hỏi thường gặp; ghi lại số người đến hỏi.',
@@ -429,6 +446,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 18,
+    sources: ['s4'],
     teamId: 't2',
     title: 'Tổng hợp câu hỏi thường gặp về tuyển sinh văn bằng 2',
     content: 'Gom câu hỏi từ fanpage và bàn tư vấn, gửi Phòng Đào tạo cuối tuần.',

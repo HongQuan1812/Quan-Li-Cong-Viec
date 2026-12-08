@@ -1,12 +1,14 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
    phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc,
-   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (docs 05).
+   đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (docs 05), Công việc gắn nguồn này ở trang nguồn (docs 06).
+   Nguồn của việc: chọn ở form việc (sourceIds), dòng nguồn ở dòng việc (origin), mục Nguồn ở trang việc (sources).
    Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): tìm, Sắp xếp, Lọc theo các cột TASK_LIST_QUERY_FIELDS; mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…)
    hỏi bằng tham số group (ngoài bộ lọc của người dùng), tải từng trang khi cuộn; số việc của từng nhóm hỏi riêng (counts). Khung thống kê (Theo trạng thái, Theo nhóm) hỏi stats.
    Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
 import { TASK_EVENT_KINDS } from '../aux-schema/tasks--events';
+import { SOURCE_TYPES, SOURCE_TYPE_LABEL } from '../aux-schema/sources';
 import { TASK_ACCEPT_ROLES, TASK_SIGNUP_MARKS, TASK_STATUSES, TASK_STATUS_LABEL, TASK_STORED_STATUSES, type TaskStatus } from '../aux-schema/tasks--status';
 import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
 import { TASK_LIST_GROUPS, type TaskListGroup } from '../business-rules/tasks--list';
@@ -46,6 +48,15 @@ export const TASK_ENDPOINTS = {
   myTaskCalendar: '/tasks/mine/calendar',
   /** POST CreateTaskRequest → CreateTaskResponse (201): thêm việc cá nhân (Việc của tôi), mình làm, mình theo dõi */
   personalTasks: '/tasks/personal',
+  /** GET ?<một trang>&group=… (như teamTasks) → TaskPageResponse: Công việc gắn nguồn này (trang nguồn): việc gắn nguồn mà mình thấy được, ở mọi nhóm của mình;
+   *  không xem được nguồn thì 404 */
+  sourceTasks: '/sources/:sourceId/tasks',
+  /** GET ?search=…&filters=… → TaskGroupCountsResponse: số việc ở từng nhóm của Công việc gắn nguồn này */
+  sourceTaskCounts: '/sources/:sourceId/tasks/counts',
+  /** GET → TaskStatsResponse: Theo trạng thái của Công việc gắn nguồn này (để biết có Chờ duyệt ở bộ lọc; khung Theo nhóm rỗng) */
+  sourceTaskStats: '/sources/:sourceId/tasks/stats',
+  /** GET ?from&to&search&filters (như teamTaskCalendar) → TaskCalendarResponse: cách xem Lịch của Công việc gắn nguồn này */
+  sourceTaskCalendar: '/sources/:sourceId/tasks/calendar',
   /** GET → TaskDetail: trang việc; không thấy được thì 404 · PUT EditTaskRequest → TaskDetail: sửa việc (canEditTask; kèm đổi người: canReassignTask) ·
    *  DELETE → 204: xóa việc (canDeleteTask) */
   task: '/tasks/:taskId',
@@ -123,6 +134,21 @@ export function teamTaskArrangePath(teamId: string): string {
  */
 export function taskAssigneesPath(teamId: string): string {
   return TASK_ENDPOINTS.assignees.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API Công việc gắn nguồn này (trang nguồn) và số việc, thống kê, Lịch của nó.
+ * @param sourceId  id nguồn
+ * @returns         vd '/sources/s1/tasks', '/sources/s1/tasks/counts'…
+ */
+export function sourceTasksPaths(sourceId: string) {
+  const fill = (path: string) => path.replace(':sourceId', encodeURIComponent(sourceId));
+  return {
+    list: fill(TASK_ENDPOINTS.sourceTasks),
+    counts: fill(TASK_ENDPOINTS.sourceTaskCounts),
+    stats: fill(TASK_ENDPOINTS.sourceTaskStats),
+    calendar: fill(TASK_ENDPOINTS.sourceTaskCalendar),
+  };
 }
 
 /**
@@ -291,6 +317,23 @@ export type TaskGone = z.infer<typeof TaskGoneSchema>;
 export const TaskRegiveSchema = z.object({ at: z.string(), gone: z.array(TaskGoneSchema) });
 export type TaskRegive = z.infer<typeof TaskRegiveSchema>;
 
+/** Nguồn của việc ở dòng việc (taskOrigin của bản mẫu): nguồn gắn đầu tiên, tên và loại. Tổ hợp thêm ở 6g. */
+export const TaskOriginSchema = z.object({ title: z.string(), type: z.enum(SOURCE_TYPES) });
+export type TaskOrigin = z.infer<typeof TaskOriginSchema>;
+
+/** Một nguồn ở mục Nguồn của trang việc: tên, loại, chủ thể, ngày ban hành, tệp gốc (Mất tệp, Tệp đã sửa theo lần kiểm gần nhất). */
+export const TaskSourceSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  type: z.enum(SOURCE_TYPES),
+  issuer: z.string(),
+  date: z.string(),
+  file: z.object({ name: z.string(), missing: z.boolean(), changedAt: z.string().nullable() }),
+  /** người đang xem mở được trang nguồn (có quyền xem nguồn ở nhóm của việc); không: chỉ hiện tên */
+  viewable: z.boolean(),
+});
+export type TaskSource = z.infer<typeof TaskSourceSchema>;
+
 /** Một việc ở danh sách (dòng việc). Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
 export const TaskSummarySchema = z.object({
   /** số tăng dần, hiện là "Công việc #5" */
@@ -337,6 +380,8 @@ export const TaskSummarySchema = z.object({
   signupCount: z.number().int().min(0),
   /** cho tự đăng kí: tình trạng của người đang xem (đã đăng kí · đã đọc); chưa làm gì, giao cho người: null */
   mySignup: z.enum(TASK_SIGNUP_MARKS).nullable(),
+  /** nguồn của việc (dòng nguồn ở dòng việc); không gắn nguồn: null */
+  origin: TaskOriginSchema.nullable(),
 });
 export type TaskSummary = z.infer<typeof TaskSummarySchema>;
 
@@ -396,6 +441,8 @@ export const TaskDetailSchema = TaskSummarySchema.extend({
   reports: z.array(TaskReportSchema),
   /** mục Đăng kí: việc cho tự đăng kí đã mở (kể cả đã chốt người); việc giao cho người, việc Chờ duyệt: null */
   signupPeople: TaskSignupPeopleSchema.nullable(),
+  /** mục Nguồn: các nguồn gắn với việc, theo thứ tự gắn */
+  sources: z.array(TaskSourceSchema),
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 
@@ -432,11 +479,14 @@ export type ArrangeTasksResponse = z.infer<typeof ArrangeTasksResponseSchema>;
  * Các cột của danh sách việc (ô tìm, Sắp xếp, Lọc; docs 04, mục Bảng việc, thống kê). Ngày giờ là giờ Việt Nam.
  * createdBy: id người tạo, việc AI đề xuất là TASK_AI_CREATOR · due: Thời hạn (hạn chót; khung thời gian: lúc kết thúc) · status: trạng thái hiện ·
  * doer: một trong các người thực hiện · person: người theo dõi hoặc một người thực hiện · team: nhóm của việc (Việc của tôi) ·
- * workGroup: nhóm công việc hiện ở trang đó (thẻ Phân công: của nhóm; Việc của tôi: của tôi), ô trống = Chưa có nhóm công việc.
+ * workGroup: nhóm công việc hiện ở trang đó (thẻ Phân công: của nhóm; Việc của tôi: của tôi), ô trống = Chưa có nhóm công việc ·
+ * source: tên các nguồn của việc (gõ chữ để lọc; sắp xếp theo nguồn gắn đầu tiên) · originType: Loại nguồn của nguồn gắn đầu tiên, ô trống = Không có nguồn.
  */
 export const TASK_LIST_QUERY_FIELDS = [
   { key: 'title', type: 'text' },
   { key: 'workGroup', type: 'select' },
+  { key: 'source', type: 'text' },
+  { key: 'originType', type: 'select' },
   { key: 'createdBy', type: 'select' },
   { key: 'createdAt', type: 'datetime' },
   { key: 'due', type: 'datetime' },
@@ -483,6 +533,16 @@ export function taskListFields({ mine, showsProposed, workGroups }: { mine: bool
   const fields: TableField<TaskSummary>[] = [
     { key: 'title', label: 'Công việc', type: 'text', getValue: (task) => task.title },
     { key: 'workGroup', label: 'Nhóm công việc', type: 'select', getValue: (task) => workGroupOf(task)?.id ?? null, getLabel: (task) => workGroupOf(task)?.name ?? '', options: workGroups },
+    { key: 'source', label: 'Nguồn', type: 'text', getValue: (task) => task.origin?.title ?? null },
+    {
+      key: 'originType',
+      label: 'Loại nguồn',
+      type: 'select',
+      getValue: (task) => task.origin?.type ?? null,
+      getLabel: (task) => (task.origin ? SOURCE_TYPE_LABEL[task.origin.type] : ''),
+      options: SOURCE_TYPES.map((type) => ({ value: type, label: SOURCE_TYPE_LABEL[type] })),
+      getOrder: (task) => (task.origin ? SOURCE_TYPES.indexOf(task.origin.type) : SOURCE_TYPES.length),
+    },
     {
       key: 'createdBy',
       label: 'Tạo',
@@ -606,6 +666,9 @@ export type TaskPlan = z.infer<typeof TaskPlanSchema>;
 export const TaskWorkGroupInputSchema = z.union([z.object({ id: z.string() }), z.object({ name: z.string() })]).nullable();
 export type TaskWorkGroupInput = z.infer<typeof TaskWorkGroupInputSchema>;
 
+/** Các nguồn gắn với việc (ô Nguồn): nguồn của nhóm của việc hoặc nhóm khác chia sẻ cho; việc cá nhân: nguồn ở Nguồn của tôi. */
+export const TaskSourceIdsSchema = z.array(z.string()).max(50);
+
 /** Body của POST thêm việc (form Thêm việc mới): tên, nội dung, nhóm công việc, phân công, thời gian. Nhóm cá nhân bỏ qua phân công (mình làm, mình theo dõi). */
 export const CreateTaskRequestSchema = TaskPlanSchema.extend({
   title: z.string().trim(),
@@ -613,6 +676,8 @@ export const CreateTaskRequestSchema = TaskPlanSchema.extend({
   workGroup: TaskWorkGroupInputSchema,
   /** khung thời gian lặp lại: Tạo thành một việc / mỗi buổi một việc; không lặp thì bỏ qua */
   split: z.enum(TASK_SPLIT_MODES),
+  /** ô Nguồn: các nguồn gắn với việc (form chọn một nguồn; tổ hợp ở 6g). Cần quyền xem nguồn ở nhóm của việc */
+  sourceIds: TaskSourceIdsSchema.default([]),
 });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 
@@ -625,6 +690,8 @@ export const EditTaskRequestSchema = TaskTimeSchema.extend({
   content: RichTextDocSchema,
   workGroup: TaskWorkGroupInputSchema,
   people: TaskPeopleSchema.nullable(),
+  /** ô Nguồn: các nguồn mới của việc; form không có ô Nguồn (không có quyền xem nguồn): null, giữ nguyên */
+  sourceIds: TaskSourceIdsSchema.nullable().default(null),
 });
 export type EditTaskRequest = z.infer<typeof EditTaskRequestSchema>;
 
@@ -870,6 +937,10 @@ export const TASK_MESSAGES = {
   doersNotFinished: 'Còn người thực hiện chưa báo xong phần việc.',
   /** Lí do khóa nút Xác nhận hoàn thành (title của nút, như bản mẫu) */
   completeLocked: 'Chờ tất cả người thực hiện báo xong',
+  /** Gắn nguồn mà không có quyền xem nguồn ở nhóm của việc (403) */
+  sourceForbidden: 'Bạn cần quyền Xem nguồn ở nhóm này để gắn nguồn vào việc.',
+  /** Nguồn không có, hoặc nhóm của việc không dùng được (không của nhóm, không được chia sẻ cho nhóm) (422) */
+  sourceNotAllowed: 'Nguồn không còn, hoặc nhóm của việc không dùng được nguồn này.',
   /** Việc không có, hoặc mình không thấy được (404) */
   404: 'Không có công việc này, hoặc bạn không xem được.',
   /** Body sai định dạng (422) */

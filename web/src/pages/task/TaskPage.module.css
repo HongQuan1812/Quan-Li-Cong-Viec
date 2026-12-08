@@ -18,6 +18,15 @@
 /* một mục bên trái (Nội dung…) */
 .section{display:grid;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;min-width:0}
 .section h2{margin:0;font-size:17px;font-weight:600}
+/* mục Nguồn (.srcItem của bản mẫu): ô biểu tượng loại nguồn trước tên, dòng phụ */
+.sources{list-style:none;margin:-8px 0;padding:0}
+.sourceItem{display:grid;grid-template-columns:36px minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:start;padding:8px 0;font-size:14px}
+.sourceItem+.sourceItem{border-top:1px solid var(--line)}
+.sourceItem>*{grid-column:2}
+.sourceIcon{grid-column:1!important;grid-row:1/span 2;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.sourceName{font-weight:500;color:var(--fg);text-decoration:none;overflow-wrap:anywhere}
+a.sourceName:hover{text-decoration:underline}
+.sourceItem small{font-size:12px;color:var(--muted)}
 
 /* đầu mục có nút bên phải (.dsecHead của bản mẫu), vd Nội dung · Sửa; nút chữ như .psecAction */
 .sectionHeadRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}

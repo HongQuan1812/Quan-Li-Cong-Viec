@@ -1,8 +1,9 @@
 /* Đọc công việc (docs 04): việc của nhóm (thẻ Phân công), Việc của tôi (một trang, số việc từng nhóm của danh sách, số việc từng nhóm công việc,
-   thống kê Theo trạng thái / Theo nhóm), trang việc.
+   thống kê Theo trạng thái / Theo nhóm), Công việc gắn nguồn này (trang nguồn, docs 06), trang việc.
    Chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask / isMyTask của shared; danh sách lọc ở database: task-list-source.ts); việc không thấy được thì như không có (404). */
 import { Injectable } from '@nestjs/common';
 import {
+  SOURCE_MESSAGES,
   TASK_LIST_GROUPS,
   TASK_LOAD_STATUSES,
   TASK_MESSAGES,
@@ -25,7 +26,8 @@ import {
 import { ApiException } from '../common/api-exception';
 import { countListByField, filterOptionsOf, findListIds, findListPage, sortByIds, type ListCriteria, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
-import { countTeamLoads, myTaskListSource, teamTaskListSource, withCalendarRange, withListGroup } from './task-list-source';
+import { accessByTeamOf, sourceViewFrom } from '../sources/source-access';
+import { countTeamLoads, myTaskListSource, sourceTaskListSource, teamTaskListSource, withCalendarRange, withListGroup } from './task-list-source';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 
 @Injectable()
@@ -248,6 +250,69 @@ export class TasksService {
     const accessByTeam = new Map(members.map((member) => [member.teamId, teamAccessOfMember(member, userId)]));
     const approveTeamIds = [...accessByTeam].filter(([, access]) => canApproveTask(access)).map(([teamId]) => teamId);
     return { source: myTaskListSource(userId, [...accessByTeam.keys()], approveTeamIds), accessByTeam, members };
+  }
+
+  /**
+   * Nguồn danh sách Công việc gắn nguồn này, kèm quyền của mình ở từng nhóm.
+   * @param sourceId  id nguồn
+   * @param userId    id người đang xem
+   * @returns         nguồn danh sách, quyền theo id nhóm
+   * @throws          ApiException 404 không có nguồn, hoặc mình không xem được nguồn
+   */
+  private async linkedSource(sourceId: string, userId: string) {
+    const accessByTeam = await accessByTeamOf(this.prisma, userId);
+    const source = await this.prisma.source.findUnique({ where: { id: sourceId }, select: { teamId: true, shares: { select: { teamId: true } } } });
+    if (!source || !sourceViewFrom(accessByTeam, source.teamId, source.shares.map((share) => share.teamId))) throw new ApiException(404, SOURCE_MESSAGES[404]);
+    return { source: sourceTaskListSource(sourceId, userId, accessByTeam), accessByTeam };
+  }
+
+  /**
+   * Một trang Công việc gắn nguồn này (trang nguồn): việc gắn nguồn mình thấy được, ở mọi nhóm của mình.
+   * @param sourceId   id nguồn
+   * @param userId     id người đang xem
+   * @param listQuery  trang, số dòng, tìm, sắp xếp, lọc
+   * @param group      nhóm của danh sách; cả danh sách: undefined
+   * @returns          theo TaskPageResponseSchema
+   */
+  async listSourceTasks(sourceId: string, userId: string, listQuery: ListQuery, group: TaskListGroup | undefined): Promise<TaskPageResponse> {
+    const { source, accessByTeam } = await this.linkedSource(sourceId, userId);
+    return this.taskPage(source, { ...listQuery, filters: withListGroup(listQuery.filters, group) }, (teamId) => accessByTeam.get(teamId)!, userId);
+  }
+
+  /**
+   * Số việc khớp lọc ở từng nhóm của Công việc gắn nguồn này.
+   * @param sourceId  id nguồn
+   * @param userId    id người đang xem
+   * @param criteria  tìm, lọc
+   * @returns         theo TaskGroupCountsResponseSchema
+   */
+  async countSourceTasks(sourceId: string, userId: string, criteria: ListCriteria): Promise<TaskGroupCountsResponse> {
+    return this.groupCounts((await this.linkedSource(sourceId, userId)).source, criteria);
+  }
+
+  /**
+   * Cách xem Lịch của Công việc gắn nguồn này.
+   * @param sourceId   id nguồn
+   * @param userId     id người đang xem
+   * @param listQuery  tìm, lọc
+   * @param range      khoảng ngày
+   * @returns          theo TaskCalendarResponseSchema
+   */
+  async sourceTaskCalendar(sourceId: string, userId: string, listQuery: ListQuery, range: TaskCalendarRange): Promise<TaskCalendarResponse> {
+    const { source, accessByTeam } = await this.linkedSource(sourceId, userId);
+    return this.calendarTasks(withCalendarRange(source, range), listQuery, (teamId) => accessByTeam.get(teamId)!, userId);
+  }
+
+  /**
+   * Theo trạng thái của Công việc gắn nguồn này (lựa chọn cột Trạng thái của bộ lọc); không có khung Theo nhóm.
+   * @param sourceId  id nguồn
+   * @param userId    id người đang xem
+   * @returns         theo TaskStatsResponseSchema (teams rỗng)
+   */
+  async sourceTaskStats(sourceId: string, userId: string): Promise<TaskStatsResponse> {
+    const { source, accessByTeam } = await this.linkedSource(sourceId, userId);
+    const showsProposed = [...accessByTeam.values()].some((access) => !access.personal && (canApproveTask(access) || canSeeAllTasks(access)));
+    return { statuses: await this.statusCounts(source), showsProposed, teams: [] };
   }
 
   /**

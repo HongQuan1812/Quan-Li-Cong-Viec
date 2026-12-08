@@ -16,6 +16,7 @@ import {
   useRegisterTask,
   useUnregisterTask,
 } from '../../api/tasks';
+import { useCreateSource } from '../../api/sources';
 import { taskPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
@@ -23,6 +24,7 @@ import { createKeyStore } from '../../lib/keyStore';
 import { ROW_LEAVE_MS, leaveRow, stayRow } from '../../lib/rowLeave';
 import { useUndoable } from '../undo/UndoProvider';
 import { taskKey } from './taskKey';
+import { taskSourceIdsOf, type TaskSourceDraft } from './taskSourceDraft';
 
 /**
  * Tên hộp chờ từ câu báo xong (như change() của bản mẫu): bỏ chữ "Đã" đầu câu.
@@ -58,6 +60,7 @@ export function useTaskActions() {
   const finishTask = useFinishTask();
   const completeTask = useCompleteTask();
   const editTask = useEditTask();
+  const createSource = useCreateSource();
   const reassignTask = useReassignTask();
   const addTaskReport = useAddTaskReport();
   const deleteTask = useDeleteTask();
@@ -122,8 +125,15 @@ export function useTaskActions() {
     scheduleUnregister: (task: TaskSummary) => schedule(task, TASK_MESSAGES.unregistered, () => unregisterTask.mutateAsync(task.id)),
     /** Đã đọc: báo đã biết việc, chưa đăng kí. */
     scheduleMarkRead: (task: TaskSummary) => schedule(task, TASK_MESSAGES.markedRead, () => markTaskRead.mutateAsync(task.id)),
-    /** Sửa việc (hộp Sửa công việc). */
-    scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest) => schedule(task, TASK_MESSAGES.saved, () => editTask.mutateAsync({ taskId: task.id, taskInput })),
+    /**
+     * Sửa việc (hộp Sửa công việc).
+     * @param sourceDraft  ô Nguồn (form có ô Nguồn): hết giờ mới lưu nguồn mới (nếu có), rồi gửi các nguồn; không có ô Nguồn: null, giữ nguyên nguồn
+     */
+    scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest, sourceDraft: TaskSourceDraft | null) =>
+      schedule(task, TASK_MESSAGES.saved, async () => {
+        const sourceIds = sourceDraft && (await taskSourceIdsOf(sourceDraft, (newSource) => createSource.mutateAsync(newSource)));
+        return editTask.mutateAsync({ taskId: task.id, taskInput: { ...taskInput, sourceIds } });
+      }),
     /** Đổi người của việc đã giao (hộp Đổi người). */
     scheduleReassign: (task: TaskSummary, people: TaskPeople) => schedule(task, TASK_MESSAGES.reassigned, () => reassignTask.mutateAsync({ taskId: task.id, people })),
     /** Gửi báo cáo tiến độ (hộp Thêm báo cáo tiến độ). */

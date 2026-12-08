@@ -3,14 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ENDPOINTS, myWorkGroupPath, taskMyWorkGroupPath, teamWorkGroupPath, teamWorkGroupsPath, type TaskDetail, type WorkGroup, type WorkGroupListResponse } from '@qlcv/shared';
 import { apiFetch } from './client';
-import { TASKS_KEY, type TaskListScope } from './tasks';
+import { TASKS_KEY, type WorkGroupScope } from './tasks';
 
 /**
  * Đường dẫn API danh sách nhóm công việc, một nhóm công việc.
  * @param scope  của nhóm nào; 'mine' = nhóm công việc của tôi
  * @returns      listPath; itemPath(id)
  */
-function workGroupApi(scope: TaskListScope) {
+function workGroupApi(scope: WorkGroupScope) {
   return scope === 'mine'
     ? { listPath: ENDPOINTS.workGroups.myWorkGroups, itemPath: myWorkGroupPath }
     : { listPath: teamWorkGroupsPath(scope.teamId), itemPath: (workGroupId: string) => teamWorkGroupPath(scope.teamId, workGroupId) };
@@ -21,7 +21,7 @@ function workGroupApi(scope: TaskListScope) {
  * @param scope  của nhóm nào; 'mine' = của tôi
  * @returns      khóa TanStack Query
  */
-const workGroupsKey = (scope: TaskListScope) => [...TASKS_KEY, 'work-groups', scope === 'mine' ? scope : scope.teamId] as const;
+const workGroupsKey = (scope: WorkGroupScope) => [...TASKS_KEY, 'work-groups', scope === 'mine' ? scope : scope.teamId] as const;
 
 /**
  * Nhóm công việc của một nhóm / của tôi, kèm số việc mình thấy được, sửa được không.
@@ -29,7 +29,7 @@ const workGroupsKey = (scope: TaskListScope) => [...TASKS_KEY, 'work-groups', sc
  * @param enabled  false: chưa tải
  * @returns        kết quả useQuery
  */
-export function useWorkGroups(scope: TaskListScope, enabled = true) {
+export function useWorkGroups(scope: WorkGroupScope, enabled = true) {
   const { listPath } = workGroupApi(scope);
   return useQuery({ queryKey: workGroupsKey(scope), queryFn: () => apiFetch<WorkGroupListResponse>(listPath), enabled });
 }
@@ -41,7 +41,7 @@ export function useWorkGroups(scope: TaskListScope, enabled = true) {
 export function useCreateWorkGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ scope, name }: { scope: TaskListScope; name: string }) => apiFetch<WorkGroup>(workGroupApi(scope).listPath, { method: 'POST', body: JSON.stringify({ name }) }),
+    mutationFn: ({ scope, name }: { scope: WorkGroupScope; name: string }) => apiFetch<WorkGroup>(workGroupApi(scope).listPath, { method: 'POST', body: JSON.stringify({ name }) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   });
 }
@@ -53,7 +53,7 @@ export function useCreateWorkGroup() {
 export function useRenameWorkGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ scope, workGroupId, name }: { scope: TaskListScope; workGroupId: string; name: string }) =>
+    mutationFn: ({ scope, workGroupId, name }: { scope: WorkGroupScope; workGroupId: string; name: string }) =>
       apiFetch<WorkGroup>(workGroupApi(scope).itemPath(workGroupId), { method: 'PUT', body: JSON.stringify({ name }) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   });
@@ -66,7 +66,7 @@ export function useRenameWorkGroup() {
 export function useDeleteWorkGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ scope, workGroupId }: { scope: TaskListScope; workGroupId: string }) => apiFetch<void>(workGroupApi(scope).itemPath(workGroupId), { method: 'DELETE' }),
+    mutationFn: ({ scope, workGroupId }: { scope: WorkGroupScope; workGroupId: string }) => apiFetch<void>(workGroupApi(scope).itemPath(workGroupId), { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
   });
 }

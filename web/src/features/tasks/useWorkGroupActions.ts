@@ -1,7 +1,7 @@
 /* Thao tác với nhóm công việc chờ 10 giây hoàn tác rồi mới gửi (như change() của bản mẫu): tạo, đổi tên, xóa (khung Theo nhóm công việc);
    gắn / bỏ nhóm công việc của tôi cho một việc, tạo mới rồi gắn luôn (ô chọn ở trang việc). Trong lúc chờ dòng mờ đi; xong hoặc hoàn tác thì dòng chớp sáng. */
 import { WORK_GROUP_MESSAGES, type TaskSummary, type WorkGroup } from '@qlcv/shared';
-import type { TaskListScope } from '../../api/tasks';
+import type { WorkGroupScope } from '../../api/tasks';
 import { useCreateWorkGroup, useDeleteWorkGroup, useRenameWorkGroup, useSetMyWorkGroup } from '../../api/workGroups';
 import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
@@ -13,7 +13,7 @@ import { useUndoable } from '../undo/UndoProvider';
  * @param workGroupId  id nhóm công việc (đang tạo: 'moi:<tên>')
  * @returns            vd 'nhom-cong-viec:t1:t1-wg1'
  */
-export const workGroupUndoKey = (scope: TaskListScope, workGroupId: string) => `nhom-cong-viec:${scope === 'mine' ? scope : scope.teamId}:${workGroupId}`;
+export const workGroupUndoKey = (scope: WorkGroupScope, workGroupId: string) => `nhom-cong-viec:${scope === 'mine' ? scope : scope.teamId}:${workGroupId}`;
 
 /**
  * Khóa chờ của ô Nhóm công việc của tôi ở trang một việc.
@@ -60,7 +60,7 @@ export function useWorkGroupActions() {
 
   return {
     /** Tạo nhóm công việc. */
-    scheduleCreate: (scope: TaskListScope, name: string) =>
+    scheduleCreate: (scope: WorkGroupScope, name: string) =>
       schedule(
         workGroupUndoKey(scope, `moi:${name}`),
         `Tạo nhóm công việc “${name}”`,
@@ -68,7 +68,7 @@ export function useWorkGroupActions() {
         WORK_GROUP_MESSAGES.created(name),
       ),
     /** Đổi tên nhóm công việc. */
-    scheduleRename: (scope: TaskListScope, workGroup: WorkGroup, name: string) =>
+    scheduleRename: (scope: WorkGroupScope, workGroup: WorkGroup, name: string) =>
       schedule(
         workGroupUndoKey(scope, workGroup.id),
         `Đổi tên nhóm công việc “${workGroup.name}”`,
@@ -79,7 +79,7 @@ export function useWorkGroupActions() {
      * Xóa nhóm công việc: các việc về Chưa có nhóm công việc.
      * @param taskCount  số việc đang thuộc nhóm (ghi vào câu báo)
      */
-    scheduleDelete: (scope: TaskListScope, workGroup: WorkGroup, taskCount: number) =>
+    scheduleDelete: (scope: WorkGroupScope, workGroup: WorkGroup, taskCount: number) =>
       schedule(
         workGroupUndoKey(scope, workGroup.id),
         `Xóa nhóm công việc “${workGroup.name}”`,

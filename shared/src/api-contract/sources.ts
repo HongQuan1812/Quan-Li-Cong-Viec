@@ -1,10 +1,12 @@
 /* HỢP ĐỒNG nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa, chia sẻ nguồn, chủ thể ban hành gợi ý; tệp gốc.
    Chia sẻ: nhóm được chia sẻ xem, gắn vào việc, trích được; không sửa, xóa, chia sẻ tiếp được. Tên nhóm riêng tư mình không ở không trả về.
    Thêm / sửa nguồn gửi multipart/form-data: trường 'source' là JSON (CreateSourceRequest / EditSourceRequest), trường 'file' là tệp gốc (sửa: không gửi thì giữ tệp cũ).
-   Chưa có ở đây: gắn vào việc, trạng thái trích việc, lịch sử (6e), tổ hợp (6g), xóa (6h), tệp Google Drive (bước 7). */
+   Trạng thái trích việc, số việc, Lịch sử chỉ tính việc mình xem được (docs 03). Ô Nguồn của form việc lấy danh sách nguồn chọn được ở pick.
+   Chưa có ở đây: tổ hợp (6g), xóa (6h), tệp Google Drive (bước 7). */
 import { z } from 'zod';
 import { RichTextDocSchema } from '../aux-schema/rich-text';
-import { SOURCE_TYPES, SOURCE_TYPE_LABEL, type SourceType } from '../aux-schema/sources';
+import { SOURCE_EXTRACT_LABEL, SOURCE_EXTRACT_STATUSES, SOURCE_TYPES, SOURCE_TYPE_LABEL, type SourceType } from '../aux-schema/sources';
+import { TASK_STATUSES } from '../aux-schema/tasks--status';
 import type { ListSortRule } from '../aux-schema/lists';
 import type { TableField } from '../business-rules/lists--query';
 import { SOURCE_FILE_HINT, SOURCE_FILE_MAX_MB, fileExtension, sourceTypeOf } from '../business-rules/sources';
@@ -23,6 +25,9 @@ export const SOURCE_ENDPOINTS = {
   mineStorage: '/sources/mine/storage',
   /** GET → SourceShareTeamsResponse: các nhóm chia sẻ được (nhóm mình ở và nhóm công khai, trừ nhóm cá nhân), theo tên */
   shareTeams: '/sources/share-teams',
+  /** GET ?teamId=<nhóm của việc; việc cá nhân: bỏ trống> → SourcePickResponse: ô Nguồn của form việc: nguồn chọn được (nguồn của nhóm và nguồn chia sẻ cho nhóm;
+   *  việc cá nhân: Nguồn của tôi), ngày ban hành mới trước, kèm có được xem / thêm nguồn ở nhóm đó không */
+  pick: '/sources/pick',
   /** GET → SourceIssuersResponse: chủ thể ban hành gợi ý: các chủ thể đã nhập ở nguồn mình xem được, theo tên */
   issuers: '/sources/issuers',
   /** GET → SourceDetail: trang nguồn (404 khi không xem được) · PUT multipart (source: EditSourceRequest, file nếu thay tệp) → SourceDetail: sửa nguồn, cần Thêm, sửa nguồn ở nhóm của nguồn */
@@ -113,11 +118,43 @@ export const SourceSummarySchema = z.object({
   canEdit: z.boolean(),
   /** người đang xem chia sẻ được nguồn (Chia sẻ nguồn ở nhóm sở hữu) */
   canShare: z.boolean(),
+  /** trạng thái trích việc: có việc mình xem được gắn nguồn thì Đã trích việc */
+  extract: z.enum(SOURCE_EXTRACT_STATUSES),
 });
 export type SourceSummary = z.infer<typeof SourceSummarySchema>;
 
-/** Trang nguồn: thêm nội dung tóm tắt, transcript của ghi âm (mỗi dòng một câu có mốc giờ; chưa có hoặc không phải ghi âm: null). */
-export const SourceDetailSchema = SourceSummarySchema.extend({ summary: RichTextDocSchema, transcript: z.string().nullable() });
+/** Một dòng Lịch sử của nguồn (docs 06): tạo nguồn, gắn vào việc (việc mình xem được). Đưa vào tổ hợp: 6g. */
+export const SourceEventSchema = z.object({
+  kind: z.enum(['create', 'link']),
+  /** người làm; tài khoản đã xóa, việc AI đề xuất: null */
+  by: PersonSchema.nullable(),
+  /** việc AI đề xuất (người làm hiện là "AI") */
+  ai: z.boolean(),
+  /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
+  at: z.string(),
+  /** gắn vào việc: việc đó, trạng thái hiện (màu chấm); tạo nguồn: null */
+  task: z.object({ id: z.number().int().positive(), title: z.string(), status: z.enum(TASK_STATUSES) }).nullable(),
+});
+export type SourceEvent = z.infer<typeof SourceEventSchema>;
+
+/** Nút + Thêm việc ở Công việc gắn nguồn này: thêm vào nhóm nào, cách thêm theo quyền (như TaskFormTarget của giao diện); không thêm được: null. */
+export const SourceTaskTargetSchema = z.discriminatedUnion('mode', [
+  z.object({ teamId: z.string(), mode: z.enum(['assign', 'propose']) }),
+  z.object({ teamId: z.null(), mode: z.literal('personal') }),
+]);
+export type SourceTaskTarget = z.infer<typeof SourceTaskTargetSchema>;
+
+/** Trang nguồn: thêm nội dung tóm tắt, transcript của ghi âm (mỗi dòng một câu có mốc giờ; chưa có hoặc không phải ghi âm: null), số việc, Lịch sử, nút + Thêm việc. */
+export const SourceDetailSchema = SourceSummarySchema.extend({
+  summary: RichTextDocSchema,
+  transcript: z.string().nullable(),
+  /** Số công việc gắn nguồn (việc mình xem được) */
+  taskCount: z.number().int().min(0),
+  /** Lịch sử, cũ nhất trước */
+  history: z.array(SourceEventSchema),
+  /** + Thêm việc: nhóm sở hữu khi mình có Thêm việc ở đó, không thì nhóm được chia sẻ đầu tiên có Thêm việc; nguồn cá nhân: việc cá nhân */
+  taskTarget: SourceTaskTargetSchema.nullable(),
+});
 export type SourceDetail = z.infer<typeof SourceDetailSchema>;
 
 /** Trả về từ GET danh sách nguồn: một trang, kèm tổng số và lựa chọn lọc. */
@@ -136,6 +173,17 @@ export const SourceStorageResponseSchema = z.object({
   lostCount: z.number().int().min(0),
 });
 export type SourceStorageResponse = z.infer<typeof SourceStorageResponseSchema>;
+
+/** Trả về từ GET /sources/pick: ô Nguồn của form việc. */
+export const SourcePickResponseSchema = z.object({
+  /** có quyền xem nguồn ở nhóm của việc: hiện ô Nguồn */
+  canView: z.boolean(),
+  /** có Thêm, sửa nguồn ở nhóm của việc: nút + Thêm nguồn */
+  canAdd: z.boolean(),
+  /** nguồn chọn được, ngày ban hành mới trước; không có quyền xem: rỗng */
+  sources: z.array(SourceSummarySchema),
+});
+export type SourcePickResponse = z.infer<typeof SourcePickResponseSchema>;
 
 /** Một nhóm ở danh sách chia sẻ. */
 export const SourceShareTeamSchema = z.object({ id: z.string(), name: z.string() });
@@ -220,6 +268,7 @@ export const SOURCE_LIST_QUERY_FIELDS = [
   { key: 'store', type: 'select' },
   { key: 'issuer', type: 'text' },
   { key: 'date', type: 'datetime' },
+  { key: 'extract', type: 'select' },
   { key: 'createdBy', type: 'select' },
   { key: 'createdAt', type: 'datetime' },
   { key: 'team', type: 'select' },
@@ -246,7 +295,7 @@ export const SOURCE_OWNER_OPTIONS = [
 export const SOURCE_LIST_DEFAULT_SORTING: ListSortRule[] = [{ id: 'date', desc: true }];
 
 /**
- * Các cột của bảng nguồn (sources() của bản mẫu: Tên nguồn, Loại kèm đuôi tệp, Tệp gốc, Ban hành, Tạo).
+ * Các cột của bảng nguồn (sources() của bản mẫu: Tên nguồn, Loại kèm đuôi tệp, Tệp gốc, Ban hành, Trích việc, Tạo).
  * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc · Nguồn của tôi (null): thêm cột Nhóm (dòng phụ dưới tên nguồn; lọc khớp cả nhóm được chia sẻ)
  * @returns           cột theo thứ tự ở bảng Sắp xếp / Lọc
  */
@@ -273,6 +322,15 @@ export function sourceListFields(viewTeamId: string | null): TableField<SourceSu
     },
     { key: 'issuer', label: 'Chủ thể ban hành', type: 'text', getValue: (source) => source.issuer },
     { key: 'date', label: 'Ngày ban hành', type: 'datetime', getValue: (source) => source.date },
+    {
+      key: 'extract',
+      label: 'Trích việc',
+      type: 'select',
+      getValue: (source) => source.extract,
+      getLabel: (source) => SOURCE_EXTRACT_LABEL[source.extract],
+      options: SOURCE_EXTRACT_STATUSES.map((status) => ({ value: status, label: SOURCE_EXTRACT_LABEL[status] })),
+      getOrder: (source) => SOURCE_EXTRACT_STATUSES.indexOf(source.extract),
+    },
     { key: 'createdBy', label: 'Người tạo', type: 'select', getValue: (source) => source.createdBy?.id ?? null, getLabel: (source) => source.createdBy?.name ?? '' },
     { key: 'createdAt', label: 'Ngày tạo', type: 'datetime', getValue: (source) => source.createdAt },
   ];
@@ -307,6 +365,10 @@ export const SOURCE_MESSAGES = {
   fileTooBig: (name: string) => `Tệp ${name} lớn hơn ${SOURCE_FILE_MAX_MB} MB.`,
   /** PUT chia sẻ (như bản mẫu) */
   sharesSaved: 'Đã lưu chia sẻ',
+  /** Ô Thuộc nhóm khi thêm nguồn từ form việc (như bản mẫu) */
+  fromTaskHint: 'Nguồn thêm từ form việc thuộc nhóm của việc.',
+  /** Tên mặc định của nguồn thêm từ form việc (defName của bản mẫu) */
+  fromTaskTitle: (taskTitle: string) => `Nguồn cho việc mới${taskTitle ? ` – ${taskTitle}` : ''}`,
   /** Thuộc nhóm: nhóm cá nhân */
   personalTeam: 'Cá nhân',
   /** Thuộc nhóm: nhóm cá nhân của người khác (teamLabel của bản mẫu) */

@@ -1,15 +1,16 @@
-/* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi (từng nhóm của danh sách, số việc, thống kê), trang việc, người chọn được khi giao, thêm việc,
+/* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, Công việc gắn nguồn này (từng nhóm của danh sách, số việc, thống kê), trang việc, người chọn được khi giao, thêm việc,
    khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ,
    đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (hộp Chốt người, giao các việc đã chốt).
-   Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa;
+   Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc) và dữ liệu nguồn (số việc, trạng thái trích việc, Lịch sử của nguồn); xóa thì không tải lại trang của việc vừa xóa;
    báo cáo tiến độ không đổi danh sách nên chỉ thay trang việc bằng việc máy chủ trả về. */
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   acceptTaskPath,
   approveTaskPath,
   completeTaskPath,
   finishTaskPath,
+  sourceTasksPaths,
   taskAssigneesPath,
   taskPath,
   taskPeoplePath,
@@ -46,12 +47,38 @@ import {
 } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
+import { SOURCES_KEY } from './sources';
 
 /** Khóa lưu tạm mọi dữ liệu việc trong TanStack Query. */
 export const TASKS_KEY = ['tasks'] as const;
 
-/** Danh sách việc nào: việc của một nhóm (thẻ Phân công) · Việc của tôi (gom mọi nhóm của mình, kèm việc cá nhân). */
-export type TaskListScope = { teamId: string } | 'mine';
+/** Nhóm công việc của trang nào: của một nhóm (thẻ Phân công) · của tôi (Việc của tôi). */
+export type WorkGroupScope = { teamId: string } | 'mine';
+
+/** Danh sách việc nào: việc của một nhóm (thẻ Phân công) · Việc của tôi (gom mọi nhóm của mình, kèm việc cá nhân) · Công việc gắn nguồn này (trang nguồn). */
+export type TaskListScope = WorkGroupScope | { sourceId: string };
+
+/**
+ * Nhóm của danh sách việc: thẻ Phân công của nhóm nào; Việc của tôi, Công việc gắn nguồn này (gom nhiều nhóm, cột như Việc của tôi): null.
+ * @param scope  danh sách nào
+ * @returns      id nhóm hoặc null
+ */
+export const scopeTeamId = (scope: TaskListScope) => (typeof scope === 'object' && 'teamId' in scope ? scope.teamId : null);
+
+/**
+ * Tên riêng của một danh sách việc (giữ nguồn trang, tên ô chọn cách xem).
+ * @param scope  danh sách nào
+ * @returns      vd 'mine', 'team:t1', 'source:s1'
+ */
+export const scopeKeyOf = (scope: TaskListScope) => (scope === 'mine' ? scope : 'teamId' in scope ? `team:${scope.teamId}` : `source:${scope.sourceId}`);
+
+/**
+ * Tải lại mọi dữ liệu việc và dữ liệu nguồn (số việc, trạng thái trích việc, Lịch sử của nguồn tính theo việc).
+ * @param queryClient  lưu tạm TanStack Query
+ * @returns            chờ tải xong
+ */
+export const invalidateTaskData = (queryClient: QueryClient) =>
+  Promise.all([queryClient.invalidateQueries({ queryKey: TASKS_KEY }), queryClient.invalidateQueries({ queryKey: SOURCES_KEY })]);
 
 /**
  * Khóa lưu tạm, đường dẫn API của một danh sách việc.
@@ -59,6 +86,10 @@ export type TaskListScope = { teamId: string } | 'mine';
  * @returns      khóa gốc; đường dẫn một trang; đường dẫn số việc từng nhóm; đường dẫn thống kê; đường dẫn cách xem Lịch
  */
 function taskListApi(scope: TaskListScope) {
+  if (typeof scope === 'object' && 'sourceId' in scope) {
+    const paths = sourceTasksPaths(scope.sourceId);
+    return { queryKey: [...TASKS_KEY, 'source', scope.sourceId], listPath: paths.list, countsPath: paths.counts, statsPath: paths.stats, calendarPath: paths.calendar };
+  }
   return scope === 'mine'
     ? {
         queryKey: [...TASKS_KEY, 'mine'],
@@ -220,7 +251,7 @@ export function useArrangeTasks() {
   return useMutation({
     mutationFn: ({ teamId, arrangement }: { teamId: string; arrangement: ArrangeTasksRequest }) =>
       apiFetch<ArrangeTasksResponse>(teamTaskArrangePath(teamId), { method: 'POST', body: JSON.stringify(arrangement) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -233,7 +264,7 @@ export function useCreateTask() {
   return useMutation({
     mutationFn: ({ teamId, taskInput }: { teamId: string | null; taskInput: CreateTaskRequest }) =>
       apiFetch<CreateTaskResponse>(teamId ? teamTasksPath(teamId) : ENDPOINTS.tasks.personalTasks, { method: 'POST', body: JSON.stringify(taskInput) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -245,7 +276,7 @@ export function useSaveTaskPlan() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, plan }: { taskId: number; plan: TaskPlan }) => apiFetch<TaskDetail>(taskPlanPath(taskId), { method: 'PUT', body: JSON.stringify(plan) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -257,7 +288,7 @@ export function useApproveTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, plan }: { taskId: number; plan: TaskPlan }) => apiFetch<TaskDetail>(approveTaskPath(taskId), { method: 'POST', body: JSON.stringify(plan) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -269,7 +300,7 @@ export function useAcceptTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, role }: { taskId: number; role: TaskAcceptRole }) => apiFetch<TaskDetail>(acceptTaskPath(taskId), { method: 'POST', body: JSON.stringify({ role }) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -299,7 +330,7 @@ function useTaskStepMutation(pathOf: (taskId: number) => string, method: 'POST' 
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (taskId: number) => apiFetch<TaskDetail>(pathOf(taskId), { method }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -335,7 +366,7 @@ export function useEditTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, taskInput }: { taskId: number; taskInput: EditTaskRequest }) => apiFetch<TaskDetail>(taskPath(taskId), { method: 'PUT', body: JSON.stringify(taskInput) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -347,7 +378,7 @@ export function useReassignTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ taskId, people }: { taskId: number; people: TaskPeople }) => apiFetch<TaskDetail>(taskPeoplePath(taskId), { method: 'PUT', body: JSON.stringify(people) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: TASKS_KEY }),
+    onSuccess: () => invalidateTaskData(queryClient),
   });
 }
 
@@ -359,6 +390,10 @@ export function useDeleteTask() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (taskId: number) => apiFetch<void>(taskPath(taskId), { method: 'DELETE' }),
-    onSuccess: (_, taskId) => queryClient.invalidateQueries({ queryKey: TASKS_KEY, predicate: (query) => !(query.queryKey[1] === 'task' && query.queryKey[2] === taskId) }),
+    onSuccess: (_, taskId) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: TASKS_KEY, predicate: (query) => !(query.queryKey[1] === 'task' && query.queryKey[2] === taskId) }),
+        queryClient.invalidateQueries({ queryKey: SOURCES_KEY }),
+      ]),
   });
 }

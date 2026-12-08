@@ -16,6 +16,7 @@ import {
   SourceDetailSchema,
   SourceIssuersResponseSchema,
   SourcePageResponseSchema,
+  SourcePickResponseSchema,
   SourceShareTeamsResponseSchema,
   SourceStorageResponseSchema,
   TEAM_PERMISSION_MESSAGES,
@@ -25,6 +26,7 @@ import {
   type SourceDetail,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourcePickResponse,
   type SourceShareTeamsResponse,
   type SourceStorageResponse,
   type TranscriptRequest,
@@ -106,6 +108,17 @@ export class SourcesController {
   @ApiOkResponse({ schema: openApiSchemaOf(SourceShareTeamsResponseSchema) })
   shareTeams(@CurrentUser() user: User): Promise<SourceShareTeamsResponse> {
     return this.sourcesService.shareTeams(user.id);
+  }
+
+  /**
+   * Ô Nguồn của form việc: nguồn chọn được ở nhóm của việc.
+   * @returns  có xem / thêm nguồn được không, các nguồn
+   * @throws   404 không ở nhóm
+   */
+  @Get(SOURCE_ENDPOINTS.pick)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourcePickResponseSchema) })
+  pick(@CurrentUser() user: User, @Query('teamId') teamId: string | undefined): Promise<SourcePickResponse> {
+    return this.sourcesService.pick(teamId || null, user.id);
   }
 
   /** @returns  chủ thể ban hành gợi ý */

@@ -3,7 +3,8 @@
    Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có), Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành ·
    Tệp gốc: mỗi nguồn một tệp, từ máy (kéo thả, chọn tệp), bấm tên tệp để xem · Transcript (tệp ghi âm) · Nội dung tóm tắt (không bắt buộc).
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
-   Chưa có ở đây: Google Drive (bước 7), Tạo transcript bằng AI, Tóm tắt bằng AI (bước 9), thêm từ form việc (6e). */
+   Thêm từ form việc (+ Thêm nguồn ở ô Nguồn): Thuộc nhóm khóa theo nhóm của việc, tên điền sẵn; nguồn lưu cùng lúc với việc (form việc giữ nguồn mới).
+   Chưa có ở đây: Google Drive (bước 7), Tạo transcript bằng AI, Tóm tắt bằng AI (bước 9). */
 import { useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
@@ -46,8 +47,14 @@ const PERSONAL = '';
 /** Nhóm sở hữu, nhóm được chia sẻ của nguồn mới (ô Thuộc nhóm, Chia sẻ cho). */
 export type SourcePlacement = Pick<CreateSourceRequest, 'teamId' | 'sharedTeamIds'>;
 
-/** Mở hộp: thêm nguồn (chọn sẵn nhóm ở Thuộc nhóm; Cá nhân: null) hoặc sửa một nguồn. */
-export type SourceFormTarget = { kind: 'add'; teamId: string | null } | { kind: 'edit'; source: SourceDetail };
+/** Thêm nguồn từ form việc: tên nhóm của việc (Thuộc nhóm khóa theo nhóm đó), tên nguồn điền sẵn. */
+export interface SourceFromTask {
+  teamName: string;
+  title: string;
+}
+
+/** Mở hộp: thêm nguồn (chọn sẵn nhóm ở Thuộc nhóm; Cá nhân: null; thêm từ form việc: fromTask) hoặc sửa một nguồn. */
+export type SourceFormTarget = { kind: 'add'; teamId: string | null; fromTask?: SourceFromTask } | { kind: 'edit'; source: SourceDetail };
 
 interface SourceFormDialogProps {
   /** đang mở; đóng: null */
@@ -77,6 +84,7 @@ export function SourceFormDialog({ target, onClose, onSubmit }: SourceFormDialog
  */
 function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { target: SourceFormTarget }) {
   const editing = target.kind === 'edit' ? target.source : null;
+  const fromTask = target.kind === 'add' ? target.fromTask : undefined;
   const issuers = useSourceIssuers(true).data ?? [];
 
   // Thuộc nhóm: Cá nhân trước, rồi các nhóm mình có Thêm, sửa nguồn
@@ -89,7 +97,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   const canShare = !editing && (teamId === PERSONAL || (!!owner && canShareSources(teamAccessOf(owner, userId))));
   const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
   const [sharedTeamIds, setSharedTeamIds] = useState<string[]>([]);
-  const [title, setTitle] = useState(editing?.title ?? '');
+  const [title, setTitle] = useState(editing?.title ?? fromTask?.title ?? '');
   const [issuer, setIssuer] = useState(editing?.issuer ?? '');
   const [date, setDate] = useState(() => dateTimeValueOf(editing?.date ?? vietnamNow()));
   const [summary, setSummary] = useState<RichTextDoc | null>(editing?.summary ?? null);
@@ -154,7 +162,14 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             }}
           />
         </Field>
-        {!editing && (
+        {fromTask && (
+          <Field label="Thuộc nhóm" required hint={SOURCE_MESSAGES.fromTaskHint}>
+            <select value={teamId} disabled>
+              <option value={teamId}>{fromTask.teamName}</option>
+            </select>
+          </Field>
+        )}
+        {!editing && !fromTask && (
           <Field label="Thuộc nhóm" required hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy.">
             <select value={teamId} onChange={(event) => setTeamId(event.target.value)}>
               <option value={PERSONAL}>{SOURCE_MESSAGES.personalTeam}</option>

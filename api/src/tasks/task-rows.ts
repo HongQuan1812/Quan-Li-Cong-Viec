@@ -1,7 +1,8 @@
 /* Đọc việc từ database và đổi sang dạng hợp đồng API (TaskSummary, TaskDetail). Dùng chung cho đọc danh sách, trang việc, sau khi thêm / đổi việc. */
 import type { RichTextDoc, TaskDetail, TaskSignupMark, TaskSignupPeople, TaskSummary, TeamAccess } from '@qlcv/shared';
-import { TaskRepeatSchema, canApproveTask, canViewMembers } from '@qlcv/shared';
+import { TaskRepeatSchema, canApproveTask, canSources, canViewMembers } from '@qlcv/shared';
 import { toVietnamTime } from '../common/vietnam-time';
+import { sourceFileOf } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
 
 /** Người, gọn: id và họ tên. */
@@ -13,10 +14,13 @@ const WORK_GROUP_SELECT = { select: { id: true, name: true } } as const;
 /** Những người đã rời ở một lần giao lại, theo thứ tự rời. */
 const GONE_SELECT = { select: { user: PERSON_SELECT, role: true }, orderBy: { position: 'asc' } } as const;
 
+/** Thứ tự các nguồn của việc: nguồn gắn đầu tiên trước (nguồn đó hiện ở dòng việc). */
+const TASK_SOURCE_ORDER = [{ linkedAt: 'asc' }, { sourceId: 'asc' }] as const;
+
 /**
  * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
  * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
- * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước.
+ * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước; nguồn gắn đầu tiên (dòng nguồn ở dòng việc).
  */
 export const TASK_INCLUDE = {
   team: { select: { id: true, name: true, personal: true } },
@@ -29,16 +33,21 @@ export const TASK_INCLUDE = {
   regives: { where: { doneAt: null }, select: { id: true, at: true, gone: GONE_SELECT } },
   registrations: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
   reads: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
+  sources: { select: { source: { select: { title: true, type: true } } }, orderBy: [...TASK_SOURCE_ORDER], take: 1 },
 } satisfies Prisma.TaskInclude;
 
 export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
 
-/** Trang việc đọc thêm Lịch sử, báo cáo tiến độ (danh sách không cần): cũ nhất trước, cùng lúc thì theo thứ tự ghi; thành viên nhóm theo thứ tự vào (mục Đăng kí: ai chưa đọc). */
+/** Trang việc đọc thêm Lịch sử, báo cáo tiến độ, mọi nguồn kèm tệp gốc (danh sách không cần): cũ nhất trước, cùng lúc thì theo thứ tự ghi; thành viên nhóm theo thứ tự vào (mục Đăng kí: ai chưa đọc). */
 export const TASK_DETAIL_INCLUDE = {
   ...TASK_INCLUDE,
   team: { select: { id: true, name: true, personal: true, members: { select: { user: PERSON_SELECT }, orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }] } } },
   events: { include: { by: PERSON_SELECT, regive: { select: { gone: GONE_SELECT } } }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
   reports: { include: { by: PERSON_SELECT }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
+  sources: {
+    select: { source: { select: { id: true, title: true, type: true, issuer: true, date: true, file: true } } },
+    orderBy: [...TASK_SOURCE_ORDER],
+  },
 } satisfies Prisma.TaskInclude;
 
 export type TaskDetailRow = Prisma.TaskGetPayload<{ include: typeof TASK_DETAIL_INCLUDE }>;
@@ -118,6 +127,7 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
     regive: pendingRegive ? { at: toVietnamTime(pendingRegive.at), gone: pendingRegive.gone } : null,
     signupCount: row.registrations.length,
     mySignup: signupMarkOf(row, userId),
+    origin: row.sources[0] ? { title: row.sources[0].source.title, type: row.sources[0].source.type } : null,
   };
 }
 
@@ -166,5 +176,18 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: str
     // Nội dung báo cáo đã kiểm bằng RichTextDocSchema lúc lưu
     reports: row.reports.map((report) => ({ id: report.id, by: report.by, at: toVietnamTime(report.at), content: report.content as unknown as RichTextDoc })),
     signupPeople: signupPeopleOf(row, access),
+    // Nguồn của việc luôn dùng được ở nhóm của việc (của nhóm, hoặc chia sẻ cho nhóm): mở được trang nguồn khi có quyền xem nguồn ở nhóm đó
+    sources: row.sources.map(({ source }) => {
+      const file = sourceFileOf(source.file);
+      return {
+        id: source.id,
+        title: source.title,
+        type: source.type,
+        issuer: source.issuer,
+        date: toVietnamTime(source.date),
+        file: { name: file.name, missing: file.missing, changedAt: file.changedAt },
+        viewable: canSources(access),
+      };
+    }),
   };
 }

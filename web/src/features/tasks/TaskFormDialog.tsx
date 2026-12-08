@@ -2,7 +2,7 @@
    chỉ Thêm việc → "Thêm, chờ duyệt": chọn trước phân công, thời gian được (người không bắt buộc), duyệt xong mới giao / mở đăng kí ·
    có Duyệt và giao → giao ngay ("Thêm và giao") hoặc mở đăng kí ngay ("Mở đăng kí") · nhóm cá nhân → mình làm, mình theo dõi, không có ô phân công.
    Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng. Ô Nhóm công việc: danh sách của nhóm (việc cá nhân: của tôi).
-   Nguồn (bước Nguồn) thêm sau. */
+   Ô Nguồn (có quyền xem nguồn ở nhóm): chọn một nguồn, hoặc thêm nguồn mới (lưu nguồn trước, rồi thêm việc); thêm từ trang nguồn thì chọn sẵn nguồn đó. */
 import { useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
@@ -15,6 +15,7 @@ import {
   type TaskFormErrors,
   type TaskWorkGroupInput,
 } from '@qlcv/shared';
+import { useCreateSource } from '../../api/sources';
 import { useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
 import { dateTimeValueOf } from '../../components/DateTimeInput';
@@ -24,6 +25,8 @@ import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
 import { useAuth } from '../auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
+import { TaskSourceField } from './TaskSourceField';
+import { taskSourceDraftOf, taskSourceIdsOf } from './taskSourceDraft';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
 import { taskKey } from './taskKey';
 import { TaskTextFields } from './TaskTextFields';
@@ -34,6 +37,8 @@ import styles from './TaskFormDialog.module.css';
 export type TaskFormTarget = ({ teamId: string; mode: 'assign' | 'propose' } | { teamId: null; mode: 'personal' }) & {
   /** bấm + ở một ngày / ô giờ của Lịch: điền sẵn khung thời gian 'YYYY-MM-DDTHH:mm' (openCalDay của bản mẫu) */
   time?: { start: string; end: string };
+  /** + Thêm việc ở trang nguồn: chọn sẵn nguồn đó */
+  sourceId?: string;
 };
 
 interface TaskFormDialogProps {
@@ -65,12 +70,14 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
   const { user } = useAuth();
   const toast = useToast();
   const createTask = useCreateTask();
+  const createSource = useCreateSource();
   const withPeople = target.mode !== 'personal';
   const peopleRequired = target.mode === 'assign';
   const assignees = useTaskAssignees(target.teamId ?? '', withPeople);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<RichTextDoc | null>(null);
   const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(null);
+  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(target.sourceId ? [target.sourceId] : []));
   // Thêm và giao: người theo dõi chọn sẵn là mình (như bản mẫu); thêm chờ duyệt: để trống
   const [plan, setPlan] = useState(() => {
     const empty = emptyTaskPlanDraft(peopleRequired ? user.id : '');
@@ -91,16 +98,19 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
   };
 
   /**
-   * Bấm Thêm: kiểm các ô như máy chủ, gửi, báo theo trạng thái (và số việc) vừa thêm, các dòng việc chớp sáng.
+   * Bấm Thêm: kiểm các ô như máy chủ, lưu nguồn mới (nếu có), gửi, báo theo trạng thái (và số việc) vừa thêm, các dòng việc chớp sáng.
+   * Lưu được nguồn mà thêm việc lỗi: ô Nguồn chọn sẵn nguồn vừa lưu, bấm Thêm lại không lưu nguồn lần nữa.
    * @param event  sự kiện gửi form
    */
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split };
+    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split, sourceIds: [] };
     const found = taskCreateErrors(taskInput, peopleRequired, vietnamNow());
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     try {
+      taskInput.sourceIds = await taskSourceIdsOf(sourceDraft, (newSource) => createSource.mutateAsync(newSource));
+      setSourceDraft(taskSourceDraftOf(taskInput.sourceIds));
       const { tasks } = await createTask.mutateAsync({ teamId: target.teamId, taskInput });
       toast(taskCreatedMessage(tasks[0]!.status as keyof typeof TASK_MESSAGES.created, tasks.length), 'success');
       flash(tasks.map((task) => taskKey(task.id)));
@@ -110,6 +120,7 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
     }
   }
 
+  const saving = createTask.isPending || createSource.isPending;
   // Chữ trên nút Thêm: chờ duyệt · mở đăng kí ngay · giao ngay
   const submitLabel = target.mode === 'propose' ? 'Thêm, chờ duyệt' : withPeople && plan.assignMode === 'signup' ? 'Mở đăng kí' : 'Thêm và giao';
 
@@ -154,12 +165,14 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
         <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} hideLabel split />
       </FieldGroup>
 
+      <TaskSourceField teamId={target.teamId} taskTitle={title} draft={sourceDraft} onChange={setSourceDraft} />
+
       <div className={styles.actions}>
-        <Button variant="ghost" onClick={onClose} disabled={createTask.isPending}>
+        <Button variant="ghost" onClick={onClose} disabled={saving}>
           Hủy
         </Button>
-        <Button variant="primary" type="submit" disabled={createTask.isPending}>
-          {createTask.isPending ? 'Đang lưu…' : submitLabel}
+        <Button variant="primary" type="submit" disabled={saving}>
+          {saving ? 'Đang lưu…' : submitLabel}
         </Button>
       </div>
     </form>

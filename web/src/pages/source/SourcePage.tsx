@@ -1,14 +1,16 @@
 /* Trang nguồn (#/nguon/<id>; sourcePage của bản mẫu, docs 06 mục Trang nguồn).
    Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
-   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa).
-   Khung bên phải: Thông tin chung · Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu; nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích).
-   Chưa có ở đây: Công việc gắn nguồn này, trạng thái trích việc, Lịch sử (6e), Tổ hợp (6g), Xóa (6h), Tóm tắt bằng AI (bước 9). */
+   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa),
+   Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
+   Khung bên phải: Thông tin chung (Trạng thái trích việc, Số công việc gắn nguồn) · Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu;
+   nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích) · Lịch sử (tạo nguồn, gắn vào việc).
+   Chưa có ở đây: Tổ hợp (6g), đoạn trích dưới dòng việc (6f), Xóa (6h), Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type SourceDetail } from '@qlcv/shared';
 import { useSource } from '../../api/sources';
 import { PAGE_ICON } from '../../app/pageIcons';
-import { PAGE_LABEL, PAGE_PATH, teamPagePath } from '../../app/paths';
+import { PAGE_LABEL, PAGE_PATH, sourcePagePath, taskPagePath, teamPagePath } from '../../app/paths';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
@@ -16,12 +18,19 @@ import { EditIcon } from '../../components/FieldList';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoRowList, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
+import { Timeline, type TimelineEvent } from '../../components/Timeline';
 import { FileList, FileRow } from '../../features/files/FileRow';
+import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
 import { SourceFilePreview } from '../../features/sources/SourceFilePreview';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
 import { useSourceActions } from '../../features/sources/useSourceActions';
 import type { BackTarget } from '../../features/tasks/taskBack';
+import { TaskFormDialog, type TaskFormTarget } from '../../features/tasks/TaskFormDialog';
+import { TaskListCard } from '../../features/tasks/TaskListCard';
+import { TASK_STATUS_COLOR } from '../../features/tasks/taskStatusColor';
+import { useTaskListFields } from '../../features/tasks/useTaskListFields';
+import { useTaskListView } from '../../features/tasks/useTaskListView';
 import pageStyles from '../../styles/page.module.css';
 import styles from './SourcePage.module.css';
 
@@ -32,6 +41,7 @@ const SIDE_PANEL_TITLE = 'Thông tin nguồn';
 const SIDE_PANEL_STORAGE_KEY = 'sourcePanel.hidden';
 const GENERAL_STORAGE_KEY = 'sourcePanel.general.collapsed';
 const SHARE_STORAGE_KEY = 'sourcePanel.share.collapsed';
+const HISTORY_STORAGE_KEY = 'sourcePanel.history.collapsed';
 
 /**
  * Trang để quay về: trang vừa rời (danh sách gửi theo đường dẫn); mở thẳng đường dẫn thì Kho nguồn của nhóm sở hữu
@@ -80,12 +90,15 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [previewing, setPreviewing] = useState(false);
+  const [taskForm, setTaskForm] = useState<TaskFormTarget | null>(null);
   const { scheduleSave, scheduleShare } = useSourceActions();
 
   const generalRows: [string, ReactNode][] = [
+    ['Trạng thái', <SourceExtractPill status={source.extract} />],
     ['Loại nguồn', SOURCE_TYPE_LABEL[source.type]],
     ['Chủ thể ban hành', source.issuer],
     ['Ngày ban hành', formatDateTime(source.date)],
+    ['Số công việc gắn nguồn', String(source.taskCount)],
     ['Người tạo', source.createdBy?.name ?? '—'],
     ['Ngày tạo', formatDateTime(source.createdAt)],
   ];
@@ -119,11 +132,15 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
               <FileRow file={source.file} onOpen={() => setPreviewing(true)} />
             </FileList>
           </section>
+          <SourceTasks source={source} onAdd={() => setTaskForm({ ...source.taskTarget!, sourceId: source.id })} />
         </div>
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
           <ShareSection source={source} onShare={() => setSharing(true)} />
+          <PanelSection title="Lịch sử" count={source.history.length} storageKey={HISTORY_STORAGE_KEY}>
+            <Timeline events={historyEvents(source)} />
+          </PanelSection>
         </InfoPanel>
       </InfoPanelColumns>
 
@@ -133,9 +150,64 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
         onSubmit={(sourceInput, _placement, file) => scheduleSave(source.id, sourceInput, file)}
       />
       <SourceFilePreview source={previewing ? source : null} onClose={() => setPreviewing(false)} />
+      <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />
       <ShareSourceDialog source={sharing ? source : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(source.id, source.title, teamIds)} />
     </div>
   );
+}
+
+/**
+ * Khung Công việc gắn nguồn này (taskListCard của bản mẫu): như Danh sách công việc của Việc của tôi (tìm, lọc riêng cho từng nguồn); + Thêm việc khi thêm được.
+ * @param source  nguồn
+ * @param onAdd   mở hộp Thêm việc mới chọn sẵn nguồn này
+ * @returns       khung danh sách
+ */
+function SourceTasks({ source, onAdd }: { source: SourceDetail; onAdd: () => void }) {
+  const scope = { sourceId: source.id };
+  const view = useTaskListView(`source.${source.id}.tasks`);
+  const fields = useTaskListFields(scope);
+  return (
+    <TaskListCard
+      key={source.id}
+      scope={scope}
+      title="Công việc gắn nguồn này"
+      showTeam
+      view={view}
+      fields={fields}
+      searchPlaceholder="Tìm theo tên, nội dung việc, nhóm, người tạo, người theo dõi, người thực hiện"
+      backTo={{ label: 'Nguồn', path: sourcePagePath(source.id) }}
+      actions={
+        source.taskTarget && (
+          <Button variant="primary" onClick={onAdd}>
+            + Thêm việc
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+/**
+ * Các mốc Lịch sử của nguồn: tạo nguồn (chấm màu nhấn), gắn vào việc (liên kết sang việc, chấm màu trạng thái hiện của việc).
+ * @param source  nguồn
+ * @returns       mốc cho Timeline, cũ nhất trước
+ */
+function historyEvents(source: SourceDetail): TimelineEvent[] {
+  return source.history.map((event) => ({
+    what: event.task ? (
+      <>
+        Gắn vào việc{' '}
+        <Link to={taskPagePath(event.task.id)}>
+          #{event.task.id} {event.task.title}
+        </Link>
+      </>
+    ) : (
+      'Tạo nguồn'
+    ),
+    who: event.ai ? 'AI' : (event.by?.name ?? '—'),
+    at: event.at,
+    color: event.task ? TASK_STATUS_COLOR[event.task.status] : 'var(--accent)',
+  }));
 }
 
 /**

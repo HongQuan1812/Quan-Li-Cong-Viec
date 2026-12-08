@@ -2,7 +2,7 @@
    lựa chọn cột Nhóm công việc lấy từ khung Theo nhóm công việc (cùng lưu tạm, không tải thêm). */
 import { useMemo } from 'react';
 import { taskListFields } from '@qlcv/shared';
-import { useTaskStats, type TaskListScope } from '../../api/tasks';
+import { scopeTeamId, useTaskStats, type TaskListScope } from '../../api/tasks';
 import { useWorkGroups } from '../../api/workGroups';
 
 /**
@@ -12,8 +12,10 @@ import { useWorkGroups } from '../../api/workGroups';
  */
 export function useTaskListFields(scope: TaskListScope) {
   const showsProposed = useTaskStats(scope).data?.showsProposed ?? false;
-  const workGroups = useWorkGroups(scope).data?.workGroups;
-  const mine = scope === 'mine';
+  // Việc của tôi, Công việc gắn nguồn này: cột như Việc của tôi (cột Nhóm, nhóm công việc của tôi)
+  const teamId = scopeTeamId(scope);
+  const workGroups = useWorkGroups(teamId ? { teamId } : 'mine').data?.workGroups;
+  const mine = !teamId;
   return useMemo(
     () => taskListFields({ mine, showsProposed, workGroups: (workGroups ?? []).map((workGroup) => ({ value: workGroup.id, label: workGroup.name })) }),
     [mine, showsProposed, workGroups],

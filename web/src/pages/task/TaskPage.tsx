@@ -1,8 +1,7 @@
 /* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Đã đọc, Đăng kí / Hủy đăng kí, Tiếp nhận) ·
-   thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Đăng kí (việc cho tự đăng kí) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
+   thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Nguồn · Đăng kí (việc cho tự đăng kí) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
    khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) ·
-   khung Thông tin công việc (Thông tin chung có Nhóm công việc, ô chọn Nhóm công việc của tôi; Người liên quan có nút Đổi người; Lịch sử).
-   Thêm ở các phần sau: Nguồn (bước Nguồn). */
+   khung Thông tin công việc (Thông tin chung có Nhóm công việc, ô chọn Nhóm công việc của tôi; Người liên quan có nút Đổi người; Lịch sử). */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
@@ -54,6 +53,7 @@ import { TaskPlanSection } from './TaskPlanSection';
 import { MyWorkGroupSelect } from './MyWorkGroupSelect';
 import { TaskReportsSection } from './TaskReportsSection';
 import { TaskSignupButtons, TaskSignupSection } from './TaskSignupSection';
+import { TaskSourcesSection } from './TaskSourcesSection';
 import styles from './TaskPage.module.css';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
@@ -304,6 +304,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
             )}
             <RichTextView value={task.content} />
           </section>
+          <TaskSourcesSection task={task} />
           {task.signupPeople && <TaskSignupSection task={task} pending={pending} />}
           {showsTaskReports(task) && (
             <TaskReportsSection task={task} canReport={canReportTask(task, user.id)} pending={pending} onAdd={() => setDialog({ kind: 'report' })} />

@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { formatDateTime } from '../lib/format';
 import styles from './Timeline.module.css';
 
-/** Một mốc: việc gì, ai làm, lúc nào, màu chấm, nội dung bên dưới. */
+/** Một mốc: việc gì (có thể kèm liên kết, vd "Gắn vào việc #12 …"), ai làm, lúc nào, màu chấm, nội dung bên dưới. */
 export interface TimelineEvent {
-  what: string;
+  what: ReactNode;
   /** ai làm; không có: chỉ ghi giờ (vd báo cáo tiến độ: tên người đã ở dòng trên) */
   who?: string;
   /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */

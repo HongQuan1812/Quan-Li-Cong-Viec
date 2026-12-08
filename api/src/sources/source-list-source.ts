@@ -2,7 +2,17 @@
    gồm cả nguồn nhóm khác chia sẻ cho các nhóm đó.
    Tìm cả trong nội dung tóm tắt (sources() của bản mẫu tìm theo tên, nội dung, chủ thể, người tạo).
    Cột Tệp gốc lọc theo Mất tệp đã ghi ở FileObject (FilesService.checkMissing chạy trước khi hỏi danh sách). */
-import { SOURCE_LIST_DEFAULT_SORTING, SOURCE_MESSAGES, SOURCE_OWNER_OPTIONS, SOURCE_STORE_OPTIONS, SOURCE_STORE_UPLOAD, SOURCE_TYPES, SOURCE_TYPE_LABEL } from '@qlcv/shared';
+import {
+  SOURCE_EXTRACT_LABEL,
+  SOURCE_EXTRACT_STATUSES,
+  SOURCE_LIST_DEFAULT_SORTING,
+  SOURCE_MESSAGES,
+  SOURCE_OWNER_OPTIONS,
+  SOURCE_STORE_OPTIONS,
+  SOURCE_STORE_UPLOAD,
+  SOURCE_TYPES,
+  SOURCE_TYPE_LABEL,
+} from '@qlcv/shared';
 import { sqlCase, type ListSource, type ListSourceField } from '../common/list-page';
 import { richTextSql, userNameSql, vietnamTimeSql } from '../common/sql-text';
 import { Prisma } from '../generated/prisma/client';
@@ -44,10 +54,14 @@ const ownerTeamNameSql = (viewerId: string) =>
  * Nguồn danh sách nguồn.
  * @param teamIds     các nhóm của danh sách (Kho nguồn: một nhóm)
  * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc · Nguồn của tôi (null): thêm cột Nhóm
- * @param viewerId    người xem (tên nhóm cá nhân)
- * @returns           nguồn của danh sách
+ * @param viewerId      người xem (tên nhóm cá nhân)
+ * @param visibleTasks  việc t mình xem được (visibleTasksSql): cột Trích việc
+ * @returns             nguồn của danh sách
  */
-export function sourceListSource(teamIds: readonly string[], viewTeamId: string | null, viewerId: string): ListSource {
+export function sourceListSource(teamIds: readonly string[], viewTeamId: string | null, viewerId: string, visibleTasks: Prisma.Sql): ListSource {
+  // Trích việc: có việc mình xem được gắn nguồn
+  const extractSql = Prisma.sql`(CASE WHEN EXISTS (SELECT 1 FROM "TaskSource" ts JOIN "Task" t ON t.id = ts."taskId" WHERE ts."sourceId" = s.id AND ${visibleTasks})
+    THEN 'done' ELSE 'new' END)`;
   const fields: ListSourceField[] = [
     { key: 'title', type: 'text', value: Prisma.sql`s.title` },
     {
@@ -61,6 +75,13 @@ export function sourceListSource(teamIds: readonly string[], viewTeamId: string 
     { key: 'store', type: 'select', value: Prisma.sql`${SOURCE_STORE_UPLOAD}::text`, label: Prisma.sql`${SOURCE_STORE_OPTIONS[0].label}::text`, hasValue: storeMatches, searchable: false },
     { key: 'issuer', type: 'text', value: Prisma.sql`s.issuer` },
     { key: 'date', type: 'datetime', value: vietnamTimeSql(Prisma.sql`s.date`) },
+    {
+      key: 'extract',
+      type: 'select',
+      value: extractSql,
+      label: sqlCase(extractSql, SOURCE_EXTRACT_LABEL),
+      order: sqlCase(extractSql, Object.fromEntries(SOURCE_EXTRACT_STATUSES.map((status, index) => [status, index]))),
+    },
     { key: 'createdBy', type: 'select', value: Prisma.sql`s."createdById"`, label: userNameSql(Prisma.sql`s."createdById"`), optionsFromData: true },
     { key: 'createdAt', type: 'datetime', value: vietnamTimeSql(Prisma.sql`s."createdAt"`) },
   ];

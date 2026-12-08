@@ -1,7 +1,7 @@
 /* Hộp Sửa công việc (openForm 'full' / 'edit' của bản mẫu): mở như lúc thêm việc, điền sẵn mọi thông tin.
    Công việc (tên, nội dung, nhóm công việc: danh sách của nhóm của việc, việc cá nhân: của tôi) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
-   Việc Chờ duyệt đổi người ở khung Dự kiến giao việc. Bấm Lưu thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi.
-   Nguồn (bước Nguồn) thêm sau. */
+   Nguồn (có quyền xem nguồn ở nhóm của việc): đổi nguồn, thêm nguồn mới (lưu khi hết 10 giây hoàn tác, trước khi sửa việc).
+   Việc Chờ duyệt đổi người ở khung Dự kiến giao việc. Bấm Lưu thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi. */
 import { useState, type FormEvent } from 'react';
 import { canReassignTask, taskEditErrors, type EditTaskRequest, type RichTextDoc, type TaskDetail, type TaskFormErrors, type TaskWorkGroupInput } from '@qlcv/shared';
 import { useTaskAssignees } from '../../api/tasks';
@@ -9,6 +9,8 @@ import { Button } from '../../components/Button';
 import { FieldGroup } from '../../components/FieldGroup';
 import { Modal } from '../../components/Modal';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
+import { TaskSourceField, useHasSourceField } from './TaskSourceField';
+import { taskSourceDraftOf } from './taskSourceDraft';
 import { taskPlanDraftOf, taskPlanOf } from './taskPlanDraft';
 import { TaskTextFields } from './TaskTextFields';
 import { TaskWorkGroupField } from './TaskWorkGroupField';
@@ -52,6 +54,9 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
   const [content, setContent] = useState<RichTextDoc | null>(task.content);
   const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(task.workGroup ? { id: task.workGroup.id } : null);
   const [plan, setPlan] = useState(() => taskPlanDraftOf(task));
+  const sourceTeamId = task.team.personal ? null : task.team.id;
+  const hasSourceField = useHasSourceField(sourceTeamId);
+  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(task.sources.map((source) => source.id)));
   const [errors, setErrors] = useState<TaskFormErrors>({});
 
   /**
@@ -84,11 +89,12 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
       allDay,
       repeat,
       people: withPeople ? { followerId, doerIds } : null,
+      sourceIds: null,
     };
     const found = taskEditErrors(taskInput);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
-    scheduleEdit(task, taskInput);
+    scheduleEdit(task, taskInput, hasSourceField ? sourceDraft : null);
     onClose();
   }
 
@@ -127,6 +133,8 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
       <FieldGroup title="Thời gian" required>
         <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} hideLabel />
       </FieldGroup>
+
+      <TaskSourceField teamId={sourceTeamId} taskTitle={title} current={task.sources} draft={sourceDraft} onChange={setSourceDraft} />
 
       <div className={styles.actions}>
         <Button variant="ghost" onClick={onClose}>

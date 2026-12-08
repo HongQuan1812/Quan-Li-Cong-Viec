@@ -173,7 +173,7 @@ describe('thêm việc', () => {
   };
 
   it('báo lỗi từng ô; chỉ đòi người khi thêm và giao, Duyệt và giao', () => {
-    const empty = { ...plan, title: ' ', content: EMPTY_RICH_TEXT_DOC, split: 'one' as const, workGroup: null, due: '', followerId: '', doerIds: [] };
+    const empty = { ...plan, title: ' ', content: EMPTY_RICH_TEXT_DOC, split: 'one' as const, workGroup: null, sourceIds: [], due: '', followerId: '', doerIds: [] };
     expect(taskCreateErrors(empty, false, NOW)).toEqual({ title: TASK_MESSAGES.titleRequired, content: TASK_MESSAGES.contentRequired, when: TASK_MESSAGES.dueRequired });
     expect(taskCreateErrors(empty, true, NOW)).toMatchObject({ followerId: TASK_MESSAGES.followerRequired, doerIds: TASK_MESSAGES.doersRequired });
     expect(taskPlanErrors(plan, true, NOW)).toEqual({});
@@ -331,8 +331,8 @@ describe('sửa, đổi người, xóa việc', () => {
   it('hộp Sửa: kiểm tên, nội dung, thời gian; có ô Phân công thì phải đủ người', () => {
     const time = { timeKind: 'due' as const, due: '2026-12-20T17:00', start: '', end: '', allDay: false, repeat: null };
     const content: RichTextDoc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Làm' }] }] };
-    expect(taskEditErrors({ ...time, title: 'Việc', content, workGroup: null, people: null })).toEqual({});
-    expect(taskEditErrors({ ...time, title: ' ', content: EMPTY_RICH_TEXT_DOC, workGroup: null, due: '', people: { followerId: '', doerIds: [] } })).toEqual({
+    expect(taskEditErrors({ ...time, title: 'Việc', content, workGroup: null, people: null, sourceIds: null })).toEqual({});
+    expect(taskEditErrors({ ...time, title: ' ', content: EMPTY_RICH_TEXT_DOC, workGroup: null, sourceIds: null, due: '', people: { followerId: '', doerIds: [] } })).toEqual({
       title: TASK_MESSAGES.titleRequired,
       content: TASK_MESSAGES.contentRequired,
       when: TASK_MESSAGES.dueRequired,

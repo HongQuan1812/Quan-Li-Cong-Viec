@@ -1,5 +1,5 @@
 /* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, thẻ Dung lượng nguồn, trang nguồn, thêm, sửa nguồn (multipart), chia sẻ, các nhóm chia sẻ được,
-   chủ thể ban hành gợi ý, transcript của ghi âm. */
+   chủ thể ban hành gợi ý, transcript của ghi âm, nguồn chọn được ở ô Nguồn của form việc. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
@@ -13,6 +13,7 @@ import {
   type SourceDetail,
   type SourceIssuersResponse,
   type SourcePageResponse,
+  type SourcePickResponse,
   type SourceShareTeamsResponse,
   type SourceStorageResponse,
   type SourceSummary,
@@ -63,6 +64,18 @@ export function useSourceStorage(path: string) {
  */
 export function useSource(sourceId: string) {
   return useQuery({ queryKey: [...SOURCES_KEY, 'one', sourceId], queryFn: () => apiFetch<SourceDetail>(sourcePath(sourceId)) });
+}
+
+/**
+ * Ô Nguồn của form việc: nguồn chọn được ở nhóm của việc, có được xem / thêm nguồn ở nhóm đó không.
+ * @param teamId  nhóm của việc; việc cá nhân: null
+ * @returns       kết quả useQuery
+ */
+export function useSourcePick(teamId: string | null) {
+  return useQuery({
+    queryKey: [...SOURCES_KEY, 'pick', teamId],
+    queryFn: () => apiFetch<SourcePickResponse>(teamId ? `${ENDPOINTS.sources.pick}?${new URLSearchParams({ teamId })}` : ENDPOINTS.sources.pick),
+  });
 }
 
 /**

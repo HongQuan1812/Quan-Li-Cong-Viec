@@ -50,6 +50,7 @@ const filledTask = (userId: string, changes: Partial<CreateTaskRequest> = {}): C
   allDay: false,
   repeat: null,
   split: 'one',
+  sourceIds: [],
   ...changes,
 });
 

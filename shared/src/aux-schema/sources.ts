@@ -11,6 +11,16 @@ export const SOURCE_TYPE_LABEL: Record<SourceType, string> = {
   image: 'Hình ảnh',
 };
 
+/** Trạng thái trích việc của nguồn (docs 06): Đã trích việc khi có ít nhất một việc mình xem được gắn nguồn. */
+export const SOURCE_EXTRACT_STATUSES = ['new', 'done'] as const;
+export type SourceExtractStatus = (typeof SOURCE_EXTRACT_STATUSES)[number];
+
+/** Tên trạng thái trích việc (SRC_STS của bản mẫu). */
+export const SOURCE_EXTRACT_LABEL: Record<SourceExtractStatus, string> = {
+  new: 'Chưa trích việc',
+  done: 'Đã trích việc',
+};
+
 /** Đuôi tệp gốc nhận được, theo loại nguồn (FILE_ACCEPT của bản mẫu). */
 export const SOURCE_FILE_EXTENSIONS: Record<SourceType, readonly string[]> = {
   text: ['pdf', 'doc', 'docx', 'xls', 'xlsx'],

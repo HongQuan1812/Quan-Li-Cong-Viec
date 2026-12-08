@@ -11,6 +11,9 @@ import styles from './ChoiceList.module.css';
  * @param invalid    đang báo lỗi: khung viền đỏ
  * @param hint       ghi chú dưới khung, vd "Không chọn: vào, ra tự do."
  * @param error      câu báo lỗi dưới khung (màu đỏ, như Field), vd "Nhóm phải còn ít nhất một người có quyền Quản lí nhóm."
+ * @param scroll     danh sách dài (ô Nguồn của form việc): khung cao tối đa 264px, cuộn bên trong (.srcPick của bản mẫu)
+ * @param before     thứ đứng giữa tên nhóm và khung, vd ô tìm
+ * @param after      thứ đứng dưới ghi chú, vd nút + Thêm nguồn
  * @param children   các ChoiceOption
  * @returns          <fieldset>
  */
@@ -21,6 +24,9 @@ export function ChoiceList({
   invalid = false,
   hint,
   error,
+  scroll = false,
+  before,
+  after,
   children,
 }: {
   label: string;
@@ -29,36 +35,63 @@ export function ChoiceList({
   invalid?: boolean;
   hint?: string;
   error?: string;
+  scroll?: boolean;
+  before?: ReactNode;
+  after?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <fieldset className={`${styles.group} ${readOnly ? styles.readOnly : ''}`} disabled={readOnly}>
       <legend className={hideLabel ? 'sr-only' : undefined}>{label}</legend>
-      <div className={`${styles.list} ${invalid ? styles.invalid : ''}`}>{children}</div>
+      {before}
+      <div className={`${styles.list} ${invalid ? styles.invalid : ''} ${scroll ? styles.scroll : ''}`}>{children}</div>
       {hint && <small className={styles.hint}>{hint}</small>}
       {error && (
         <span className={styles.error} role="alert">
           {error}
         </span>
       )}
+      {after}
     </fieldset>
   );
+}
+
+/**
+ * Dòng chữ trong khung khi không có lựa chọn nào, vd "Không có nguồn nào khớp."
+ * @param children  chữ
+ * @returns         <p>
+ */
+export function ChoiceEmpty({ children }: { children: ReactNode }) {
+  return <p className={styles.empty}>{children}</p>;
 }
 
 /**
  * Một lựa chọn: ô tích / nút tròn, tên đậm, dòng mô tả nhỏ.
  * @param title        tên lựa chọn, vd "Riêng tư"
  * @param description  dòng mô tả, vd "Chỉ vào được khi có lời mời."; nhiều dòng (vd mô tả quyền) thì mỗi dòng một gạch đầu dòng; bỏ trống = chỉ có tên
+ * @param note         thứ thêm cuối dòng mô tả, vd nhãn Mất tệp
+ * @param tag          nhãn cuối lựa chọn, vd "Mới" (.newTag của bản mẫu)
  * @param inputProps   thuộc tính của <input> (type 'radio' | 'checkbox', value, và register của React Hook Form)
  * @returns            <label>
  */
-export function ChoiceOption({ title, description, ...inputProps }: { title: string; description?: string | readonly string[] } & ComponentProps<'input'>) {
+export function ChoiceOption({
+  title,
+  description,
+  note,
+  tag,
+  ...inputProps
+}: { title: string; description?: string | readonly string[]; note?: ReactNode; tag?: string } & ComponentProps<'input'>) {
   return (
     <label className={styles.choice}>
       <input {...inputProps} />
       <span className={styles.text}>
         <b>{title}</b>
-        {typeof description === 'string' && <small>{description}</small>}
+        {typeof description === 'string' && (
+          <small>
+            {description}
+            {note && <> {note}</>}
+          </small>
+        )}
         {Array.isArray(description) &&
           description.map((line) => (
             <small key={line} className={styles.bullet}>
@@ -66,6 +99,7 @@ export function ChoiceOption({ title, description, ...inputProps }: { title: str
             </small>
           ))}
       </span>
+      {tag && <span className={styles.tag}>{tag}</span>}
     </label>
   );
 }

@@ -1,16 +1,18 @@
-/* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi, nhãn nhóm công việc), trạng thái, hạn chót, người tạo / theo dõi / thực hiện, Chi tiết ›.
+/* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi, nhãn nhóm công việc), trạng thái, hạn chót, người tạo / theo dõi / thực hiện,
+   dòng nguồn (biểu tượng loại, tên nguồn, loại nguồn; không gắn nguồn: "Không có nguồn"), Chi tiết ›.
    Bấm dòng mở trang việc. Ô đánh dấu: bước tiếp theo của mình làm được bằng một cú bấm (báo xong, xác nhận hoàn thành) thì bấm là tích ô, gạch tên, chờ 10 giây
-   (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc. Chữ khớp ô tìm tô vàng (tên, nhóm, nhóm công việc, người).
-   Dòng nguồn của việc (tên nguồn, loại nguồn) thêm ở bước Nguồn. */
+   (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc. Chữ khớp ô tìm tô vàng (tên, nhóm, nhóm công việc, người, nguồn). */
 import { useRef } from 'react';
 import { Link } from 'react-router';
-import { formatTaskWhen, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
+import { SOURCE_TYPE_LABEL, formatTaskWhen, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { useRowLeave } from '../../lib/rowLeave';
 import { useUndoable } from '../undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
 import { Highlight } from '../../components/table/Highlight';
+import { SourceTypeIcon } from '../sources/SourceTypeIcon';
+import { SOURCE_TYPE_CLASS } from '../sources/SourceTypePill';
 import { StatusPill } from './StatusPill';
 import type { BackTarget } from './taskBack';
 import { taskKey } from './taskKey';
@@ -129,6 +131,18 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
               <b>Thực hiện:</b> <Highlight text={doers} query={search} />
             </span>
           </span>
+          {task.origin ? (
+            <span className={styles.origin}>
+              <span className={`${styles.originIcon} ${SOURCE_TYPE_CLASS[task.origin.type]}`}>
+                <SourceTypeIcon type={task.origin.type} size={14} />
+              </span>
+              <span className={styles.originText}>
+                <Highlight text={task.origin.title} query={search} /> <span className={styles.originType}>· {SOURCE_TYPE_LABEL[task.origin.type]}</span>
+              </span>
+            </span>
+          ) : (
+            <span className={styles.origin}>Không có nguồn</span>
+          )}
         </span>
         <span className={styles.goText} aria-hidden="true">
           Chi tiết ›

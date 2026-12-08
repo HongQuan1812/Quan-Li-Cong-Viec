@@ -46,8 +46,9 @@ model User {
   taskReads          TaskRead[]
   // Nhóm công việc của tôi mình gắn cho việc của nhóm
   taskMyWorkGroups   TaskMyWorkGroup[]
-  // Nguồn mình thêm
+  // Nguồn mình thêm; nguồn mình gắn vào việc
   createdSources     Source[]            @relation("SourceCreatedBy")
+  taskSources        TaskSource[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -354,6 +355,7 @@ model Task {
   myWorkGroups  TaskMyWorkGroup[]
   registrations TaskRegistration[]
   reads         TaskRead[]
+  sources       TaskSource[]
 
   @@index([teamId])
   @@index([followerId])
@@ -546,11 +548,30 @@ model Source {
   createdAt   DateTime      @default(now()) @db.Timestamptz(3)
   // Các nhóm được chia sẻ (docs 06, mục Chia sẻ): xem, gắn vào việc, trích; xóa nhóm thì bỏ khỏi danh sách
   shares      SourceShare[]
+  // Các việc gắn nguồn này (còn việc gắn thì không xóa được nguồn: 6h)
+  tasks       TaskSource[]
 
   @@index([teamId])
 }
 
 // Nguồn chia sẻ cho một nhóm khác nhóm sở hữu
+// Nguồn gắn với việc (ô Nguồn của form việc; docs 04, 06): nguồn của nhóm của việc hoặc nhóm khác chia sẻ cho (việc cá nhân: Nguồn của tôi).
+// Lúc gắn, người gắn cho Lịch sử của nguồn ("Gắn vào việc"); nguồn gắn đầu tiên là nguồn hiện ở dòng việc.
+// Nguồn NoAction (kiểm cuối câu lệnh): còn việc gắn thì không xóa được nguồn (6h); xóa việc thì xóa dòng gắn.
+model TaskSource {
+  taskId     Int
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  sourceId   String
+  source     Source   @relation(fields: [sourceId], references: [id], onDelete: NoAction)
+  linkedAt   DateTime @default(now()) @db.Timestamptz(3)
+  // Người gắn; việc AI đề xuất hoặc tài khoản đã xóa: null
+  linkedById String?
+  linkedBy   User?    @relation(fields: [linkedById], references: [id], onDelete: SetNull)
+
+  @@id([taskId, sourceId])
+  @@index([sourceId])
+}
+
 model SourceShare {
   sourceId String
   source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)

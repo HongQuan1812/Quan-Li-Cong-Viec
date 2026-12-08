@@ -4,7 +4,7 @@
    gõ trùng tên nhóm đã có thì chọn nhóm đó. Nhóm mới chỉ lưu khi bấm Thêm / Lưu của form và việc được xếp vào nhóm đó (máy chủ tạo). */
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { WORK_GROUP_NAME_MAX, normalizeWorkGroupName, workGroupNameKey, type TaskWorkGroupInput } from '@qlcv/shared';
-import type { TaskListScope } from '../../api/tasks';
+import type { WorkGroupScope } from '../../api/tasks';
 import { useWorkGroups } from '../../api/workGroups';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
@@ -17,7 +17,7 @@ const NEW_VALUE = '_new';
 
 interface TaskWorkGroupFieldProps {
   /** danh sách của nhóm nào; 'mine' = nhóm công việc của tôi (việc cá nhân) */
-  scope: TaskListScope;
+  scope: WorkGroupScope;
   value: TaskWorkGroupInput;
   onChange: (value: TaskWorkGroupInput) => void;
   error?: string;

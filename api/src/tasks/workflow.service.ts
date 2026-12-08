@@ -59,6 +59,7 @@ import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
+import { checkTaskSources, taskSourceLinks } from './task-sources';
 import { TasksService } from './tasks.service';
 import { WorkGroupsService } from './work-groups.service';
 
@@ -273,7 +274,8 @@ export class WorkflowService {
    * @param userId     người thêm
    * @param taskInput  dữ liệu form
    * @returns          các việc vừa thêm, theo thứ tự buổi
-   * @throws           ApiException 422 ô sai, người được chọn không ở nhóm, nhóm công việc không thuộc nhóm · 403 tạo nhóm công việc mới mà thiếu quyền
+   * @throws           ApiException 422 ô sai, người được chọn không ở nhóm, nhóm công việc không thuộc nhóm, nguồn nhóm không dùng được ·
+   *                   403 tạo nhóm công việc mới, gắn nguồn mà thiếu quyền
    */
   async createTask(teamId: string, access: TeamAccess, userId: string, taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
     // Nhóm cá nhân: luôn giao cho mình, bỏ qua phân công gửi lên
@@ -285,6 +287,7 @@ export class WorkflowService {
     if (firstError) throw new ApiException(422, firstError);
     const columns = planColumns(plan);
     await this.assertMembers(teamId, columns);
+    const sourceIds = await checkTaskSources(this.prisma, teamId, access, userId, taskInput.sourceIds);
     const workGroupId = await this.workGroupsService.resolveForTask(teamId, access, taskInput.workGroup);
 
     // Mốc tiếp nhận của người thêm (chỉ việc giao ngay), trạng thái lúc thêm
@@ -333,6 +336,7 @@ export class WorkflowService {
             followerAcceptedAt: selfAccepts(columns.followerId) ? now : null,
             doers: { create: doerIds.map((doerId, position) => ({ userId: doerId, acceptedAt: selfAccepts(doerId) ? now : null, position })) },
             events: { create: events },
+            sources: { createMany: { data: taskSourceLinks(sourceIds, userId, now) } },
           },
           include: TASK_INCLUDE,
         }),
@@ -462,7 +466,7 @@ export class WorkflowService {
    * @param taskInput  dữ liệu form
    * @returns          việc sau khi sửa
    * @throws           ApiException 404 không thấy việc · 403 không sửa được (canEditTask), có người mà không đổi người được (canReassignTask),
-   *                   tạo nhóm công việc mới mà thiếu quyền · 422 ô sai, người không ở nhóm, nhóm công việc không thuộc nhóm
+   *                   tạo nhóm công việc mới, gắn nguồn mới mà thiếu quyền · 422 ô sai, người không ở nhóm, nhóm công việc không thuộc nhóm, nguồn nhóm không dùng được
    */
   async editTask(taskId: number, userId: string, taskInput: EditTaskRequest): Promise<TaskDetail> {
     const { people } = taskInput;
@@ -475,6 +479,14 @@ export class WorkflowService {
     if (!canEditTask(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
     const workGroupId = await this.workGroupsService.resolveForTask(row.teamId, access, taskInput.workGroup);
 
+    // Nguồn: null là giữ nguyên; nguồn đã gắn giữ lúc gắn, nguồn mới ghi lúc gắn là bây giờ
+    const kept = row.sources.map((link) => link.source.id);
+    const sourceIds = taskInput.sourceIds && (await checkTaskSources(this.prisma, row.teamId, access, userId, taskInput.sourceIds, kept));
+    const sources = sourceIds && {
+      deleteMany: { sourceId: { notIn: sourceIds } },
+      createMany: { data: taskSourceLinks(sourceIds.filter((sourceId) => !kept.includes(sourceId)), userId, new Date()) },
+    };
+
     return this.changeLockedTask(taskId, userId, (task) => {
       if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
       if (people && !canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
@@ -484,6 +496,7 @@ export class WorkflowService {
         workGroup: workGroupId ? { connect: { id: workGroupId } } : { disconnect: true },
         ...timeColumns(taskInput),
         ...(people ? reassignData(task, people) : {}),
+        ...(sources ? { sources } : {}),
       };
     });
   }

@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { SCROLL_PAGE_SIZE, TASK_LIST_GROUP_LABEL, TASK_LIST_PARTS, vietnamNow, type ListFilterGroup, type TableField, type TaskListGroup, type TaskSummary } from '@qlcv/shared';
-import { taskCalendarKey, taskListKey, taskListSource, useTaskGroupCounts, type TaskListScope } from '../../api/tasks';
+import { scopeKeyOf, scopeTeamId, taskCalendarKey, taskListKey, taskListSource, useTaskGroupCounts, type TaskListScope } from '../../api/tasks';
 import { LoadMore } from '../../components/list/LoadMore';
 import { useScrollList } from '../../components/list/useScrollList';
 import { ListCard } from '../../components/ListCard';
@@ -43,8 +43,10 @@ const openGroups = new Set<TaskListGroup>();
 const NO_FILTER_OPTIONS = {};
 
 interface TaskListCardProps {
-  /** danh sách nào: việc của một nhóm, Việc của tôi */
+  /** danh sách nào: việc của một nhóm, Việc của tôi, Công việc gắn nguồn này */
   scope: TaskListScope;
+  /** tên khung ở cách xem Danh sách; mặc định "Danh sách công việc" */
+  title?: string;
   /** các nút bên phải tiêu đề (Thêm việc) */
   actions?: ReactNode;
   /** ghi nhóm của việc cạnh tên (Việc của tôi) */
@@ -66,11 +68,11 @@ interface TaskListCardProps {
  * @param props  xem TaskListCardProps
  * @returns      <section>
  */
-export function TaskListCard({ scope, actions, showTeam = false, view, fields, searchPlaceholder, backTo, onAddAt }: TaskListCardProps) {
+export function TaskListCard({ scope, title = 'Danh sách công việc', actions, showTeam = false, view, fields, searchPlaceholder, backTo, onAddAt }: TaskListCardProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const countsQuery = useTaskGroupCounts(scope, view.criteria);
-  const workGroupView = scope === 'mine' ? 'mine' : 'team';
+  const workGroupView = scopeTeamId(scope) ? 'team' : 'mine';
   const loadError = loadErrorMessage(countsQuery);
   const now = vietnamNow();
   // ↻: tải lại số việc, mọi trang đang hiện của các nhóm đang mở, lịch
@@ -81,13 +83,13 @@ export function TaskListCard({ scope, actions, showTeam = false, view, fields, s
   // Nút đổi cách xem đứng trước các nút của trang
   const allActions = (
     <>
-      <Segmented name={`taskListMode-${scope === 'mine' ? 'mine' : scope.teamId}`} label="Cách xem" options={TASK_LIST_MODES} value={view.mode} onChange={view.setMode} />
+      <Segmented name={`taskListMode-${scopeKeyOf(scope)}`} label="Cách xem" options={TASK_LIST_MODES} value={view.mode} onChange={view.setMode} />
       {actions}
     </>
   );
 
   return (
-    <ListCard title={calendar ? 'Lịch' : 'Danh sách công việc'} refresh={refresh} actions={allActions}>
+    <ListCard title={calendar ? 'Lịch' : title} refresh={refresh} actions={allActions}>
       <TableToolbar
         fields={fields}
         filterOptions={countsQuery.data?.filterOptions ?? NO_FILTER_OPTIONS}
@@ -162,7 +164,7 @@ interface TaskGroupProps {
 function TaskGroup({ group, count, scope, filters, search, sorting, userId, now, showTeam, workGroupView, backTo }: TaskGroupProps) {
   const [open, setOpen] = useState(() => openGroups.has(group));
   // Giữ nguồn theo danh sách (scope dựng lại mỗi lần vẽ, scopeKey đại diện cho nó)
-  const scopeKey = scope === 'mine' ? scope : scope.teamId;
+  const scopeKey = scopeKeyOf(scope);
   const source = useMemo(() => taskListSource(scope, group), [scopeKey, group]);
   const criteria = { search, sort: sorting, filters };
   const list = useScrollList({ source, criteria, pageSize: SCROLL_PAGE_SIZE, getRowId: (task) => task.id, enabled: open && count > 0 });

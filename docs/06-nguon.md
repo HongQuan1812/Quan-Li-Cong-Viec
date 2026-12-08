@@ -34,7 +34,7 @@ Chia sẻ cho   ☐ Cộng tác viên            ← đổi Thuộc nhóm thì d
 | Transcript | Chỉ hiện khi tệp là ghi âm: **Tạo transcript bằng AI** hoặc **Dán transcript** (mỗi dòng nên có mốc giờ `[00:12:40]`) |
 | Nội dung tóm tắt | Không bắt buộc, soạn có định dạng. Có nút **Tóm tắt bằng AI** dưới ô (hiện khi đã chọn tệp) |
 
-Thêm xong mở trang nguồn (sau 10 giây hoàn tác). Thêm từ form việc thì gắn luôn vào việc.
+Thêm xong mở trang nguồn (sau 10 giây hoàn tác). Thêm từ form việc thì gắn luôn vào việc: nguồn lưu cùng lúc với việc (thêm việc: khi bấm Thêm; sửa việc: hết 10 giây hoàn tác), hủy form việc thì không thêm nguồn (bản mẫu lưu nguồn ngay khi bấm Lưu nguồn).
 
 ### Tệp gốc từ Google Drive
 

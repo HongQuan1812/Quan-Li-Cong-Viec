@@ -1,11 +1,11 @@
 /* Thẻ Dung lượng nguồn và khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
    Bảng: Tên nguồn (dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
-   Ban hành (chủ thể, ngày) · Tạo (người, ngày) · Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
+   Ban hành (chủ thể, ngày) · Trích việc · Tạo (người, ngày) · Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
    Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó.
-   Chưa có ở đây: Trích việc (6e), nút xóa (6h), thẻ Tổ hợp nguồn (6g). */
+   Chưa có ở đây: nút xóa (6h), thẻ Tổ hợp nguồn (6g). */
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, sourceOwnerLine, type SourceSummary } from '@qlcv/shared';
+import { SOURCE_EXTRACT_LABEL, SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, sourceOwnerLine, type SourceSummary } from '@qlcv/shared';
 import type { ListSource } from '../../api/lists';
 import { sourcePagePath } from '../../app/paths';
 import { ListCard } from '../../components/ListCard';
@@ -21,6 +21,7 @@ import { EMPTY_TEXT } from '../../lib/format';
 import { FileStateBadge } from '../files/FileRow';
 import type { BackTarget } from '../tasks/taskBack';
 import tableStyles from '../../components/table/table.module.css';
+import { SourceExtractPill } from './SourceExtractPill';
 import { SourceStorageCard } from './SourceStorageCard';
 import { SourceTypePill } from './SourceTypePill';
 import styles from './SourceListCard.module.css';
@@ -28,8 +29,8 @@ import styles from './SourceListCard.module.css';
 /** Số nguồn mỗi trang. */
 const PAGE_SIZE = 10;
 
-/** Số cột của bảng: Tên nguồn, Loại, Tệp gốc, Ban hành, Tạo, Chi tiết. */
-const COLUMN_COUNT = 6;
+/** Số cột của bảng: Tên nguồn, Loại, Tệp gốc, Ban hành, Trích việc, Tạo, Chi tiết. */
+const COLUMN_COUNT = 7;
 
 interface SourceListCardProps {
   /** tên bảng, để nhớ cách xem khi đi qua trang khác rồi quay lại */
@@ -89,6 +90,7 @@ export function SourceListCard({ tableId, source, storagePath, viewTeamId, addBu
                 <HeaderCell field={field('type')} extra={[field('extension')]} sorting={sorting} filters={filters} />
                 <HeaderCell field={field('store')} sorting={sorting} filters={filters} />
                 <HeaderCell field={field('date')} extra={[field('issuer')]} label="Ban hành" sorting={sorting} filters={filters} />
+                <HeaderCell field={field('extract')} sorting={sorting} filters={filters} />
                 <HeaderCell field={field('createdAt')} extra={[field('createdBy')]} label="Tạo" sorting={sorting} filters={filters} />
                 <th>
                   <span className="sr-only">Mở</span>
@@ -167,6 +169,11 @@ function SourceRow({ source, query, viewTeamId, onOpen }: { source: SourceSummar
       <td className={tableStyles.nameCell}>
         <Highlight text={source.issuer} query={query} />
         <span className={tableStyles.subLine}>{formatDateTime(source.date)}</span>
+      </td>
+      <td>
+        <SourceExtractPill status={source.extract}>
+          <Highlight text={SOURCE_EXTRACT_LABEL[source.extract]} query={query} />
+        </SourceExtractPill>
       </td>
       <td className={tableStyles.nameCell}>
         {source.createdBy ? <Highlight text={source.createdBy.name} query={query} /> : <span className={tableStyles.dash}>{EMPTY_TEXT}</span>}

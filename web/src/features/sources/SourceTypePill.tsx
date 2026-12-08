@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import type { SourceType } from '@qlcv/shared';
 import styles from '../tasks/StatusPill.module.css';
 
-/** Màu theo loại (lớp của StatusPill, như SRC_TYPE_CLS của bản mẫu). */
-const TYPE_CLASS: Record<SourceType, string> = { text: styles.assigned!, audio: styles.doing!, image: styles.overdone! };
+/** Màu theo loại (lớp của StatusPill, như SRC_TYPE_CLS của bản mẫu); dùng cả cho ô biểu tượng loại nguồn ở dòng việc. */
+export const SOURCE_TYPE_CLASS: Record<SourceType, string> = { text: styles.assigned!, audio: styles.doing!, image: styles.overdone! };
 
 /**
  * Nhãn loại nguồn.
@@ -13,5 +13,5 @@ const TYPE_CLASS: Record<SourceType, string> = { text: styles.assigned!, audio: 
  * @returns         <span>
  */
 export function SourceTypePill({ type, children }: { type: SourceType; children: ReactNode }) {
-  return <span className={`${styles.pill} ${TYPE_CLASS[type]}`}>{children}</span>;
+  return <span className={`${styles.pill} ${SOURCE_TYPE_CLASS[type]}`}>{children}</span>;
 }

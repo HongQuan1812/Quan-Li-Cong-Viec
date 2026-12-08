@@ -5,7 +5,7 @@
    vì nút không nằm được trong nút của dòng), nút + Tạo nhóm công việc ở cuối khung. Tạo, đổi tên, xóa chờ 10 giây hoàn tác; đang chờ thì dòng mờ đi. */
 import { useRef, useState } from 'react';
 import type { WorkGroupStat } from '@qlcv/shared';
-import type { TaskListScope } from '../../api/tasks';
+import type { WorkGroupScope } from '../../api/tasks';
 import { useWorkGroups } from '../../api/workGroups';
 import { Button } from '../../components/Button';
 import { ChartCard, ChartTotal } from '../../components/ChartCard';
@@ -37,7 +37,7 @@ type OpenDialog = { workGroup: WorkGroupStat | null } | null;
 
 interface WorkGroupCardProps {
   /** của nhóm nào; 'mine' = nhóm công việc của tôi (Việc của tôi) */
-  scope: TaskListScope;
+  scope: WorkGroupScope;
   /** cách xem Danh sách công việc (lọc theo nhóm công việc) */
   view: TaskListView;
 }
@@ -132,7 +132,7 @@ export function WorkGroupCard({ scope, view }: WorkGroupCardProps) {
 }
 
 interface WorkGroupRowProps {
-  scope: TaskListScope;
+  scope: WorkGroupScope;
   workGroup: WorkGroupStat;
   color: string;
   /** tổng số việc (tính tỉ lệ) */

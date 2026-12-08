@@ -14,6 +14,16 @@ export interface UploadedFile {
   content: Buffer;
 }
 
+/**
+ * Dòng tệp theo SourceFileSchema, theo lần kiểm gần nhất (checkMissing, read). Mất tệp thì không báo Tệp đã sửa.
+ * @param file  dòng tệp
+ * @returns     tệp
+ */
+export function sourceFileOf(file: Pick<FileObject, 'id' | 'name' | 'sizeBytes' | 'missingAt' | 'changedAt'>): SourceFile {
+  const missing = !!file.missingAt;
+  return { id: file.id, name: file.name, size: file.sizeBytes, missing, changedAt: missing || !file.changedAt ? null : toVietnamTime(file.changedAt) };
+}
+
 @Injectable()
 export class FilesService {
   /**
@@ -81,7 +91,6 @@ export class FilesService {
    * @returns     tệp
    */
   sourceFileOf(file: FileObject): SourceFile {
-    const missing = !!file.missingAt;
-    return { id: file.id, name: file.name, size: file.sizeBytes, missing, changedAt: missing || !file.changedAt ? null : toVietnamTime(file.changedAt) };
+    return sourceFileOf(file);
   }
 }

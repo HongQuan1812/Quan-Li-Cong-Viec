@@ -37,6 +37,7 @@ const SEED_FILES_DIR = join(import.meta.dirname, 'seed-files');
 const prisma = new PrismaClient({ adapter: createDatabaseAdapter(process.env.DATABASE_URL) });
 try {
   // Xóa sạch: nhóm trước (nhóm giữ người tạo, chủ nhóm), rồi người dùng (phiên đăng nhập, hồ sơ xóa theo)
+  await prisma.taskSource.deleteMany();
   await prisma.team.deleteMany();
   await prisma.user.deleteMany();
   await prisma.fileObject.deleteMany();
@@ -231,6 +232,13 @@ try {
       },
     });
   }
+
+  // Nguồn gắn với việc: gắn lúc thêm việc, người gắn là người thêm việc (việc AI đề xuất: không có)
+  await prisma.taskSource.createMany({
+    data: SEED_TASKS.flatMap((seedTask) =>
+      (seedTask.sources ?? []).map((sourceId) => ({ taskId: seedTask.id, sourceId, linkedAt: moment(seedTask.createdAt)!, linkedById: seedTask.createdBy })),
+    ),
+  });
 
   // Việc thêm sau tiếp số sau việc mẫu cuối cùng
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;
