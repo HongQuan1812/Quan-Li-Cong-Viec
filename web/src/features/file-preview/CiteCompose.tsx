@@ -1,5 +1,5 @@
 /* Bảng Đoạn trích ở chế độ Thêm (pvCompose của bản mẫu, docs 06): ‹ Đoạn trích để quay lại, 3 bước
-   (Chọn trên tệp → Kiểm tra nội dung → Cho công việc), dòng báo, chân bảng Xong / + Thêm đoạn trích. */
+   (Chọn trên tệp → Kiểm tra nội dung → Cho công việc; mở từ trang nguồn: thêm ＋ Việc mới từ đoạn trích này), dòng báo lỗi, chân bảng Xong / + Thêm đoạn trích (thêm xong: toast). */
 import type { ReactNode } from 'react';
 import { citePlaceText } from '@qlcv/shared';
 import { GroupSelect } from '../../components/GroupSelect';
@@ -46,8 +46,9 @@ function Step({ no, title, state, children }: { no: number; title: string; state
  * @returns          đầu bảng, các bước, chân bảng
  */
 export function CiteCompose({ preview, pickState }: { preview: CitePreview; pickState: CitePickState }) {
-  const { picked, pickText, target, targets, notice } = preview;
-  const canSubmit = !!picked && !!pickText.trim() && !!target && !preview.adding;
+  const { picked, pickText, target, targets, pickError } = preview;
+  const hasPick = !!picked && !!pickText.trim();
+  const canSubmit = hasPick && !!target && !preview.adding;
   const targetGroups = [
     { key: 'linked', label: 'Đang gắn nguồn này', options: targets.linked.map((task) => ({ value: String(task.id), text: task.title })) },
     {
@@ -115,10 +116,15 @@ export function CiteCompose({ preview, pickState }: { preview: CitePreview; pick
           ) : (
             <p>Không có công việc nào bạn thêm được đoạn trích.</p>
           )}
+          {preview.canNewTask && (
+            <button type="button" className={`${styles.link} ${styles.newTask}`} disabled={!hasPick} onClick={preview.newTaskFromPicked}>
+              {CITE_ICONS.plus}Việc mới từ đoạn trích này
+            </button>
+          )}
         </Step>
-        {notice && (
-          <p className={`${styles.notice} ${notice.error ? styles.noticeError : ''}`} role="status">
-            {notice.text}
+        {pickError && (
+          <p className={styles.pickError} role="alert">
+            {pickError}
           </p>
         )}
       </div>

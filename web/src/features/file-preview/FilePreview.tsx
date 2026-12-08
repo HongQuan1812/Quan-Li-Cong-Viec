@@ -6,7 +6,7 @@
    Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
    đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn.
    Chế độ Thêm: bôi đen / kéo vùng / kéo khung trên tệp (trình xem nhận pick), bảng thành 3 bước. */
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CITE_MESSAGES,
@@ -24,6 +24,7 @@ import { useFileContent } from '../../api/files';
 import { CloseIcon } from '../../components/CloseIcon';
 import { LoadError } from '../../components/LoadError';
 import { useToast } from '../../components/Toast';
+import { useModalStackPosition } from '../../lib/modalStack';
 import { saveToDevice } from '../../lib/saveToDevice';
 import { useCloseOnEscape } from '../../lib/useCloseOnEscape';
 import { AudioView } from './AudioView';
@@ -100,6 +101,8 @@ interface HitTip {
  */
 function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps & { file: PreviewFile }) {
   const toast = useToast();
+  // Cùng chồng với hộp thoại: mở sau thì nằm trên (vd form Thêm việc mở từ Trình Preview nổi lên trên nó); bị đè thì không bấm được
+  const { layer, depth } = useModalStackPosition(useId(), true);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -287,7 +290,15 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
   };
 
   return (
-    <div ref={overlayRef} className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="file-preview-name">
+    <div
+      ref={overlayRef}
+      className={styles.overlay}
+      style={{ '--modal-layer': layer } as CSSProperties}
+      inert={depth > 0}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="file-preview-name"
+    >
       <div className={styles.bar}>
         <span className={styles.kind} data-kind={kind ?? undefined}>
           {fileExtLabel(file.name)}

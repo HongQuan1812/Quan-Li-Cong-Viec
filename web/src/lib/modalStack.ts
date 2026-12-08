@@ -1,4 +1,5 @@
 /* Chồng hộp thoại đang mở (như bản mẫu): hộp mở sau cùng ở giữa; các hộp mở trước lùi sang trái, nhỏ lại, tối đi, không bấm được.
+   Trình Preview (FilePreview) cũng vào chồng này: mở sau thì nằm trên, z-index theo layer (hộp thoại 60 + 2·layer, Trình Preview 61 + 2·layer).
    Mỗi hộp thoại đăng kí khi mở, bỏ khi đóng; độ sâu = số hộp mở sau nó. Đổi trang thì trang cũ (và hộp của nó) bị gỡ nên chồng tự trống. */
 import { useEffect, useSyncExternalStore } from 'react';
 

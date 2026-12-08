@@ -271,7 +271,7 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
 - Bảng, đầu: **Đoạn trích**, dòng phụ "N đoạn trích · M công việc · Nhóm A" (chưa có: "Chưa có đoạn trích nào"). Ô **Tìm đoạn trích** (luôn có khi có đoạn trích; tìm trong chữ, tên việc, vị trí; khác bản mẫu: bản mẫu chỉ hiện khi hơn 2 đoạn). Nút **Lọc theo việc** (khi có hơn 1 việc): danh sách việc để tích chọn nhiều, mỗi việc ghi số đoạn, **Bỏ chọn**; không tích việc nào là xem tất cả; Esc hoặc bấm ra ngoài thì đóng danh sách.
 - Mỗi việc: chấm màu, tên việc (bấm sang trang việc), nhãn trạng thái, số đoạn. Mỗi đoạn: vị trí (tổ hợp nhiều tệp: thêm tên tệp), chữ.
 - Chọn một đoạn: tô đậm trên tệp (các đoạn khác mờ đi), cuộn tới; đoạn ở tệp khác thì đổi tệp. Bấm lại đoạn đang chọn: bỏ chọn. Dưới đoạn đang chọn: "Trích bởi <người>" hoặc "AI trích"; **Sửa** (ô chữ, Hủy / Lưu), **Xóa** khi sửa được đoạn trích của việc đó (`canEditCites`, [03](03-quyen.md)). Sửa lưu ngay, không chờ 10 giây; xóa thì đoạn ẩn ngay, chờ 10 giây ở thanh Hoàn tác của hệ thống (nổi trên Trình Preview) rồi mới gửi ([09](09-quy-uoc-giao-dien.md); khác bản mẫu: bản mẫu xóa ngay, dòng báo Hoàn tác riêng trong Trình Preview).
-- Chân bảng: ▲ ▼ qua lại các đoạn đang hiện (theo tìm, lọc), "n / N" (chưa chọn: "N đoạn"); nút **+ Thêm đoạn trích** khi có việc nhận được đoạn trích (xem dưới).
+- Chân bảng: ▲ ▼ qua lại các đoạn đang hiện (theo tìm, lọc), "n / N" (chưa chọn: "N đoạn"); nút **+ Thêm đoạn trích** khi có việc nhận được đoạn trích (xem dưới); mở từ trang nguồn thì luôn có (tạo được việc mới từ đoạn trích).
 - Chưa có đoạn trích: "Chưa có đoạn trích. Bấm Thêm đoạn trích, rồi bôi đen hoặc khoanh vùng ngay trên tệp." (không thêm được: "Các đoạn trích của công việc trong nhóm sẽ hiện ở đây."). Tìm, lọc không ra: "Không có đoạn trích khớp".
 
 ### Chế độ Thêm
@@ -289,8 +289,9 @@ Bảng đổi thành **Thêm đoạn trích** (nút ‹ Đoạn trích để qua
 
 2. **Kiểm tra nội dung**: ô chữ hiện chữ trong vùng chọn, **sửa được** nếu máy đọc sai; vùng không có chữ thì gõ câu trích.
 3. **Cho công việc**: chọn việc nhận đoạn trích, chỉ việc mình sửa được đoạn trích (`canEditCites`), cùng nhóm: nhóm **Đang gắn nguồn này** (việc thuộc tổ hợp chứa nguồn cũng tính) và **Việc khác trong nhóm (sẽ gắn thêm nguồn này)** (trừ việc thuộc tổ hợp). Mở từ tổ hợp: chỉ việc thuộc tổ hợp. Mặc định: việc đang mở. Mở từ form việc: chỉ việc đang soạn, không chọn.
+   Mở từ trang nguồn: dưới ô chọn việc thêm nút **＋ Việc mới từ đoạn trích này** (khác bản mẫu: bản mẫu không có), bấm được khi đã chọn và có chữ. Bấm: form Thêm việc nổi lên trên Trình Preview (Trình Preview vẫn mở bên dưới), chọn sẵn nguồn này (Thuộc nhóm như + Thêm việc ở trang nguồn, [04](04-cong-viec.md)), đoạn vừa chọn thành đoạn trích nháp của việc đang soạn, lưu cùng việc khi bấm Thêm. Thêm xong: về Trình Preview ở chế độ Thêm, bỏ chỗ đã chọn để trích tiếp, chỉ có toast thêm việc của form; đóng form: về như trước khi bấm (giữ chỗ đã chọn).
 
-- Bấm **+ Thêm đoạn trích**: lưu vào việc; việc chưa gắn nguồn này thì gắn luôn. Vẫn ở chế độ Thêm, báo "Đã thêm vào <việc>. Chọn tiếp nếu cần trích thêm." **Xong**: về chế độ Xem.
+- Bấm **+ Thêm đoạn trích**: lưu vào việc; việc chưa gắn nguồn này thì gắn luôn. Vẫn ở chế độ Thêm, toast "Đã thêm vào <việc>. Chọn tiếp nếu cần trích thêm." (khác bản mẫu: bản mẫu báo bằng dòng xanh trong bảng; lỗi vẫn là dòng đỏ trong bảng). **Xong**: về chế độ Xem.
 - Mất tệp, tệp chưa xem trước được, ghi âm chưa có transcript: không chọn được, bước 1 ghi lí do.
 - Việc đang soạn ở form việc: đoạn trích chỉ ghi vào form, lưu cùng việc khi bấm Thêm / Lưu.
 

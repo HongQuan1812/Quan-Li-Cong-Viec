@@ -2,6 +2,8 @@
    Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
    Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa),
    Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
+   Trình Preview mở từ đây có ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn nguồn, kèm đoạn vừa chọn (đoạn trích nháp);
+   thêm xong hay đóng form đều về lại Trình Preview.
    Khung bên phải: Thông tin chung (Trạng thái trích việc, Số công việc gắn nguồn) · Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu;
    nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích) · Lịch sử (tạo nguồn, gắn vào việc).
    Dưới dòng việc: nút "N đoạn trích" mở các đoạn trích của việc trong tệp gốc, bấm một đoạn mở Trình Preview chọn sẵn
@@ -24,6 +26,7 @@ import { RichTextView } from '../../components/rich-text/RichTextView';
 import { Timeline, type TimelineEvent } from '../../components/Timeline';
 import { FileList, FileRow } from '../../features/files/FileRow';
 import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
+import type { CitePreviewOptions } from '../../features/file-preview/useCitePreview';
 import { SourceFilePreview, type SourcePreviewTarget } from '../../features/sources/SourceFilePreview';
 import { SourceTaskCites } from '../../features/sources/SourceTaskCites';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
@@ -97,6 +100,20 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
   const [taskForm, setTaskForm] = useState<TaskFormTarget | null>(null);
   const { scheduleSave, scheduleShare } = useSourceActions();
 
+  /**
+   * Mở form Thêm việc chọn sẵn nguồn này, Thuộc nhóm chọn sẵn nhóm của nguồn.
+   * @param extra  đoạn trích nháp, hàm gọi khi đã thêm (từ Trình Preview); + Thêm việc: không có
+   */
+  const openTaskForm = (extra: Pick<TaskFormTarget, 'cites' | 'onCreated'> = {}) =>
+    setTaskForm({ teamId: source.taskTeamId, source: { id: source.id, fileId: source.file.id }, ...extra });
+
+  /**
+   * Mở Trình Preview tệp gốc; ＋ Việc mới từ đoạn trích này thì mở form Thêm việc nổi trên nó, kèm đoạn vừa chọn.
+   * @param cites  việc đang mở, đoạn chọn sẵn
+   */
+  const openPreview = (cites: CitePreviewOptions) =>
+    setPreview({ sourceId: source.id, file: source.file, cites: { ...cites, onNewTask: (cite, onCreated) => openTaskForm({ cites: [cite], onCreated }) } });
+
   const generalRows: [string, ReactNode][] = [
     ['Trạng thái', <SourceExtractPill status={source.extract} />],
     ['Loại nguồn', SOURCE_TYPE_LABEL[source.type]],
@@ -133,13 +150,13 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
           <section className={styles.section}>
             <h2>Tệp gốc</h2>
             <FileList label="Tệp gốc">
-              <FileRow file={source.file} onOpen={() => setPreview({ sourceId: source.id, file: source.file, cites: {} })} />
+              <FileRow file={source.file} onOpen={() => openPreview({})} />
             </FileList>
           </section>
           <SourceTasks
             source={source}
-            onAdd={() => setTaskForm({ teamId: source.taskTeamId, sourceId: source.id })}
-            onOpenCite={(taskId, cite) => setPreview({ sourceId: source.id, file: source.file, cites: { taskId, selectedCiteId: cite.id } })}
+            onAdd={() => openTaskForm()}
+            onOpenCite={(taskId, cite) => openPreview({ taskId, selectedCiteId: cite.id })}
           />
         </div>
 

@@ -1,10 +1,12 @@
 /* Trạng thái phần đoạn trích của Trình Preview (docs 06).
    Chế độ Xem: đoạn trích của tệp gom theo việc, đoạn đang chọn, tìm, Lọc theo việc, sửa chữ (lưu ngay),
    xóa (ẩn ngay, chờ 10 giây ở thanh Hoàn tác của hệ thống rồi mới gửi, docs 09).
-   Chế độ Thêm: chỗ chọn trên tệp, chữ (sửa được), việc nhận; thêm lưu ngay, vẫn ở chế độ Thêm để trích tiếp.
-   Mở từ form việc (draft): việc đang soạn lên đầu, nhãn Đang soạn; thêm / sửa / xóa đoạn của việc đó chỉ ghi vào form, lưu cùng việc. */
+   Chế độ Thêm: chỗ chọn trên tệp, chữ (sửa được), việc nhận; thêm lưu ngay, báo bằng toast, vẫn ở chế độ Thêm để trích tiếp; lỗi: dòng đỏ trong bảng.
+   Mở từ form việc (draft): việc đang soạn lên đầu, nhãn Đang soạn; thêm / sửa / xóa đoạn của việc đó chỉ ghi vào form, lưu cùng việc.
+   Mở từ trang nguồn (onNewTask): thêm được việc mới từ đoạn vừa chọn (đoạn thành đoạn trích nháp của form Thêm việc nổi trên Trình Preview);
+   thêm xong thì bỏ chỗ đã chọn (toast thêm việc của form), đóng form thì giữ chỗ đã chọn. */
 import { useMemo, useState } from 'react';
-import { CITE_MESSAGES, citePlaceText, vietnamNow, type Cite, type CiteTarget, type FileCiteGroup, type FileCitesResponse } from '@qlcv/shared';
+import { CITE_MESSAGES, citePlaceText, vietnamNow, type Cite, type CitePlace, type CiteTarget, type FileCiteGroup, type FileCitesResponse } from '@qlcv/shared';
 import { useAddCite, useEditCite, useFileCites, type CiteScope } from '../../api/cites';
 import { useToast } from '../../components/Toast';
 import { useAuth } from '../auth/useAuth';
@@ -52,6 +54,8 @@ export interface CitePreviewOptions extends CiteScope {
   startAdding?: boolean;
   /** mở từ form việc */
   draft?: CiteDraft;
+  /** mở từ trang nguồn: ＋ Việc mới từ đoạn trích này, nhận đoạn vừa chọn (đoạn trích nháp) và hàm gọi khi đã thêm việc */
+  onNewTask?: (cite: Cite, onCreated: () => void) => void;
 }
 
 /** Đầu id tạm của đoạn trích nháp (thêm từ form việc, chưa lưu). */
@@ -59,12 +63,6 @@ export const DRAFT_CITE_PREFIX = 'draft-';
 
 /** Số để đặt id tạm cho đoạn trích nháp. */
 let draftNumber = 0;
-
-/** Dòng báo ở chế độ Thêm: thêm xong, hoặc lỗi (chọn không được, gửi lỗi). */
-export interface CiteNotice {
-  text: string;
-  error: boolean;
-}
 
 /** Bỏ bôi đen trên tệp (thêm xong, đổi chế độ). */
 const clearTextSelection = () => window.getSelection()?.removeAllRanges();
@@ -94,12 +92,12 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   const [currentId, setCurrentId] = useState<string | null>(options.selectedCiteId ?? null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ReadonlySet<number>>(new Set());
-  // Chế độ Thêm: chỗ chọn, chữ ở bước 2, việc đã chọn ở bước 3 (chưa chọn: việc mặc định), dòng báo
+  // Chế độ Thêm: chỗ chọn, chữ ở bước 2, việc đã chọn ở bước 3 (chưa chọn: việc mặc định), dòng báo lỗi (chọn không được, gửi lỗi)
   const [mode, setModeState] = useState<'view' | 'add'>(options.startAdding ? 'add' : 'view');
   const [picked, setPicked] = useState<CitePick | null>(null);
   const [pickText, setPickText] = useState('');
   const [chosenTargetId, setChosenTargetId] = useState<number | null>(null);
-  const [notice, setNotice] = useState<CiteNotice | null>(null);
+  const [pickError, setPickError] = useState<string | null>(null);
 
   // Việc kèm màu; đoạn đang chờ xóa (thanh Hoàn tác) thì ẩn. Form việc: việc đang soạn lên đầu, thay đoạn đã lưu của việc đang sửa
   const response: FileCitesResponse | undefined = citesQuery.data;
@@ -148,6 +146,7 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   // Việc nhận đoạn trích: đã chọn, không thì việc đang mở, không nữa thì việc đầu. Form việc: chỉ việc đang soạn
   const targets = draft ? { linked: [{ id: DRAFT_TASK_ID, title: draft.title }], other: [] } : (response?.targets ?? { linked: [], other: [] });
   const allTargets: CiteTarget[] = [...targets.linked, ...targets.other];
+  const canNewTask = !draft && !!options.onNewTask;
   const target = allTargets.find((task) => task.id === chosenTargetId) ?? allTargets.find((task) => task.id === options.taskId) ?? allTargets[0] ?? null;
 
   /**
@@ -164,14 +163,14 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   };
 
   /**
-   * Đổi chế độ: bỏ chỗ chọn, dòng báo, bôi đen; vào chế độ Thêm thì hiện bảng, bỏ chọn đoạn.
+   * Đổi chế độ: bỏ chỗ chọn, dòng báo lỗi, bôi đen; vào chế độ Thêm thì hiện bảng, bỏ chọn đoạn.
    * @param nextMode  'view': Xem · 'add': Thêm
    */
   const setMode = (nextMode: 'view' | 'add') => {
     setModeState(nextMode);
     setPicked(null);
     setPickText('');
-    setNotice(null);
+    setPickError(null);
     clearTextSelection();
     if (nextMode === 'add') {
       setPanelOpen(true);
@@ -187,7 +186,7 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   const pick = (nextPick: CitePick | null, error?: string) => {
     setPicked(nextPick);
     setPickText(nextPick?.text ?? '');
-    setNotice(error ? { text: error, error: true } : null);
+    setPickError(error ?? null);
   };
 
   /**
@@ -197,22 +196,45 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
    */
   const isDraftCite = (cite: Cite) => !!draft?.cites.some((one) => one.id === cite.id);
 
-  /** Thêm chỗ đã chọn vào việc nhận (form việc: vào bản nháp); xong thì báo, bỏ chỗ chọn để trích tiếp. */
+  /**
+   * Đoạn trích nháp (chưa lưu, id tạm) của mình.
+   * @param citeFileId  tệp của đoạn
+   * @param place       chỗ trong tệp
+   * @param text        chữ (đã bỏ khoảng trắng hai đầu)
+   * @returns           đoạn trích nháp
+   */
+  const draftCiteOf = (citeFileId: string, place: CitePlace, text: string): Cite => {
+    draftNumber += 1;
+    return { id: `${DRAFT_CITE_PREFIX}${draftNumber}`, fileId: citeFileId, place, text, by: { id: user.id, name: user.name }, ai: false, at: vietnamNow() };
+  };
+
+  /** Bỏ chỗ đã chọn (và bôi đen) để trích tiếp. */
+  const clearPick = () => {
+    setPicked(null);
+    setPickText('');
+    clearTextSelection();
+  };
+
+  /** Thêm chỗ đã chọn vào việc nhận (form việc: vào bản nháp); xong thì toast, bỏ chỗ chọn để trích tiếp; lỗi: dòng đỏ. */
   const addPicked = async () => {
     const text = pickText.trim();
     if (!picked || !text || !target) return;
     try {
       if (draft) {
-        draftNumber += 1;
-        draft.onChange([...draft.cites, { id: `${DRAFT_CITE_PREFIX}${draftNumber}`, fileId: draft.fileId, place: picked.place, text, by: { id: user.id, name: user.name }, ai: false, at: vietnamNow() }]);
+        draft.onChange([...draft.cites, draftCiteOf(draft.fileId, picked.place, text)]);
       } else await addCite.mutateAsync({ taskId: target.id, body: { fileId, place: picked.place, text } });
-      setPicked(null);
-      setPickText('');
-      setNotice({ text: CITE_MESSAGES.added(target.title), error: false });
-      clearTextSelection();
+      clearPick();
+      toast(CITE_MESSAGES.added(target.title), 'success');
     } catch (error) {
-      setNotice({ text: error instanceof Error ? error.message : CITE_MESSAGES.forbidden, error: true });
+      setPickError(error instanceof Error ? error.message : CITE_MESSAGES.forbidden);
     }
+  };
+
+  /** ＋ Việc mới từ đoạn trích này: đưa chỗ đã chọn (đoạn trích nháp) cho trang nguồn mở form Thêm việc; thêm xong thì bỏ chỗ chọn để trích tiếp. */
+  const newTaskFromPicked = () => {
+    const text = pickText.trim();
+    if (!picked || !text || !options.onNewTask) return;
+    options.onNewTask(draftCiteOf(fileId, picked.place, text), clearPick);
   };
 
   /**
@@ -290,9 +312,13 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     setPickText,
     targets,
     target,
-    canAdd: allTargets.length > 0,
+    /** thêm được đoạn trích: có việc nhận, hoặc tạo được việc mới từ đoạn trích */
+    canAdd: allTargets.length > 0 || canNewTask,
+    /** có nút ＋ Việc mới từ đoạn trích này (mở từ trang nguồn) */
+    canNewTask,
+    newTaskFromPicked,
     chooseTarget: setChosenTargetId,
-    notice,
+    pickError,
     addPicked,
     adding: addCite.isPending,
   };

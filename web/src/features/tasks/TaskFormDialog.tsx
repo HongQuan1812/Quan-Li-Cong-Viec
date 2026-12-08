@@ -14,6 +14,7 @@ import {
   taskCreateErrors,
   taskCreatedMessage,
   vietnamNow,
+  type Cite,
   type CreateTaskRequest,
   type RichTextDoc,
   type TaskFormErrors,
@@ -42,13 +43,17 @@ import { TaskTextFields } from './TaskTextFields';
 import { TaskWorkGroupField } from './TaskWorkGroupField';
 import styles from './TaskFormDialog.module.css';
 
-/** Mở hộp: ô Thuộc nhóm chọn sẵn (Cá nhân: null), khung thời gian, nguồn chọn sẵn. */
+/** Mở hộp: ô Thuộc nhóm chọn sẵn (Cá nhân: null), khung thời gian, nguồn chọn sẵn, đoạn trích nháp. */
 export interface TaskFormTarget {
   teamId: string | null;
   /** bấm + ở một ngày / ô giờ của Lịch: điền sẵn khung thời gian 'YYYY-MM-DDTHH:mm' (openCalDay của bản mẫu) */
   time?: { start: string; end: string };
-  /** + Thêm việc ở trang nguồn: chọn sẵn nguồn đó */
-  sourceId?: string;
+  /** + Thêm việc ở trang nguồn: chọn sẵn nguồn đó (id, id tệp gốc) */
+  source?: { id: string; fileId: string };
+  /** ＋ Việc mới từ đoạn trích này (Trình Preview ở trang nguồn): đoạn trích nháp của việc đang soạn */
+  cites?: readonly Cite[];
+  /** gọi khi đã thêm việc (trước khi đóng hộp) */
+  onCreated?: () => void;
 }
 
 interface TaskFormDialogProps {
@@ -114,7 +119,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<RichTextDoc | null>(null);
   const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(null);
-  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(target.sourceId ? [{ id: target.sourceId, fileId: null }] : [], []));
+  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(target.source ? [target.source] : [], target.cites ?? []));
   // Thêm và giao: người theo dõi chọn sẵn là mình (như bản mẫu); thêm chờ duyệt: để trống
   const [plan, setPlan] = useState(() => {
     const empty = emptyTaskPlanDraft(peopleRequired ? user.id : '');
@@ -176,6 +181,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
         );
       }
       flash(tasks.map((task) => taskKey(task.id)));
+      target.onCreated?.();
       onClose();
     } catch (error) {
       toast(error instanceof Error ? error.message : TASK_MESSAGES[422], 'error');
