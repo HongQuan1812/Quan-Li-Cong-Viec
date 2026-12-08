@@ -55,7 +55,7 @@ function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
         scope={scope}
         view={view}
         fields={fields}
-        searchPlaceholder="Tìm theo tên, nội dung việc, người tạo, người theo dõi, người thực hiện"
+        searchPlaceholder="Tìm theo tên, nội dung việc, người tạo, người theo dõi, người thực hiện, người đăng kí"
         backTo={{ label: TEAM_TASKS_BACK_LABEL, path: teamPagePath(team.id) }}
         onAddAt={canCreateTask(access) ? (time) => setFormTarget({ teamId: team.id, mode, time }) : undefined}
         actions={

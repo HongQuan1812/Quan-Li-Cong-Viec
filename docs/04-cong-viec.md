@@ -162,7 +162,7 @@ Theo trạng thái    22 việc   Theo nhóm      9 việc chưa xong   Theo nh�
 
 | Chỗ | Luật |
 |---|---|
-| Ô tìm | Tìm trong tên, nội dung, nhóm công việc, người tạo, người theo dõi, người thực hiện (Việc của tôi: thêm tên nhóm); không phân biệt hoa thường, dấu; chữ khớp tô vàng ở dòng việc |
+| Ô tìm | Tìm trong tên, nội dung, nhóm công việc, người tạo, người theo dõi, người thực hiện, người đăng kí (Việc của tôi: thêm tên nhóm); không phân biệt hoa thường, dấu; chữ khớp tô vàng ở dòng việc |
 | Cột (Sắp xếp, Lọc) | Công việc · Nhóm công việc · Tạo (người tạo, hoặc AI) · Ngày tạo · **Thời hạn** · Trạng thái · Theo dõi · Thực hiện (chỉ lọc) · Người liên quan (theo dõi hoặc thực hiện; chỉ lọc) · Nhóm (chỉ Việc của tôi). Nguồn, Loại nguồn thêm ở bước Nguồn. Người để lọc: thành viên nhóm (Việc của tôi: thành viên mọi nhóm của mình). Chưa sắp xếp: việc mới tạo lên trên |
 | Nhóm của danh sách | Số việc ở từng nhóm (Cần thực hiện, Quá hạn…) đếm theo tìm, lọc |
 | Khung **Theo trạng thái** | Vành khuyên và chú thích: số việc, tỉ lệ từng trạng thái hiện. Chờ duyệt chỉ có khi mình có quyền Duyệt và giao việc hoặc Xem mọi việc (Việc của tôi: ở bất kì nhóm nào). Di chuột lên lát hoặc dòng chú thích thì hai bên làm nổi nhau. Bấm dòng để lọc theo trạng thái, bấm lại thì bỏ |

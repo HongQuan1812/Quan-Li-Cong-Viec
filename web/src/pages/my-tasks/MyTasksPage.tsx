@@ -50,7 +50,7 @@ export function MyTasksPage() {
         showTeam
         view={view}
         fields={fields}
-        searchPlaceholder="Tìm theo tên, nội dung việc, nhóm, người tạo, người theo dõi, người thực hiện"
+        searchPlaceholder="Tìm theo tên, nội dung việc, nhóm, người tạo, người theo dõi, người thực hiện, người đăng kí"
         backTo={{ label: PAGE_LABEL.myTasks, path: PAGE_PATH.myTasks }}
         onAddAt={(time) => setFormTarget({ teamId: null, mode: 'personal', time })}
         actions={

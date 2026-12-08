@@ -233,6 +233,13 @@ describe('tasks', () => {
     const byDoerName = await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, search: doer.name });
     expect(byDoerName.tasks.length).toBeGreaterThan(0);
 
+    // Tìm theo người đăng kí (việc đang mở đăng kí): người đó không theo dõi, không thực hiện việc
+    const signupTask = all.find((task) => task.status === 'signup' && task.signupCount > 0)!;
+    const { signupPeople, follower } = TaskDetailSchema.parse((await call(cookie, 'get', taskPath(signupTask.id)).expect(200)).body);
+    const registrant = signupPeople!.registrations.find((entry) => entry.user.id !== follower?.id)!.user;
+    const byRegistrant = await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, search: registrant.name });
+    expect(byRegistrant.tasks.map((task) => task.id)).toContain(signupTask.id);
+
     // Lọc trạng thái hiện: đúng như taskStatusOf
     const now = vietnamNow();
     for (const status of TASK_STATUSES) {

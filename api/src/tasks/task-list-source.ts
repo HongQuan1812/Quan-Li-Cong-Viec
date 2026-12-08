@@ -131,6 +131,8 @@ const contentTextSql = () => Prisma.sql`(SELECT string_agg(part #>> '{}', ' ') F
 /** Người thực hiện của việc t: id nối bằng dấu phẩy (chỉ để biết ô trống), tên theo thứ tự lúc giao (tìm kiếm). */
 const doerIdsSql = Prisma.sql`(SELECT string_agg(d."userId", ',') FROM "TaskDoer" d WHERE d."taskId" = t.id)`;
 const doerNamesSql = Prisma.sql`(SELECT string_agg(u.name, ', ' ORDER BY d."position") FROM "TaskDoer" d JOIN "User" u ON u.id = d."userId" WHERE d."taskId" = t.id)`;
+/** Tên người đã đăng kí việc t (việc mở đăng kí), để ô tìm tìm được theo người đăng kí (calMatch của bản mẫu). */
+const registrantNamesSql = Prisma.sql`(SELECT string_agg(u.name, ' ') FROM "TaskRegistration" r JOIN "User" u ON u.id = r."userId" WHERE r."taskId" = t.id)`;
 
 /**
  * Tên nhóm của việc t: nhóm cá nhân là "Cá nhân" (như dòng việc).
@@ -190,7 +192,7 @@ function taskListSource(where: Prisma.Sql, userId: string, workGroupId: Prisma.S
     },
   ];
   if (mine) fields.push({ key: 'team', type: 'select', value: Prisma.sql`t."teamId"`, label: teamNameSql(), optionsFromData: true });
-  return { from: Prisma.sql`"Task" t`, where, id: Prisma.sql`t.id`, fields, extraSearch: [contentTextSql()], tieBreak: Prisma.sql`t."createdAt" DESC, t.id DESC` };
+  return { from: Prisma.sql`"Task" t`, where, id: Prisma.sql`t.id`, fields, extraSearch: [contentTextSql(), registrantNamesSql], tieBreak: Prisma.sql`t."createdAt" DESC, t.id DESC` };
 }
 
 /**
