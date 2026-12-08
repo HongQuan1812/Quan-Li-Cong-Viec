@@ -1,7 +1,7 @@
-/* Hook gọi API đoạn trích (Trình Preview, docs 06): đoạn trích trong một tệp gom theo việc, thêm, sửa chữ, xóa.
-   Lưu ngay, không chờ 10 giây (docs 09). Hiện máy chủ chỉ có API demo dev-cites (ghi tạm trong bộ nhớ). */
+/* Hook gọi API đoạn trích (Trình Preview, docs 06): đoạn trích trong một tệp gom theo việc, đoạn trích của một việc, thêm, sửa chữ, xóa,
+   lưu đoạn trích của form việc. Lưu ngay, không chờ 10 giây (docs 09). Hiện máy chủ chỉ có API demo dev-cites (ghi tạm trong bộ nhớ). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { citePath, fileCitesPath, taskCitesPath, type Cite, type CreateCiteRequest, type FileCitesResponse } from '@qlcv/shared';
+import { citePath, fileCitesPath, taskCitesPath, type Cite, type CreateCiteRequest, type FileCitesResponse, type SaveTaskCitesRequest, type TaskCitesResponse } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { SOURCES_KEY } from './sources';
 import { TASKS_KEY } from './tasks';
@@ -35,6 +35,25 @@ export function useFileCites(fileId: string, scope: CiteScope, enabled: boolean)
     enabled,
   });
 }
+
+/**
+ * Đoạn trích của một việc (mục Nguồn ở trang việc, form sửa việc).
+ * @param taskId   id việc
+ * @param enabled  true: tải
+ * @returns        kết quả useQuery; data theo TaskCitesResponseSchema
+ */
+export function useTaskCites(taskId: number, enabled = true) {
+  return useQuery({ queryKey: [...CITES_KEY, 'task', taskId] as const, queryFn: () => apiFetch<TaskCitesResponse>(taskCitesPath(taskId)), enabled });
+}
+
+/**
+ * Lưu đoạn trích của form việc (gọi sau khi lưu việc): mọi đoạn trích việc sẽ có.
+ * @returns  useMutation; biến: id việc và body
+ */
+export const useSaveTaskCites = () =>
+  useCiteMutation(({ taskId, body }: { taskId: number; body: SaveTaskCitesRequest }) =>
+    apiFetch<TaskCitesResponse>(taskCitesPath(taskId), { method: 'PUT', body: JSON.stringify(body) }),
+  );
 
 /**
  * Mutation đoạn trích: xong thì tải lại các truy vấn đoạn trích.

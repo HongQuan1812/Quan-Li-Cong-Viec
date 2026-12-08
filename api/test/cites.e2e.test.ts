@@ -1,10 +1,11 @@
-/* Test đoạn trích (6f2, API demo dev-cites): đoạn trích trong tệp gom theo việc, giới hạn nhóm, việc nhận đoạn trích mới, thêm (gắn nguồn luôn), sửa chữ, xóa, quyền.
-   Cần database đã migrate và seed (df1 là tệp của s1, nguồn của Phòng Đào tạo t1; việc 1, 4 trích df1; việc 7 chưa gắn nguồn; việc 8 đã xong).
+/* Test đoạn trích (6f2, 6f5; API demo dev-cites): đoạn trích trong tệp gom theo việc, giới hạn nhóm, việc nhận đoạn trích mới, thêm (gắn nguồn luôn), sửa chữ, xóa,
+   đoạn trích của một việc, lưu đoạn trích của form việc, quyền.
+   Cần database đã migrate và seed (df1 là tệp của s1, nguồn của Phòng Đào tạo t1; việc 1, 4 trích df1; việc 4 trích thêm df2 của s11; việc 7 chưa gắn nguồn; việc 8 đã xong).
    Kho đoạn trích là của ứng dụng test, mất khi đóng; dòng gắn s1 vào việc 7 thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { CITE_MESSAGES, CiteSchema, FileCitesResponseSchema, TASK_MESSAGES, citePath, fileCitesPath, taskCitesPath } from '@qlcv/shared';
+import { CITE_MESSAGES, CiteSchema, FileCitesResponseSchema, TASK_MESSAGES, TaskCitesResponseSchema, citePath, fileCitesPath, taskCitesPath } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
 import { loginAs } from './test-users';
@@ -72,6 +73,44 @@ describe('cites (dev-cites)', () => {
     await call(owner, 'delete', citePath(added.id)).expect(204);
     expect((await fileCites(owner, '?taskId=7')).groups.map((group) => group.task.id)).not.toContain(7);
     await call(owner, 'put', citePath(added.id)).send({ text: 'Sửa' }).expect(404);
+  });
+
+  it('đoạn trích của một việc; lưu đoạn trích của form việc: giữ, sửa chữ, thêm, xóa', async () => {
+    const owner = await loginAs(app, 'u2');
+    const before = TaskCitesResponseSchema.parse((await call(owner, 'get', taskCitesPath(4)).expect(200)).body);
+    expect(before.canEditCites).toBe(true);
+    expect(before.cites.map((cite) => cite.fileId)).toEqual(['df1', 'df2']);
+    const [kept, dropped] = before.cites;
+
+    const saved = TaskCitesResponseSchema.parse(
+      (
+        await call(owner, 'put', taskCitesPath(4))
+          .send({ cites: [{ ...kept, id: kept!.id, text: 'Chữ đã sửa ở form' }, { id: null, fileId: 'df1', place: { page: 3 }, text: 'Đoạn mới ở form' }] })
+          .expect(200)
+      ).body,
+    );
+    expect(saved.cites.map((cite) => [cite.id === kept!.id, cite.text])).toEqual([
+      [true, 'Chữ đã sửa ở form'],
+      [false, 'Đoạn mới ở form'],
+    ]);
+    expect(saved.cites.map((cite) => cite.id)).not.toContain(dropped!.id);
+    expect(saved.cites[1]!.by?.id).toBe('u2');
+
+    // Trả lại như cũ cho các test khác
+    await call(owner, 'put', taskCitesPath(4)).send({ cites: [kept, dropped].map((cite) => ({ id: null, fileId: cite!.fileId, place: cite!.place, text: cite!.text })) }).expect(200);
+  });
+
+  it('lưu đoạn trích của form việc bị chặn: việc đã xong 403, tệp không thuộc nguồn của việc 422, vị trí sai 422, không thấy việc 404', async () => {
+    const owner = await loginAs(app, 'u2');
+    const cite = { id: null, fileId: 'df1', place: { page: 1 }, text: 'Thử' };
+    expect((await call(owner, 'put', taskCitesPath(8)).send({ cites: [cite] }).expect(403)).body.message).toBe(CITE_MESSAGES.forbidden);
+    expect((await call(owner, 'put', taskCitesPath(4)).send({ cites: [{ ...cite, fileId: 'df3' }] }).expect(422)).body.message).toBe(CITE_MESSAGES.fileNotAllowed);
+    expect((await call(owner, 'put', taskCitesPath(4)).send({ cites: [{ ...cite, place: { start: '00:00:01', end: '00:00:02' } }] }).expect(422)).body.message).toBe(
+      CITE_MESSAGES.placeNotFit,
+    );
+    const outsider = await loginAs(app, 'u7');
+    await call(outsider, 'get', taskCitesPath(4)).expect(404);
+    await call(outsider, 'put', taskCitesPath(4)).send({ cites: [] }).expect(404);
   });
 
   it('chặn: việc đã xong 403, vị trí sai loại tệp 422, tệp không thuộc nguồn 422, nhóm không dùng được nguồn 422, body sai 422', async () => {

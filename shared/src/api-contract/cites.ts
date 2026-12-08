@@ -1,7 +1,7 @@
 /* HỢP ĐỒNG nhóm API Đoạn trích (docs 06, mục Đoạn trích, Trình Preview).
    Trình Preview lấy mọi đoạn trích trong một tệp, gom theo việc, chỉ việc mình xem được (docs 03); kèm các việc nhận được đoạn trích mới.
    Thêm / sửa chữ / xóa đoạn trích lưu ngay, không chờ 10 giây (docs 09); cần sửa được đoạn trích của việc (canEditTask, canEditCites của bản mẫu).
-   Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn. Đoạn trích của việc đang soạn ở form việc: đi cùng form việc (6f5).
+   Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn. Đoạn trích của việc đang soạn ở form việc: ghi ở form, lưu ngay sau khi lưu việc (PUT task).
    Chưa có ở đây: tệp riêng của tổ hợp (6g). */
 import { z } from 'zod';
 import { CitePlaceSchema } from '../aux-schema/cites';
@@ -16,7 +16,10 @@ export const CITE_ENDPOINTS = {
   /** GET ?taskId=<việc đang mở> &teamId=<nhóm đang xem> → FileCitesResponse: đoạn trích trong tệp, gom theo việc.
    *  Giới hạn nhóm: có taskId thì nhóm của việc (việc đó lên đầu); không thì teamId; không có cả hai thì mọi nhóm. Không xem được tệp: 404 */
   file: '/files/:fileId/cites',
-  /** POST CreateCiteRequest → Cite (201): thêm đoạn trích vào việc. Không sửa được đoạn trích: 403 · tệp không dùng được cho việc, vị trí sai loại tệp: 422 */
+  /** GET → TaskCitesResponse: đoạn trích của một việc (mục Nguồn ở trang việc, form sửa việc). Không thấy việc: 404 ·
+   *  POST CreateCiteRequest → Cite (201): thêm đoạn trích vào việc. Không sửa được đoạn trích: 403 · tệp không dùng được cho việc, vị trí sai loại tệp: 422 ·
+   *  PUT SaveTaskCitesRequest → TaskCitesResponse: lưu đoạn trích của form việc (lưu cùng việc): giữ / sửa chữ đoạn có id, thêm đoạn mới, xóa đoạn không gửi.
+   *  Không sửa được đoạn trích: 403 · tệp không thuộc nguồn đang gắn với việc, vị trí sai loại tệp: 422 */
   task: '/tasks/:taskId/cites',
   /** PUT EditCiteRequest → Cite: sửa chữ · DELETE (204): xóa. Không sửa được đoạn trích của việc: 403 */
   cite: '/cites/:citeId',
@@ -98,6 +101,23 @@ export type CreateCiteRequest = z.infer<typeof CreateCiteRequestSchema>;
 /** Body PUT sửa chữ đoạn trích. */
 export const EditCiteRequestSchema = z.object({ text: CiteTextSchema });
 export type EditCiteRequest = z.infer<typeof EditCiteRequestSchema>;
+
+/** Đoạn trích của một việc. */
+export const TaskCitesResponseSchema = z.object({
+  /** mình sửa được đoạn trích của việc (canEditCites): nút ×, + Thêm đoạn trích */
+  canEditCites: z.boolean(),
+  /** theo lúc thêm */
+  cites: z.array(CiteSchema),
+});
+export type TaskCitesResponse = z.infer<typeof TaskCitesResponseSchema>;
+
+/** Một đoạn trích của form việc: đoạn đã lưu (id) hoặc đoạn mới (id null). */
+export const TaskCiteInputSchema = z.object({ id: z.string().nullable(), fileId: z.string().min(1), place: CitePlaceSchema, text: CiteTextSchema });
+export type TaskCiteInput = z.infer<typeof TaskCiteInputSchema>;
+
+/** Body PUT lưu đoạn trích của form việc: mọi đoạn trích việc sẽ có. */
+export const SaveTaskCitesRequestSchema = z.object({ cites: z.array(TaskCiteInputSchema).max(200) });
+export type SaveTaskCitesRequest = z.infer<typeof SaveTaskCitesRequestSchema>;
 
 /* ---------- Câu thông báo ---------- */
 

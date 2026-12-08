@@ -27,3 +27,9 @@
 .readOnly .choice:hover{background:transparent}
 .readOnly .choice:has(input:checked){background:var(--accent-soft)}
 .choice:has(.bullet) input{margin-top:1px}
+/* cột cuối lựa chọn (vd + Thêm đoạn trích, số đoạn trích bên dưới); ≤ 480px xuống hàng dưới tên, chữ của nút (nút có lề trong 8px) thẳng tên (citeCol của bản mẫu) */
+.aside{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+@media(max-width:480px){
+  .choice:has(.aside){flex-wrap:wrap;row-gap:4px}
+  .aside{box-sizing:border-box;flex-basis:100%;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:2px 12px;padding-left:22px}
+}

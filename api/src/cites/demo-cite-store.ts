@@ -36,6 +36,15 @@ export class DemoCiteStore {
   }
 
   /**
+   * Các đoạn trích của một việc, theo lúc thêm.
+   * @param taskId  id việc
+   * @returns       đoạn trích
+   */
+  ofTask(taskId: number): StoredCite[] {
+    return this.cites.filter((cite) => cite.taskId === taskId);
+  }
+
+  /**
    * Một đoạn trích.
    * @param citeId  id đoạn trích
    * @returns       đoạn trích; không có: undefined

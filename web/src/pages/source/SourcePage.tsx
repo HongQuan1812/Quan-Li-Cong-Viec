@@ -4,10 +4,13 @@
    Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
    Khung bên phải: Thông tin chung (Trạng thái trích việc, Số công việc gắn nguồn) · Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu;
    nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích) · Lịch sử (tạo nguồn, gắn vào việc).
-   Chưa có ở đây: Tổ hợp (6g), đoạn trích dưới dòng việc (6f), Xóa (6h), Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
+   Dưới dòng việc: nút "N đoạn trích" mở các đoạn trích của việc trong tệp gốc, bấm một đoạn mở Trình Preview chọn sẵn
+   (sang từ tên nguồn ở trang việc thì dòng của việc đó mở sẵn).
+   Chưa có ở đây: Tổ hợp (6g), Xóa (6h), Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type SourceDetail } from '@qlcv/shared';
+import { SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type Cite, type SourceDetail } from '@qlcv/shared';
+import { useFileCites } from '../../api/cites';
 import { useSource } from '../../api/sources';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { PAGE_LABEL, PAGE_PATH, sourcePagePath, taskPagePath, teamPagePath } from '../../app/paths';
@@ -21,7 +24,8 @@ import { RichTextView } from '../../components/rich-text/RichTextView';
 import { Timeline, type TimelineEvent } from '../../components/Timeline';
 import { FileList, FileRow } from '../../features/files/FileRow';
 import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
-import { SourceFilePreview } from '../../features/sources/SourceFilePreview';
+import { SourceFilePreview, type SourcePreviewTarget } from '../../features/sources/SourceFilePreview';
+import { SourceTaskCites } from '../../features/sources/SourceTaskCites';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
 import { useSourceActions } from '../../features/sources/useSourceActions';
@@ -89,7 +93,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [previewing, setPreviewing] = useState(false);
+  const [preview, setPreview] = useState<SourcePreviewTarget | null>(null);
   const [taskForm, setTaskForm] = useState<TaskFormTarget | null>(null);
   const { scheduleSave, scheduleShare } = useSourceActions();
 
@@ -129,10 +133,14 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
           <section className={styles.section}>
             <h2>Tệp gốc</h2>
             <FileList label="Tệp gốc">
-              <FileRow file={source.file} onOpen={() => setPreviewing(true)} />
+              <FileRow file={source.file} onOpen={() => setPreview({ sourceId: source.id, file: source.file, cites: {} })} />
             </FileList>
           </section>
-          <SourceTasks source={source} onAdd={() => setTaskForm({ ...source.taskTarget!, sourceId: source.id })} />
+          <SourceTasks
+            source={source}
+            onAdd={() => setTaskForm({ ...source.taskTarget!, sourceId: source.id })}
+            onOpenCite={(taskId, cite) => setPreview({ sourceId: source.id, file: source.file, cites: { taskId, selectedCiteId: cite.id } })}
+          />
         </div>
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
@@ -149,7 +157,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
         onClose={() => setEditing(false)}
         onSubmit={(sourceInput, _placement, file) => scheduleSave(source.id, sourceInput, file)}
       />
-      <SourceFilePreview source={previewing ? source : null} onClose={() => setPreviewing(false)} />
+      <SourceFilePreview target={preview} onClose={() => setPreview(null)} />
       <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />
       <ShareSourceDialog source={sharing ? source : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(source.id, source.title, teamIds)} />
     </div>
@@ -158,14 +166,31 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
 
 /**
  * Khung Công việc gắn nguồn này (taskListCard của bản mẫu): như Danh sách công việc của Việc của tôi (tìm, lọc riêng cho từng nguồn); + Thêm việc khi thêm được.
- * @param source  nguồn
- * @param onAdd   mở hộp Thêm việc mới chọn sẵn nguồn này
- * @returns       khung danh sách
+ * Dưới dòng việc: đoạn trích của việc trong tệp gốc (mở / đóng từng việc).
+ * @param source      nguồn
+ * @param onAdd       mở hộp Thêm việc mới chọn sẵn nguồn này
+ * @param onOpenCite  bấm một đoạn trích: mở Trình Preview chọn sẵn
+ * @returns           khung danh sách
  */
-function SourceTasks({ source, onAdd }: { source: SourceDetail; onAdd: () => void }) {
+function SourceTasks({ source, onAdd, onOpenCite }: { source: SourceDetail; onAdd: () => void; onOpenCite: (taskId: number, cite: Cite) => void }) {
   const scope = { sourceId: source.id };
   const view = useTaskListView(`source.${source.id}.tasks`);
   const fields = useTaskListFields(scope);
+  // Đoạn trích trong tệp gốc theo việc; sang từ trang việc (tên nguồn) thì việc đó mở sẵn
+  const citeGroups = useFileCites(source.file.id, {}, true).data?.groups;
+  const openFrom = (useLocation().state as { openCitesOf?: number } | null)?.openCitesOf;
+  const [openTasks, setOpenTasks] = useState<ReadonlySet<number>>(() => new Set(openFrom ? [openFrom] : []));
+
+  /**
+   * Mở / đóng đoạn trích của một việc.
+   * @param taskId  id việc
+   */
+  const toggle = (taskId: number) =>
+    setOpenTasks((current) => {
+      const next = new Set(current);
+      if (!next.delete(taskId)) next.add(taskId);
+      return next;
+    });
   return (
     <TaskListCard
       key={source.id}
@@ -176,6 +201,12 @@ function SourceTasks({ source, onAdd }: { source: SourceDetail; onAdd: () => voi
       fields={fields}
       searchPlaceholder="Tìm theo tên, nội dung việc, nhóm, người tạo, người theo dõi, người thực hiện"
       backTo={{ label: 'Nguồn', path: sourcePagePath(source.id) }}
+      rowExtra={(task) => {
+        const cites = citeGroups?.find((group) => group.task.id === task.id)?.cites;
+        return cites?.length ? (
+          <SourceTaskCites file={source.file} cites={cites} open={openTasks.has(task.id)} onToggle={() => toggle(task.id)} onOpenCite={(cite) => onOpenCite(task.id, cite)} />
+        ) : null;
+      }}
       actions={
         source.taskTarget && (
           <Button variant="primary" onClick={onAdd}>

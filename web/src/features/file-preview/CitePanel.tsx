@@ -10,7 +10,7 @@ import { StatusPill } from '../tasks/StatusPill';
 import { CiteCompose, type CitePickState } from './CiteCompose';
 import type { CiteGroupView } from './citeHits';
 import { CITE_ICONS } from './citeIcons';
-import type { CitePreview } from './useCitePreview';
+import { DRAFT_TASK_ID, type CitePreview } from './useCitePreview';
 import styles from './CitePanel.module.css';
 
 /** Tấm dưới (≤ 720px): chiều cao thấp nhất (px), cao nhất (phần màn hình), mỗi lần bấm phím ↑ ↓ (px). */
@@ -126,12 +126,16 @@ export function CitePanel({ preview, onLeave, pickState }: CitePanelProps) {
         <header className={styles.groupHead}>
           <span className={styles.dot} style={{ background: group.line }} />
           <div className={styles.groupMain}>
-            <Link className={styles.groupTitle} to={taskPagePath(group.task.id)} onClick={onLeave}>
-              {group.task.title}
-            </Link>
+            {group.task.id === DRAFT_TASK_ID ? (
+              <b className={styles.groupTitle}>{group.task.title}</b>
+            ) : (
+              <Link className={styles.groupTitle} to={taskPagePath(group.task.id)} onClick={onLeave}>
+                {group.task.title}
+              </Link>
+            )}
             <span className={styles.groupMeta}>
-              <StatusPill status={group.task.status} small />
-              {group.task.id === preview.openedTaskId && <span className={styles.here}>Việc đang mở</span>}
+              {group.task.id === DRAFT_TASK_ID ? <StatusPill status="soon" label="Đang soạn" small /> : <StatusPill status={group.task.status} small />}
+              {group.task.id === preview.openedTaskId && !preview.isDraft && <span className={styles.here}>Việc đang mở</span>}
             </span>
           </div>
           <span className={styles.count}>{group.cites.length}</span>

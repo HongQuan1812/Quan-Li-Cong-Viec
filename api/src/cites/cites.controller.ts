@@ -9,10 +9,14 @@ import {
   CreateCiteRequestSchema,
   EditCiteRequestSchema,
   FileCitesResponseSchema,
+  SaveTaskCitesRequestSchema,
+  TaskCitesResponseSchema,
   type Cite,
   type CreateCiteRequest,
   type EditCiteRequest,
   type FileCitesResponse,
+  type SaveTaskCitesRequest,
+  type TaskCitesResponse,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { openApiSchemaOf } from '../common/swagger';
@@ -25,6 +29,9 @@ import { CitesService } from './cites.service';
 
 /** Kiểm body thêm đoạn trích. */
 const createCiteBody = new ZodValidationPipe(CreateCiteRequestSchema, CITE_MESSAGES[422]);
+
+/** Kiểm body lưu đoạn trích của form việc. */
+const saveTaskCitesBody = new ZodValidationPipe(SaveTaskCitesRequestSchema, CITE_MESSAGES[422]);
 
 /** Kiểm body sửa chữ đoạn trích. */
 const editCiteBody = new ZodValidationPipe(EditCiteRequestSchema, CITE_MESSAGES[422]);
@@ -48,6 +55,22 @@ export class CitesController {
   fileCites(@Param('fileId') fileId: string, @Query('taskId') taskId: string | undefined, @Query('teamId') teamId: string | undefined, @CurrentUser() user: User): Promise<FileCitesResponse> {
     this.requireDemo();
     return this.citesService.fileCites(fileId, user.id, taskId ? parseTaskId(taskId) : null, teamId || null);
+  }
+
+  /** @throws  404 không thấy việc · 422 taskId sai · 501 */
+  @Get(CITE_ENDPOINTS.task)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskCitesResponseSchema) })
+  taskCites(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskCitesResponse> {
+    this.requireDemo();
+    return this.citesService.taskCites(parseTaskId(taskId), user.id);
+  }
+
+  /** @throws  404 không thấy việc · 403 không sửa được đoạn trích · 422 tệp không thuộc nguồn của việc, vị trí sai · 501 */
+  @Put(CITE_ENDPOINTS.task)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskCitesResponseSchema) })
+  saveTaskCites(@Param('taskId') taskId: string, @Body(saveTaskCitesBody) saveRequest: SaveTaskCitesRequest, @CurrentUser() user: User): Promise<TaskCitesResponse> {
+    this.requireDemo();
+    return this.citesService.saveTaskCites(parseTaskId(taskId), user.id, saveRequest);
   }
 
   /** @throws  404 không thấy việc · 403 không sửa được đoạn trích · 422 tệp, vị trí không dùng được · 501 */

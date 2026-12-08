@@ -328,7 +328,8 @@ export const TaskSourceSchema = z.object({
   type: z.enum(SOURCE_TYPES),
   issuer: z.string(),
   date: z.string(),
-  file: z.object({ name: z.string(), missing: z.boolean(), changedAt: z.string().nullable() }),
+  /** tệp gốc: id (mở Trình Preview, khớp đoạn trích), tên, cỡ, Mất tệp / Tệp đã sửa */
+  file: z.object({ id: z.string(), name: z.string(), size: z.number().int().min(0), missing: z.boolean(), changedAt: z.string().nullable() }),
   /** người đang xem mở được trang nguồn (có quyền xem nguồn ở nhóm của việc); không: chỉ hiện tên */
   viewable: z.boolean(),
 });

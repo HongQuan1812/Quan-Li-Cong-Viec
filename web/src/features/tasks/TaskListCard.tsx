@@ -59,6 +59,8 @@ interface TaskListCardProps {
   searchPlaceholder: string;
   /** trang đang đứng: trang việc có nút quay lại về đây */
   backTo: BackTarget;
+  /** phần thêm dưới từng dòng việc (đoạn trích ở trang nguồn); không có: bỏ trống */
+  rowExtra?: (task: TaskSummary) => ReactNode;
   /** Lịch: bấm + ở một ngày / ô giờ (mở hộp Thêm việc điền sẵn khung giờ); không được thêm việc: bỏ trống */
   onAddAt?: (time: CalendarAddTime) => void;
 }
@@ -68,7 +70,7 @@ interface TaskListCardProps {
  * @param props  xem TaskListCardProps
  * @returns      <section>
  */
-export function TaskListCard({ scope, title = 'Danh sách công việc', actions, showTeam = false, view, fields, searchPlaceholder, backTo, onAddAt }: TaskListCardProps) {
+export function TaskListCard({ scope, title = 'Danh sách công việc', actions, showTeam = false, view, fields, searchPlaceholder, backTo, rowExtra, onAddAt }: TaskListCardProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const countsQuery = useTaskGroupCounts(scope, view.criteria);
@@ -128,6 +130,7 @@ export function TaskListCard({ scope, title = 'Danh sách công việc', actions
                     showTeam={showTeam}
                     workGroupView={workGroupView}
                     backTo={backTo}
+                    rowExtra={rowExtra}
                   />
                 ))}
               </div>
@@ -153,6 +156,7 @@ interface TaskGroupProps {
   showTeam: boolean;
   workGroupView: 'team' | 'mine';
   backTo: BackTarget;
+  rowExtra?: (task: TaskSummary) => ReactNode;
 }
 
 /**
@@ -161,7 +165,7 @@ interface TaskGroupProps {
  * @param props  xem TaskGroupProps
  * @returns      <details>
  */
-function TaskGroup({ group, count, scope, filters, search, sorting, userId, now, showTeam, workGroupView, backTo }: TaskGroupProps) {
+function TaskGroup({ group, count, scope, filters, search, sorting, userId, now, showTeam, workGroupView, backTo, rowExtra }: TaskGroupProps) {
   const [open, setOpen] = useState(() => openGroups.has(group));
   // Giữ nguồn theo danh sách (scope dựng lại mỗi lần vẽ, scopeKey đại diện cho nó)
   const scopeKey = scopeKeyOf(scope);
@@ -206,7 +210,7 @@ function TaskGroup({ group, count, scope, filters, search, sorting, userId, now,
         ) : list.rows.length ? (
           <>
             {list.rows.map((task) => (
-              <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} workGroupView={workGroupView} backTo={backTo} search={search} />
+              <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} workGroupView={workGroupView} backTo={backTo} search={search} extra={rowExtra?.(task)} />
             ))}
             <LoadMore hasMore={list.hasMore} loading={list.isLoadingMore} onLoadMore={list.loadMore} shownCount={list.rows.length} />
           </>

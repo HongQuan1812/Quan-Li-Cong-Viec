@@ -60,7 +60,7 @@ export function FileStateBadge({ file }: { file: Pick<FileRowFile, 'missing' | '
 export function FileRow({ file, onOpen, onRemove }: { file: FileRowFile; onOpen: () => void; onRemove?: () => void }) {
   return (
     <li className={styles.row}>
-      <span className={styles.type}>{fileExtLabel(file.name)}</span>
+      <FileTypeLabel name={file.name} />
       <button type="button" className={styles.name} title={`Xem trước ${file.name}`} aria-label={`Xem trước tệp ${file.name}`} onClick={onOpen}>
         {file.name}
       </button>
@@ -73,4 +73,13 @@ export function FileRow({ file, onOpen, onRemove }: { file: FileRowFile; onOpen:
       )}
     </li>
   );
+}
+
+/**
+ * Nhãn loại tệp (PDF, DOCX, XLSX…).
+ * @param name  tên tệp
+ * @returns     <span>
+ */
+export function FileTypeLabel({ name }: { name: string }) {
+  return <span className={styles.type}>{fileExtLabel(name)}</span>;
 }

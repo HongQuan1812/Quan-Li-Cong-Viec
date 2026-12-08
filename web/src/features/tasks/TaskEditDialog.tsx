@@ -4,6 +4,7 @@
    Việc Chờ duyệt đổi người ở khung Dự kiến giao việc. Bấm Lưu thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi. */
 import { useState, type FormEvent } from 'react';
 import { canReassignTask, taskEditErrors, type EditTaskRequest, type RichTextDoc, type TaskDetail, type TaskFormErrors, type TaskWorkGroupInput } from '@qlcv/shared';
+import { useTaskCites } from '../../api/cites';
 import { useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
 import { FieldGroup } from '../../components/FieldGroup';
@@ -56,7 +57,10 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
   const [plan, setPlan] = useState(() => taskPlanDraftOf(task));
   const sourceTeamId = task.team.personal ? null : task.team.id;
   const hasSourceField = useHasSourceField(sourceTeamId);
-  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(task.sources.map((source) => source.id)));
+  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(task.sources.map((source) => ({ id: source.id, fileId: source.file.id })), null));
+  // Đoạn trích đã lưu của việc: tải xong thì thành đoạn trích nháp của form (chưa tải xong thì không gửi, để không xóa nhầm)
+  const savedCites = useTaskCites(task.id, hasSourceField).data;
+  if (savedCites && !sourceDraft.cites) setSourceDraft({ ...sourceDraft, cites: savedCites.cites });
   const [errors, setErrors] = useState<TaskFormErrors>({});
 
   /**
@@ -134,7 +138,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
         <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} hideLabel />
       </FieldGroup>
 
-      <TaskSourceField teamId={sourceTeamId} taskTitle={title} current={task.sources} draft={sourceDraft} onChange={setSourceDraft} />
+      <TaskSourceField teamId={sourceTeamId} taskTitle={title} taskId={task.id} current={task.sources} draft={sourceDraft} onChange={setSourceDraft} />
 
       <div className={styles.actions}>
         <Button variant="ghost" onClick={onClose}>

@@ -19,6 +19,8 @@ import {
   type CreateCiteRequest,
   type FileCitesResponse,
   type Person,
+  type SaveTaskCitesRequest,
+  type TaskCitesResponse,
   type TaskTeam,
   type TeamAccess,
 } from '@qlcv/shared';
@@ -135,7 +137,7 @@ export class CitesService {
 
     // Chưa gắn nguồn: kiểm như ô Nguồn của form việc rồi gắn
     const at = new Date();
-    if (!row.sources.some((link) => link.source.id === source.id)) {
+    if (!(await this.prisma.taskSource.findUnique({ where: { taskId_sourceId: { taskId: row.id, sourceId: source.id } }, select: { taskId: true } }))) {
       await checkTaskSources(this.prisma, row.teamId, access, userId, [source.id]);
       await this.prisma.taskSource.createMany({ data: taskSourceLinks([source.id], userId, at).map((link) => ({ ...link, taskId: row.id })) });
     }
@@ -144,6 +146,69 @@ export class CitesService {
     const cite = this.citeStore.add({ taskId: row.id, fileId: citeRequest.fileId, place: citeRequest.place, text: citeRequest.text, byId: userId, ai: false, at });
     /* JUST FOR DEMO: END */
     return this.toCite(cite, row.createdAt, await this.peopleOf([cite]));
+  }
+
+  /**
+   * Đoạn trích của một việc (mục Nguồn ở trang việc, form sửa việc).
+   * @param taskId  id việc
+   * @param userId  người đang xem
+   * @returns       theo TaskCitesResponseSchema
+   * @throws        ApiException 404 không thấy việc
+   */
+  async taskCites(taskId: number, userId: string): Promise<TaskCitesResponse> {
+    const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
+    return this.taskCitesOf(row, access, userId);
+  }
+
+  /**
+   * Lưu đoạn trích của form việc (sau khi lưu việc): đoạn có id của việc thì giữ, sửa chữ; đoạn mới thì thêm; đoạn không gửi thì xóa.
+   * Tệp phải là tệp gốc của nguồn đang gắn với việc (form đã lưu nguồn trước).
+   * @param taskId       id việc
+   * @param userId       người lưu
+   * @param saveRequest  mọi đoạn trích việc sẽ có
+   * @returns            đoạn trích của việc sau khi lưu
+   * @throws             ApiException 404 không thấy việc · 403 không sửa được đoạn trích · 422 tệp không thuộc nguồn của việc, vị trí sai loại tệp
+   */
+  async saveTaskCites(taskId: number, userId: string, saveRequest: SaveTaskCitesRequest): Promise<TaskCitesResponse> {
+    const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
+    if (!canEditCitesOf(row, access, userId)) throw new ApiException(403, CITE_MESSAGES.forbidden);
+
+    // Kiểm tệp, vị trí: tệp gốc của nguồn đang gắn, vị trí hợp loại tệp
+    const links = await this.prisma.taskSource.findMany({ where: { taskId: row.id }, select: { source: { select: { file: { select: { id: true, name: true } } } } } });
+    const fileNames = new Map(links.map(({ source }) => [source.file.id, source.file.name]));
+    for (const cite of saveRequest.cites) {
+      const fileName = fileNames.get(cite.fileId);
+      if (fileName === undefined) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
+      if (!citePlaceFits(previewKindOf(fileName), cite.place)) throw new ApiException(422, CITE_MESSAGES.placeNotFit);
+    }
+
+    /* JUST FOR DEMO: START · ghi vào kho tạm. Bản thật: thêm / sửa / xóa dòng TaskCite trong một giao dịch (bước 9) */
+    const current = this.citeStore.ofTask(row.id);
+    const keptIds = new Set(saveRequest.cites.flatMap((cite) => (cite.id ? [cite.id] : [])));
+    current.filter((cite) => !keptIds.has(cite.id)).forEach((cite) => this.citeStore.remove(cite.id));
+    const at = new Date();
+    for (const cite of saveRequest.cites) {
+      const stored = cite.id ? current.find((one) => one.id === cite.id) : undefined;
+      if (stored) stored.text = cite.text;
+      else this.citeStore.add({ taskId: row.id, fileId: cite.fileId, place: cite.place, text: cite.text, byId: userId, ai: false, at });
+    }
+    /* JUST FOR DEMO: END */
+    return this.taskCitesOf(row, access, userId);
+  }
+
+  /**
+   * Đoạn trích của một việc theo TaskCitesResponseSchema.
+   * @param row     dòng việc
+   * @param access  quyền ở nhóm của việc
+   * @param userId  người đang xem
+   * @returns       quyền sửa, đoạn trích
+   */
+  private async taskCitesOf(row: TaskRow, access: TeamAccess, userId: string): Promise<TaskCitesResponse> {
+    /* JUST FOR DEMO: START · đọc kho tạm. Bản thật: dòng TaskCite của việc (bước 9) */
+    const stored = this.citeStore.ofTask(row.id);
+    /* JUST FOR DEMO: END */
+    const people = await this.peopleOf(stored);
+    return { canEditCites: canEditCitesOf(row, access, userId), cites: stored.map((cite) => this.toCite(cite, row.createdAt, people)) };
   }
 
   /**

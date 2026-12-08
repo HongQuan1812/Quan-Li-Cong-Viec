@@ -105,8 +105,8 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
   const bodyRef = useRef<HTMLDivElement>(null);
   const [hitTip, setHitTip] = useState<HitTip | null>(null);
 
-  // Trình Preview: đoạn trích của tệp (chỉ tệp của nguồn)
-  const withCites = !!cites && !!file.id;
+  // Trình Preview: đoạn trích của tệp (tệp của nguồn; nguồn mới chưa lưu ở form việc: chỉ đoạn trích nháp)
+  const withCites = !!cites && (!!file.id || !!cites.draft);
   const citePreview = useCitePreview(file.id ?? '', cites ?? {}, withCites);
   const { hits, currentId, shownEntries } = citePreview;
   const citeHits: CiteHits | undefined = useMemo(() => (withCites ? { hits, currentId } : undefined), [withCites, hits, currentId]);

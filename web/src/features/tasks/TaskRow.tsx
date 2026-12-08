@@ -2,7 +2,7 @@
    dòng nguồn (biểu tượng loại, tên nguồn, loại nguồn; không gắn nguồn: "Không có nguồn"), Chi tiết ›.
    Bấm dòng mở trang việc. Ô đánh dấu: bước tiếp theo của mình làm được bằng một cú bấm (báo xong, xác nhận hoàn thành) thì bấm là tích ô, gạch tên, chờ 10 giây
    (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc. Chữ khớp ô tìm tô vàng (tên, nhóm, nhóm công việc, người, nguồn). */
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { SOURCE_TYPE_LABEL, formatTaskWhen, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
@@ -47,6 +47,8 @@ interface TaskRowProps {
   backTo: BackTarget;
   /** chữ tìm đã gửi (tô vàng chữ khớp); không tìm: '' */
   search: string;
+  /** phần thêm dưới dòng (đoạn trích của việc ở trang nguồn); không có: bỏ trống */
+  extra?: ReactNode;
 }
 
 /**
@@ -54,7 +56,7 @@ interface TaskRowProps {
  * @param props  xem TaskRowProps
  * @returns      <div>
  */
-export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, search }: TaskRowProps) {
+export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, search, extra }: TaskRowProps) {
   const status = taskStatusOf(task, now);
   const tick = taskTickOf(task, userId, task.canApprove);
   const completed = task.status === 'done';
@@ -77,7 +79,7 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
   const checkProps = { className: `${styles.check} ${styles[tick.kind]}`, 'aria-label': `${tick.tip}: ${task.title}` };
 
   return (
-    <div ref={rowRef} className={`${styles.item} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.mineDone : ''} ${ticking ? `${styles.ticking} ${styles.struck}` : ''} ${flashing ? FLASH_CLASS : ''}`}>
+    <div ref={rowRef} className={`${styles.item} ${extra ? styles.hasExtra : ''} ${completed ? styles.completed : ''} ${tick.mineDone ? styles.mineDone : ''} ${ticking ? `${styles.ticking} ${styles.struck}` : ''} ${flashing ? FLASH_CLASS : ''}`}>
       {action ? (
         <button
           type="button"
@@ -148,6 +150,7 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
           Chi tiết ›
         </span>
       </Link>
+      {extra && <div className={styles.extra}>{extra}</div>}
     </div>
   );
 }

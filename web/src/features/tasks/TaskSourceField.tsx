@@ -1,24 +1,41 @@
 /* Ô Nguồn của form việc (srcPickBody, bindSrcPicker của bản mẫu; docs 04, 06): tìm nguồn theo tên, loại; chọn một nguồn (nút tròn);
    + Thêm nguồn (có Thêm, sửa nguồn ở nhóm của việc) mở hộp Thêm nguồn khóa Thuộc nhóm theo nhóm của việc, tên lấy từ ô tìm hoặc theo tên việc;
    nguồn mới hiện đầu danh sách, chọn sẵn, nhãn Mới. Việc cá nhân: dòng phụ ghi nhóm của nguồn. Lúc mở: nguồn đang chọn lên đầu, còn lại ngày ban hành mới trước.
-   Chọn tổ hợp nguồn: 6g; + Thêm đoạn trích: 6f. */
+   Nguồn đang chọn: nút + Thêm đoạn trích (Mất tệp: khóa) mở Trình Preview ở chế độ Thêm cho việc Đang soạn, số đoạn trích nháp bên dưới;
+   đoạn trích chỉ ghi vào form, lưu cùng việc. Chọn tổ hợp nguồn: 6g. */
 import { useId, useState } from 'react';
-import { SOURCE_MESSAGES, SOURCE_TYPE_LABEL, formatDateTime, normalizeText, sourceTypeOf, type SourceSummary, type TaskSource } from '@qlcv/shared';
+import {
+  SOURCE_MESSAGES,
+  SOURCE_TYPE_LABEL,
+  formatDateTime,
+  normalizeText,
+  sourceTypeOf,
+  type Cite,
+  type SourceFile,
+  type SourceSummary,
+  type TaskSource,
+} from '@qlcv/shared';
 import { useSourcePick } from '../../api/sources';
 import { useMyTeams } from '../../api/teams';
 import { Button } from '../../components/Button';
 import { ChoiceEmpty, ChoiceList, ChoiceOption } from '../../components/ChoiceList';
 import { FieldGroup } from '../../components/FieldGroup';
 import { SearchField } from '../../components/table/SearchField';
+import { FilePreview } from '../file-preview/FilePreview';
+import type { CiteDraft } from '../file-preview/useCitePreview';
 import { FileStateBadge } from '../files/FileRow';
+import { AddCiteButton, CiteCount } from '../sources/SourceCites';
+import { SourceFilePreview } from '../sources/SourceFilePreview';
 import { SourceFormDialog } from '../sources/SourceFormDialog';
-import { NEW_SOURCE_ID, type TaskSourceDraft } from './taskSourceDraft';
+import { NEW_SOURCE_FILE_ID, NEW_SOURCE_ID, type TaskSourceDraft } from './taskSourceDraft';
 
 interface TaskSourceFieldProps {
   /** nhóm của việc; việc cá nhân: null */
   teamId: string | null;
-  /** tên việc đang gõ: tên mặc định của nguồn mới */
+  /** tên việc đang gõ: tên mặc định của nguồn mới, tên việc Đang soạn ở Trình Preview */
   taskTitle: string;
+  /** sửa việc: id việc (Trình Preview giới hạn nhóm của việc, dùng đoạn trích nháp thay đoạn đã lưu); thêm việc: bỏ trống */
+  taskId?: number;
   /** sửa việc: các nguồn đang gắn (vẫn hiện dù nhóm đã thôi được chia sẻ) */
   current?: readonly TaskSource[];
   draft: TaskSourceDraft;
@@ -26,7 +43,10 @@ interface TaskSourceFieldProps {
 }
 
 /** Một nguồn ở danh sách chọn: tên, loại, ngày ban hành, nhóm (việc cá nhân), tệp gốc. */
-type SourceChoice = Pick<SourceSummary, 'id' | 'title' | 'type' | 'date'> & { team?: SourceSummary['team']; file: { missing: boolean; changedAt: string | null } };
+type SourceChoice = Pick<SourceSummary, 'id' | 'title' | 'type' | 'date'> & { team?: SourceSummary['team']; file: SourceFile };
+
+/** Tệp đang mở ở Trình Preview: nguồn đã lưu, hoặc nguồn mới chưa lưu (xem tệp trong trình duyệt). */
+type CitePreviewTarget = { source: SourceChoice } | { newSource: NonNullable<TaskSourceDraft['newSource']> };
 
 /**
  * Form việc có ô Nguồn không: khi có quyền xem nguồn ở nhóm của việc (Thêm việc + Xem nguồn, docs 03).
@@ -55,13 +75,14 @@ export function TaskSourceField(props: TaskSourceFieldProps) {
  * @param props  xem TaskSourceFieldProps; pick: nguồn chọn được
  * @returns      ô tìm, danh sách chọn, nút + Thêm nguồn, hộp Thêm nguồn
  */
-function SourcePicker({ pick, teamId, taskTitle, current = [], draft, onChange }: TaskSourceFieldProps & { pick: NonNullable<ReturnType<typeof useSourcePick>['data']> }) {
+function SourcePicker({ pick, teamId, taskTitle, taskId, current = [], draft, onChange }: TaskSourceFieldProps & { pick: NonNullable<ReturnType<typeof useSourcePick>['data']> }) {
   const name = useId();
   // Tên nhóm của việc ở ô Thuộc nhóm (khóa) của hộp Thêm nguồn
   const myTeams = useMyTeams().data;
   const teamName = (teamId && myTeams?.find((team) => team.id === teamId)?.name) || SOURCE_MESSAGES.personalTeam;
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
+  const [citing, setCiting] = useState<CitePreviewTarget | null>(null);
   // Thứ tự lúc mở: nguồn đang chọn lên đầu (không đổi khi chọn nguồn khác, như bản mẫu)
   const [firstId] = useState(draft.picked);
 
@@ -84,6 +105,39 @@ function SourcePicker({ pick, teamId, taskTitle, current = [], draft, onChange }
     const team = !teamId && source.team ? ` · ${source.team.personal ? source.team.name : `Nhóm ${source.team.name}`}` : '';
     return `${SOURCE_TYPE_LABEL[source.type]} · ${formatDateTime(source.date)}${team}`;
   };
+
+  /**
+   * Đoạn trích nháp cho Trình Preview mở từ một tệp: thêm / sửa / xóa ghi vào ô Nguồn (kèm tệp của nguồn, để lưu đúng đoạn của nguồn việc gắn).
+   * @param sourceId  nguồn đang mở (nguồn mới: NEW_SOURCE_ID)
+   * @param fileId    tệp gốc (nguồn mới: NEW_SOURCE_FILE_ID)
+   * @returns         đoạn trích nháp; sửa việc chưa tải xong đoạn đã lưu: undefined
+   */
+  const citeDraftOf = (sourceId: string, fileId: string): CiteDraft | undefined =>
+    draft.cites
+      ? {
+          title: taskTitle.trim() || (taskId ? `Công việc #${taskId}` : 'Việc mới'),
+          taskId: taskId ?? null,
+          fileId,
+          cites: draft.cites,
+          onChange: (cites: Cite[]) => onChange({ ...draft, cites, files: { ...draft.files, [sourceId]: fileId } }),
+        }
+      : undefined;
+
+  /**
+   * Cột cuối của nguồn đang chọn: + Thêm đoạn trích, số đoạn trích nháp trong tệp.
+   * @param fileId   tệp gốc
+   * @param missing  Mất tệp
+   * @param title    tên nguồn
+   * @param open     mở Trình Preview
+   * @returns        nút và số; sửa việc chưa tải xong đoạn đã lưu: null
+   */
+  const citeAside = (fileId: string, missing: boolean, title: string, open: () => void) =>
+    draft.cites && (
+      <>
+        <AddCiteButton missing={missing} label={`Thêm đoạn trích từ ${title}`} onClick={open} />
+        <CiteCount count={draft.cites.filter((cite) => cite.fileId === fileId).length} />
+      </>
+    );
 
   return (
     <>
@@ -120,6 +174,7 @@ function SourcePicker({ pick, teamId, taskTitle, current = [], draft, onChange }
             title={newSource.sourceInput.title.trim()}
             description={`${SOURCE_TYPE_LABEL[newType]} · ${formatDateTime(newSource.sourceInput.date)}`}
             tag="Mới"
+            aside={draft.picked === NEW_SOURCE_ID && citeAside(NEW_SOURCE_FILE_ID, false, newSource.sourceInput.title, () => setCiting({ newSource }))}
             checked={draft.picked === NEW_SOURCE_ID}
             onChange={() => onChange({ ...draft, picked: NEW_SOURCE_ID })}
           />
@@ -133,8 +188,9 @@ function SourcePicker({ pick, teamId, taskTitle, current = [], draft, onChange }
             title={source.title}
             description={descriptionOf(source)}
             note={<FileStateBadge file={source.file} />}
+            aside={draft.picked === source.id && citeAside(source.file.id, source.file.missing, source.title, () => setCiting({ source }))}
             checked={draft.picked === source.id}
-            onChange={() => onChange({ ...draft, picked: source.id })}
+            onChange={() => onChange({ ...draft, picked: source.id, files: { ...draft.files, [source.id]: source.file.id } })}
           />
         ))}
         {!shown.length && !showsNew && <ChoiceEmpty>{choices.length || newSource ? 'Không có nguồn nào khớp.' : 'Chưa có nguồn nào.'}</ChoiceEmpty>}
@@ -147,6 +203,28 @@ function SourcePicker({ pick, teamId, taskTitle, current = [], draft, onChange }
           onChange({ ...draft, picked: NEW_SOURCE_ID, newSource: { sourceInput: { ...sourceInput, ...placement }, file: file! } });
           setQuery('');
         }}
+      />
+      <SourceFilePreview
+        target={
+          citing && 'source' in citing
+            ? {
+                sourceId: citing.source.id,
+                file: citing.source.file,
+                cites: { ...(taskId ? { taskId } : teamId ? { teamId } : {}), startAdding: true, draft: citeDraftOf(citing.source.id, citing.source.file.id) },
+              }
+            : null
+        }
+        onClose={() => setCiting(null)}
+      />
+      <FilePreview
+        file={citing && 'newSource' in citing ? { name: citing.newSource.file.name, size: citing.newSource.file.size, content: citing.newSource.file } : null}
+        transcript={
+          citing && 'newSource' in citing
+            ? { text: citing.newSource.sourceInput.transcript || null, canEdit: false, save: async () => undefined, remove: async () => undefined }
+            : undefined
+        }
+        cites={{ ...(teamId ? { teamId } : {}), startAdding: true, draft: citeDraftOf(NEW_SOURCE_ID, NEW_SOURCE_FILE_ID) }}
+        onClose={() => setCiting(null)}
       />
     </>
   );

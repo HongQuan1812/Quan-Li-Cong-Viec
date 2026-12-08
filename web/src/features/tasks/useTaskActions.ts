@@ -16,6 +16,7 @@ import {
   useRegisterTask,
   useUnregisterTask,
 } from '../../api/tasks';
+import { useSaveTaskCites } from '../../api/cites';
 import { useCreateSource } from '../../api/sources';
 import { taskPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
@@ -24,7 +25,7 @@ import { createKeyStore } from '../../lib/keyStore';
 import { ROW_LEAVE_MS, leaveRow, stayRow } from '../../lib/rowLeave';
 import { useUndoable } from '../undo/UndoProvider';
 import { taskKey } from './taskKey';
-import { taskSourceIdsOf, type TaskSourceDraft } from './taskSourceDraft';
+import { saveTaskSources, taskCiteInputsOf, type TaskSourceDraft } from './taskSourceDraft';
 
 /**
  * Tên hộp chờ từ câu báo xong (như change() của bản mẫu): bỏ chữ "Đã" đầu câu.
@@ -61,6 +62,7 @@ export function useTaskActions() {
   const completeTask = useCompleteTask();
   const editTask = useEditTask();
   const createSource = useCreateSource();
+  const saveTaskCites = useSaveTaskCites();
   const reassignTask = useReassignTask();
   const addTaskReport = useAddTaskReport();
   const deleteTask = useDeleteTask();
@@ -131,8 +133,12 @@ export function useTaskActions() {
      */
     scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest, sourceDraft: TaskSourceDraft | null) =>
       schedule(task, TASK_MESSAGES.saved, async () => {
-        const sourceIds = sourceDraft && (await taskSourceIdsOf(sourceDraft, (newSource) => createSource.mutateAsync(newSource)));
-        return editTask.mutateAsync({ taskId: task.id, taskInput: { ...taskInput, sourceIds } });
+        // Nguồn mới lưu trước; sửa việc xong thì lưu đoạn trích nháp (chỉ đoạn của nguồn việc gắn)
+        const saved = sourceDraft && (await saveTaskSources(sourceDraft, (newSource) => createSource.mutateAsync(newSource)));
+        const edited = await editTask.mutateAsync({ taskId: task.id, taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null } });
+        const cites = sourceDraft && saved && taskCiteInputsOf(sourceDraft, saved);
+        if (cites) await saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } });
+        return edited;
       }),
     /** Đổi người của việc đã giao (hộp Đổi người). */
     scheduleReassign: (task: TaskSummary, people: TaskPeople) => schedule(task, TASK_MESSAGES.reassigned, () => reassignTask.mutateAsync({ taskId: task.id, people })),

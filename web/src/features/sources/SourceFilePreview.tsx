@@ -1,22 +1,34 @@
-/* Trình xem tệp gốc của một nguồn (Trình Preview): kèm bảng Đoạn trích của mọi việc mình xem được; transcript nếu là ghi âm
-   (người sửa được nguồn thì dán, sửa, xóa; lưu ngay). */
-import type { SourceDetail } from '@qlcv/shared';
-import { useRemoveTranscript, useSaveTranscript } from '../../api/sources';
+/* Trình xem tệp gốc của một nguồn (Trình Preview, docs 06): kèm bảng Đoạn trích của mọi việc mình xem được; transcript nếu là ghi âm
+   (người sửa được nguồn thì dán, sửa, xóa; lưu ngay). Mọi lối mở tệp gốc đều qua đây: trang nguồn, trang việc (bấm đoạn trích, + Thêm đoạn trích),
+   form việc (đoạn trích nháp), dòng việc ở trang nguồn. Transcript đọc từ nguồn (không xem được trang nguồn: không có transcript). */
+import type { SourceFile } from '@qlcv/shared';
+import { useRemoveTranscript, useSaveTranscript, useSource } from '../../api/sources';
 import { FilePreview } from '../file-preview/FilePreview';
+import type { CitePreviewOptions } from '../file-preview/useCitePreview';
+
+/** Mở tệp gốc nào, mở thế nào. */
+export interface SourcePreviewTarget {
+  /** id nguồn (đọc transcript) */
+  sourceId: string;
+  file: SourceFile;
+  /** giới hạn nhóm, đoạn chọn sẵn, mở sẵn chế độ Thêm, đoạn trích nháp */
+  cites: CitePreviewOptions;
+}
 
 /**
  * Trình xem tệp gốc.
- * @param source   nguồn; đóng: null
+ * @param target   tệp đang mở; đóng: null
  * @param onClose  đóng trình xem
  * @returns        trình xem (portal) hoặc không gì cả
  */
-export function SourceFilePreview({ source, onClose }: { source: SourceDetail | null; onClose: () => void }) {
+export function SourceFilePreview({ target, onClose }: { target: SourcePreviewTarget | null; onClose: () => void }) {
+  const source = useSource(target?.sourceId ?? '', !!target).data;
   const saveTranscript = useSaveTranscript();
   const removeTranscript = useRemoveTranscript();
   return (
     <FilePreview
-      file={source && source.file}
-      cites={{}}
+      file={target && target.file}
+      cites={target?.cites}
       transcript={
         source
           ? {

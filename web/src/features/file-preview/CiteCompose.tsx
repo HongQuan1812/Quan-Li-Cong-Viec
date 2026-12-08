@@ -3,7 +3,9 @@
 import type { ReactNode } from 'react';
 import { citePlaceText } from '@qlcv/shared';
 import { GroupSelect } from '../../components/GroupSelect';
+import { StatusPill } from '../tasks/StatusPill';
 import { CITE_ICONS } from './citeIcons';
+import { CITE_HUES } from './citeHits';
 import type { CitePreview } from './useCitePreview';
 import styles from './CitePanel.module.css';
 
@@ -97,7 +99,13 @@ export function CiteCompose({ preview, pickState }: { preview: CitePreview; pick
           />
         </Step>
         <Step no={3} title="Cho công việc" state="on">
-          {target ? (
+          {preview.isDraft && target ? (
+            <div className={styles.fixed}>
+              <span className={styles.dot} style={{ background: CITE_HUES[0]![1] }} />
+              <span className={styles.fixedName}>{target.title}</span>
+              <StatusPill status="soon" label="Đang soạn" small />
+            </div>
+          ) : target ? (
             <GroupSelect
               label="Công việc nhận đoạn trích"
               value={String(target.id)}

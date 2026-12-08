@@ -5,6 +5,7 @@
    Ô Nguồn (có quyền xem nguồn ở nhóm): chọn một nguồn, hoặc thêm nguồn mới (lưu nguồn trước, rồi thêm việc); thêm từ trang nguồn thì chọn sẵn nguồn đó. */
 import { useState, type FormEvent } from 'react';
 import {
+  CITE_MESSAGES,
   EMPTY_RICH_TEXT_DOC,
   TASK_MESSAGES,
   taskCreateErrors,
@@ -15,6 +16,7 @@ import {
   type TaskFormErrors,
   type TaskWorkGroupInput,
 } from '@qlcv/shared';
+import { useSaveTaskCites } from '../../api/cites';
 import { useCreateSource } from '../../api/sources';
 import { useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
@@ -26,7 +28,7 @@ import { flash } from '../../lib/flash';
 import { useAuth } from '../auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
 import { TaskSourceField } from './TaskSourceField';
-import { taskSourceDraftOf, taskSourceIdsOf } from './taskSourceDraft';
+import { saveTaskSources, taskCiteInputsOf, taskSourceDraftAfterSave, taskSourceDraftOf } from './taskSourceDraft';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
 import { taskKey } from './taskKey';
 import { TaskTextFields } from './TaskTextFields';
@@ -71,13 +73,14 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
   const toast = useToast();
   const createTask = useCreateTask();
   const createSource = useCreateSource();
+  const saveTaskCites = useSaveTaskCites();
   const withPeople = target.mode !== 'personal';
   const peopleRequired = target.mode === 'assign';
   const assignees = useTaskAssignees(target.teamId ?? '', withPeople);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<RichTextDoc | null>(null);
   const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(null);
-  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(target.sourceId ? [target.sourceId] : []));
+  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(target.sourceId ? [{ id: target.sourceId, fileId: null }] : [], []));
   // Thêm và giao: người theo dõi chọn sẵn là mình (như bản mẫu); thêm chờ duyệt: để trống
   const [plan, setPlan] = useState(() => {
     const empty = emptyTaskPlanDraft(peopleRequired ? user.id : '');
@@ -109,10 +112,18 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     try {
-      taskInput.sourceIds = await taskSourceIdsOf(sourceDraft, (newSource) => createSource.mutateAsync(newSource));
-      setSourceDraft(taskSourceDraftOf(taskInput.sourceIds));
+      const saved = await saveTaskSources(sourceDraft, (newSource) => createSource.mutateAsync(newSource));
+      const cites = taskCiteInputsOf(sourceDraft, saved);
+      taskInput.sourceIds = saved.sourceIds;
+      setSourceDraft(taskSourceDraftAfterSave(sourceDraft, saved));
       const { tasks } = await createTask.mutateAsync({ teamId: target.teamId, taskInput });
       toast(taskCreatedMessage(tasks[0]!.status as keyof typeof TASK_MESSAGES.created, tasks.length), 'success');
+      // Đoạn trích nháp: lưu vào từng việc vừa thêm; lỗi thì báo, việc vẫn đã thêm (không thêm lại khi bấm lần nữa)
+      if (cites?.length) {
+        await Promise.all(tasks.map((task) => saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } }))).catch((error: unknown) =>
+          toast(error instanceof Error ? error.message : CITE_MESSAGES[422], 'error'),
+        );
+      }
       flash(tasks.map((task) => taskKey(task.id)));
       onClose();
     } catch (error) {
@@ -120,7 +131,7 @@ function TaskForm({ target, onClose }: { target: TaskFormTarget; onClose: () => 
     }
   }
 
-  const saving = createTask.isPending || createSource.isPending;
+  const saving = createTask.isPending || createSource.isPending || saveTaskCites.isPending;
   // Chữ trên nút Thêm: chờ duyệt · mở đăng kí ngay · giao ngay
   const submitLabel = target.mode === 'propose' ? 'Thêm, chờ duyệt' : withPeople && plan.assignMode === 'signup' ? 'Mở đăng kí' : 'Thêm và giao';
 

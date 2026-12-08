@@ -60,10 +60,11 @@ export function useSourceStorage(path: string) {
 /**
  * Trang một nguồn.
  * @param sourceId  id nguồn
+ * @param enabled   true: tải (Trình Preview mở từ trang việc: chỉ khi đang mở)
  * @returns         kết quả useQuery
  */
-export function useSource(sourceId: string) {
-  return useQuery({ queryKey: [...SOURCES_KEY, 'one', sourceId], queryFn: () => apiFetch<SourceDetail>(sourcePath(sourceId)) });
+export function useSource(sourceId: string, enabled = true) {
+  return useQuery({ queryKey: [...SOURCES_KEY, 'one', sourceId], queryFn: () => apiFetch<SourceDetail>(sourcePath(sourceId)), enabled });
 }
 
 /**

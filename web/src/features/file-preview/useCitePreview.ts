@@ -1,14 +1,16 @@
 /* Trạng thái phần đoạn trích của Trình Preview (docs 06).
    Chế độ Xem: đoạn trích của tệp gom theo việc, đoạn đang chọn, tìm, Lọc theo việc, sửa chữ (lưu ngay),
    xóa (ẩn ngay, chờ 10 giây ở thanh Hoàn tác của hệ thống rồi mới gửi, docs 09).
-   Chế độ Thêm: chỗ chọn trên tệp, chữ (sửa được), việc nhận; thêm lưu ngay, vẫn ở chế độ Thêm để trích tiếp. */
+   Chế độ Thêm: chỗ chọn trên tệp, chữ (sửa được), việc nhận; thêm lưu ngay, vẫn ở chế độ Thêm để trích tiếp.
+   Mở từ form việc (draft): việc đang soạn lên đầu, nhãn Đang soạn; thêm / sửa / xóa đoạn của việc đó chỉ ghi vào form, lưu cùng việc. */
 import { useMemo, useState } from 'react';
-import { CITE_MESSAGES, citePlaceText, type Cite, type CiteTarget, type FileCitesResponse } from '@qlcv/shared';
-import { useAddCite, useEditCite, useFileCites, useRemoveCite, type CiteScope } from '../../api/cites';
+import { CITE_MESSAGES, citePlaceText, vietnamNow, type Cite, type CiteTarget, type FileCiteGroup, type FileCitesResponse } from '@qlcv/shared';
+import { useAddCite, useEditCite, useFileCites, type CiteScope } from '../../api/cites';
 import { useToast } from '../../components/Toast';
-import { useUndoable } from '../undo/UndoProvider';
+import { useAuth } from '../auth/useAuth';
 import { citeGroupsWithHues, type CiteGroupView, type CiteHit } from './citeHits';
 import type { CitePick } from './citePick';
+import { useCiteRemover } from './useCiteRemover';
 
 /** Khóa localStorage: bảng Đoạn trích đang mở hay ẩn (nhớ trên máy này). */
 const PANEL_KEY = 'citePanel';
@@ -25,18 +27,38 @@ function readPanelPref(): boolean {
   }
 }
 
-/**
- * Khóa của đoạn trích ở thanh Hoàn tác.
- * @param citeId  id đoạn trích
- * @returns       vd 'cite:c1'
- */
-const citeKey = (citeId: string) => `cite:${citeId}`;
+/** Id của việc đang soạn ở bảng Đoạn trích (việc thật có id từ 1). */
+export const DRAFT_TASK_ID = 0;
 
-/** Trình Preview mở tệp của nguồn: giới hạn nhóm, đoạn chọn sẵn. */
+/** Đoạn trích nháp của form việc (việc đang soạn). */
+export interface CiteDraft {
+  /** tên việc đang soạn */
+  title: string;
+  /** sửa việc: id việc (bỏ đoạn đã lưu của việc này ở dữ liệu máy chủ, dùng bản nháp); thêm việc: null */
+  taskId: number | null;
+  /** tệp đang mở: đoạn mới ghi tệp này (nguồn mới chưa lưu: id tạm) */
+  fileId: string;
+  /** mọi đoạn trích nháp của form (mọi tệp) */
+  cites: readonly Cite[];
+  /** đổi đoạn trích nháp */
+  onChange: (cites: Cite[]) => void;
+}
+
+/** Trình Preview mở tệp của nguồn: giới hạn nhóm, đoạn chọn sẵn, mở sẵn chế độ Thêm, đoạn trích nháp của form việc. */
 export interface CitePreviewOptions extends CiteScope {
   /** đoạn trích chọn sẵn (bấm đoạn trích ở trang việc, trang nguồn); bảng luôn mở */
   selectedCiteId?: string;
+  /** mở sẵn chế độ Thêm (+ Thêm đoạn trích ở trang việc, form việc) */
+  startAdding?: boolean;
+  /** mở từ form việc */
+  draft?: CiteDraft;
 }
+
+/** Đầu id tạm của đoạn trích nháp (thêm từ form việc, chưa lưu). */
+export const DRAFT_CITE_PREFIX = 'draft-';
+
+/** Số để đặt id tạm cho đoạn trích nháp. */
+let draftNumber = 0;
 
 /** Dòng báo ở chế độ Thêm: thêm xong, hoặc lỗi (chọn không được, gửi lỗi). */
 export interface CiteNotice {
@@ -62,27 +84,40 @@ export interface CiteEntry {
  */
 export function useCitePreview(fileId: string, options: CitePreviewOptions, enabled: boolean) {
   const toast = useToast();
-  const undoable = useUndoable();
-  const citesQuery = useFileCites(fileId, options, enabled);
+  const { user } = useAuth();
+  const remover = useCiteRemover();
+  const { draft } = options;
+  const citesQuery = useFileCites(fileId, options, enabled && !!fileId);
   const editCite = useEditCite();
-  const { mutate: mutateRemove } = useRemoveCite();
   const addCite = useAddCite();
-  const [panelOpen, setPanelOpen] = useState(() => readPanelPref() || !!options.selectedCiteId);
+  const [panelOpen, setPanelOpen] = useState(() => readPanelPref() || !!options.selectedCiteId || !!options.startAdding);
   const [currentId, setCurrentId] = useState<string | null>(options.selectedCiteId ?? null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ReadonlySet<number>>(new Set());
   // Chế độ Thêm: chỗ chọn, chữ ở bước 2, việc đã chọn ở bước 3 (chưa chọn: việc mặc định), dòng báo
-  const [mode, setModeState] = useState<'view' | 'add'>('view');
+  const [mode, setModeState] = useState<'view' | 'add'>(options.startAdding ? 'add' : 'view');
   const [picked, setPicked] = useState<CitePick | null>(null);
   const [pickText, setPickText] = useState('');
   const [chosenTargetId, setChosenTargetId] = useState<number | null>(null);
   const [notice, setNotice] = useState<CiteNotice | null>(null);
 
-  // Việc kèm màu; đoạn đang chờ xóa (thanh Hoàn tác) thì ẩn
+  // Việc kèm màu; đoạn đang chờ xóa (thanh Hoàn tác) thì ẩn. Form việc: việc đang soạn lên đầu, thay đoạn đã lưu của việc đang sửa
   const response: FileCitesResponse | undefined = citesQuery.data;
-  const removingIds = (response?.groups ?? []).flatMap((group) => group.cites.filter((cite) => undoable.isPending(citeKey(cite.id))).map((cite) => cite.id));
+  const draftCites = draft?.cites;
+  const draftTitle = draft?.title;
+  const draftTaskId = draft?.taskId;
+  const sourceGroups: FileCiteGroup[] = useMemo(() => {
+    const serverGroups = (response?.groups ?? []).filter((group) => !draft || group.task.id !== draftTaskId);
+    if (!draftCites) return serverGroups;
+    const draftGroup = {
+      task: { id: DRAFT_TASK_ID, title: draftTitle ?? '', status: 'proposed' as const, canEditCites: true },
+      cites: draftCites.filter((cite) => cite.fileId === fileId),
+    };
+    return [draftGroup, ...serverGroups];
+  }, [response, draft, draftCites, draftTitle, draftTaskId, fileId]);
+  const removingIds = sourceGroups.flatMap((group) => group.cites.filter((cite) => remover.isRemoving(cite.id)).map((cite) => cite.id));
   const removingText = removingIds.join(',');
-  const groups = useMemo(() => citeGroupsWithHues(response?.groups ?? [], new Set(removingText ? removingText.split(',') : [])), [response, removingText]);
+  const groups = useMemo(() => citeGroupsWithHues(sourceGroups, new Set(removingText ? removingText.split(',') : [])), [sourceGroups, removingText]);
   const total = groups.reduce((sum, group) => sum + group.cites.length, 0);
   const activeFilter = useMemo(() => new Set([...filter].filter((taskId) => groups.some((group) => group.task.id === taskId))), [filter, groups]);
 
@@ -110,8 +145,8 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     [groups],
   );
 
-  // Việc nhận đoạn trích: đã chọn, không thì việc đang mở, không nữa thì việc đầu
-  const targets = response?.targets ?? { linked: [], other: [] };
+  // Việc nhận đoạn trích: đã chọn, không thì việc đang mở, không nữa thì việc đầu. Form việc: chỉ việc đang soạn
+  const targets = draft ? { linked: [{ id: DRAFT_TASK_ID, title: draft.title }], other: [] } : (response?.targets ?? { linked: [], other: [] });
   const allTargets: CiteTarget[] = [...targets.linked, ...targets.other];
   const target = allTargets.find((task) => task.id === chosenTargetId) ?? allTargets.find((task) => task.id === options.taskId) ?? allTargets[0] ?? null;
 
@@ -155,12 +190,22 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     setNotice(error ? { text: error, error: true } : null);
   };
 
-  /** Thêm chỗ đã chọn vào việc nhận; xong thì báo, bỏ chỗ chọn để trích tiếp. */
+  /**
+   * Đoạn của việc đang soạn ở form việc không.
+   * @param cite  đoạn trích
+   * @returns     true: chỉ ghi vào form
+   */
+  const isDraftCite = (cite: Cite) => !!draft?.cites.some((one) => one.id === cite.id);
+
+  /** Thêm chỗ đã chọn vào việc nhận (form việc: vào bản nháp); xong thì báo, bỏ chỗ chọn để trích tiếp. */
   const addPicked = async () => {
     const text = pickText.trim();
     if (!picked || !text || !target) return;
     try {
-      await addCite.mutateAsync({ taskId: target.id, body: { fileId, place: picked.place, text } });
+      if (draft) {
+        draftNumber += 1;
+        draft.onChange([...draft.cites, { id: `${DRAFT_CITE_PREFIX}${draftNumber}`, fileId: draft.fileId, place: picked.place, text, by: { id: user.id, name: user.name }, ai: false, at: vietnamNow() }]);
+      } else await addCite.mutateAsync({ taskId: target.id, body: { fileId, place: picked.place, text } });
       setPicked(null);
       setPickText('');
       setNotice({ text: CITE_MESSAGES.added(target.title), error: false });
@@ -183,19 +228,13 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
 
   /**
    * Xóa đoạn trích: ẩn ngay, chờ 10 giây ở thanh Hoàn tác rồi mới gửi (đóng Trình Preview vẫn gửi); Hoàn tác thì đoạn hiện lại.
+   * Đoạn của việc đang soạn: bỏ khỏi bản nháp, lưu cùng việc.
    * @param cite  đoạn trích
    */
   const remove = (cite: Cite) => {
     setCurrentId(null);
-    undoable.run({
-      key: citeKey(cite.id),
-      message: 'Xóa đoạn trích',
-      perform: () =>
-        mutateRemove(cite.id, {
-          onSuccess: () => toast(CITE_MESSAGES.removed, 'success'),
-          onError: (error) => toast(error instanceof Error ? error.message : CITE_MESSAGES.forbidden, 'error'),
-        }),
-    });
+    if (draft && isDraftCite(cite)) draft.onChange(draft.cites.filter((one) => one.id !== cite.id));
+    else remover.remove(cite);
   };
 
   /**
@@ -205,6 +244,10 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
    * @returns     true nếu lưu được
    */
   const saveText = async (cite: Cite, text: string): Promise<boolean> => {
+    if (draft && isDraftCite(cite)) {
+      draft.onChange(draft.cites.map((one) => (one.id === cite.id ? { ...one, text } : one)));
+      return true;
+    }
     try {
       await editCite.mutateAsync({ citeId: cite.id, text });
       toast(CITE_MESSAGES.saved);
@@ -236,7 +279,9 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     remove,
     saveText,
     saving: editCite.isPending,
-    openedTaskId: options.taskId ?? null,
+    openedTaskId: draft ? DRAFT_TASK_ID : (options.taskId ?? null),
+    /** mở từ form việc: nhãn Đang soạn, bước 3 không chọn việc */
+    isDraft: !!draft,
     mode,
     setMode,
     picked,

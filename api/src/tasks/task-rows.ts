@@ -177,17 +177,14 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: str
     reports: row.reports.map((report) => ({ id: report.id, by: report.by, at: toVietnamTime(report.at), content: report.content as unknown as RichTextDoc })),
     signupPeople: signupPeopleOf(row, access),
     // Nguồn của việc luôn dùng được ở nhóm của việc (của nhóm, hoặc chia sẻ cho nhóm): mở được trang nguồn khi có quyền xem nguồn ở nhóm đó
-    sources: row.sources.map(({ source }) => {
-      const file = sourceFileOf(source.file);
-      return {
-        id: source.id,
-        title: source.title,
-        type: source.type,
-        issuer: source.issuer,
-        date: toVietnamTime(source.date),
-        file: { name: file.name, missing: file.missing, changedAt: file.changedAt },
-        viewable: canSources(access),
-      };
-    }),
+    sources: row.sources.map(({ source }) => ({
+      id: source.id,
+      title: source.title,
+      type: source.type,
+      issuer: source.issuer,
+      date: toVietnamTime(source.date),
+      file: sourceFileOf(source.file),
+      viewable: canSources(access),
+    })),
   };
 }

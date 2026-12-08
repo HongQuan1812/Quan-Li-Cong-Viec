@@ -71,6 +71,7 @@ export function ChoiceEmpty({ children }: { children: ReactNode }) {
  * @param description  dòng mô tả, vd "Chỉ vào được khi có lời mời."; nhiều dòng (vd mô tả quyền) thì mỗi dòng một gạch đầu dòng; bỏ trống = chỉ có tên
  * @param note         thứ thêm cuối dòng mô tả, vd nhãn Mất tệp
  * @param tag          nhãn cuối lựa chọn, vd "Mới" (.newTag của bản mẫu)
+ * @param aside        cột cuối lựa chọn, vd nút + Thêm đoạn trích của ô Nguồn (≤ 480px: xuống hàng dưới tên)
  * @param inputProps   thuộc tính của <input> (type 'radio' | 'checkbox', value, và register của React Hook Form)
  * @returns            <label>
  */
@@ -79,8 +80,9 @@ export function ChoiceOption({
   description,
   note,
   tag,
+  aside,
   ...inputProps
-}: { title: string; description?: string | readonly string[]; note?: ReactNode; tag?: string } & ComponentProps<'input'>) {
+}: { title: string; description?: string | readonly string[]; note?: ReactNode; tag?: string; aside?: ReactNode } & ComponentProps<'input'>) {
   return (
     <label className={styles.choice}>
       <input {...inputProps} />
@@ -100,6 +102,7 @@ export function ChoiceOption({
           ))}
       </span>
       {tag && <span className={styles.tag}>{tag}</span>}
+      {aside && <span className={styles.aside}>{aside}</span>}
     </label>
   );
 }
