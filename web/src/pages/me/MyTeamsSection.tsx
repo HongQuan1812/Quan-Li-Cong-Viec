@@ -3,13 +3,12 @@
    vai trò của mình, thông tin đã cung cấp cho nhóm: chấm xanh "Đủ N trường bắt buộc" / chấm đỏ "Thiếu <tên các trường>",
    "Chưa điền N trường không bắt buộc" (chỉ khi có); nhóm không có trường nào: "Nhóm không yêu cầu thông tin", không có nút. */
 import { useState } from 'react';
-import { Link } from 'react-router';
 import { missingRequiredInfoFields, type Team } from '@qlcv/shared';
 import { useMyTeams } from '../../api/teams';
-import { teamPagePath } from '../../app/paths';
 import { PanelSection } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { MyInfoDialog } from '../../features/teams/MyInfoDialog';
+import { TeamLink } from '../../features/teams/TeamLink';
 import styles from './MyTeamsSection.module.css';
 
 /** Khóa nhớ thu gọn mục. */
@@ -59,9 +58,7 @@ function TeamItem({ team, onFill }: { team: Team; onFill: () => void }) {
   return (
     <li className={styles.item}>
       <div className={styles.head}>
-        <Link to={teamPagePath(team.id)} className={styles.name}>
-          {team.name}
-        </Link>
+        <TeamLink team={team} />
         {team.infoFields.length > 0 && (
           <button type="button" className={styles.linkButton} onClick={onFill}>
             {missing.length ? 'Điền ngay' : 'Xem / đổi'}

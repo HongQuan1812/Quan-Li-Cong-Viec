@@ -209,7 +209,7 @@ Các tệp soạn ngay trên Drive không có bản tệp thật. Máy chủ g�
 - **Nội dung tóm tắt**, nút Tóm tắt bằng AI (người sửa được nguồn).
 - **Tệp gốc**: bấm để mở Trình Preview (tệp + đoạn trích của các việc trong nhóm, xem mục Đoạn trích, Trình Preview). Ghi âm: nghe, xem lời thoại theo mốc giờ, tạo / sửa / xóa transcript (cần `editSources`).
 - **Công việc gắn nguồn này**: cùng khung với **Danh sách công việc** của Phân công, Việc của tôi (tìm, sắp xếp, lọc, các nhóm Trạng thái việc / Riêng bạn), thêm nút đoạn trích dưới dòng việc. Chỉ việc mình xem được ([03](03-quyen.md)); nút Trích việc bằng AI, **+ Thêm việc** (luôn hiện, xem được nguồn là thêm được việc từ nguồn; khác bản mẫu: bản mẫu theo quyền Thêm việc): mở form Thêm việc chọn sẵn nguồn này, ô Thuộc nhóm chọn sẵn nhóm sở hữu nguồn, không có quyền Thêm việc ở đó thì báo lỗi, đổi sang Cá nhân ([04](04-cong-viec.md)). Trang tổ hợp (Công việc của tổ hợp) cũng vậy. Tìm, lọc ở đây riêng, không lẫn với Phân công; sang nguồn / tổ hợp khác thì bỏ.
-- Khung bên phải: trạng thái trích việc, loại, chủ thể, ngày, số việc; nhóm sở hữu và **Chia sẻ cho**; lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
+- Khung bên phải: trạng thái trích việc, loại, chủ thể, ngày, số việc; nhóm sở hữu và **Chia sẻ cho** (tên nhóm bấm được, [09](09-quy-uoc-giao-dien.md)); lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
 
 **Trạng thái trích việc**: *Đã trích việc* khi có ít nhất một việc mình xem được gắn nguồn; còn lại *Chưa trích việc*.
 

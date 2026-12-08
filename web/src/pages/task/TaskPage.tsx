@@ -46,6 +46,7 @@ import { useTaskBackTarget } from '../../features/tasks/taskBack';
 import { taskHistoryEvents } from '../../features/tasks/taskHistory';
 import { taskKey } from '../../features/tasks/taskKey';
 import { useTaskActions, useTaskDeleting } from '../../features/tasks/useTaskActions';
+import { TeamLink } from '../../features/teams/TeamLink';
 import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
@@ -212,7 +213,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   // khung thời gian hoặc hạn chót, còn lại / quá hạn (việc đã giao, chưa xong)
   const lateClass = late ? styles.lateText : undefined;
   const generalRows: [string, ReactNode][] = [
-    ['Nhóm', task.team.name],
+    ['Nhóm', <TeamLink key="team" team={task.team} />],
     ...(task.workGroup && !task.team.personal ? ([['Nhóm công việc', <span key="workGroup" className={styles.workGroupTag}>{task.workGroup.name}</span>]] as [string, ReactNode][]) : []),
     ['Nhóm công việc của tôi', <MyWorkGroupSelect key="myWorkGroup" task={task} />],
     ['Trạng thái', <StatusPill key="status" status={status} />],

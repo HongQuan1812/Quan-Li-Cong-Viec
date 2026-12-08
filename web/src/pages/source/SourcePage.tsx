@@ -31,6 +31,7 @@ import { SourceFilePreview, type SourcePreviewTarget } from '../../features/sour
 import { SourceTaskCites } from '../../features/sources/SourceTaskCites';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
+import { TeamLink, TeamLinkList } from '../../features/teams/TeamLink';
 import { useSourceActions } from '../../features/sources/useSourceActions';
 import type { BackTarget } from '../../features/tasks/taskBack';
 import { TaskFormDialog, type TaskFormTarget } from '../../features/tasks/TaskFormDialog';
@@ -275,8 +276,8 @@ function ShareSection({ source, onShare }: { source: SourceDetail; onShare: () =
     </button>
   );
   const rows: [string, ReactNode][] = [
-    ['Thuộc nhóm', source.team.name],
-    ['Chia sẻ cho', source.shared.length ? source.shared.map((team) => team.name).join(', ') : <span className={styles.need}>Chưa chia sẻ</span>],
+    ['Thuộc nhóm', <TeamLink key="team" team={source.team} />],
+    ['Chia sẻ cho', source.shared.length ? <TeamLinkList key="shared" teams={source.shared} /> : <span className={styles.need}>Chưa chia sẻ</span>],
   ];
   return (
     <PanelSection title="Nhóm" action={shareButton} storageKey={SHARE_STORAGE_KEY}>
