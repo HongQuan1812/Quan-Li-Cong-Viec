@@ -1,8 +1,11 @@
 /* Xem Excel (.xlsx): giống Excel / Google Sheets: tiêu đề cột A, B, C, số dòng bên trái, thẻ sheet ở đáy.
    Bản xem là gần đúng: có chữ trong ô và ô gộp, không giữ màu, công thức; file lớn bị cắt bớt.
-   Đoạn trích (Trình Preview): tô nền các ô trong vùng, viền bao ngoài vùng; chọn đoạn ở sheet khác thì sang sheet đó. */
-import { useEffect, useState, type CSSProperties } from 'react';
+   Đoạn trích (Trình Preview): tô nền các ô trong vùng, viền bao ngoài vùng; chọn đoạn ở sheet khác thì sang sheet đó.
+   Chế độ Thêm: nhấn giữ một ô rồi kéo để chọn vùng ô (điện thoại: kéo trên ô không cuộn bảng, cuộn bằng cột số dòng, hàng tên cột). */
+import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { CITE_MESSAGES } from '@qlcv/shared';
 import { hitStyle, type CiteHit, type CiteHits } from './citeHits';
+import type { PickProps } from './citePick';
 import { columnLabel, parseCellRange, type CellArea } from './columnLabel';
 import { MAX_PREVIEW_COLUMNS, MAX_PREVIEW_ROWS, readWorkbookSheets, type PreviewMerge, type PreviewSheet } from './readWorkbookSheets';
 import { PreviewMessage } from './PreviewMessage';
@@ -57,7 +60,13 @@ function hitAreasOf(citeHits: CiteHits | undefined, sheetName: string): HitArea[
  * @param lastColumn  cột cuối của ô (ô gộp)
  * @returns         đoạn trích, style; không có: null
  */
-function cellHitOf(hitAreas: readonly HitArea[], row: number, column: number, lastRow: number, lastColumn: number): { hit: CiteHit; style: CSSProperties } | null {
+function cellHitOf(
+  hitAreas: readonly HitArea[],
+  row: number,
+  column: number,
+  lastRow: number,
+  lastColumn: number,
+): { hit: CiteHit; style: CSSProperties } | null {
   const found = hitAreas.filter(({ area }) => row >= area.firstRow && row <= area.lastRow && column >= area.firstColumn && column <= area.lastColumn).at(-1);
   if (!found) return null;
   const { area } = found;
@@ -71,14 +80,53 @@ function cellHitOf(hitAreas: readonly HitArea[], row: number, column: number, la
 }
 
 /**
+ * Vùng ô bao hai ô (kể cả ô gộp phủ ra ngoài).
+ * @param first   ô thứ nhất
+ * @param second  ô thứ hai
+ * @returns       vùng ô
+ */
+const areaBetween = (first: CellArea, second: CellArea): CellArea => ({
+  firstRow: Math.min(first.firstRow, second.firstRow),
+  firstColumn: Math.min(first.firstColumn, second.firstColumn),
+  lastRow: Math.max(first.lastRow, second.lastRow),
+  lastColumn: Math.max(first.lastColumn, second.lastColumn),
+});
+
+/**
+ * Vùng ô ghi kiểu Excel.
+ * @param area  vùng ô
+ * @returns     vd 'B4' (một ô) hoặc 'B4:D6'
+ */
+function cellRangeText(area: CellArea): string {
+  const first = `${columnLabel(area.firstColumn)}${area.firstRow + 1}`;
+  const last = `${columnLabel(area.lastColumn)}${area.lastRow + 1}`;
+  return first === last ? first : `${first}:${last}`;
+}
+
+/**
+ * Ô (hoặc ô gộp) của một <td> trong bảng.
+ * @param target  phần tử dưới con trỏ
+ * @returns       vùng của ô; không phải ô: null
+ */
+function cellAreaOf(target: Element | null): CellArea | null {
+  const cell = target?.closest<HTMLElement>('td[data-row]');
+  if (!cell) return null;
+  const [firstRow, firstColumn, lastRow, lastColumn] = ['row', 'column', 'lastRow', 'lastColumn'].map((key) => Number(cell.dataset[key]));
+  return { firstRow: firstRow!, firstColumn: firstColumn!, lastRow: lastRow!, lastColumn: lastColumn! };
+}
+
+/**
  * @param blob      nội dung tệp .xlsx
  * @param citeHits  đoạn trích tô trên sheet (Trình Preview); không có: không tô
+ * @param pick      chế độ Thêm: kéo vùng ô để chọn; không có: không chọn
  * @returns         thẻ chọn sheet và bảng của sheet đang chọn; đang mở thì có chữ chờ; hỏng thì có câu báo
  */
-export function ExcelView({ blob, citeHits }: { blob: Blob; citeHits?: CiteHits }) {
+export function ExcelView({ blob, citeHits, pick }: { blob: Blob; citeHits?: CiteHits; pick?: PickProps }) {
   const [sheets, setSheets] = useState<PreviewSheet[] | null>(null);
   const [selectedSheetIndex, setSelectedSheetIndex] = useState(0);
   const [hasError, setHasError] = useState(false);
+  // Vùng đang kéo; không kéo: null (vùng đã chọn lấy từ pick.picked)
+  const [draggingArea, setDraggingArea] = useState<CellArea | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,13 +147,14 @@ export function ExcelView({ blob, citeHits }: { blob: Blob; citeHits?: CiteHits 
     };
   }, [blob]);
 
-  // Chọn đoạn trích (hoặc mới mở): sang sheet của đoạn đang chọn, chưa chọn thì sheet của đoạn đầu
+  // Chọn đoạn trích (hoặc mới mở): sang sheet của đoạn đang chọn, chưa chọn thì sheet của đoạn đầu; đang chọn vùng (chế độ Thêm) thì giữ sheet
   const focusHit = citeHits?.hits.find((hit) => hit.id === citeHits.currentId) ?? citeHits?.hits[0];
   const focusSheet = focusHit && 'sheet' in focusHit.place ? focusHit.place.sheet : null;
+  const picking = !!pick;
   useEffect(() => {
-    const index = sheets?.findIndex((sheet) => sheet.name === focusSheet) ?? -1;
+    const index = picking ? -1 : (sheets?.findIndex((sheet) => sheet.name === focusSheet) ?? -1);
     if (index >= 0) setSelectedSheetIndex(index);
-  }, [sheets, focusSheet, citeHits?.currentId]);
+  }, [sheets, focusSheet, citeHits?.currentId, picking]);
 
   if (hasError) {
     return <PreviewMessage title="Không xem trước được file này">Tải file về máy để mở bằng Excel.</PreviewMessage>;
@@ -118,19 +167,73 @@ export function ExcelView({ blob, citeHits }: { blob: Blob; citeHits?: CiteHits 
   const { masters, covered } = indexMerges(sheet.merges);
   const hitAreas = hitAreasOf(citeHits, sheet.name);
   const currentHit = hitAreas.find(({ hit }) => hit.id === citeHits?.currentId) ?? hitAreas[0];
+  const pickedArea = draggingArea ?? (pick?.picked && 'sheet' in pick.picked && pick.picked.sheet === sheet.name ? parseCellRange(pick.picked.range) : null);
+
+  /**
+   * Báo vùng đã chọn: chữ các ô trong vùng nối bằng ' · '; vùng không có chữ thì báo lỗi.
+   * @param area  vùng ô
+   */
+  const reportArea = (area: CellArea) => {
+    const texts = sheet.rows
+      .slice(area.firstRow, area.lastRow + 1)
+      .flatMap((row, offset) =>
+        row
+          .slice(area.firstColumn, area.lastColumn + 1)
+          .filter((cellText, columnOffset) => !covered.has(`${area.firstRow + offset},${area.firstColumn + columnOffset}`) && cellText.trim()),
+      )
+      .map((cellText) => cellText.trim());
+    if (!texts.length) return pick!.onPick(null, CITE_MESSAGES.emptyRange);
+    pick!.onPick({ place: { sheet: sheet.name, range: cellRangeText(area) }, text: texts.join(' · ') });
+  };
+
+  /**
+   * Nhấn giữ một ô: kéo tới ô nào thì vùng tới ô đó; thả ra thì báo vùng.
+   * @param event  sự kiện con trỏ
+   */
+  const startArea = (event: ReactPointerEvent<HTMLTableElement>) => {
+    const anchor = cellAreaOf(event.target as Element);
+    if (!pick || !anchor || event.button !== 0) return;
+    event.preventDefault();
+    let area = anchor;
+    setDraggingArea(area);
+    const move = (moveEvent: PointerEvent) => {
+      const focus = cellAreaOf(document.elementFromPoint(moveEvent.clientX, moveEvent.clientY));
+      if (!focus) return;
+      area = areaBetween(anchor, focus);
+      setDraggingArea(area);
+    };
+    const end = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      setDraggingArea(null);
+      reportArea(area);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+  };
+
   return (
     <div className={styles.excel}>
-      {currentHit && (
+      {pickedArea ? (
         <div className={styles.nameBox}>
-          <b>{`${sheet.name}!${'sheet' in currentHit.hit.place ? currentHit.hit.place.range : ''}`}</b>
-          <span>Vùng trích việc</span>
+          <b>{`${sheet.name}!${cellRangeText(pickedArea)}`}</b>
+          <span>Vùng đang chọn</span>
         </div>
+      ) : (
+        currentHit && (
+          <div className={styles.nameBox}>
+            <b>{`${sheet.name}!${'sheet' in currentHit.hit.place ? currentHit.hit.place.range : ''}`}</b>
+            <span>Vùng trích việc</span>
+          </div>
+        )
       )}
       <div className={styles.sheetScroll}>
         {sheet.rows.length === 0 ? (
           <p className={styles.sheetEmpty}>Sheet này không có dữ liệu.</p>
         ) : (
-          <table className={styles.sheetTable}>
+          <table className={styles.sheetTable} onPointerDown={pick ? startArea : undefined}>
             <thead>
               <tr>
                 <th className={styles.sheetCorner} aria-hidden="true" />
@@ -151,14 +254,29 @@ export function ExcelView({ blob, citeHits }: { blob: Blob; citeHits?: CiteHits 
                     const cellKey = `${rowIndex},${columnIndex}`;
                     if (covered.has(cellKey)) return null;
                     const merge = masters.get(cellKey);
-                    const cellHit = cellHitOf(hitAreas, rowIndex, columnIndex, rowIndex + (merge?.rowSpan ?? 1) - 1, columnIndex + (merge?.columnSpan ?? 1) - 1);
+                    const lastRow = rowIndex + (merge?.rowSpan ?? 1) - 1;
+                    const lastColumn = columnIndex + (merge?.columnSpan ?? 1) - 1;
+                    const cellHit = cellHitOf(hitAreas, rowIndex, columnIndex, lastRow, lastColumn);
+                    const isPicked =
+                      !!pickedArea &&
+                      rowIndex >= pickedArea.firstRow &&
+                      rowIndex <= pickedArea.lastRow &&
+                      columnIndex >= pickedArea.firstColumn &&
+                      columnIndex <= pickedArea.lastColumn;
+                    const cellClass = [cellHit && styles.cellHit, cellHit?.hit.id === citeHits?.currentId && styles.hitCurrent, isPicked && styles.cellPicked]
+                      .filter(Boolean)
+                      .join(' ');
                     return (
                       <td
                         key={columnIndex}
                         rowSpan={merge?.rowSpan}
                         colSpan={merge?.columnSpan}
                         data-cite-id={cellHit?.hit.id}
-                        className={cellHit ? `${styles.cellHit} ${cellHit.hit.id === citeHits?.currentId ? styles.hitCurrent : ''}` : undefined}
+                        data-row={pick ? rowIndex : undefined}
+                        data-column={pick ? columnIndex : undefined}
+                        data-last-row={pick ? lastRow : undefined}
+                        data-last-column={pick ? lastColumn : undefined}
+                        className={cellClass || undefined}
                         style={cellHit?.style}
                       >
                         {cellText}
@@ -180,7 +298,10 @@ export function ExcelView({ blob, citeHits }: { blob: Blob; citeHits?: CiteHits 
               role="tab"
               aria-selected={index === selectedSheetIndex}
               className={styles.sheetTab}
-              onClick={() => setSelectedSheetIndex(index)}
+              onClick={() => {
+                if (pick && index !== selectedSheetIndex) pick.onPick(null);
+                setSelectedSheetIndex(index);
+              }}
             >
               {tabSheet.name}
             </button>

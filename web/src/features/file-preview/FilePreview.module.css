@@ -53,6 +53,15 @@
 .viewing .hit{cursor:pointer}
 .viewing .hit:hover,.viewing .cellHit:hover{filter:saturate(1.6) brightness(.95)}
 .hasCurrent .hit:not(.hitCurrent){opacity:.5}
+/* Chế độ Thêm: chọn trên tệp (khung tô vẫn hiện, không bấm được) */
+.picking .hit{pointer-events:none!important;cursor:default}
+.picking ::selection{background:rgba(92,189,243,.45)}
+.picking .pdfPage,.picking .word :global(section.docx){box-shadow:0 0 0 2px rgba(92,189,243,.55),0 8px 30px rgba(0,0,0,.4)}
+.picking .lines p{cursor:text}
+.picking .imageFrame{cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.pickBox{position:absolute;box-sizing:border-box;border:2px dashed #5CBDF3;border-radius:3px;background:rgba(92,189,243,.12);pointer-events:none}
+.picking .sheetTable td{cursor:cell;user-select:none;-webkit-user-select:none;touch-action:none}
+.picking .sheetTable td.cellPicked{background:#D2E3FC;box-shadow:inset 0 0 0 1px #1A73E8}
 .hitFrame{position:relative;width:100%}
 .hitLayer{position:absolute;inset:0;pointer-events:none;z-index:2}
 .hitLayer .hit{position:absolute;pointer-events:auto}

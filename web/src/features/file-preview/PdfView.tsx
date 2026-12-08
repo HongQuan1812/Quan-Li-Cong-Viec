@@ -1,7 +1,8 @@
 /* Xem PDF: dựng từng trang bằng pdf.js (tải khi cần), tối đa MAX_PAGES trang đầu.
-   Mỗi trang có lớp chữ (TextLayer của pdf.js: chữ trong suốt nằm đúng chỗ) để tô đoạn trích theo chữ, sau này bôi đen để trích. */
+   Mỗi trang có lớp chữ (TextLayer của pdf.js: chữ trong suốt nằm đúng chỗ) để tô đoạn trích theo chữ và bôi đen để trích (chế độ Thêm). */
 import { useEffect, useRef, useState } from 'react';
 import { drawTextHits, type CiteHits } from './citeHits';
+import { pagePickOf, useSelectionPick, type PickProps } from './citePick';
 import { PreviewMessage } from './PreviewMessage';
 import styles from './FilePreview.module.css';
 
@@ -14,14 +15,16 @@ const MAX_PAGE_WIDTH = 900;
  * @param blob       nội dung PDF
  * @param onMeta     báo thông tin phụ cho thanh trên, vd "12 trang"
  * @param citeHits   đoạn trích tô trên trang (Trình Preview); không có: không tô
+ * @param pick       chế độ Thêm: bôi đen để chọn (trang đầu, trang cuối); không có: không chọn
  * @returns          các trang PDF xếp dọc; đang mở thì có chữ chờ; hỏng thì có câu báo
  */
-export function PdfView({ blob, onMeta, citeHits }: { blob: Blob; onMeta: (metaText: string) => void; citeHits?: CiteHits }) {
+export function PdfView({ blob, onMeta, citeHits, pick }: { blob: Blob; onMeta: (metaText: string) => void; citeHits?: CiteHits; pick?: PickProps }) {
   const pagesRef = useRef<HTMLDivElement>(null);
   const hitLayerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [shownNote, setShownNote] = useState('');
   const [renderedPages, setRenderedPages] = useState(0);
+  useSelectionPick(pagesRef, pick && ((range) => pagePickOf(range, [...(pagesRef.current?.children ?? [])] as HTMLElement[])), pick?.onPick);
 
   useEffect(() => {
     let cancelled = false;

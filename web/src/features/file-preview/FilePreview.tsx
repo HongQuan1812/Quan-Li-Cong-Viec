@@ -4,12 +4,15 @@
    Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo, không có Tải về.
    Transcript: lưu ngay, không chờ 10 giây (docs 09); xóa xong có dòng báo kèm Hoàn tác (như bản mẫu).
    Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
-   đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn. */
+   đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn.
+   Chế độ Thêm: bôi đen / kéo vùng / kéo khung trên tệp (trình xem nhận pick), bảng thành 3 bước. */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  CITE_MESSAGES,
   FILE_MESSAGES,
   SOURCE_MESSAGES,
+  citePickHint,
   citePlaceText,
   fileExtLabel,
   formatFileSize,
@@ -24,8 +27,11 @@ import { useToast } from '../../components/Toast';
 import { saveToDevice } from '../../lib/saveToDevice';
 import { useCloseOnEscape } from '../../lib/useCloseOnEscape';
 import { AudioView } from './AudioView';
-import { CITE_ICONS, CitePanel } from './CitePanel';
+import { CitePanel } from './CitePanel';
+import { CITE_ICONS } from './citeIcons';
+import type { CitePickState } from './CiteCompose';
 import { hitStyle, type CiteHits } from './citeHits';
+import type { PickProps } from './citePick';
 import { ExcelView } from './ExcelView';
 import { ImageView } from './ImageView';
 import { PdfView } from './PdfView';
@@ -163,6 +169,13 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
   const kind = previewKindOf(file.name);
   const transcriptText = kind === 'audio' ? (transcript?.text ?? null) : null;
   const canEditTranscript = kind === 'audio' && !!transcript?.canEdit && !file.missing;
+
+  // Chế độ Thêm: tệp chọn được không (Mất tệp, chưa xem trước được, ghi âm chưa có transcript: không); đang chọn thì trình xem nhận pick
+  const pickBlocked = file.missing ? CITE_MESSAGES.fileLost : !kind ? citePickHint(null) : kind === 'audio' && !transcriptText ? CITE_MESSAGES.noTranscript : null;
+  const pickState: CitePickState = { canPick: !pickBlocked, hint: pickBlocked ?? citePickHint(kind), addBlocked: file.missing ? CITE_MESSAGES.fileLost : null };
+  const viewing = withCites && citePreview.mode === 'view';
+  const picking = withCites && citePreview.mode === 'add' && citePreview.panelOpen && !pickBlocked && editingText === null;
+  const pick: PickProps | undefined = picking ? { picked: citePreview.picked?.place ?? null, onPick: citePreview.pick } : undefined;
   const metaText = [formatFileSize(file.size), extraMeta, file.note].filter(Boolean).join(' · ');
 
   /**
@@ -254,12 +267,21 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
       return <TranscriptEditor fileName={file.name} initialText={editingText} busy={busy} onCancel={() => setEditingText(null)} onSave={(text) => void saveTranscript(text)} />;
     }
     if (!content) return contentQuery.isError ? <LoadError message={contentQuery.error.message} /> : <PreviewMessage>Đang tải tệp…</PreviewMessage>;
-    if (kind === 'image') return <ImageView blob={content} fileName={file.name} citeHits={citeHits} />;
-    if (kind === 'pdf') return <PdfView blob={content} onMeta={showExtraMeta} citeHits={citeHits} />;
-    if (kind === 'word') return <WordView blob={content} citeHits={citeHits} />;
-    if (kind === 'excel') return <ExcelView blob={content} citeHits={citeHits} />;
+    if (kind === 'image') return <ImageView blob={content} fileName={file.name} citeHits={citeHits} pick={pick} />;
+    if (kind === 'pdf') return <PdfView blob={content} onMeta={showExtraMeta} citeHits={citeHits} pick={pick} />;
+    if (kind === 'word') return <WordView blob={content} citeHits={citeHits} pick={pick} />;
+    if (kind === 'excel') return <ExcelView blob={content} citeHits={citeHits} pick={pick} />;
     if (kind === 'audio') {
-      return <AudioView blob={content} fileName={file.name} lines={transcriptText ? parseTranscript(transcriptText) : []} ask={transcriptAsk} citeHits={citeHits} />;
+      return (
+        <AudioView
+          blob={content}
+          fileName={file.name}
+          lines={transcriptText ? parseTranscript(transcriptText) : []}
+          ask={transcriptAsk}
+          citeHits={citeHits}
+          pick={pick}
+        />
+      );
     }
     return <PreviewMessage title="Chưa xem trước được loại tệp này">Tải tệp về máy để mở.</PreviewMessage>;
   };
@@ -305,17 +327,17 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
         </button>
       </div>
       <div className={styles.main}>
-        {withCites && citePreview.panelOpen && <CitePanel preview={citePreview} onLeave={onClose} />}
+        {withCites && citePreview.panelOpen && <CitePanel preview={citePreview} onLeave={onClose} pickState={pickState} />}
         <div
           ref={bodyRef}
-          className={`${styles.body} ${withCites ? styles.viewing : ''} ${currentId ? styles.hasCurrent : ''}`}
+          className={`${styles.body} ${viewing ? styles.viewing : ''} ${picking ? styles.picking : ''} ${currentId ? styles.hasCurrent : ''}`}
           onClick={(event) => {
-            const entry = withCites ? entryAt(event.target) : undefined;
+            const entry = viewing ? entryAt(event.target) : undefined;
             if (!entry) return;
             citePreview.setCurrentId(entry.cite.id);
             citePreview.showPanel(true);
           }}
-          onPointerMove={withCites ? showHitTip : undefined}
+          onPointerMove={viewing ? showHitTip : undefined}
           onPointerLeave={() => setHitTip(null)}
         >
           {renderBody()}

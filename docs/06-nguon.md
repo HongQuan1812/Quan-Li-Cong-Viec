@@ -281,7 +281,7 @@ Bảng đổi thành **Thêm đoạn trích** (nút ‹ Đoạn trích để qua
 | Tệp | Cách chọn | Vị trí lưu | Ghi bằng lời |
 |---|---|---|---|
 | PDF, Word | Bôi đen, qua nhiều đoạn, nhiều trang được | Trang đầu (và trang cuối nếu khác) | Trang 2 · Trang 2–3 |
-| Excel | Nhấn giữ một ô rồi kéo | Sheet + vùng ô | Sheet Phân công, ô B4:D4 |
+| Excel | Nhấn giữ một ô rồi kéo (điện thoại: kéo trên ô là chọn, cuộn bảng bằng cột số dòng / hàng tên cột) | Sheet + vùng ô | Sheet Phân công, ô B4:D4 |
 | Ghi âm | Bôi đen lời thoại; lấy trọn các câu bị bôi | Giờ bắt đầu – kết thúc | 00:14:05 → 00:14:32 |
 | Ảnh | Kéo khung; chữ lấy từ các dòng có tâm trong khung | Khung theo % | Vùng khoanh trên ảnh |
 

@@ -1,78 +1,17 @@
-/* Bảng Đoạn trích của Trình Preview, chế độ Xem (pvPanel của bản mẫu, docs 06): đầu bảng (tìm, Lọc theo việc), đoạn trích gom theo việc,
-   đoạn đang chọn (Trích bởi / AI trích, Sửa, Xóa), chân bảng ▲ ▼. */
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+/* Bảng Đoạn trích của Trình Preview (pvPanel của bản mẫu, docs 06), màn hình rộng nằm cạnh tệp, ≤ 720px là tấm dưới kéo cao thấp được.
+   Chế độ Xem: đầu bảng (tìm, Lọc theo việc), đoạn trích gom theo việc, đoạn đang chọn (Trích bởi / AI trích, Sửa, Xóa), chân bảng ▲ ▼, + Thêm đoạn trích.
+   Chế độ Thêm: CiteCompose. */
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Link } from 'react-router';
 import { citePlaceText, type Cite } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
 import { useCloseOnEscape } from '../../lib/useCloseOnEscape';
 import { StatusPill } from '../tasks/StatusPill';
+import { CiteCompose, type CitePickState } from './CiteCompose';
 import type { CiteGroupView } from './citeHits';
+import { CITE_ICONS } from './citeIcons';
 import type { CitePreview } from './useCitePreview';
 import styles from './CitePanel.module.css';
-
-/**
- * Biểu tượng nét của Trình Preview (PV_SVG của bản mẫu).
- * @param size      cỡ (px)
- * @param children  các nét
- * @returns         <svg>
- */
-function Icon({ size = 16, children }: { size?: number; children: ReactNode }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {children}
-    </svg>
-  );
-}
-
-/** Các biểu tượng dùng trong bảng và nút Đoạn trích. */
-export const CITE_ICONS = {
-  list: (
-    <Icon>
-      <path d="M4 6h16M4 12h10M4 18h7" />
-    </Icon>
-  ),
-  close: (
-    <Icon>
-      <path d="M6 6l12 12M18 6 6 18" />
-    </Icon>
-  ),
-  search: (
-    <Icon size={15}>
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </Icon>
-  ),
-  up: (
-    <Icon>
-      <path d="m6 15 6-6 6 6" />
-    </Icon>
-  ),
-  down: (
-    <Icon>
-      <path d="m6 9 6 6 6-6" />
-    </Icon>
-  ),
-  edit: (
-    <Icon size={14}>
-      <path d="M4 20h4L19 9l-4-4L4 16v4z" />
-    </Icon>
-  ),
-  trash: (
-    <Icon size={14}>
-      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
-    </Icon>
-  ),
-  filter: (
-    <Icon size={15}>
-      <path d="M4 5h16l-6 8v5l-4 2v-7z" />
-    </Icon>
-  ),
-  quote: (
-    <Icon size={28}>
-      <path d="M7 7h4v4c0 3-1.5 5-4 6M14 7h4v4c0 3-1.5 5-4 6" />
-    </Icon>
-  ),
-};
 
 /** Tấm dưới (≤ 720px): chiều cao thấp nhất (px), cao nhất (phần màn hình), mỗi lần bấm phím ↑ ↓ (px). */
 const SHEET_MIN_HEIGHT = 160;
@@ -90,6 +29,8 @@ interface CitePanelProps {
   preview: CitePreview;
   /** bấm tên việc (sang trang việc): đóng Trình Preview */
   onLeave: () => void;
+  /** tệp chọn được đoạn trích không (chế độ Thêm) */
+  pickState: CitePickState;
 }
 
 /**
@@ -97,7 +38,7 @@ interface CitePanelProps {
  * @param props  xem CitePanelProps
  * @returns      <aside>
  */
-export function CitePanel({ preview, onLeave }: CitePanelProps) {
+export function CitePanel({ preview, onLeave, pickState }: CitePanelProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
@@ -109,7 +50,8 @@ export function CitePanel({ preview, onLeave }: CitePanelProps) {
   // Đổi đoạn đang chọn: thôi sửa, cuộn bảng tới đoạn đó
   useEffect(() => {
     setEditing(false);
-    if (currentId) requestAnimationFrame(() => listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    if (currentId)
+      requestAnimationFrame(() => listRef.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
   }, [currentId]);
 
   const team = response?.team ?? null;
@@ -164,7 +106,7 @@ export function CitePanel({ preview, onLeave }: CitePanelProps) {
           {CITE_ICONS.quote}
           <p>
             <b>Chưa có đoạn trích</b>
-            Các đoạn trích của công việc trong nhóm sẽ hiện ở đây.
+            {preview.canAdd ? 'Bấm Thêm đoạn trích, rồi bôi đen hoặc khoanh vùng ngay trên tệp.' : 'Các đoạn trích của công việc trong nhóm sẽ hiện ở đây.'}
           </p>
         </div>
       );
@@ -222,47 +164,77 @@ export function CitePanel({ preview, onLeave }: CitePanelProps) {
         onPointerCancel={() => setDragging(false)}
         onKeyDown={resizeByKey}
       />
-      <div className={styles.head}>
-        <div className={styles.titleRow}>
-          <h2 id="cite-panel-title">Đoạn trích</h2>
-          <button type="button" className={styles.icon} aria-label="Ẩn bảng đoạn trích" title="Ẩn bảng" onClick={() => preview.showPanel(false)}>
-            {CITE_ICONS.close}
-          </button>
-        </div>
-        <p className={styles.sub}>{subText}</p>
-        {total > 0 && (
-          <div className={styles.tools}>
-            <label className={styles.search}>
-              {CITE_ICONS.search}
-              <input type="search" placeholder="Tìm đoạn trích" aria-label="Tìm đoạn trích" value={preview.search} onChange={(event) => preview.setSearch(event.target.value)} />
-            </label>
-            {groups.length > 1 && <TaskFilter preview={preview} />}
+      {preview.mode === 'add' ? (
+        <CiteCompose preview={preview} pickState={pickState} />
+      ) : (
+        <>
+          <div className={styles.head}>
+            <div className={styles.titleRow}>
+              <h2 id="cite-panel-title">Đoạn trích</h2>
+              <button type="button" className={styles.icon} aria-label="Ẩn bảng đoạn trích" title="Ẩn bảng" onClick={() => preview.showPanel(false)}>
+                {CITE_ICONS.close}
+              </button>
+            </div>
+            <p className={styles.sub}>{subText}</p>
+            {total > 0 && (
+              <div className={styles.tools}>
+                <label className={styles.search}>
+                  {CITE_ICONS.search}
+                  <input
+                    type="search"
+                    placeholder="Tìm đoạn trích"
+                    aria-label="Tìm đoạn trích"
+                    value={preview.search}
+                    onChange={(event) => preview.setSearch(event.target.value)}
+                  />
+                </label>
+                {groups.length > 1 && <TaskFilter preview={preview} />}
+              </div>
+            )}
           </div>
-        )}
-      </div>
-      <div ref={listRef} className={styles.list}>
-        {renderList()}
-      </div>
-      <div className={styles.foot}>
-        {shownEntries.length > 0 && (
-          <div className={styles.nav}>
-            <button type="button" className={styles.icon} aria-label="Đoạn trích trước" title="Đoạn trích trước" disabled={position === 0} onClick={() => preview.stepCurrent(-1)}>
-              {CITE_ICONS.up}
-            </button>
-            <span>{position < 0 ? `${shownEntries.length} đoạn` : `${position + 1} / ${shownEntries.length}`}</span>
-            <button
-              type="button"
-              className={styles.icon}
-              aria-label="Đoạn trích sau"
-              title="Đoạn trích sau"
-              disabled={position === shownEntries.length - 1}
-              onClick={() => preview.stepCurrent(1)}
-            >
-              {CITE_ICONS.down}
-            </button>
+          <div ref={listRef} className={styles.list}>
+            {renderList()}
           </div>
-        )}
-      </div>
+          <div className={styles.foot}>
+            {shownEntries.length > 0 && (
+              <div className={styles.nav}>
+                <button
+                  type="button"
+                  className={styles.icon}
+                  aria-label="Đoạn trích trước"
+                  title="Đoạn trích trước"
+                  disabled={position === 0}
+                  onClick={() => preview.stepCurrent(-1)}
+                >
+                  {CITE_ICONS.up}
+                </button>
+                <span>{position < 0 ? `${shownEntries.length} đoạn` : `${position + 1} / ${shownEntries.length}`}</span>
+                <button
+                  type="button"
+                  className={styles.icon}
+                  aria-label="Đoạn trích sau"
+                  title="Đoạn trích sau"
+                  disabled={position === shownEntries.length - 1}
+                  onClick={() => preview.stepCurrent(1)}
+                >
+                  {CITE_ICONS.down}
+                </button>
+              </div>
+            )}
+            {preview.canAdd && (
+              <button
+                type="button"
+                className={`${styles.button} ${styles.primary} ${styles.addButton}`}
+                disabled={!!pickState.addBlocked}
+                title={pickState.addBlocked ?? undefined}
+                onClick={() => preview.setMode('add')}
+              >
+                {CITE_ICONS.plus}Thêm đoạn trích
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </aside>
   );
 }
@@ -312,7 +284,14 @@ function CiteItem({ cite, group, preview, editing, setEditing, onToggle }: CiteI
       {isCurrent &&
         (editing ? (
           <div className={styles.editBox}>
-            <textarea ref={areaRef} className={styles.area} rows={4} aria-label="Sửa nội dung đoạn trích" value={draftText} onChange={(event) => setDraftText(event.target.value)} />
+            <textarea
+              ref={areaRef}
+              className={styles.area}
+              rows={4}
+              aria-label="Sửa nội dung đoạn trích"
+              value={draftText}
+              onChange={(event) => setDraftText(event.target.value)}
+            />
             <div className={styles.row}>
               <button type="button" className={styles.button} onClick={() => setEditing(false)}>
                 Hủy
@@ -374,7 +353,13 @@ function TaskFilter({ preview }: { preview: CitePreview }) {
 
   return (
     <div ref={boxRef} className={styles.filter}>
-      <button type="button" className={`${styles.filterButton} ${filter.size ? styles.filterOn : ''}`} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
+      <button
+        type="button"
+        className={`${styles.filterButton} ${filter.size ? styles.filterOn : ''}`}
+        aria-expanded={open}
+        aria-haspopup="true"
+        onClick={() => setOpen(!open)}
+      >
         {CITE_ICONS.filter}
         <span>{filter.size ? `${filter.size} việc` : 'Lọc theo việc'}</span>
         {CITE_ICONS.down}

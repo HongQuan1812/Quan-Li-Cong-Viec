@@ -2,10 +2,12 @@
    Có transcript: thanh phát tự vẽ (phát / dừng, lùi / tới 5 giây, bấm hoặc kéo thanh để tua, phím ← →), lời thoại theo mốc giờ,
    câu đang nói sáng lên và tự cuộn tới khi đang phát, bấm mốc giờ để nghe từ câu đó.
    Chưa có transcript: thanh phát của trình duyệt, bên dưới là khung transcript (ask) của trình xem.
-   Đoạn trích (Trình Preview, có transcript): đoạn tô trên thanh tua, các câu trong đoạn tô như PDF; chọn đoạn thì tua tới đầu đoạn. */
+   Đoạn trích (Trình Preview, có transcript): đoạn tô trên thanh tua, các câu trong đoạn tô như PDF; chọn đoạn thì tua tới đầu đoạn.
+   Chế độ Thêm: bôi đen lời thoại, lấy trọn các câu bị bôi (giờ bắt đầu của câu đầu → giờ kết thúc của câu cuối). */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { formatClock, parseClock, type TranscriptLine } from '@qlcv/shared';
 import { hitStyle, type CiteHit, type CiteHits } from './citeHits';
+import { useSelectionPick, type CitePick, type PickProps } from './citePick';
 import { useObjectUrl } from './useObjectUrl';
 import styles from './FilePreview.module.css';
 
@@ -21,6 +23,8 @@ interface AudioViewProps {
   ask: ReactNode;
   /** đoạn trích tô trên ghi âm (Trình Preview); không có: không tô */
   citeHits?: CiteHits;
+  /** chế độ Thêm: bôi đen lời thoại để chọn; không có: không chọn */
+  pick?: PickProps;
 }
 
 /** Một đoạn trích trên ghi âm: giây bắt đầu, kết thúc. */
@@ -56,10 +60,10 @@ function clockHitsOf(citeHits: CiteHits | undefined): ClockHit[] {
  * @param props  xem AudioViewProps
  * @returns      thanh phát kèm lời thoại, hoặc thanh phát của trình duyệt kèm khung transcript
  */
-export function AudioView({ blob, fileName, lines, ask, citeHits }: AudioViewProps) {
+export function AudioView({ blob, fileName, lines, ask, citeHits, pick }: AudioViewProps) {
   const audioUrl = useObjectUrl(blob);
   if (!audioUrl) return null;
-  if (lines.length) return <TranscriptPlayer audioUrl={audioUrl} lines={lines} citeHits={citeHits} />;
+  if (lines.length) return <TranscriptPlayer audioUrl={audioUrl} lines={lines} citeHits={citeHits} pick={pick} />;
   return (
     <div className={styles.audio}>
       <svg
@@ -85,13 +89,33 @@ export function AudioView({ blob, fileName, lines, ask, citeHits }: AudioViewPro
 }
 
 /**
+ * Chỗ chọn trên lời thoại: trọn các câu chạm vùng bôi đen.
+ * @param range     vùng bôi đen
+ * @param lineBoxes khung của từng câu (cùng thứ tự với lines)
+ * @param lines     các câu
+ * @param total     thời lượng (giây), làm giờ kết thúc của câu cuối
+ * @returns         chỗ chọn; không chạm câu nào: null
+ */
+function linePickOf(range: Range, lineBoxes: readonly Element[], lines: readonly TranscriptLine[], total: number): CitePick | null {
+  const picked = lines.filter((line, index) => lineBoxes[index] && range.intersectsNode(lineBoxes[index]) && line.text.trim());
+  if (!picked.length) return null;
+  // Câu không có mốc giờ: lấy mốc của câu có mốc gần nhất phía trước
+  const firstIndex = lines.indexOf(picked[0]!);
+  const start = lines.slice(0, firstIndex + 1).filter((line) => line.start !== null).at(-1)?.start ?? 0;
+  const last = picked.at(-1)!;
+  const end = Math.max(start, last.end ?? total);
+  return { place: { start: formatClock(start), end: formatClock(end) }, text: picked.map((line) => line.text.trim()).join('\n') };
+}
+
+/**
  * Thanh phát tự vẽ và lời thoại.
  * @param audioUrl  đường dẫn tạm của ghi âm
  * @param lines     các câu của transcript
  * @param citeHits  đoạn trích tô; không có: không tô
+ * @param pick      chế độ Thêm: bôi đen lời thoại để chọn
  * @returns         khung ghi âm có transcript
  */
-function TranscriptPlayer({ audioUrl, lines, citeHits }: { audioUrl: string; lines: TranscriptLine[]; citeHits?: CiteHits }) {
+function TranscriptPlayer({ audioUrl, lines, citeHits, pick }: { audioUrl: string; lines: TranscriptLine[]; citeHits?: CiteHits; pick?: PickProps }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const linesRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -105,6 +129,7 @@ function TranscriptPlayer({ audioUrl, lines, citeHits }: { audioUrl: string; lin
   const total = duration || Math.max(1, ...lines.map((line) => (line.start ?? 0) + 1));
   const nowIndex = lines.findIndex((line) => line.start !== null && position >= line.start && position < (line.end ?? total));
   const clockHits = clockHitsOf(citeHits);
+  useSelectionPick(linesRef, pick && ((range) => linePickOf(range, [...(linesRef.current?.children ?? [])], lines, total)), pick?.onPick);
   /** Đoạn trích chứa một câu (câu bắt đầu từ mốc đầu tới trước mốc cuối của đoạn); đoạn đang chọn thắng. */
   const lineHitOf = (line: TranscriptLine) =>
     line.start === null ? undefined : clockHits.filter(({ start, end }) => line.start! >= start && (line.start! < end || line.start === start)).at(-1);

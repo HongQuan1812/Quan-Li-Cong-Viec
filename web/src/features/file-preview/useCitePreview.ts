@@ -1,11 +1,14 @@
-/* Trạng thái phần đoạn trích của Trình Preview (docs 06, chế độ Xem): đoạn trích của tệp gom theo việc, đoạn đang chọn, tìm, Lọc theo việc,
-   sửa chữ (lưu ngay), xóa (ẩn ngay, chờ 10 giây ở thanh Hoàn tác của hệ thống rồi mới gửi, docs 09). */
+/* Trạng thái phần đoạn trích của Trình Preview (docs 06).
+   Chế độ Xem: đoạn trích của tệp gom theo việc, đoạn đang chọn, tìm, Lọc theo việc, sửa chữ (lưu ngay),
+   xóa (ẩn ngay, chờ 10 giây ở thanh Hoàn tác của hệ thống rồi mới gửi, docs 09).
+   Chế độ Thêm: chỗ chọn trên tệp, chữ (sửa được), việc nhận; thêm lưu ngay, vẫn ở chế độ Thêm để trích tiếp. */
 import { useMemo, useState } from 'react';
-import { CITE_MESSAGES, citePlaceText, type Cite, type FileCitesResponse } from '@qlcv/shared';
-import { useEditCite, useFileCites, useRemoveCite, type CiteScope } from '../../api/cites';
+import { CITE_MESSAGES, citePlaceText, type Cite, type CiteTarget, type FileCitesResponse } from '@qlcv/shared';
+import { useAddCite, useEditCite, useFileCites, useRemoveCite, type CiteScope } from '../../api/cites';
 import { useToast } from '../../components/Toast';
 import { useUndoable } from '../undo/UndoProvider';
 import { citeGroupsWithHues, type CiteGroupView, type CiteHit } from './citeHits';
+import type { CitePick } from './citePick';
 
 /** Khóa localStorage: bảng Đoạn trích đang mở hay ẩn (nhớ trên máy này). */
 const PANEL_KEY = 'citePanel';
@@ -35,6 +38,15 @@ export interface CitePreviewOptions extends CiteScope {
   selectedCiteId?: string;
 }
 
+/** Dòng báo ở chế độ Thêm: thêm xong, hoặc lỗi (chọn không được, gửi lỗi). */
+export interface CiteNotice {
+  text: string;
+  error: boolean;
+}
+
+/** Bỏ bôi đen trên tệp (thêm xong, đổi chế độ). */
+const clearTextSelection = () => window.getSelection()?.removeAllRanges();
+
 /** Một đoạn trích ở bảng, kèm việc và màu. */
 export interface CiteEntry {
   cite: Cite;
@@ -54,10 +66,17 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   const citesQuery = useFileCites(fileId, options, enabled);
   const editCite = useEditCite();
   const { mutate: mutateRemove } = useRemoveCite();
+  const addCite = useAddCite();
   const [panelOpen, setPanelOpen] = useState(() => readPanelPref() || !!options.selectedCiteId);
   const [currentId, setCurrentId] = useState<string | null>(options.selectedCiteId ?? null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<ReadonlySet<number>>(new Set());
+  // Chế độ Thêm: chỗ chọn, chữ ở bước 2, việc đã chọn ở bước 3 (chưa chọn: việc mặc định), dòng báo
+  const [mode, setModeState] = useState<'view' | 'add'>('view');
+  const [picked, setPicked] = useState<CitePick | null>(null);
+  const [pickText, setPickText] = useState('');
+  const [chosenTargetId, setChosenTargetId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<CiteNotice | null>(null);
 
   // Việc kèm màu; đoạn đang chờ xóa (thanh Hoàn tác) thì ẩn
   const response: FileCitesResponse | undefined = citesQuery.data;
@@ -72,7 +91,10 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     const words = search.trim().toLowerCase();
     return groups
       .filter((group) => !activeFilter.size || activeFilter.has(group.task.id))
-      .map((group) => ({ ...group, cites: group.cites.filter((cite) => !words || `${cite.text} ${group.task.title} ${citePlaceText(cite.place)}`.toLowerCase().includes(words)) }))
+      .map((group) => ({
+        ...group,
+        cites: group.cites.filter((cite) => !words || `${cite.text} ${group.task.title} ${citePlaceText(cite.place)}`.toLowerCase().includes(words)),
+      }))
       .filter((group) => group.cites.length);
   }, [groups, activeFilter, search]);
   const shownEntries: CiteEntry[] = useMemo(() => shownGroups.flatMap((group) => group.cites.map((cite) => ({ cite, group }))), [shownGroups]);
@@ -82,6 +104,16 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   );
   const allEntries: CiteEntry[] = groups.flatMap((group) => group.cites.map((cite) => ({ cite, group })));
   const current = allEntries.find((entry) => entry.cite.id === currentId) ?? null;
+  // Chế độ Thêm tô mọi đoạn trích (không theo tìm, lọc), không đoạn nào đang chọn
+  const addHits: CiteHit[] = useMemo(
+    () => groups.flatMap((group) => group.cites.map((cite) => ({ id: cite.id, place: cite.place, text: cite.text, fill: group.fill, line: group.line }))),
+    [groups],
+  );
+
+  // Việc nhận đoạn trích: đã chọn, không thì việc đang mở, không nữa thì việc đầu
+  const targets = response?.targets ?? { linked: [], other: [] };
+  const allTargets: CiteTarget[] = [...targets.linked, ...targets.other];
+  const target = allTargets.find((task) => task.id === chosenTargetId) ?? allTargets.find((task) => task.id === options.taskId) ?? allTargets[0] ?? null;
 
   /**
    * Ẩn / hiện bảng, nhớ lựa chọn trên máy này.
@@ -93,6 +125,48 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
       localStorage.setItem(PANEL_KEY, open ? '1' : '0');
     } catch {
       // trình duyệt chặn localStorage: chỉ nhớ trong lần mở này
+    }
+  };
+
+  /**
+   * Đổi chế độ: bỏ chỗ chọn, dòng báo, bôi đen; vào chế độ Thêm thì hiện bảng, bỏ chọn đoạn.
+   * @param nextMode  'view': Xem · 'add': Thêm
+   */
+  const setMode = (nextMode: 'view' | 'add') => {
+    setModeState(nextMode);
+    setPicked(null);
+    setPickText('');
+    setNotice(null);
+    clearTextSelection();
+    if (nextMode === 'add') {
+      setPanelOpen(true);
+      setCurrentId(null);
+    }
+  };
+
+  /**
+   * Trình xem báo chỗ vừa chọn: chữ trong vùng vào ô ở bước 2.
+   * @param nextPick  chỗ chọn; bỏ chọn: null
+   * @param error     lí do chọn không được
+   */
+  const pick = (nextPick: CitePick | null, error?: string) => {
+    setPicked(nextPick);
+    setPickText(nextPick?.text ?? '');
+    setNotice(error ? { text: error, error: true } : null);
+  };
+
+  /** Thêm chỗ đã chọn vào việc nhận; xong thì báo, bỏ chỗ chọn để trích tiếp. */
+  const addPicked = async () => {
+    const text = pickText.trim();
+    if (!picked || !text || !target) return;
+    try {
+      await addCite.mutateAsync({ taskId: target.id, body: { fileId, place: picked.place, text } });
+      setPicked(null);
+      setPickText('');
+      setNotice({ text: CITE_MESSAGES.added(target.title), error: false });
+      clearTextSelection();
+    } catch (error) {
+      setNotice({ text: error instanceof Error ? error.message : CITE_MESSAGES.forbidden, error: true });
     }
   };
 
@@ -148,9 +222,9 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     total,
     shownGroups,
     shownEntries,
-    hits,
+    hits: mode === 'add' ? addHits : hits,
     current,
-    currentId,
+    currentId: mode === 'add' ? null : currentId,
     setCurrentId,
     panelOpen,
     showPanel,
@@ -163,6 +237,19 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     saveText,
     saving: editCite.isPending,
     openedTaskId: options.taskId ?? null,
+    mode,
+    setMode,
+    picked,
+    pick,
+    pickText,
+    setPickText,
+    targets,
+    target,
+    canAdd: allTargets.length > 0,
+    chooseTarget: setChosenTargetId,
+    notice,
+    addPicked,
+    adding: addCite.isPending,
   };
 }
 
