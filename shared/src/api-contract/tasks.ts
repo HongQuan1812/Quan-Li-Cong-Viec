@@ -942,6 +942,10 @@ export const TASK_MESSAGES = {
   sourceForbidden: 'Bạn cần quyền Xem nguồn ở nhóm này để gắn nguồn vào việc.',
   /** Nguồn không có, hoặc nhóm của việc không dùng được (không của nhóm, không được chia sẻ cho nhóm) (422) */
   sourceNotAllowed: 'Nguồn không còn, hoặc nhóm của việc không dùng được nguồn này.',
+  /** Ô Thuộc nhóm của form Thêm việc: chọn nhóm mình không có quyền Thêm việc */
+  teamCannotCreate: 'Bạn không có quyền Thêm việc ở nhóm này.',
+  /** Ô Thuộc nhóm của form Thêm việc: nhóm đã chọn không dùng được nguồn đang chọn ở ô Nguồn */
+  teamCannotUseSource: 'Nhóm này không dùng được nguồn đang chọn.',
   /** Việc không có, hoặc mình không thấy được (404) */
   404: 'Không có công việc này, hoặc bạn không xem được.',
   /** Body sai định dạng (422) */

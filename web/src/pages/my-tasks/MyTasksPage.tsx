@@ -52,11 +52,11 @@ export function MyTasksPage() {
         fields={fields}
         searchPlaceholder="Tìm theo tên, nội dung việc, nhóm, người tạo, người theo dõi, người thực hiện, người đăng kí"
         backTo={{ label: PAGE_LABEL.myTasks, path: PAGE_PATH.myTasks }}
-        onAddAt={(time) => setFormTarget({ teamId: null, mode: 'personal', time })}
+        onAddAt={(time) => setFormTarget({ teamId: null, time })}
         actions={
           <>
             <StatsButton layout={statsLayout} active={view.statsFiltered} />
-            <Button variant="primary" title="Việc cá nhân: chỉ mình bạn thấy, bạn tự làm" onClick={() => setFormTarget({ teamId: null, mode: 'personal' })}>
+            <Button variant="primary" title="Việc cá nhân: chỉ mình bạn thấy, bạn tự làm" onClick={() => setFormTarget({ teamId: null })}>
               + Thêm việc
             </Button>
           </>

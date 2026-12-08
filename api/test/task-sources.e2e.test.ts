@@ -117,13 +117,13 @@ describe('task-sources', () => {
     expect((await edit([]).expect(200)).body.sources).toEqual([]);
   });
 
-  it('trang nguồn: Công việc gắn nguồn này, số việc, trạng thái trích việc, Lịch sử chỉ tính việc mình xem được; nút + Thêm việc', async () => {
+  it('trang nguồn: Công việc gắn nguồn này, số việc, trạng thái trích việc, Lịch sử chỉ tính việc mình xem được; Thuộc nhóm chọn sẵn của + Thêm việc', async () => {
     // Việc cá nhân của u3 gắn s1: chỉ u3 thấy
     const approver = await loginAs(app, 'u3');
     const personal = await addTask(approver, ENDPOINTS.tasks.personalTasks, filledTask('u3', { title: `${TEST_TITLE} cá nhân`, sourceIds: ['s1'] }));
 
     const mine = await sourceDetail(approver, 's1');
-    expect(mine).toMatchObject({ extract: 'done', taskTarget: { teamId: 't1', mode: 'assign' } });
+    expect(mine).toMatchObject({ extract: 'done', taskTeamId: 't1' });
     expect(mine.history[0]).toMatchObject({ kind: 'create', task: null });
     expect(mine.history.find((event) => event.task?.id === personal.id)).toMatchObject({ kind: 'link', by: { id: 'u3' }, ai: false });
     const listed = TaskPageResponseSchema.parse((await call(approver, 'get', `${sourceTasksPaths('s1').list}?${new URLSearchParams(listQueryParams(FIRST_PAGE))}`).expect(200)).body);
@@ -137,7 +137,10 @@ describe('task-sources', () => {
     const theirs = await sourceDetail(member, 's1');
     expect(theirs.taskCount).toBeLessThan(mine.taskCount);
     expect(theirs.history.some((event) => event.task?.id === personal.id)).toBe(false);
-    expect(theirs.taskTarget).toEqual({ teamId: 't1', mode: 'propose' });
+    expect(theirs.taskTeamId).toBe('t1');
+
+    // Không có quyền Thêm việc vẫn chọn sẵn nhóm sở hữu (form báo lỗi)
+    expect((await sourceDetail(await loginAs(app, 'u11'), 's9')).taskTeamId).toBe('t1');
 
     // Không xem được nguồn: 404
     await call(member, 'get', sourceTasksPaths('s20').list).expect(404);

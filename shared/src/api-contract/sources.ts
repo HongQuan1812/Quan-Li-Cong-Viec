@@ -137,14 +137,7 @@ export const SourceEventSchema = z.object({
 });
 export type SourceEvent = z.infer<typeof SourceEventSchema>;
 
-/** Nút + Thêm việc ở Công việc gắn nguồn này: thêm vào nhóm nào, cách thêm theo quyền (như TaskFormTarget của giao diện); không thêm được: null. */
-export const SourceTaskTargetSchema = z.discriminatedUnion('mode', [
-  z.object({ teamId: z.string(), mode: z.enum(['assign', 'propose']) }),
-  z.object({ teamId: z.null(), mode: z.literal('personal') }),
-]);
-export type SourceTaskTarget = z.infer<typeof SourceTaskTargetSchema>;
-
-/** Trang nguồn: thêm nội dung tóm tắt, transcript của ghi âm (mỗi dòng một câu có mốc giờ; chưa có hoặc không phải ghi âm: null), số việc, Lịch sử, nút + Thêm việc. */
+/** Trang nguồn: thêm nội dung tóm tắt, transcript của ghi âm (mỗi dòng một câu có mốc giờ; chưa có hoặc không phải ghi âm: null), số việc, Lịch sử. */
 export const SourceDetailSchema = SourceSummarySchema.extend({
   summary: RichTextDocSchema,
   transcript: z.string().nullable(),
@@ -152,8 +145,8 @@ export const SourceDetailSchema = SourceSummarySchema.extend({
   taskCount: z.number().int().min(0),
   /** Lịch sử, cũ nhất trước */
   history: z.array(SourceEventSchema),
-  /** + Thêm việc: nhóm sở hữu khi mình có Thêm việc ở đó, không thì nhóm được chia sẻ đầu tiên có Thêm việc; nguồn cá nhân: việc cá nhân */
-  taskTarget: SourceTaskTargetSchema.nullable(),
+  /** + Thêm việc (luôn hiện): ô Thuộc nhóm chọn sẵn nhóm sở hữu khi mình ở nhóm đó, không thì nhóm được chia sẻ đầu tiên mình ở (theo tên); nguồn cá nhân của mình, không có nhóm nào: null (Cá nhân) */
+  taskTeamId: z.string().nullable(),
 });
 export type SourceDetail = z.infer<typeof SourceDetailSchema>;
 

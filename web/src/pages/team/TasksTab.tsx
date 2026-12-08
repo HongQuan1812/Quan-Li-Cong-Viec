@@ -2,7 +2,7 @@
    nút Thống kê (màn hình hẹp), nút Chốt người (quyền Duyệt và giao việc; docs 05: một nút cho cả nhóm, khác bản mẫu đặt ở thẻ Lịch),
    nút + Thêm việc (quyền Thêm việc; ở cách xem Lịch: bấm + ở một ngày / ô giờ, điền sẵn khung giờ). */
 import { useState } from 'react';
-import { canApproveTask, canCreateTask, taskCreateMode, type TaskArrangeItem, type Team, type TeamAccess } from '@qlcv/shared';
+import { canApproveTask, canCreateTask, type TaskArrangeItem, type Team, type TeamAccess } from '@qlcv/shared';
 import { useTaskArrangement } from '../../api/tasks';
 import { teamPagePath } from '../../app/paths';
 import { Button, ButtonLabel } from '../../components/Button';
@@ -50,8 +50,6 @@ function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
   const view = useTaskListView(teamTasksTableId(team.id));
   const fields = useTaskListFields(scope);
   const statsLayout = useTaskStatsLayout(false);
-  // Nhóm thường: có quyền Duyệt và giao thì thêm và giao, không thì chờ duyệt
-  const mode = taskCreateMode(access) === 'assign' ? 'assign' : 'propose';
   const workGroupCard = <WorkGroupCard scope={scope} view={view} />;
 
   return (
@@ -72,7 +70,7 @@ function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
         fields={fields}
         searchPlaceholder="Tìm theo tên, nội dung việc, người tạo, người theo dõi, người thực hiện, người đăng kí"
         backTo={{ label: TEAM_TASKS_BACK_LABEL, path: teamPagePath(team.id) }}
-        onAddAt={canCreateTask(access) ? (time) => setFormTarget({ teamId: team.id, mode, time }) : undefined}
+        onAddAt={canCreateTask(access) ? (time) => setFormTarget({ teamId: team.id, time }) : undefined}
         actions={
           <>
             <StatsButton layout={statsLayout} active={view.statsFiltered} />
@@ -88,7 +86,7 @@ function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
               </Button>
             )}
             {canCreateTask(access) && (
-              <Button variant="primary" onClick={() => setFormTarget({ teamId: team.id, mode })}>
+              <Button variant="primary" onClick={() => setFormTarget({ teamId: team.id })}>
                 + Thêm việc
               </Button>
             )}

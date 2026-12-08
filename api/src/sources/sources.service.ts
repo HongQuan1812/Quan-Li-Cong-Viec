@@ -8,12 +8,10 @@ import {
   SOURCE_MESSAGES,
   canEditSources,
   canShareSources,
-  canCreateTask,
   canSources,
   sourceFormErrors,
   sourceStorageOf,
   sourceTypeOf,
-  taskCreateMode,
   taskStatusOf,
   transcriptFor,
   type CreateSourceRequest,
@@ -29,7 +27,6 @@ import {
   type SourceShareTeamsResponse,
   type SourceStorageResponse,
   type SourceSummary,
-  type SourceTaskTarget,
   type TaskTeam,
   type TeamAccess,
 } from '@qlcv/shared';
@@ -363,26 +360,20 @@ export class SourcesService {
       transcript: row.transcript,
       taskCount: taskIds.length,
       history,
-      taskTarget: this.taskTargetOf(row, viewer),
+      taskTeamId: this.taskTeamIdOf(row, viewer),
     };
   }
 
   /**
-   * Nút + Thêm việc ở Công việc gắn nguồn này: nguồn cá nhân của mình → việc cá nhân; còn lại nhóm sở hữu, rồi các nhóm được chia sẻ (theo tên),
-   * nhóm đầu tiên mình có Thêm việc và xem được nguồn.
+   * Ô Thuộc nhóm chọn sẵn khi bấm + Thêm việc ở trang nguồn: nhóm sở hữu khi mình ở nhóm đó, không thì nhóm được chia sẻ đầu tiên (theo tên) mình ở.
+   * Không xét quyền Thêm việc: form báo lỗi, người dùng đổi nhóm (docs 04).
    * @param row     dòng nguồn
    * @param viewer  người xem
-   * @returns       nhóm, cách thêm; không thêm được: null
+   * @returns       id nhóm; nguồn cá nhân của mình, không có nhóm nào: null (Cá nhân)
    */
-  private taskTargetOf(row: SourceRow, viewer: Viewer): SourceTaskTarget | null {
-    if (row.teamId === personalTeamId(viewer.userId)) return { teamId: null, mode: 'personal' };
+  private taskTeamIdOf(row: SourceRow, viewer: Viewer): string | null {
     const sharedTeams = row.shares.map((share) => share.team).sort((first, second) => first.name.localeCompare(second.name, 'vi'));
-    for (const team of [row.team, ...sharedTeams]) {
-      const access = viewer.accessByTeam.get(team.id);
-      if (team.personal || !access || !canSources(access) || !canCreateTask(access)) continue;
-      return { teamId: team.id, mode: taskCreateMode(access) === 'assign' ? 'assign' : 'propose' };
-    }
-    return null;
+    return [row.team, ...sharedTeams].find((team) => !team.personal && viewer.accessByTeam.has(team.id))?.id ?? null;
   }
 
   /**

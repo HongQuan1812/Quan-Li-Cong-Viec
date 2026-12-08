@@ -32,6 +32,7 @@ import { Field } from '../../components/Field';
 import { FieldGroup } from '../../components/FieldGroup';
 import { FileDropZone } from '../../components/FileDropZone';
 import { Modal } from '../../components/Modal';
+import { OwnerTeamField } from '../teams/OwnerTeamField';
 import { useAuth } from '../auth/useAuth';
 import { SuggestInput } from '../../components/SuggestInput';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
@@ -40,9 +41,6 @@ import { FilePreview } from '../file-preview/FilePreview';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 import { ShareTeamChoices } from './ShareTeamChoices';
 import { TranscriptField } from './TranscriptField';
-
-/** Giá trị của Cá nhân ở ô Thuộc nhóm (gửi teamId null). */
-const PERSONAL = '';
 
 /** Nhóm sở hữu, nhóm được chia sẻ của nguồn mới (ô Thuộc nhóm, Chia sẻ cho). */
 export type SourcePlacement = Pick<CreateSourceRequest, 'teamId' | 'sharedTeamIds'>;
@@ -90,11 +88,11 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   // Thuộc nhóm: Cá nhân trước, rồi các nhóm mình có Thêm, sửa nguồn
   const userId = useAuth().user.id;
   const ownerTeams = (useMyTeams().data ?? []).filter((team) => canEditSources(teamAccessOf(team, userId)));
-  const [teamId, setTeamId] = useState(target.kind === 'add' ? (target.teamId ?? PERSONAL) : PERSONAL);
+  const [teamId, setTeamId] = useState<string | null>(target.kind === 'add' ? target.teamId : null);
 
   // Chia sẻ cho: các nhóm khác nhóm đã chọn, khi có Chia sẻ nguồn ở nhóm đó (Cá nhân: luôn có); đổi nhóm thì giữ các nhóm đang tích
   const owner = ownerTeams.find((team) => team.id === teamId);
-  const canShare = !editing && (teamId === PERSONAL || (!!owner && canShareSources(teamAccessOf(owner, userId))));
+  const canShare = !editing && (teamId === null || (!!owner && canShareSources(teamAccessOf(owner, userId))));
   const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
   const [sharedTeamIds, setSharedTeamIds] = useState<string[]>([]);
   const [title, setTitle] = useState(editing?.title ?? fromTask?.title ?? '');
@@ -142,7 +140,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
     if (Object.values(found).some(Boolean)) return;
     onClose();
     const allowed = canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [];
-    onSubmit(sourceInput, { teamId: teamId || null, sharedTeamIds: allowed }, file);
+    onSubmit(sourceInput, { teamId, sharedTeamIds: allowed }, file);
   }
 
 
@@ -162,25 +160,8 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             }}
           />
         </Field>
-        {fromTask && (
-          <Field label="Thuộc nhóm" required hint={SOURCE_MESSAGES.fromTaskHint}>
-            <select value={teamId} disabled>
-              <option value={teamId}>{fromTask.teamName}</option>
-            </select>
-          </Field>
-        )}
-        {!editing && !fromTask && (
-          <Field label="Thuộc nhóm" required hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy.">
-            <select value={teamId} onChange={(event) => setTeamId(event.target.value)}>
-              <option value={PERSONAL}>{SOURCE_MESSAGES.personalTeam}</option>
-              {ownerTeams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
+        {fromTask && <OwnerTeamField value={teamId} teams={[]} hint={SOURCE_MESSAGES.fromTaskHint} lockedName={fromTask.teamName} />}
+        {!editing && !fromTask && <OwnerTeamField value={teamId} teams={ownerTeams} hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy." onChange={setTeamId} />}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
         <Field label="Chủ thể ban hành" required hint="Đơn vị hoặc người ban hành nguồn này." error={errors.issuer}>
           <SuggestInput

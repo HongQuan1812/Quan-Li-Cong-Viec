@@ -138,7 +138,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
           </section>
           <SourceTasks
             source={source}
-            onAdd={() => setTaskForm({ ...source.taskTarget!, sourceId: source.id })}
+            onAdd={() => setTaskForm({ teamId: source.taskTeamId, sourceId: source.id })}
             onOpenCite={(taskId, cite) => setPreview({ sourceId: source.id, file: source.file, cites: { taskId, selectedCiteId: cite.id } })}
           />
         </div>
@@ -165,7 +165,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
 }
 
 /**
- * Khung Công việc gắn nguồn này (taskListCard của bản mẫu): như Danh sách công việc của Việc của tôi (tìm, lọc riêng cho từng nguồn); + Thêm việc khi thêm được.
+ * Khung Công việc gắn nguồn này (taskListCard của bản mẫu): như Danh sách công việc của Việc của tôi (tìm, lọc riêng cho từng nguồn); + Thêm việc luôn hiện (Thuộc nhóm chọn sẵn nhóm của nguồn, form báo lỗi khi không có quyền Thêm việc).
  * Dưới dòng việc: đoạn trích của việc trong tệp gốc (mở / đóng từng việc).
  * @param source      nguồn
  * @param onAdd       mở hộp Thêm việc mới chọn sẵn nguồn này
@@ -208,11 +208,9 @@ function SourceTasks({ source, onAdd, onOpenCite }: { source: SourceDetail; onAd
         ) : null;
       }}
       actions={
-        source.taskTarget && (
-          <Button variant="primary" onClick={onAdd}>
-            + Thêm việc
-          </Button>
-        )
+        <Button variant="primary" onClick={onAdd}>
+          + Thêm việc
+        </Button>
       }
     />
   );

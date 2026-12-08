@@ -32,6 +32,14 @@ Thứ tự ưu tiên khi tính: Chờ duyệt / Đang mở đăng kí → Hoàn 
 
 ### Thêm việc
 
+Form Thêm việc có ô **Thuộc nhóm** (khác bản mẫu: bản mẫu thêm vào nhóm đang xem, không có ô này), như ô Thuộc nhóm của Thêm nguồn ([06](06-nguon.md)):
+
+- Gồm **Cá nhân** và mọi nhóm mình đang ở. Chọn sẵn chỗ đang đứng: trang nhóm (thẻ Phân công, Lịch) → nhóm đó; Việc của tôi → Cá nhân; trang nguồn → nhóm sở hữu nguồn (nguồn cá nhân của mình: Cá nhân; mình chỉ xem nhờ nhóm được chia sẻ: nhóm được chia sẻ đầu tiên mình ở, theo tên).
+- Chọn nhóm mình không có quyền Thêm việc: báo lỗi "Bạn không có quyền Thêm việc ở nhóm này.", khóa nút Thêm; người dùng đổi sang nhóm khác (vd Cá nhân).
+- Nguồn đang chọn ở ô Nguồn mà nhóm đã chọn không dùng được (không phải nguồn của nhóm, không được chia sẻ cho nhóm): báo lỗi "Nhóm này không dùng được nguồn đang chọn.", khóa nút Thêm.
+- Đổi nhóm thì form đổi theo quyền ở nhóm mới (bảng dưới); ô Nhóm công việc, Phân công, Nguồn theo nhóm mới (Nhóm công việc, Phân công về trống).
+- Sửa việc không có ô này: không đổi nhóm của việc.
+
 | Người thêm có | Kết quả |
 |---|---|
 | Chỉ `create` | Việc vào **Chờ duyệt**. Chọn trước được phân công như người duyệt (giao cho người hoặc cho thành viên tự đăng kí; người không bắt buộc) và thời gian (hạn chót hoặc khung thời gian). Phân công chưa có hiệu lực: người được chọn chưa thấy việc, chưa tiếp nhận, chưa ai đăng kí được; duyệt xong mới giao / mở đăng kí. Nút "Thêm, chờ duyệt". |
