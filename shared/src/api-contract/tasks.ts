@@ -234,6 +234,14 @@ export type TaskDoer = z.infer<typeof TaskDoerSchema>;
 export const TaskTeamSchema = z.object({ id: z.string(), name: z.string(), personal: z.boolean() });
 export type TaskTeam = z.infer<typeof TaskTeamSchema>;
 
+/** Một người đã rời nhóm ở một lần giao lại: người đó, phần người đó giữ (theo dõi / thực hiện). */
+export const TaskGoneSchema = z.object({ user: PersonSchema, role: z.enum(TASK_ACCEPT_ROLES) });
+export type TaskGone = z.infer<typeof TaskGoneSchema>;
+
+/** Lần giao lại đang chờ (docs 04, mục Người rời nhóm): lúc việc về Chờ duyệt, những người đã rời (người thực hiện trước, người theo dõi sau). */
+export const TaskRegiveSchema = z.object({ at: z.string(), gone: z.array(TaskGoneSchema) });
+export type TaskRegive = z.infer<typeof TaskRegiveSchema>;
+
 /** Một việc ở danh sách (dòng việc). Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
 export const TaskSummarySchema = z.object({
   /** số tăng dần, hiện là "Công việc #5" */
@@ -274,6 +282,8 @@ export const TaskSummarySchema = z.object({
   workGroup: WorkGroupSchema.nullable(),
   /** nhóm công việc của tôi người đang xem gắn cho việc (việc cá nhân: như workGroup); chưa có: null */
   myWorkGroup: WorkGroupSchema.nullable(),
+  /** việc Chờ duyệt vì có người rời nhóm, đang chờ giao lại; không: null */
+  regive: TaskRegiveSchema.nullable(),
 });
 export type TaskSummary = z.infer<typeof TaskSummarySchema>;
 
@@ -285,6 +295,8 @@ export const TaskEventSchema = z.object({
   by: PersonSchema.nullable(),
   /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
   at: z.string(),
+  /** Về Chờ duyệt: những người đã rời nhóm; sự kiện khác: rỗng */
+  gone: z.array(TaskGoneSchema),
 });
 export type TaskEvent = z.infer<typeof TaskEventSchema>;
 
@@ -710,6 +722,7 @@ export const TASK_MESSAGES = {
   reassignForbidden: 'Chỉ người có quyền Duyệt và giao việc đổi được người, khi việc đã giao và chưa hoàn thành.',
   /** Xóa mà không phải người thêm việc, không có quyền Duyệt và giao việc (403) */
   deleteForbidden: 'Chỉ người thêm việc hoặc người có quyền Duyệt và giao việc xóa được việc này.',
+  /** Lưu phân công, Duyệt và giao việc đang chờ giao lại mà chọn cho tự đăng kí (422) */
   /** Lưu phân công, Duyệt và giao việc không còn Chờ duyệt (409) */
   notProposed: 'Việc này đã được duyệt.',
   /** Tiếp nhận mà không phải người theo dõi / người thực hiện, hoặc đã tiếp nhận, hoặc việc không còn Đã giao (409) */

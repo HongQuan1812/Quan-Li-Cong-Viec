@@ -105,7 +105,7 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 
 | Thao tác | Ai | Ghi chú |
 |---|---|---|
-| Sửa (cả form) | `canEditCites`: việc chưa xong; người duyệt, hoặc người theo dõi / người thêm | Người duyệt sửa được cả người làm |
+| Sửa (cả form) | `canEditCites`: việc chưa xong; người duyệt, người thêm, hoặc người theo dõi (việc không Chờ duyệt) | Người duyệt sửa được cả người làm |
 | Đổi người | `approve`, việc đã giao chưa xong | Người còn giữ thì giữ mốc tiếp nhận, xong phần việc. Người mới phải tiếp nhận; chưa đủ thì về Đã giao. Đổi người theo dõi thì người mới phải tiếp nhận lại |
 | Xóa | `approve`, hoặc người thêm (không phải việc AI) | Có 10 giây hoàn tác |
 
@@ -178,15 +178,22 @@ Khi một người rời nhóm (tự rời hoặc bị bỏ), mọi việc **đ�
 Việc Đang làm: theo dõi An · thực hiện Bình, Chi
 An rời nhóm
   → Chờ duyệt, ghi lần giao lại {at, doers: [], fol: An, from: 'doing'}
-  → Bình, Chi giữ nguyên (cả mốc tiếp nhận, xong phần việc)
-  → người duyệt chọn người theo dõi mới rồi Duyệt và giao
-  → đủ người tiếp nhận thì Đang làm, không thì Đã giao
+  → Bình, Chi vẫn xem được việc (chỉ xem) tới khi giao lại
+  → người duyệt chọn người theo dõi mới rồi Duyệt và giao (hoặc Duyệt và mở đăng kí)
+  → Đã giao: mọi người được chọn (kể cả Bình, Chi) tiếp nhận lại
 ```
 
-- Nhiều người rời liên tiếp thì gộp vào cùng lần giao lại đang chờ.
-- Thông báo ở trang việc ghi rõ ai đã rời.
-- Người duyệt thấy việc ở nhóm **Cần giao lại** của danh sách.
-- Đang chờ giao lại thì người theo dõi / người thêm không sửa được việc (chỉ người duyệt).
+- Lúc nào: tự rời (nhóm không duyệt lúc ra), được duyệt yêu cầu rời, bị bỏ khỏi nhóm.
+- Nhiều người rời liên tiếp thì gộp vào cùng lần giao lại đang chờ (việc đang chờ giao lại mà thêm người rời cũng gộp; bản mẫu bỏ sót trường hợp này).
+- Việc Chờ duyệt thường (chưa giao lần nào) có người rời trong khung Dự kiến giao việc: chỉ bỏ người đó khỏi khung, việc không đổi.
+- Thông báo ở trang việc ghi rõ ai đã rời: "**Chờ duyệt.** Bình (thực hiện), An (theo dõi) đã rời nhóm. Người có quyền duyệt chọn người theo dõi, người thực hiện và hạn chót rồi bấm Duyệt và giao."
+- Lịch sử thêm dòng **Về Chờ duyệt** (người: "Bình (thực hiện), An (theo dõi) rời nhóm", chấm màu Chờ duyệt); giao lại xong ghi Duyệt và giao như thường. Người phê duyệt (lần đầu) giữ nguyên.
+- **Cùng một luật với Chờ duyệt thường**, không thêm luật riêng: việc như đóng băng. Người thêm việc, người có `approve` làm được như lúc đầu (sửa việc, đổi khung Dự kiến giao việc, Lưu; người có `approve` Duyệt và giao). Người còn lại (theo dõi, thực hiện) chỉ xem: vẫn thấy việc, vẫn ở Việc của tôi, mục Người liên quan, Báo cáo tiến độ vẫn hiện (vì việc đã có những thứ đó), nhưng không sửa, không gửi báo cáo được tới khi giao lại.
+- Ai thấy việc cũng thấy ở nhóm **Cần giao lại** của danh sách; chỉ người có `approve` giao lại được.
+- Khung **Dự kiến giao việc** điền sẵn người còn lại, chọn được cả hai cách như Chờ duyệt thường:
+  - Giao cho người: Duyệt và giao → Đã giao, mọi người được chọn tiếp nhận lại, kể cả người cũ được giữ lại (mốc cũ chỉ còn ở Lịch sử). Ai không có trong danh sách mới thì không xem được việc nữa.
+  - Cho thành viên tự đăng kí: Duyệt và mở đăng kí → Đang mở đăng kí, làm lại từ đầu: bỏ hết người thực hiện, mốc tiếp nhận của người theo dõi. Người cũ hết là người của việc, chỉ thấy việc như mọi thành viên; muốn làm thì đăng kí lại.
+- Giao lại không xóa gì: người cũ vẫn ở Lịch sử (các mốc tiếp nhận, báo xong, dòng Về Chờ duyệt), người mới chỉ tiếp quản.
 
 ## Thông báo ở đầu trang việc
 
@@ -216,5 +223,6 @@ Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật ghi b�
 | Tiếp nhận (cả người thêm tự nhận lúc thêm) | Tiếp nhận (theo dõi) / Tiếp nhận (thực hiện) | Đang làm |
 | Báo xong phần việc | Báo xong phần việc | — |
 | Xác nhận hoàn thành | Xác nhận hoàn thành | Hoàn thành đúng / trễ hạn |
+| Người rời nhóm, việc về Chờ duyệt (mỗi lần giao lại một dòng) | Về Chờ duyệt · người: ai đã rời | Chờ duyệt |
 
-Các mốc sau ghi thêm ở bước làm ra chúng: đăng kí, đã đọc, chốt người (bước 5), giao lại khi người rời nhóm (4g). Báo cáo tiến độ có mục riêng, không vào Lịch sử.
+Các mốc sau ghi thêm ở bước làm ra chúng: đăng kí, đã đọc, chốt người (bước 5). Báo cáo tiến độ có mục riêng, không vào Lịch sử.

@@ -64,7 +64,7 @@ Việc chia theo nhóm, mỗi nhóm thu / mở được:
 | Phần | Nhóm |
 |---|---|
 | Trạng thái việc | Cần thực hiện · Quá hạn · Đang mở đăng kí · Chờ duyệt · Hoàn thành |
-| Riêng bạn | Cần giao lại (người duyệt) · Đã đăng kí · Đã đọc · Xong phần mình |
+| Riêng bạn | Cần giao lại (ai thấy việc cũng thấy; chỉ người duyệt giao lại) · Đã đăng kí · Đã đọc · Xong phần mình |
 
 Tên nhóm ghi số việc của nhóm (máy chủ đếm). Mở nhóm thì tải 20 việc đầu, cuộn gần hết thì tải tiếp (phân trang ở máy chủ, [09](09-quy-uoc-giao-dien.md)).
 

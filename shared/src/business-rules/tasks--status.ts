@@ -1,6 +1,6 @@
 /* Luật trạng thái công việc (docs 04, task-status.js của bản mẫu): trạng thái hiện tính từ trạng thái lưu và thời gian,
    ai đã tiếp nhận / báo xong. Máy chủ tính khi trả việc; giao diện tính lại khi cần (còn bao lâu). */
-import type { TaskStatus, TaskStoredStatus } from '../aux-schema/tasks--status';
+import type { TaskAcceptRole, TaskStatus, TaskStoredStatus } from '../aux-schema/tasks--status';
 import type { TaskEventKind } from '../aux-schema/tasks--events';
 
 /** Còn từ ngần này ngày trở xuống tới hạn chót thì Sắp tới hạn (SOON_DAYS của bản mẫu). */
@@ -23,6 +23,12 @@ export interface TaskDoerRef {
   finishedAt: string | null;
 }
 
+/** Một người đã rời nhóm ở một lần giao lại và phần người đó giữ. */
+export interface TaskGoneRef<Person extends TaskPersonRef = TaskPersonRef> {
+  user: Person;
+  role: TaskAcceptRole;
+}
+
 /** Phần của việc mà các luật đọc (TaskSummary của api-contract có đủ). Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
 export interface TaskRuleInput {
   status: TaskStoredStatus;
@@ -37,6 +43,8 @@ export interface TaskRuleInput {
   /** lúc người theo dõi tiếp nhận; chưa: null */
   followerAcceptedAt: string | null;
   doers: readonly TaskDoerRef[];
+  /** việc Chờ duyệt vì có người rời nhóm, đang chờ giao lại; không: null */
+  regive: { gone: readonly TaskGoneRef[] } | null;
 }
 
 /**
@@ -116,6 +124,7 @@ export function taskEventTone(kind: TaskEventKind, task: Pick<TaskRuleInput, 'du
   switch (kind) {
     case 'propose':
     case 'aiPropose':
+    case 'sendBack':
       return 'proposed';
     case 'createAssign':
     case 'approveAssign':
@@ -140,12 +149,12 @@ export interface ReassignedTaskPeople<Doer extends TaskDoerRef> {
   followerAcceptedAt: string | null;
   /** người thực hiện mới theo thứ tự chọn; người còn giữ giữ mốc tiếp nhận, báo xong */
   doers: Doer[];
-  /** chưa đủ người tiếp nhận → Đã giao; đủ mà đang Đã giao → Đang làm; còn lại giữ nguyên */
+  /** chưa đủ người tiếp nhận → Đã giao; đủ → Đang làm */
   status: TaskStoredStatus;
 }
 
 /**
- * Đổi người của việc đã giao (docs 04, mục Sửa, đổi người, xóa; nhánh reassign của openForm ở bản mẫu):
+ * Đổi người của việc đã giao (docs 04, mục Sửa, đổi người, xóa; nhánh reassign của openForm ở bản mẫu), cũng là giao lại việc có người rời nhóm (bindApprove của bản mẫu):
  * người còn giữ giữ mốc tiếp nhận, xong phần việc; người mới phải tiếp nhận; người theo dõi đổi thì người mới phải tiếp nhận lại.
  * @param task        việc trước khi đổi
  * @param followerId  người theo dõi mới
@@ -153,7 +162,7 @@ export interface ReassignedTaskPeople<Doer extends TaskDoerRef> {
  * @returns           mốc, trạng thái sau khi đổi
  */
 export function reassignTaskPeople<Doer extends TaskDoerRef>(
-  task: Pick<TaskRuleInput, 'status' | 'follower' | 'followerAcceptedAt' | 'doers'>,
+  task: Pick<TaskRuleInput, 'follower' | 'followerAcceptedAt' | 'doers'>,
   followerId: string,
   doers: readonly Doer[],
 ): ReassignedTaskPeople<Doer> {
@@ -163,6 +172,15 @@ export function reassignTaskPeople<Doer extends TaskDoerRef>(
     return { ...doer, acceptedAt: before?.acceptedAt ?? null, finishedAt: before?.finishedAt ?? null };
   });
   const accepted = allTaskPeopleAccepted({ followerAcceptedAt, doers: keptDoers });
-  const status: TaskStoredStatus = !accepted ? 'assigned' : task.status === 'assigned' ? 'doing' : task.status;
-  return { followerAcceptedAt, doers: keptDoers, status };
+  return { followerAcceptedAt, doers: keptDoers, status: accepted ? 'doing' : 'assigned' };
+}
+
+/**
+ * Tên những người đã rời ở một lần giao lại (goneText của bản mẫu): người thực hiện trước, người theo dõi sau.
+ * @param gone  người đã rời, theo thứ tự rời
+ * @returns     vd 'Bình (thực hiện), An (theo dõi)'
+ */
+export function taskGoneText(gone: readonly TaskGoneRef<TaskPersonRef & { name: string }>[]): string {
+  const ordered = [...gone.filter((person) => person.role === 'do'), ...gone.filter((person) => person.role === 'follow')];
+  return ordered.map((person) => `${person.user.name} (${person.role === 'do' ? 'thực hiện' : 'theo dõi'})`).join(', ');
 }

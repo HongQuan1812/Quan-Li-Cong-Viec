@@ -21,6 +21,7 @@ import {
   msBetween,
   showsCompleteTask,
   showsTaskReports,
+  taskGoneText,
   taskStatusOf,
   vietnamNow,
   type TaskDetail,
@@ -103,10 +104,12 @@ function noticeText(task: TaskDetail, status: TaskStatus, now: string): ReactNod
     case 'signup':
       return <b>Đang mở đăng kí.</b>;
     case 'proposed':
+      // Về Chờ duyệt vì có người rời nhóm: câu đầu ghi ai đã rời, còn lại như Chờ duyệt thường
       return (
         <>
-          <b>Chờ duyệt.</b> {task.ai ? 'AI đề xuất việc này từ nguồn.' : `${task.createdBy?.name ?? 'Có người'} thêm việc này.`} Người có quyền duyệt chọn người theo dõi, người thực
-          hiện và hạn chót rồi bấm Duyệt và giao.
+          <b>Chờ duyệt.</b>{' '}
+          {task.regive ? `${taskGoneText(task.regive.gone)} đã rời nhóm.` : task.ai ? 'AI đề xuất việc này từ nguồn.' : `${task.createdBy?.name ?? 'Có người'} thêm việc này.`} Người có
+          quyền duyệt chọn người theo dõi, người thực hiện và hạn chót rồi bấm Duyệt và giao.
         </>
       );
     case 'assigned':
@@ -196,6 +199,8 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   const late = status === 'late';
   const proposed = task.status === 'proposed';
   const assigned = !proposed && task.status !== 'signup';
+  // Mục Người liên quan: việc đã giao, kể cả việc đang chờ giao lại
+  const showsPeople = assigned || task.regive !== null;
 
   // Thông tin chung: nhóm, nhóm công việc (của nhóm; việc cá nhân không có), nhóm công việc của tôi, trạng thái, hạn đăng kí / số người cần (đang mở đăng kí),
   // khung thời gian hoặc hạn chót, còn lại / quá hạn (việc đã giao, chưa xong)
@@ -302,7 +307,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={SECTION_STORAGE_KEY.general} rows={generalRows} />
-          {assigned && (
+          {showsPeople && (
             <PanelSection
               title="Người liên quan"
               storageKey={SECTION_STORAGE_KEY.people}

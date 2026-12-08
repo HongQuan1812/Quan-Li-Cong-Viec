@@ -28,13 +28,14 @@ export const TASK_LIST_PARTS = [
 
 /**
  * Việc nằm ở nhóm nào của danh sách (todoGroupKey của bản mẫu).
- * Cần giao lại (bước 4g), Đã đăng kí / Đã đọc (bước Lịch) thêm sau; mình đã báo xong phần mình mà việc chưa hoàn thành thì ở Xong phần mình.
- * @param task    việc
- * @param userId  người đang xem
- * @param now     giờ Việt Nam hiện tại 'YYYY-MM-DDTHH:mm'
- * @returns       mã nhóm
+ * Việc đang chờ giao lại (có người rời nhóm) ở Cần giao lại, ai thấy việc cũng vậy; Đã đăng kí / Đã đọc (bước Lịch) thêm sau; mình đã báo xong phần mình mà việc chưa hoàn thành thì ở Xong phần mình.
+ * @param task        việc
+ * @param userId      người đang xem
+ * @param now         giờ Việt Nam hiện tại 'YYYY-MM-DDTHH:mm'
+ * @returns           mã nhóm
  */
 export function taskListGroupOf(task: TaskRuleInput, userId: string, now: string): TaskListGroup {
+  if (task.regive) return 'regive';
   if (task.status === 'done') return 'done';
   if (task.status === 'proposed') return 'pending';
   if (task.status === 'signup') return 'signup';

@@ -1,7 +1,8 @@
 /* Khung Phân công của việc Chờ duyệt (khung Duyệt và giao của bản mẫu): người thêm việc và người duyệt thấy giống nhau.
    Chưa chốt nên đổi được người, cách chọn người thực hiện (giao cho người / cho tự đăng kí), thời gian rồi bấm Lưu; chưa ai phải tiếp nhận.
    Người có quyền Duyệt và giao việc bấm Duyệt và giao: lúc đó mới giao cho người, hoặc mới mở đăng kí.
-   Người chỉ thấy việc nhờ quyền Xem mọi việc: xem, không đổi được. */
+   Người chỉ thấy việc nhờ quyền Xem mọi việc: xem, không đổi được.
+   Việc đang chờ giao lại (có người rời nhóm): như Chờ duyệt thường, điền sẵn người còn lại; duyệt thì mọi người, kể cả người cũ được giữ lại, tiếp nhận lại. */
 import { useState, type FormEvent } from 'react';
 import { TASK_MESSAGES, canEditTaskPlan, taskPlanErrors, vietnamNow, type Person, type TaskDetail, type TaskFormErrors } from '@qlcv/shared';
 import { useApproveTask, useSaveTaskPlan, useTaskAssignees } from '../../api/tasks';
@@ -12,6 +13,19 @@ import { useAuth } from '../../features/auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from '../../features/tasks/TaskPlanFields';
 import { taskPlanDraftOf, taskPlanOf } from '../../features/tasks/taskPlanDraft';
 import styles from './TaskPage.module.css';
+
+/**
+ * Câu gợi ý dưới tên khung.
+ * @param task     việc đang Chờ duyệt
+ * @param canEdit  người đang xem đổi được phân công
+ * @returns        câu gợi ý
+ */
+function planHint(task: TaskDetail, canEdit: boolean): string {
+  if (task.regive && canEdit) return 'Duyệt xong thì mọi người được chọn, kể cả người cũ, phải tiếp nhận lại.';
+  return canEdit
+    ? 'Người theo dõi, người thực hiện và thời gian dự kiến, đổi được tới khi duyệt. Người được chọn chỉ nhận việc sau khi việc được duyệt.'
+    : 'Người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.';
+}
 
 /**
  * Khung Phân công.
@@ -74,9 +88,7 @@ export function TaskPlanSection({ task }: { task: TaskDetail }) {
     <section className={styles.section}>
       <div className={styles.sectionHead}>
         <h2>Dự kiến giao việc</h2>
-        <p className={styles.hint}>
-          {canEdit ? 'Người theo dõi, người thực hiện và thời gian dự kiến, đổi được tới khi duyệt. Người được chọn chỉ nhận việc sau khi việc được duyệt.' : 'Người thêm việc hoặc người có quyền Duyệt và giao việc đổi được phân công.'}
-        </p>
+        <p className={styles.hint}>{planHint(task, canEdit)}</p>
       </div>
       <form className={styles.planForm} onSubmit={submit} noValidate>
         <fieldset className={styles.planFields} disabled={!canEdit || pending}>

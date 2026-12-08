@@ -1,6 +1,7 @@
 /* Vào, ra nhóm (docs 08): lời mời, xin vào, xin rời, duyệt, rời nhóm, bỏ khỏi nhóm.
    Route trong nhóm đã qua TeamAccessGuard (là thành viên, có quyền); route của người chưa ở nhóm (tham gia, hủy việc chờ của mình) tự kiểm ở đây.
    Thông tin thành viên: tham gia thì ghi kèm (đủ trường bắt buộc); rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
+   Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts).
    Luật lấy từ shared (memberBlock, defaultJoinRoleId, needsJoinReview), không viết lại. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
@@ -28,6 +29,7 @@ import { findListPage, sortByIds, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
+import { sendBackToPending } from '../tasks/workflow.service';
 import { MemberInfoService } from './member-info.service';
 import { PUBLIC_TEAM_INCLUDE, toPublicTeam } from './teams.service';
 
@@ -138,7 +140,7 @@ export class MembershipsService {
   }
 
   /**
-   * Rời nhóm (guard đã kiểm là thành viên). Nhóm duyệt lúc ra thì gửi yêu cầu.
+   * Rời nhóm (guard đã kiểm là thành viên). Nhóm duyệt lúc ra thì gửi yêu cầu; không thì rời luôn, việc đã giao chưa xong của mình về Chờ duyệt.
    * @param teamId  id nhóm
    * @param userId  id của mình
    * @param access  quyền của mình ở nhóm
@@ -157,6 +159,7 @@ export class MembershipsService {
       }
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
+      await sendBackToPending(transaction, teamId, userId);
       return { status: 'left' };
     });
   }
@@ -217,7 +220,7 @@ export class MembershipsService {
   }
 
   /**
-   * Duyệt yêu cầu vào / rời (guard đã kiểm quyền duyệt). Vào: thêm vào nhóm với vai trò đã chọn hoặc mặc định. Rời: bỏ khỏi nhóm.
+   * Duyệt yêu cầu vào / rời (guard đã kiểm quyền duyệt). Vào: thêm vào nhóm với vai trò đã chọn hoặc mặc định. Rời: bỏ khỏi nhóm, việc đã giao chưa xong của người đó về Chờ duyệt.
    * @param teamId     id nhóm
    * @param requestId  id yêu cầu
    * @throws           404 yêu cầu không còn (hoặc là lời mời) · 422 người xin rời là chủ nhóm / người quản lí cuối cùng
@@ -237,6 +240,7 @@ export class MembershipsService {
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.approveLeave[block](request.user.name));
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId: request.userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
+      await sendBackToPending(transaction, teamId, request.userId);
     });
   }
 
@@ -260,7 +264,7 @@ export class MembershipsService {
   }
 
   /**
-   * Bỏ một người khỏi nhóm (guard đã kiểm quyền Quản lí nhóm); bỏ luôn yêu cầu rời của người đó nếu có.
+   * Bỏ một người khỏi nhóm (guard đã kiểm quyền Quản lí nhóm); bỏ luôn yêu cầu rời của người đó nếu có; việc đã giao chưa xong của người đó về Chờ duyệt.
    * @param teamId  id nhóm
    * @param userId  người bị bỏ
    * @throws        404 người đó không ở nhóm · 422 chủ nhóm, người quản lí cuối cùng
@@ -273,6 +277,7 @@ export class MembershipsService {
       await transaction.membershipRequest.deleteMany({ where: { teamId, userId } });
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
+      await sendBackToPending(transaction, teamId, userId);
     });
   }
 

@@ -1,5 +1,5 @@
 /* Test nhóm API tasks (docs 04): ai thấy việc nào, Việc của tôi, trang việc, thêm việc, khung Phân công của việc Chờ duyệt, tiếp nhận, báo xong, xác nhận hoàn thành,
-   sửa, đổi người, xóa. Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–18).
+   sửa, đổi người, xóa, người rời nhóm (giao lại). Cần database đã migrate và seed (nhóm mẫu, việc mẫu 1–25).
    Việc mẫu chỉ đọc; thêm việc thử trên nhóm do tài khoản test tạo (xóa khi xong, việc xóa theo nhóm). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -30,6 +30,7 @@ import {
   TaskPageResponseSchema,
   TeamSchema,
   listQueryParams,
+  membershipPath,
   taskListGroupOf,
   teamTaskCountsPath,
   vietnamNow,
@@ -156,16 +157,17 @@ describe('tasks', () => {
   });
 
   it('thẻ Phân công: Xem mọi việc thấy hết; người duyệt thấy thêm việc Chờ duyệt; người thường chỉ thấy việc mình làm, theo dõi', async () => {
-    expect(await listIds('u2', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21, 22, 23, 24, 25]);
-    expect(await listIds('u3', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 21, 22, 23, 24, 25]);
-    expect(await listIds('u4', teamTasksPath('t1'))).toEqual([4, 5, 7, 8, 12, 21, 22, 25]);
+    expect(await listIds('u2', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, 26]);
+    expect(await listIds('u3', teamTasksPath('t1'))).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 19, 20, 21, 22, 23, 24, 25, 26]);
+    // Việc 20 đang chờ giao lại: người thực hiện còn lại vẫn thấy; việc 26 đang mở đăng kí: cả nhóm thấy
+    expect(await listIds('u4', teamTasksPath('t1'))).toEqual([4, 5, 7, 8, 12, 20, 21, 22, 25, 26]);
     // Người được chọn trước ở việc Chờ duyệt chưa thấy việc
     expect(await listIds('u5', teamTasksPath('t1'))).not.toContain(21);
     await call(await loginAs(app, 'u4'), 'get', teamTasksPath('t2')).expect(404);
   });
 
   it('Việc của tôi gom mọi nhóm; danh sách xếp việc mới tạo lên trên', async () => {
-    expect(await listIds('u3', '/tasks/mine')).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 21, 22, 23, 24, 25]);
+    expect(await listIds('u3', '/tasks/mine')).toEqual([1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26]);
     const { tasks } = await listPage(await loginAs(app, 'u3'), '/tasks/mine', { pageSize: LIST_PAGE_SIZE_MAX });
     const createdTimes = tasks.map((task) => task.createdAt);
     expect(createdTimes).toEqual([...createdTimes].sort().reverse());
@@ -587,6 +589,68 @@ describe('tasks', () => {
     const proposed = createdTask((await call(first.cookie, 'post', teamTasksPath(task.team.id)).send(filledTask()).expect(201)).body);
     expect(proposed.status).toBe('proposed');
     await call(first.cookie, 'delete', taskPath(proposed.id)).expect(204);
+  });
+
+  it('người rời nhóm: việc đã giao về Chờ duyệt, gộp nhiều lần rời; giao lại thì mọi người tiếp nhận lại', async () => {
+    const { owner, first, second, giveTask } = await teamWithTwoDoers();
+    const [kept, merged] = [await giveTask(), await giveTask()];
+    const teamId = kept.team.id;
+    await accept(second.cookie, kept.id, 'do').expect(200);
+    const planned = createdTask((await call(first.cookie, 'post', teamTasksPath(teamId)).send(filledTask({ followerId: owner.userId, doerIds: [first.userId, second.userId] })).expect(201)).body);
+    const detail = async (taskId: number) => TaskDetailSchema.parse((await call(owner.cookie, 'get', taskPath(taskId)).expect(200)).body);
+    const goneOf = (task: { regive: { gone: { user: { id: string }; role: string }[] } | null }) => task.regive?.gone.map((gone) => [gone.user.id, gone.role]);
+
+    // Người thứ nhất tự rời: việc đã giao về Chờ duyệt; việc Chờ duyệt thường chỉ bỏ người đó khỏi phân công
+    await call(first.cookie, 'post', membershipPath('leave', { teamId })).expect(200);
+    const sentBack = await detail(kept.id);
+    expect([sentBack.status, goneOf(sentBack), sentBack.doers.map((doer) => doer.user.id), sentBack.followerAcceptedAt !== null]).toEqual([
+      'proposed',
+      [[first.userId, 'do']],
+      [second.userId],
+      true,
+    ]);
+    expect(sentBack.history.at(-1)).toMatchObject({ kind: 'sendBack', by: null, gone: [{ user: { id: first.userId }, role: 'do' }] });
+    expect(await detail(planned.id)).toMatchObject({ status: 'proposed', regive: null, doers: [{ user: { id: second.userId } }] });
+
+    // Người còn lại vẫn thấy việc; ai thấy cũng ở nhóm Cần giao lại
+    await call(second.cookie, 'get', taskPath(kept.id)).expect(200);
+    expect((await listPage(second.cookie, teamTasksPath(teamId), {}, 'regive')).tasks.map((task) => task.id)).toContain(kept.id);
+    expect((await listPage(owner.cookie, teamTasksPath(teamId), {}, 'regive')).tasks.map((task) => task.id).sort()).toEqual([kept.id, merged.id].sort());
+
+    // Như Chờ duyệt thường: người còn lại chỉ xem, không sửa, không đổi phân công
+    const replan = assignPlan({ followerId: owner.userId, doerIds: [second.userId] });
+    expect((await call(second.cookie, 'put', taskPlanPath(kept.id)).send(replan).expect(403)).body.message).toBe(TASK_MESSAGES.planForbidden);
+
+    // Giao lại: Đã giao, mọi người (kể cả người cũ được giữ lại) tiếp nhận lại; mốc cũ chỉ còn ở Lịch sử
+    const regiven = TaskDetailSchema.parse((await call(owner.cookie, 'post', approveTaskPath(kept.id)).send(replan).expect(200)).body);
+    expect([regiven.status, regiven.regive, regiven.approvedBy, regiven.followerAcceptedAt, regiven.doers.map((doer) => doer.acceptedAt), regiven.history.at(-1)?.kind]).toEqual([
+      'assigned',
+      null,
+      null,
+      null,
+      [null],
+      'approveAssign',
+    ]);
+    expect(regiven.history.some((event) => event.kind === 'acceptDo' && event.by?.id === second.userId)).toBe(true);
+
+    // Bị bỏ khỏi nhóm: việc vừa giao lại mở lần giao lại mới; việc đang chờ thì gộp vào lần đang chờ
+    await call(owner.cookie, 'delete', membershipPath('member', { teamId, userId: second.userId })).expect(204);
+    const again = await detail(kept.id);
+    expect([goneOf(again), again.history.filter((event) => event.kind === 'sendBack').length]).toEqual([[[second.userId, 'do']], 2]);
+    const both = await detail(merged.id);
+    expect([goneOf(both), both.doers, both.history.filter((event) => event.kind === 'sendBack').length]).toEqual([
+      [
+        [first.userId, 'do'],
+        [second.userId, 'do'],
+      ],
+      [],
+      1,
+    ]);
+    expect((await detail(planned.id)).doers).toEqual([]);
+
+    // Giao lại bằng cách cho tự đăng kí: làm lại từ đầu (không còn người thực hiện, người theo dõi chưa tiếp nhận), Đang mở đăng kí, đóng lần giao lại
+    const reopened = TaskDetailSchema.parse((await call(owner.cookie, 'post', approveTaskPath(merged.id)).send(signupPlan({ followerId: owner.userId })).expect(200)).body);
+    expect([reopened.status, reopened.regive, reopened.doers, reopened.followerAcceptedAt, reopened.history.at(-1)?.kind]).toEqual(['signup', null, [], null, 'approveSignup']);
   });
 
   it('thêm việc cá nhân: mình làm, mình theo dõi, vào thẳng Đang làm; chỉ mình thấy', async () => {

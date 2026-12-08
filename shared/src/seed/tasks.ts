@@ -1,14 +1,15 @@
 /* Dữ liệu mẫu: công việc (theo seed-tasks.js của bản mẫu). Seed dev nạp lại mỗi lần bật / restart api.
    Thời điểm tính theo ngày seed (như hàm D của bản mẫu) để Sắp tới hạn, Quá hạn luôn có việc: { day: số ngày so với hôm nay, time: 'HH:mm' }.
    Nhóm công việc của Phòng Đào tạo như bản mẫu; việc 21–25 xếp theo mảng của việc.
-   Chưa có ở đây: nguồn, đoạn trích (bước Nguồn), tệp đính kèm của báo cáo tiến độ (bước 7; báo cáo chỉ có tệp của việc 7 cũng chưa có),
-   việc 19, 20 đang chờ giao lại vì có người rời nhóm (4g).
+   Chưa có ở đây: nguồn, đoạn trích (bước Nguồn), tệp đính kèm của báo cáo tiến độ (bước 7; báo cáo chỉ có tệp của việc 7 cũng chưa có).
+   Việc 19, 20 đang chờ giao lại: Hồ Thanh Tâm (u8) đã rời Phòng Đào tạo.
    Việc 21–25 không có ở bản mẫu: việc Chờ duyệt do thành viên thêm, đã chọn trước phân công (chưa ai tiếp nhận): giao cho người, khung thời gian (#23), cho tự đăng kí (#24),
    lặp Thứ Ba, Thứ Năm hằng tuần (#25).
+   Việc 26 không có ở bản mẫu: việc Đang mở đăng kí đã duyệt (chưa ai đăng kí; đăng kí, chốt người ở bước Lịch).
    Việc AI đề xuất không có nội dung riêng: nội dung là nguyên văn các đoạn trích nối lại (taskContent của bản mẫu). */
 import type { TaskRepeat } from '../api-contract/tasks';
 import type { RichTextDoc, RichTextNode } from '../aux-schema/rich-text';
-import type { TaskStoredStatus } from '../aux-schema/tasks--status';
+import type { TaskAcceptRole, TaskStoredStatus } from '../aux-schema/tasks--status';
 
 /** Thời điểm so với ngày seed. */
 export interface SeedMoment {
@@ -55,6 +56,8 @@ export interface SeedTask {
   doneAt?: SeedMoment;
   /** báo cáo tiến độ, cũ nhất trước */
   reports?: readonly SeedTaskReport[];
+  /** lần giao lại đang chờ (việc về Chờ duyệt vì có người rời nhóm): lúc về Chờ duyệt, [người đã rời, phần người đó giữ] */
+  regive?: { at: SeedMoment; gone: readonly (readonly [string, TaskAcceptRole])[] };
 }
 
 /** Một báo cáo tiến độ mẫu. */
@@ -403,6 +406,41 @@ export const SEED_TASKS: readonly SeedTask[] = [
     doers: [['u8', at(-1, '10:30'), null]],
   },
   {
+    id: 19,
+    teamId: 't1',
+    workGroup: 'wg3',
+    title: 'Cập nhật danh sách lớp học phần lên hệ thống đăng ký học phần',
+    content: 'Nhập danh sách lớp học phần học kỳ II, kiểm tra trùng lịch phòng học trước khi mở đăng ký.',
+    status: 'proposed',
+    ai: false,
+    createdBy: 'u3',
+    createdAt: at(-5, '09:00'),
+    due: at(4),
+    assignedAt: at(-5, '09:00'),
+    follower: 'u3',
+    followerAcceptedAt: at(-5, '09:00'),
+    doers: [['u5', at(-5, '10:20'), null]],
+    regive: { at: at(-1, '17:10'), gone: [['u8', 'do']] },
+  },
+  {
+    id: 20,
+    teamId: 't1',
+    workGroup: 'wg1',
+    title: 'Tổng hợp ý kiến phản hồi của sinh viên về lịch thi',
+    content: 'Gom phản hồi qua email và cổng xử lí đơn, phân loại theo học phần, đề xuất điều chỉnh.',
+    status: 'proposed',
+    ai: false,
+    createdBy: 'u2',
+    createdAt: at(-3, '14:00'),
+    due: at(5),
+    assignedAt: at(-3, '14:00'),
+    doers: [
+      ['u4', at(-3, '15:00'), null],
+      ['u9', null, null],
+    ],
+    regive: { at: at(0, '08:30'), gone: [['u8', 'follow']] },
+  },
+  {
     id: 21,
     teamId: 't1',
     workGroup: 'wg1',
@@ -486,5 +524,25 @@ export const SEED_TASKS: readonly SeedTask[] = [
     repeat: { days: [1, 3] },
     follower: 'u3',
     doers: [['u4', null, null]],
+  },
+  {
+    id: 26,
+    teamId: 't1',
+    workGroup: 'wg1',
+    title: 'Coi thi bổ sung đợt thi học kỳ I',
+    content: 'Cần thêm cán bộ coi thi cho các phòng thi bổ sung ở tòa B. Ai rảnh thì đăng kí, trước hạn đăng kí sẽ chốt người.',
+    status: 'signup',
+    ai: false,
+    createdBy: 'u4',
+    createdAt: at(-2, '10:00'),
+    approvedBy: 'u2',
+    approvedAt: at(-1, '08:15'),
+    due: at(10, '11:00'),
+    start: at(10, '07:30'),
+    end: at(10, '11:00'),
+    follower: 'u3',
+    need: 3,
+    closeAt: at(7),
+    series: 'Coi thi bổ sung đợt thi học kỳ I',
   },
 ];

@@ -11,6 +11,7 @@ import {
 } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
+import { TASKS_KEY } from './tasks';
 
 /** Khóa lưu tạm mọi dữ liệu nhóm trong TanStack Query. */
 export const TEAMS_KEY = ['teams'] as const;
@@ -49,13 +50,17 @@ export const PUBLIC_TEAM_SEARCH_SOURCE: ListSource<PublicTeam> = {
 };
 
 /**
- * Lệnh đổi nhóm: xong thì tải lại mọi dữ liệu nhóm (nhóm của tôi, trang nhóm, việc chờ vào / ra nhóm, trang Tôi).
+ * Lệnh đổi nhóm: xong thì tải lại mọi dữ liệu nhóm (nhóm của tôi, trang nhóm, việc chờ vào / ra nhóm, trang Tôi)
+ * và việc (người rời nhóm làm việc về Chờ duyệt; đổi vai trò đổi việc thấy được, quyền với việc).
  * @param request  hàm gửi lên
  * @returns        kết quả useMutation
  */
 export function useTeamMutation<Variables, Result>(request: (variables: Variables) => Promise<Result>) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn: request, onSuccess: () => queryClient.invalidateQueries({ queryKey: TEAMS_KEY }) });
+  return useMutation({
+    mutationFn: request,
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: TEAMS_KEY }), queryClient.invalidateQueries({ queryKey: TASKS_KEY })]),
+  });
 }
 
 /** Tạo nhóm: mutateAsync(TeamRequest) → nhóm vừa tạo. */

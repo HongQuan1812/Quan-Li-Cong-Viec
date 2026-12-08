@@ -10,9 +10,12 @@ const PERSON_SELECT = { select: { id: true, name: true } } as const;
 /** Nhóm công việc, gọn: id và tên. */
 const WORK_GROUP_SELECT = { select: { id: true, name: true } } as const;
 
+/** Những người đã rời ở một lần giao lại, theo thứ tự rời. */
+const GONE_SELECT = { select: { user: PERSON_SELECT, role: true }, orderBy: { position: 'asc' } } as const;
+
 /**
  * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
- * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem).
+ * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ.
  */
 export const TASK_INCLUDE = {
   team: { select: { id: true, name: true, personal: true } },
@@ -22,6 +25,7 @@ export const TASK_INCLUDE = {
   doers: { include: { user: PERSON_SELECT }, orderBy: { position: 'asc' } },
   workGroup: WORK_GROUP_SELECT,
   myWorkGroups: { select: { userId: true, workGroup: WORK_GROUP_SELECT } },
+  regives: { where: { doneAt: null }, select: { id: true, at: true, gone: GONE_SELECT } },
 } satisfies Prisma.TaskInclude;
 
 export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
@@ -29,7 +33,7 @@ export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
 /** Trang việc đọc thêm Lịch sử, báo cáo tiến độ (danh sách không cần): cũ nhất trước, cùng lúc thì theo thứ tự ghi. */
 export const TASK_DETAIL_INCLUDE = {
   ...TASK_INCLUDE,
-  events: { include: { by: PERSON_SELECT }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
+  events: { include: { by: PERSON_SELECT, regive: { select: { gone: GONE_SELECT } } }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
   reports: { include: { by: PERSON_SELECT }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
 } satisfies Prisma.TaskInclude;
 
@@ -59,6 +63,13 @@ export function teamAccessOfMember(member: MemberWithRole, userId: string): Team
 const vietnamTimeOrNull = (moment: Date | null) => (moment ? toVietnamTime(moment) : null);
 
 /**
+ * Lần giao lại đang chờ của việc: chỉ có khi việc còn Chờ duyệt (mỗi việc nhiều nhất một lần đang chờ).
+ * @param row  dòng việc kèm các bảng của TASK_INCLUDE
+ * @returns    lần giao lại đang chờ, hoặc undefined
+ */
+export const pendingRegiveOf = (row: TaskRow) => (row.status === 'proposed' ? row.regives[0] : undefined);
+
+/**
  * Việc theo TaskSummarySchema.
  * @param row     dòng việc kèm các bảng của TASK_INCLUDE
  * @param access  quyền của người đang xem ở nhóm của việc
@@ -66,6 +77,7 @@ const vietnamTimeOrNull = (moment: Date | null) => (moment ? toVietnamTime(momen
  * @returns       việc ở danh sách
  */
 export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string): TaskSummary {
+  const pendingRegive = pendingRegiveOf(row);
   return {
     id: row.id,
     team: row.team,
@@ -89,6 +101,7 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
     workGroup: row.workGroup,
     // Việc cá nhân: nhóm công việc của việc là của tôi; việc của nhóm: nhóm công việc của tôi đã gắn
     myWorkGroup: row.team.personal ? row.workGroup : (row.myWorkGroups.find((link) => link.userId === userId)?.workGroup ?? null),
+    regive: pendingRegive ? { at: toVietnamTime(pendingRegive.at), gone: pendingRegive.gone } : null,
   };
 }
 
@@ -107,7 +120,7 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: str
     approvedBy: row.approvedBy,
     approvedAt: vietnamTimeOrNull(row.approvedAt),
     assignedAt: vietnamTimeOrNull(row.assignedAt),
-    history: row.events.map((event) => ({ kind: event.kind, by: event.by, at: toVietnamTime(event.at) })),
+    history: row.events.map((event) => ({ kind: event.kind, by: event.by, at: toVietnamTime(event.at), gone: event.regive?.gone ?? [] })),
     // Nội dung báo cáo đã kiểm bằng RichTextDocSchema lúc lưu
     reports: row.reports.map((report) => ({ id: report.id, by: report.by, at: toVietnamTime(report.at), content: report.content as unknown as RichTextDoc })),
   };

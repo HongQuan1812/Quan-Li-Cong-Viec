@@ -1,5 +1,5 @@
 /* Sự kiện của việc (docs 04, mục Lịch sử việc): mỗi thao tác ghi một dòng lúc làm, mục Lịch sử ở trang việc đọc lại.
-   Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật ghi bảng TaskEvent. Các mốc của bước sau (đăng kí, đã đọc, chốt người, giao lại) thêm vào đây khi làm. */
+   Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật ghi bảng TaskEvent. Các mốc của bước sau (đăng kí, đã đọc, chốt người) thêm vào đây khi làm. */
 import { TASK_ACCEPT_LABEL, type TaskAcceptRole } from './tasks--status';
 
 /** Các loại sự kiện. */
@@ -15,6 +15,7 @@ export const TASK_EVENT_KINDS = [
   'acceptDo',
   'finish',
   'complete',
+  'sendBack',
 ] as const;
 export type TaskEventKind = (typeof TASK_EVENT_KINDS)[number];
 
@@ -31,6 +32,7 @@ export const TASK_EVENT_LABEL: Record<TaskEventKind, string> = {
   acceptDo: TASK_ACCEPT_LABEL.do,
   finish: 'Báo xong phần việc',
   complete: 'Xác nhận hoàn thành',
+  sendBack: 'Về Chờ duyệt',
 };
 
 /** Sự kiện của mỗi phần tiếp nhận. */

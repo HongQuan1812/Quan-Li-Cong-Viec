@@ -120,7 +120,9 @@ try {
     const event = (kind: Prisma.TaskEventCreateWithoutTaskInput['kind'], byId: string | null | undefined, at: SeedMoment | null | undefined) =>
       at ? [{ kind, at: moment(at)!, ...(byId ? { by: { connect: { id: byId } } } : {}) }] : [];
     const doers = seedTask.doers ?? [];
-    const firstKind = seedTask.ai ? 'aiPropose' : seedTask.approvedAt || seedTask.status === 'proposed' ? 'propose' : seedTask.status === 'signup' ? 'createSignup' : 'createAssign';
+    // Việc đang chờ giao lại đã được giao lúc tạo (Tạo và giao), không phải việc Chờ duyệt thường
+    const proposedAtFirst = seedTask.status === 'proposed' && !seedTask.regive;
+    const firstKind = seedTask.ai ? 'aiPropose' : seedTask.approvedAt || proposedAtFirst ? 'propose' : seedTask.status === 'signup' ? 'createSignup' : 'createAssign';
     return [
       ...event(firstKind, seedTask.createdBy, seedTask.createdAt),
       ...event(seedTask.status === 'signup' ? 'approveSignup' : 'approveAssign', seedTask.approvedBy, seedTask.approvedAt),
@@ -163,6 +165,18 @@ try {
         reports: { create: (seedTask.reports ?? []).map((report) => ({ byId: report.by, at: moment(report.at)!, content: report.content })) },
       },
     });
+    // Lần giao lại đang chờ, kèm dòng Về Chờ duyệt ở Lịch sử
+    if (seedTask.regive) {
+      const regiveAt = moment(seedTask.regive.at)!;
+      await prisma.taskRegive.create({
+        data: {
+          taskId: seedTask.id,
+          at: regiveAt,
+          gone: { create: seedTask.regive.gone.map(([userId, role], position) => ({ userId, role, position })) },
+          event: { create: { taskId: seedTask.id, kind: 'sendBack', at: regiveAt } },
+        },
+      });
+    }
   }
   // Việc thêm sau tiếp số sau việc mẫu cuối cùng
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;

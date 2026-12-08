@@ -4,7 +4,7 @@ import { TASK_MESSAGES, taskCreateErrors, taskEditErrors, taskPlanErrors, taskRe
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
 import { canAcceptTask, canCompleteTask, canDeleteTask, canEditTask, canEditTaskPlan, canReassignTask, canFinishAndCompleteTask, canFinishTask, canReportTask, canSeeTask, isMyTask, showsCompleteTask, showsTaskReports, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
-import { allTaskPeopleAccepted, allTaskDoersFinished, reassignTaskPeople, taskEventTone, taskStatusOf, type TaskRuleInput } from './tasks--status';
+import { allTaskPeopleAccepted, allTaskDoersFinished, reassignTaskPeople, taskEventTone, taskGoneText, taskStatusOf, type TaskRuleInput } from './tasks--status';
 import type { TeamAccess } from './teams--permissions';
 
 const NOW = '2026-12-07T10:00';
@@ -22,6 +22,7 @@ const doing: TaskRuleInput = {
     { user: { id: 'binh' }, acceptedAt: '2026-12-01T09:00', finishedAt: null },
     { user: { id: 'chi' }, acceptedAt: '2026-12-01T09:00', finishedAt: null },
   ],
+  regive: null,
 };
 
 /** Quyền của một người ở nhóm thường. */
@@ -341,10 +342,10 @@ describe('sửa, đổi người, xóa việc', () => {
 describe('báo cáo tiến độ', () => {
   it('mục hiện khi việc đã giao; ẩn khi Chờ duyệt, Đang mở đăng kí', () => {
     expect(showsTaskReports(doing)).toBe(true);
-    expect(showsTaskReports({ status: 'assigned' })).toBe(true);
-    expect(showsTaskReports({ status: 'done' })).toBe(true);
-    expect(showsTaskReports({ status: 'proposed' })).toBe(false);
-    expect(showsTaskReports({ status: 'signup' })).toBe(false);
+    expect(showsTaskReports({ status: 'assigned', regive: null })).toBe(true);
+    expect(showsTaskReports({ status: 'done', regive: null })).toBe(true);
+    expect(showsTaskReports({ status: 'proposed', regive: null })).toBe(false);
+    expect(showsTaskReports({ status: 'signup', regive: null })).toBe(false);
   });
 
   it('người theo dõi, người thực hiện thêm được khi Đã giao / Đang làm', () => {
@@ -360,5 +361,45 @@ describe('báo cáo tiến độ', () => {
     const content: RichTextDoc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Đã gọi 10 sinh viên' }] }] };
     expect(taskReportError({ content })).toBeUndefined();
     expect(taskReportError({ content: EMPTY_RICH_TEXT_DOC })).toBe(TASK_MESSAGES.reportRequired);
+  });
+});
+
+describe('người rời nhóm: giao lại', () => {
+  /** Việc về Chờ duyệt vì An (theo dõi) rời nhóm: Bình, Chi còn giữ mốc. */
+  const regive: TaskRuleInput = { ...doing, status: 'proposed', follower: null, followerAcceptedAt: null, createdBy: { id: 'dung' }, regive: { gone: [{ user: { id: 'an' }, role: 'follow' }] } };
+
+  it('ai thấy việc cũng thấy ở Cần giao lại', () => {
+    expect(taskListGroupOf(regive, 'em', NOW)).toBe('regive');
+    expect(taskListGroupOf(regive, 'binh', NOW)).toBe('regive');
+  });
+
+  it('người còn lại vẫn thấy việc; người được chọn trước ở việc Chờ duyệt thường thì chưa', () => {
+    expect(isMyTask(accessWith(), regive, 'binh')).toBe(true);
+    expect(isMyTask(accessWith(), { ...regive, regive: null }, 'binh')).toBe(false);
+    expect(isMyTask(accessWith(), regive, 'em')).toBe(false);
+  });
+
+  it('đang chờ giao lại như Chờ duyệt thường: người thêm, người duyệt sửa, đổi phân công; người còn lại chỉ xem; mục Báo cáo tiến độ vẫn hiện, chưa gửi được', () => {
+    expect(canEditTask(false, regive, 'dung')).toBe(true);
+    expect(canEditTask(true, regive, 'em')).toBe(true);
+    expect(canEditTask(false, { ...regive, follower: { id: 'binh' } }, 'binh')).toBe(false);
+    expect(canEditTaskPlan(false, regive, 'dung')).toBe(true);
+    expect(canEditTaskPlan(true, regive, 'em')).toBe(true);
+    expect(canEditTaskPlan(false, regive, 'binh')).toBe(false);
+    expect(showsTaskReports(regive)).toBe(true);
+    expect(canReportTask(regive, 'binh')).toBe(false);
+  });
+
+  it('dòng Về Chờ duyệt ở Lịch sử có chấm màu Chờ duyệt', () => {
+    expect(taskEventTone('sendBack', regive)).toBe('proposed');
+  });
+
+  it('tên người đã rời: người thực hiện trước, người theo dõi sau', () => {
+    expect(
+      taskGoneText([
+        { user: { id: 'an', name: 'An' }, role: 'follow' },
+        { user: { id: 'binh', name: 'Bình' }, role: 'do' },
+      ]),
+    ).toBe('Bình (thực hiện), An (theo dõi)');
   });
 });

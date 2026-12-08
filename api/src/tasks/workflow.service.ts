@@ -1,8 +1,8 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
    Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc; ô Nhóm công việc: WorkGroupsService.resolveForTask) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
-   báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu) · báo cáo tiến độ (mục riêng, không vào Lịch sử).
-   Giao lại khi người rời nhóm (4g). */
+   báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu) · báo cáo tiến độ (mục riêng, không vào Lịch sử) ·
+   người rời nhóm: việc về Chờ duyệt (sendBackToPending, MembershipsService gọi), giao lại ở khung Phân công. */
 import { Injectable } from '@nestjs/common';
 import {
   TASK_ACCEPT_EVENT,
@@ -48,7 +48,7 @@ import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
-import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
+import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 import { TasksService } from './tasks.service';
 import { WorkGroupsService } from './work-groups.service';
 
@@ -110,27 +110,94 @@ function planColumns(plan: TaskPlan): PlanColumns {
 }
 
 /**
- * Cột đổi khi đổi người của việc đã giao (reassignTaskPeople): người theo dõi vẫn là người cũ thì giữ mốc tiếp nhận, người mới thì bỏ;
- * người thực hiện còn giữ giữ nguyên dòng (mốc tiếp nhận, báo xong), chỉ đổi thứ tự; người bị bỏ xóa; người mới thêm, chưa tiếp nhận.
+ * Trạng thái sau khi đổi người (reassignTaskPeople): người mới chưa có mốc.
+ * @param task    việc trước khi đổi
+ * @param people  người theo dõi, người thực hiện mới
+ * @returns       Đang làm nếu đủ người tiếp nhận, không thì Đã giao
+ */
+const reassignedStatus = (task: TaskSummary, people: TaskPeople) =>
+  reassignTaskPeople(
+    task,
+    people.followerId,
+    people.doerIds.map((doerId) => ({ user: { id: doerId }, acceptedAt: null, finishedAt: null })),
+  ).status;
+
+/**
+ * Ghi người thực hiện mà giữ mốc của người còn giữ (đổi người; lưu khung Phân công của việc đang chờ giao lại): người còn giữ giữ nguyên dòng (mốc tiếp nhận, báo xong), chỉ đổi thứ tự;
+ * người bị bỏ xóa; người mới thêm, chưa tiếp nhận.
+ * @param taskId   id việc
+ * @param doerIds  người thực hiện mới, theo thứ tự chọn
+ * @returns        phần doers của cột đổi
+ */
+const keepDoersData = (taskId: number, doerIds: readonly string[]) => ({
+  deleteMany: { userId: { notIn: [...doerIds] } },
+  upsert: doerIds.map((userId, position) => ({ where: { taskId_userId: { taskId, userId } }, update: { position }, create: { userId, position } })),
+});
+
+/**
+ * Cột đổi khi đổi người của việc đã giao (reassignTaskPeople): người theo dõi vẫn là người cũ thì giữ mốc tiếp nhận, người mới thì bỏ; người thực hiện như keepDoersData.
  * @param task    việc vừa đọc lại (trong khóa)
  * @param people  người mới (đã kiểm đủ người, đều ở nhóm)
  * @returns       cột đổi, kèm trạng thái mới
  */
 function reassignData(task: TaskSummary, people: TaskPeople): Prisma.TaskUpdateInput {
-  const { status } = reassignTaskPeople(
-    task,
-    people.followerId,
-    people.doerIds.map((doerId) => ({ user: { id: doerId }, acceptedAt: null, finishedAt: null })),
-  );
   return {
     follower: { connect: { id: people.followerId } },
     ...(task.follower?.id === people.followerId ? {} : { followerAcceptedAt: null }),
-    status,
-    doers: {
-      deleteMany: { userId: { notIn: people.doerIds } },
-      upsert: people.doerIds.map((userId, position) => ({ where: { taskId_userId: { taskId: task.id, userId } }, update: { position }, create: { user: { connect: { id: userId } }, position } })),
-    },
+    status: reassignedStatus(task, people),
+    doers: keepDoersData(task.id, people.doerIds),
   };
+}
+
+/**
+ * Người rời nhóm (tự rời, được duyệt rời, bị bỏ; docs 04, mục Người rời nhóm; sendBackToPending của bản mẫu), gọi trong transaction rời nhóm:
+ * việc đã giao chưa xong có người đó (theo dõi / thực hiện) về Chờ duyệt, ghi lần giao lại và dòng Về Chờ duyệt ở Lịch sử; việc đang chờ giao lại thì gộp vào lần đang chờ.
+ * Người còn lại giữ nguyên mốc. Việc Chờ duyệt thường có người đó ở khung Dự kiến giao việc: chỉ bỏ người đó khỏi khung.
+ * @param transaction  transaction rời nhóm
+ * @param teamId       nhóm
+ * @param userId       người rời
+ */
+export async function sendBackToPending(transaction: Prisma.TransactionClient, teamId: string, userId: string): Promise<void> {
+  const now = new Date();
+  const tasks = await transaction.task.findMany({
+    where: { teamId, status: { in: ['proposed', 'assigned', 'doing'] }, OR: [{ followerId: userId }, { doers: { some: { userId } } }] },
+    select: {
+      id: true,
+      status: true,
+      followerId: true,
+      doers: { where: { userId }, select: { userId: true } },
+      regives: { where: { doneAt: null }, select: { id: true, _count: { select: { gone: true } } } },
+    },
+  });
+
+  for (const task of tasks) {
+    // Bỏ người đó khỏi việc (việc Chờ duyệt thường: khỏi khung Dự kiến giao việc)
+    const wasFollower = task.followerId === userId;
+    const leaveTask: Prisma.TaskUncheckedUpdateInput = {
+      ...(wasFollower ? { followerId: null, followerAcceptedAt: null } : {}),
+      doers: { deleteMany: { userId } },
+    };
+    const pending = task.regives[0];
+    if (task.status === 'proposed' && !pending) {
+      await transaction.task.update({ where: { id: task.id }, data: leaveTask });
+      continue;
+    }
+
+    // Người đã rời: phần thực hiện trước, phần theo dõi sau; gộp vào lần giao lại đang chờ, hoặc mở lần mới kèm dòng Lịch sử
+    const roles = [...(task.doers.length ? (['do'] as const) : []), ...(wasFollower ? (['follow'] as const) : [])];
+    const firstPosition = pending?._count.gone ?? 0;
+    const gone = roles.map((role, index) => ({ userId, role, position: firstPosition + index }));
+    await transaction.task.update({
+      where: { id: task.id },
+      data: {
+        ...leaveTask,
+        status: 'proposed',
+        regives: pending
+          ? { update: { where: { id: pending.id }, data: { gone: { create: gone } } } }
+          : { create: { at: now, gone: { create: gone }, event: { create: { taskId: task.id, kind: 'sendBack', at: now } } } },
+      },
+    });
+  }
 }
 
 @Injectable()
@@ -254,6 +321,7 @@ export class WorkflowService {
 
   /**
    * Duyệt và giao (docs 04): lưu phân công rồi chốt. Giao cho người → Đã giao, người được chọn phải tiếp nhận · cho tự đăng kí → Đang mở đăng kí.
+   * Việc đang chờ giao lại (có người rời nhóm): như duyệt lần đầu, mọi người (kể cả người cũ được giữ lại) phải tiếp nhận lại; đóng lần giao lại, người phê duyệt lần đầu giữ nguyên.
    * @param taskId  id việc
    * @param userId  người duyệt
    * @param plan    phân công, thời gian
@@ -266,14 +334,11 @@ export class WorkflowService {
     if (!canApproveTask(access)) throw new ApiException(403, TASK_MESSAGES.approveForbidden);
     const now = new Date();
     const signup = plan.assignMode === 'signup';
-    return this.writePlan(
-      row,
-      access,
-      plan,
-      true,
-      { status: signup ? 'signup' : 'assigned', approvedById: userId, approvedAt: now, assignedAt: signup ? null : now },
-      { kind: signup ? 'approveSignup' : 'approveAssign', byId: userId, at: now },
-    );
+    const regive = pendingRegiveOf(row);
+    const extra: Prisma.TaskUncheckedUpdateInput = regive
+      ? { status: signup ? 'signup' : 'assigned', regives: { update: { where: { id: regive.id }, data: { doneAt: now } } } }
+      : { status: signup ? 'signup' : 'assigned', approvedById: userId, approvedAt: now, assignedAt: signup ? null : now };
+    return this.writePlan(row, access, plan, true, extra, { kind: signup ? 'approveSignup' : 'approveAssign', byId: userId, at: now });
   }
 
   /**
@@ -453,8 +518,9 @@ export class WorkflowService {
   }
 
   /**
-   * Kiểm rồi ghi phân công, thời gian của việc Chờ duyệt (người thực hiện ghi lại từ đầu, chưa ai tiếp nhận), kèm các cột đổi thêm và sự kiện vào Lịch sử.
-   * @param row             việc đang Chờ duyệt
+   * Kiểm rồi ghi phân công, thời gian của việc Chờ duyệt (người thực hiện ghi lại từ đầu, chưa ai tiếp nhận; đang chờ giao lại mà chỉ Lưu thì giữ mốc người còn giữ),
+   * kèm các cột đổi thêm và sự kiện vào Lịch sử.
+   * @param row             việc đang Chờ duyệt (có thể đang chờ giao lại)
    * @param access          quyền của người lưu ở nhóm
    * @param plan            phân công, thời gian
    * @param peopleRequired  phải đủ người (Duyệt và giao)
@@ -473,8 +539,14 @@ export class WorkflowService {
   ): Promise<TaskDetail> {
     const firstError = Object.values(taskPlanErrors(plan, peopleRequired, toVietnamTime(new Date())))[0];
     if (firstError) throw new ApiException(422, firstError);
+    const regive = pendingRegiveOf(row);
     const { doerIds, ...taskColumns } = planColumns(plan);
     await this.assertMembers(row.teamId, { followerId: taskColumns.followerId, doerIds });
+
+    // Người ghi lại từ đầu, chưa ai tiếp nhận (duyệt, kể cả giao lại: người cũ được giữ lại cũng tiếp nhận lại);
+    // đang chờ giao lại mà chỉ Lưu thì người còn giữ giữ mốc, để mục Người liên quan vẫn đúng tới khi duyệt
+    const keepsMarks = regive !== undefined && event.kind === 'savePlan';
+    const keepsFollower = keepsMarks && taskColumns.followerId !== null && taskColumns.followerId === row.followerId;
     const updated = await this.prisma.task.update({
       where: { id: row.id },
       data: {
@@ -482,8 +554,8 @@ export class WorkflowService {
         // việc cho tự đăng kí có đầu việc (tên công việc), để Chốt người đếm số buổi
         series: row.series ?? (plan.assignMode === 'signup' ? row.title : null),
         ...extra,
-        followerAcceptedAt: null,
-        doers: { deleteMany: {}, create: doerIds.map((doerId, position) => ({ userId: doerId, position })) },
+        followerAcceptedAt: keepsFollower ? row.followerAcceptedAt : null,
+        doers: keepsMarks ? keepDoersData(row.id, doerIds) : { deleteMany: {}, create: doerIds.map((doerId, position) => ({ userId: doerId, position })) },
         events: { create: event },
       },
       include: TASK_DETAIL_INCLUDE,

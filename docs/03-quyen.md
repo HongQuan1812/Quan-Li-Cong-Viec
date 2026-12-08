@@ -61,7 +61,7 @@ Nhóm mới: vai trò Thành viên có sẵn Đăng tin. Dữ liệu cũ: mọi 
 | Thẻ Thành viên hiện | Xem thành viên, hoặc mời / duyệt được | `canMembersTab` |
 | Xem thông tin thành viên | `viewInfo` hoặc `manage` | `canViewInfo` |
 | Xóa việc | `approve`, hoặc mình thêm việc đó (không phải việc AI) | `canDeleteTask` |
-| Sửa việc, thêm / xóa đoạn trích | Việc chưa hoàn thành, và: `approve`; hoặc (việc không đang chờ giao lại) mình là người theo dõi / người thêm (không phải việc AI) | `canEditCites` |
+| Sửa việc, thêm / xóa đoạn trích | Việc chưa hoàn thành, và: `approve`; hoặc mình thêm việc (không phải việc AI); hoặc mình là người theo dõi và việc không Chờ duyệt (việc về Chờ duyệt vì có người rời nhóm: người theo dõi chỉ xem) | `canEditCites` |
 | Sửa, xóa nguồn / tổ hợp | Của nhóm mình và `editSources` ở nhóm đó | `canEditItem` |
 | Chia sẻ nguồn / tổ hợp | Của nhóm mình và `shareSources` ở nhóm đó | `canShareItem` |
 | Xóa nhóm, chuyển chủ nhóm | Chủ nhóm | `canDeleteTeam` |

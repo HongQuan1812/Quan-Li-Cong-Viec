@@ -119,9 +119,9 @@ describe('work-groups', () => {
       expect(list.noneCount).toBe(await filteredTotal(cookie, teamTasksPath('t1'), null));
     }
 
-    // Người xem mọi việc thấy đủ 7 việc Khảo thí; Cộng tác viên không có quyền Thêm việc: xem được, không sửa được
+    // Người xem mọi việc thấy đủ 9 việc Khảo thí; Cộng tác viên không có quyền Thêm việc: xem được, không sửa được
     const all = WorkGroupListResponseSchema.parse((await call(await loginAs(app, 'u2'), 'get', teamWorkGroupsPath('t1')).expect(200)).body);
-    expect(all.workGroups.map((workGroup) => workGroup.taskCount)).toEqual([7, 3, 4]);
+    expect(all.workGroups.map((workGroup) => workGroup.taskCount)).toEqual([9, 3, 5]);
     const collaborator = await loginAs(app, 'u7');
     expect(WorkGroupListResponseSchema.parse((await call(collaborator, 'get', teamWorkGroupsPath('t2')).expect(200)).body)).toMatchObject({ workGroups: [], canEdit: false });
     expect((await call(collaborator, 'post', teamWorkGroupsPath('t2')).send({ name: 'Thử' }).expect(403)).body.message).toBe(WORK_GROUP_MESSAGES.editForbidden);

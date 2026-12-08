@@ -45,7 +45,7 @@ export function canSeeTask(access: TeamAccess, task: TaskRuleInput, userId: stri
 
 /**
  * Việc có thuộc Việc của tôi không (isMine của bản mẫu): mình thực hiện, theo dõi, hoặc việc Chờ duyệt mình duyệt được / mình thêm.
- * Người được chọn trước ở việc Chờ duyệt chưa thấy việc: duyệt mới là giao cho họ.
+ * Người được chọn trước ở việc Chờ duyệt chưa thấy việc: duyệt mới là giao cho họ. Việc đang chờ giao lại (có người rời nhóm): người còn lại vẫn thấy.
  * Việc đang mở đăng kí mà mình đã đọc: thêm ở bước Lịch.
  * @param access  quyền của người đó ở nhóm của việc
  * @param task    việc
@@ -53,12 +53,13 @@ export function canSeeTask(access: TeamAccess, task: TaskRuleInput, userId: stri
  * @returns       true nếu thuộc
  */
 export function isMyTask(access: TeamAccess, task: TaskRuleInput, userId: string): boolean {
-  if (task.status === 'proposed') return canApproveTask(access) || isTaskCreator(task, userId);
-  return isTaskDoer(task, userId) || isTaskFollower(task, userId);
+  const involved = isTaskDoer(task, userId) || isTaskFollower(task, userId);
+  if (task.status === 'proposed') return canApproveTask(access) || isTaskCreator(task, userId) || (task.regive !== null && involved);
+  return involved;
 }
 
 /**
- * Đổi được khung Phân công của việc không: việc còn Chờ duyệt (chưa chốt), người thêm việc hoặc người có quyền Duyệt và giao việc.
+ * Đổi được khung Phân công của việc không: việc còn Chờ duyệt (chưa chốt, kể cả việc về Chờ duyệt vì có người rời nhóm), người thêm việc hoặc người có quyền Duyệt và giao việc.
  * @param canApprove  người đó có quyền Duyệt và giao việc ở nhóm của việc (canApproveTask; giao diện: task.canApprove)
  * @param task        việc
  * @param userId      id người đó
@@ -124,14 +125,16 @@ export function canFinishAndCompleteTask(task: Pick<TaskRuleInput, 'status' | 'f
 
 /**
  * Người này sửa được việc không (nút Sửa ở đầu trang việc; canEditCites của bản mẫu): việc chưa Hoàn thành;
- * người có quyền Duyệt và giao việc, người theo dõi, hoặc người thêm việc. Giao lại khi người rời nhóm (4g): lúc chờ giao lại chỉ người duyệt.
+ * người có quyền Duyệt và giao việc, người thêm việc, hoặc người theo dõi khi việc không Chờ duyệt (Chờ duyệt thì người theo dõi chưa có hiệu lực;
+ * việc về Chờ duyệt vì có người rời nhóm thì người còn lại chỉ xem).
  * @param canApprove  người đó có quyền Duyệt và giao việc ở nhóm của việc (giao diện: task.canApprove)
  * @param task        việc
  * @param userId      id người đó
  * @returns           true nếu sửa được
  */
 export function canEditTask(canApprove: boolean, task: Pick<TaskRuleInput, 'status' | 'ai' | 'createdBy' | 'follower'>, userId: string): boolean {
-  return task.status !== 'done' && (canApprove || isTaskFollower(task, userId) || isTaskCreator(task, userId));
+  if (task.status === 'done') return false;
+  return canApprove || isTaskCreator(task, userId) || (task.status !== 'proposed' && isTaskFollower(task, userId));
 }
 
 /**
@@ -157,12 +160,13 @@ export function canDeleteTask(canApprove: boolean, task: Pick<TaskRuleInput, 'ai
 }
 
 /**
- * Mục Báo cáo tiến độ có hiện ở trang việc không (docs 04, mục Báo cáo tiến độ): việc đã giao (Đã giao, Đang làm, Hoàn thành); Chờ duyệt, Đang mở đăng kí thì ẩn.
+ * Mục Báo cáo tiến độ có hiện ở trang việc không (docs 04, mục Báo cáo tiến độ): việc đã giao (Đã giao, Đang làm, Hoàn thành), kể cả việc đang chờ giao lại;
+ * Chờ duyệt, Đang mở đăng kí thì ẩn.
  * @param task  việc
  * @returns     true nếu hiện
  */
-export function showsTaskReports(task: Pick<TaskRuleInput, 'status'>): boolean {
-  return task.status === 'assigned' || task.status === 'doing' || task.status === 'done';
+export function showsTaskReports(task: Pick<TaskRuleInput, 'status' | 'regive'>): boolean {
+  return task.status === 'assigned' || task.status === 'doing' || task.status === 'done' || task.regive !== null;
 }
 
 /**
