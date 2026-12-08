@@ -53,7 +53,7 @@ Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Du
 
 **Chỉ làm giao diện**: dữ liệu đoạn trích lấy từ API demo `dev-cites` (seed bản mẫu, ghi tạm trong bộ nhớ). Lưu thật, chọn trên tệp thật, lấy chữ trong vùng chọn (ảnh cần AI): bước 9.
 
-Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** bên phải: đoạn trích của **mọi việc trong nhóm mình xem được**, gom theo việc, tô màu theo việc (6 màu `PV_HUES`), tìm, Lọc theo việc, ▲ ▼ qua lại; chế độ **Thêm** 3 bước (chọn trên tệp → kiểm tra chữ → cho công việc; việc chưa gắn nguồn thì gắn luôn). Mọi lối cũ (mở tệp, bấm đoạn trích, + Thêm đoạn trích) đều mở nó. Tab nhiều tệp, tệp riêng của tổ hợp: 6g.
+Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** (màn hình rộng: bên trái tệp; ≤ 720px: tấm dưới): đoạn trích của **mọi việc trong nhóm mình xem được**, gom theo việc, tô màu theo việc (6 màu `PV_HUES`), tìm, Lọc theo việc, ▲ ▼ qua lại; chế độ **Thêm** 3 bước (chọn trên tệp → kiểm tra chữ → cho công việc; việc chưa gắn nguồn thì gắn luôn). Mọi lối cũ (mở tệp, bấm đoạn trích, + Thêm đoạn trích) đều mở nó. Tab nhiều tệp, tệp riêng của tổ hợp: 6g.
 
 | # | Phần | Gồm | |
 |---|---|---|---|
