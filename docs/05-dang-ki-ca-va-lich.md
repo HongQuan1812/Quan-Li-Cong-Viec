@@ -76,5 +76,5 @@ Việc có **Khung thời gian** lên lịch. Việc lặp tách thành từng l
 - Bấm **+** ở một ngày / ô giờ trống: mở form Thêm việc điền sẵn khung giờ.
 - Tìm theo tên, nội dung, người theo dõi, người thực hiện, người đăng kí (Lịch của tôi: thêm tên nhóm); lọc như các bảng khác.
 - Lịch của tôi: mỗi khối việc có nhãn tên nhóm ("Nhóm …", việc cá nhân ghi "Cá nhân"), di chuột thấy cả tên nhóm.
-- Khối việc ghi tên, giờ, người thực hiện hoặc dòng đăng kí (N/cần, nút Đăng kí), nhãn trạng thái. Di chuột / nhấn giữ thì mở đủ.
+- Khối việc ghi tên, giờ, người thực hiện hoặc dòng đăng kí (N/cần, nút Đăng kí), nhãn trạng thái. Di chuột (điện thoại: chạm một lần) thì mở đủ, như mục Xem đủ khi bị cắt của docs 09.
 - Tháng của một tuần là tháng chứa ngày thứ Năm của tuần đó.

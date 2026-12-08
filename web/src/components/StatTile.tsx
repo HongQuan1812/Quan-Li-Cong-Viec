@@ -1,5 +1,5 @@
 /* Thẻ số liệu nhỏ bấm được (statTile của bản mẫu): tên + tổng, thanh chia đoạn theo từng phần, danh sách số từng phần.
-   Tên dài bị cắt thì di chuột / chọn bằng bàn phím hiện đủ tên (lớp phủ). Dùng ở khung Theo nhóm (Việc của tôi); bước Lịch dùng cho thẻ tháng của lịch năm. */
+   Tên dài bị cắt thì di chuột / chọn bằng bàn phím / chạm một lần trên điện thoại (lib/tapPeek) hiện đủ tên (lớp phủ). Dùng ở khung Theo nhóm (Việc của tôi); bước Lịch dùng cho thẻ tháng của lịch năm. */
 import styles from './StatTile.module.css';
 
 /** Một phần của thẻ (chỉ phần có số > 0). */
@@ -22,6 +22,8 @@ interface StatTileProps {
   /** title của nút, vd 'Lọc việc của nhóm Phòng Đào tạo' */
   title: string;
   onClick: () => void;
+  /** tên dài bị cắt thì hiện đủ (thẻ Theo nhóm; thẻ tháng của lịch năm không cần). Thẻ đang lọc thì chạm là bỏ lọc ngay, không mở rộng trước */
+  peek?: boolean;
 }
 
 /**
@@ -29,19 +31,21 @@ interface StatTileProps {
  * @param props  xem StatTileProps
  * @returns      <button>
  */
-export function StatTile({ name, countText, parts, empty, selected, title, onClick }: StatTileProps) {
+export function StatTile({ name, countText, parts, empty, selected, title, onClick, peek = false }: StatTileProps) {
   const zero = !parts.length;
   return (
-    <button type="button" className={`${styles.tile} ${selected ? styles.on : ''} ${zero ? styles.zero : ''}`} aria-pressed={selected} title={title} onClick={onClick}>
+    <button type="button" className={`${styles.tile} ${selected ? styles.on : ''} ${zero ? styles.zero : ''}`} aria-pressed={selected} title={title} onClick={onClick} data-peek={(peek && !selected) || undefined}>
       <span className={styles.head}>
         <b className={styles.name}>{name}</b>
         <span>{countText}</span>
       </span>
-      {/* tên đủ, hiện đè lên đầu thẻ khi di chuột / chọn */}
-      <span className={`${styles.head} ${styles.full}`} aria-hidden="true">
-        <b>{name}</b>
-        <span>{countText}</span>
-      </span>
+      {/* tên đủ, hiện đè lên đầu thẻ khi di chuột / chọn / chạm một lần */}
+      {peek && (
+        <span className={`${styles.head} ${styles.full}`} aria-hidden="true">
+          <b>{name}</b>
+          <span>{countText}</span>
+        </span>
+      )}
       {zero ? (
         <>
           <span className={`${styles.bar} ${styles.emptyBar}`} aria-hidden="true" />

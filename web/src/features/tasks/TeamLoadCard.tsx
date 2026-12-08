@@ -53,6 +53,7 @@ export function TeamLoadCard({ view }: { view: TaskListView }) {
               count: load.counts[status],
             }))}
             empty="Không có việc"
+            peek
             selected={selected === load.team.id}
             title={`Lọc việc của nhóm ${load.team.name}`}
             onClick={() => view.toggleQuick('team', load.team.id)}
