@@ -86,9 +86,9 @@
 .now{position:absolute;z-index:3;left:-1px;right:0;height:2px;background:var(--danger);pointer-events:none}
 .now::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--danger)}
 
-/* tháng: lưới ngày */
-.month{min-width:760px}
-.monthHead,.monthWeek{display:grid;grid-template-columns:repeat(7,minmax(100px,1fr))}
+/* tháng: lưới ngày, khổ nào cũng đủ 7 ngày trong bề ngang, không cuộn ngang (khác bản mẫu: bản mẫu rộng tối thiểu 760px) */
+.month{min-width:0}
+.monthHead,.monthWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .monthHead span{padding:0 8px 6px;font-size:12.5px;font-weight:600;color:var(--muted)}
 .monthGrid{border-top:1px solid var(--line);border-left:1px solid var(--line)}
 .monthWeek{grid-template-rows:36px repeat(var(--lanes),24px) minmax(24px,1fr);row-gap:2px;min-height:118px}
@@ -117,10 +117,8 @@
 .day:has(.dayNumber:active),.day.out:has(.dayNumber:active){background:var(--line)}
 .dayNumber:active{background:var(--line)}
 .day.today .dayNumber:active{background:var(--accent)}
-/* điện thoại: đủ 7 ngày trong một màn hình, không cuộn ngang; bỏ nút + (chạm ngày sang lịch tuần để thêm), thanh việc chỉ hiện vài chữ đầu, chạm để mở */
+/* điện thoại: ô ngày gọn hơn; bỏ nút + (chạm ngày sang lịch tuần để thêm), thanh việc chỉ hiện vài chữ đầu, chạm để mở */
 @media (max-width:620px){
-  .month{min-width:0}
-  .monthHead,.monthWeek{grid-template-columns:repeat(7,minmax(0,1fr))}
   .monthHead span{padding:0 4px 6px;font-size:12px}
   .monthWeek{grid-template-rows:30px repeat(var(--lanes),22px) minmax(20px,1fr);min-height:100px}
   .day{padding:3px 2px 4px}
