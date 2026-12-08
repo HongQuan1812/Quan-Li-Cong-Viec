@@ -23,6 +23,8 @@ Chia sẻ cho   ☐ Cộng tác viên            ← đổi Thuộc nhóm thì d
 ```
 
 
+Ba mục: **Thông tin nguồn** (Tên nguồn, Thuộc nhóm, Chia sẻ cho) · **Tệp gốc** (tệp, Transcript, Chủ thể ban hành, Ngày ban hành; khác bản mẫu: bản mẫu để hai ô ban hành ở Thông tin nguồn) · **Nội dung tóm tắt**.
+
 | Ô | Luật |
 |---|---|
 | Tên nguồn | Bắt buộc |

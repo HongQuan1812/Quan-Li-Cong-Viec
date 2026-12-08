@@ -1,7 +1,7 @@
 /* Hộp Thêm nguồn / Sửa nguồn (openSrcForm của bản mẫu, docs 06 mục Thêm, sửa nguồn).
    Thông tin nguồn: Tên nguồn, Thuộc nhóm (chỉ khi thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn),
-   Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có), Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành ·
-   Tệp gốc: mỗi nguồn một tệp, từ máy (kéo thả, chọn tệp), bấm tên tệp để xem · Transcript (tệp ghi âm) · Nội dung tóm tắt (không bắt buộc).
+   Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có) ·
+   Tệp gốc: mỗi nguồn một tệp, từ máy (kéo thả, chọn tệp), bấm tên tệp để xem; Transcript (tệp ghi âm); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
    Thêm từ form việc (+ Thêm nguồn ở ô Nguồn): Thuộc nhóm khóa theo nhóm của việc, tên điền sẵn; nguồn lưu cùng lúc với việc (form việc giữ nguồn mới).
    Chưa có ở đây: Google Drive (bước 7), Tạo transcript bằng AI, Tóm tắt bằng AI (bước 9). */
@@ -163,6 +163,25 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
         {fromTask && <OwnerTeamField value={teamId} teams={[]} hint={SOURCE_MESSAGES.fromTaskHint} lockedName={fromTask.teamName} />}
         {!editing && !fromTask && <OwnerTeamField value={teamId} teams={ownerTeams} hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy." onChange={setTeamId} />}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
+      </FieldGroup>
+
+      <FieldGroup title="Tệp gốc" required>
+        <Field label="Tệp gốc" hideLabel hint="Mỗi nguồn một tệp." error={errors.file} tag="div">
+          <FileDropZone accept={SOURCE_FILE_ACCEPT} hint={SOURCE_FILE_HINT} multiple={false} invalid={!!errors.file} onFiles={pickFile} />
+          {shownFile && (
+            <FileList label="Tệp đã chọn">
+              <FileRow
+                file={shownFile}
+                onOpen={() => setPreviewing(true)}
+                onRemove={() => {
+                  setFile(null);
+                  setKeptFile(null);
+                }}
+              />
+            </FileList>
+          )}
+        </Field>
+        {isAudio && <TranscriptField value={transcript} onChange={setTranscript} />}
         <Field label="Chủ thể ban hành" required hint="Đơn vị hoặc người ban hành nguồn này." error={errors.issuer}>
           <SuggestInput
             autoComplete="off"
@@ -187,25 +206,6 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             }}
           />
         </Field>
-      </FieldGroup>
-
-      <FieldGroup title="Tệp gốc" required>
-        <Field label="Tệp gốc" hideLabel hint="Mỗi nguồn một tệp." error={errors.file} tag="div">
-          <FileDropZone accept={SOURCE_FILE_ACCEPT} hint={SOURCE_FILE_HINT} multiple={false} invalid={!!errors.file} onFiles={pickFile} />
-          {shownFile && (
-            <FileList label="Tệp đã chọn">
-              <FileRow
-                file={shownFile}
-                onOpen={() => setPreviewing(true)}
-                onRemove={() => {
-                  setFile(null);
-                  setKeptFile(null);
-                }}
-              />
-            </FileList>
-          )}
-        </Field>
-        {isAudio && <TranscriptField value={transcript} onChange={setTranscript} />}
       </FieldGroup>
 
       <FieldGroup title="Nội dung tóm tắt">
