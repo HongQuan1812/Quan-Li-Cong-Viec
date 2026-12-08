@@ -17,8 +17,12 @@ import {
   TaskDetailSchema,
   TaskPeopleSchema,
   TaskPlanSchema,
+  COMMON_MESSAGES,
+  TASK_LIST_GROUP_PARAM,
   TASK_LIST_QUERY_FIELDS,
   TaskGroupCountsResponseSchema,
+  TaskStatsResponseSchema,
+  parseTaskListGroup,
   TaskPageResponseSchema,
   canCreateTask,
   canPickTaskPeople,
@@ -33,6 +37,8 @@ import {
   type TaskAssigneesResponse,
   type TaskDetail,
   type TaskGroupCountsResponse,
+  type TaskListGroup,
+  type TaskStatsResponse,
   type TaskPageResponse,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
@@ -79,6 +85,18 @@ function parseTaskId(taskId: string): number {
   return id;
 }
 
+/**
+ * Đọc tham số nhóm của danh sách (Cần thực hiện, Quá hạn…).
+ * @param queryParams  tham số trên đường dẫn
+ * @returns            nhóm; không có: undefined
+ * @throws             ApiException 422 nhóm sai (COMMON_MESSAGES.listQuery)
+ */
+function readListGroup(queryParams: Readonly<Record<string, string | undefined>>): TaskListGroup | undefined {
+  const group = parseTaskListGroup(queryParams[TASK_LIST_GROUP_PARAM]);
+  if (group === null) throw new ApiException(422, COMMON_MESSAGES.listQuery);
+  return group;
+}
+
 /** Danh sách việc trên Swagger. */
 
 @ApiTags('tasks')
@@ -101,7 +119,7 @@ export class TasksController {
   @RequireTeam()
   @ApiOkResponse({ schema: openApiSchemaOf(TaskPageResponseSchema) })
   listTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskPageResponse> {
-    return this.tasksService.listTeamTasks(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
+    return this.tasksService.listTeamTasks(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readListGroup(queryParams));
   }
 
   /** @throws  404 không ở nhóm · 422 tham số lọc sai */
@@ -110,6 +128,14 @@ export class TasksController {
   @ApiOkResponse({ schema: openApiSchemaOf(TaskGroupCountsResponseSchema) })
   countTeamTasks(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskGroupCountsResponse> {
     return this.tasksService.countTeamTasks(team.id, access, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
+  }
+
+  /** @throws  404 không ở nhóm */
+  @Get(TASK_ENDPOINTS.teamTaskStats)
+  @RequireTeam()
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskStatsResponseSchema) })
+  teamTaskStats(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User): Promise<TaskStatsResponse> {
+    return this.tasksService.teamTaskStats(team.id, access, user.id);
   }
 
   /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc · 422 ô sai, người được chọn không ở nhóm */
@@ -132,7 +158,13 @@ export class TasksController {
   @Get(TASK_ENDPOINTS.myTasks)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskPageResponseSchema) })
   listMyTasks(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskPageResponse> {
-    return this.tasksService.listMyTasks(user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
+    return this.tasksService.listMyTasks(user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readListGroup(queryParams));
+  }
+
+  @Get(TASK_ENDPOINTS.myTaskStats)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskStatsResponseSchema) })
+  myTaskStats(@CurrentUser() user: User): Promise<TaskStatsResponse> {
+    return this.tasksService.myTaskStats(user.id);
   }
 
   /** @throws  422 tham số lọc sai */

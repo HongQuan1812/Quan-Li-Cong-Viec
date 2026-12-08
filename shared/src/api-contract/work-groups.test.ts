@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_TEAM_PERMISSIONS } from '../business-rules/teams--permissions';
 import { canEditWorkGroups } from '../business-rules/tasks--access';
 import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
-import { taskEditErrors, taskListFilters, type EditTaskRequest } from './tasks';
+import { taskEditErrors, type EditTaskRequest } from './tasks';
 import { WORK_GROUP_MESSAGES, WORK_GROUP_NAME_MAX, normalizeWorkGroupName, workGroupNameError, workGroupNameKey } from './work-groups';
 
 const EXISTING = [
@@ -46,17 +46,6 @@ describe('tên nhóm công việc', () => {
     expect(taskEditErrors(edit({ name: 'Tuyển sinh' })).workGroup).toBeUndefined();
     expect(taskEditErrors(edit({ id: 'wg1' })).workGroup).toBeUndefined();
     expect(taskEditErrors({ ...edit(null), content: EMPTY_RICH_TEXT_DOC }).workGroup).toBeUndefined();
-  });
-});
-
-describe('lọc danh sách việc theo nhóm công việc', () => {
-  it('không lọc · một nhóm công việc · Chưa có nhóm công việc, kèm nhóm của danh sách', () => {
-    expect(taskListFilters(undefined).children).toEqual([]);
-    expect(taskListFilters('wg1', 'late').children).toEqual([
-      { fieldKey: 'workGroup', operator: 'equals', value: 'wg1', from: '', to: '' },
-      { fieldKey: 'group', operator: 'equals', value: 'late', from: '', to: '' },
-    ]);
-    expect(taskListFilters(null).children).toEqual([{ fieldKey: 'workGroup', operator: 'empty', value: '', from: '', to: '' }]);
   });
 });
 

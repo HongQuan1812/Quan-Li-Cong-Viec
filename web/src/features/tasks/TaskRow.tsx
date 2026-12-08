@@ -1,6 +1,6 @@
 /* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi, nhãn nhóm công việc), trạng thái, hạn chót, người tạo / theo dõi / thực hiện, Chi tiết ›.
    Bấm dòng mở trang việc. Ô đánh dấu: bước tiếp theo của mình làm được bằng một cú bấm (báo xong, xác nhận hoàn thành) thì bấm là tích ô, gạch tên, chờ 10 giây
-   (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc.
+   (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc. Chữ khớp ô tìm tô vàng (tên, nhóm, nhóm công việc, người).
    Dòng nguồn của việc (tên nguồn, loại nguồn) thêm ở bước Nguồn. */
 import { useRef } from 'react';
 import { Link } from 'react-router';
@@ -10,6 +10,7 @@ import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { useRowLeave } from '../../lib/rowLeave';
 import { useUndoable } from '../undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
+import { Highlight } from '../../components/table/Highlight';
 import { StatusPill } from './StatusPill';
 import type { BackTarget } from './taskBack';
 import { taskKey } from './taskKey';
@@ -42,6 +43,8 @@ interface TaskRowProps {
   workGroupView: 'team' | 'mine';
   /** trang đang đứng: trang việc có nút quay lại về đây */
   backTo: BackTarget;
+  /** chữ tìm đã gửi (tô vàng chữ khớp); không tìm: '' */
+  search: string;
 }
 
 /**
@@ -49,7 +52,7 @@ interface TaskRowProps {
  * @param props  xem TaskRowProps
  * @returns      <div>
  */
-export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo }: TaskRowProps) {
+export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, search }: TaskRowProps) {
   const status = taskStatusOf(task, now);
   const tick = taskTickOf(task, userId, task.canApprove);
   const completed = task.status === 'done';
@@ -93,12 +96,18 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo }: 
         <span className={styles.main}>
           <span className={styles.titleRow}>
             <span className={styles.title}>
-              <span className={styles.titleText}>{task.title}</span>
+              <span className={styles.titleText}>
+                <Highlight text={task.title} query={search} />
+              </span>
             </span>
-            {showTeam && <span className={styles.team}>{task.team.personal ? 'Cá nhân' : `Nhóm ${task.team.name}`}</span>}
+            {showTeam && (
+              <span className={styles.team}>
+                <Highlight text={task.team.personal ? 'Cá nhân' : `Nhóm ${task.team.name}`} query={search} />
+              </span>
+            )}
             {workGroup && (
               <span className={styles.workGroup} title={workGroupView === 'mine' ? 'Nhóm công việc của riêng bạn' : 'Nhóm công việc'}>
-                {workGroup.name}
+                <Highlight text={workGroup.name} query={search} />
               </span>
             )}
           </span>
@@ -108,13 +117,14 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo }: 
           </span>
           <span className={styles.people}>
             <span>
-              <b>Tạo:</b> {task.ai ? <span className={styles.ai}>AI</span> : (task.createdBy?.name ?? 'Chưa có')} · {formatDateTime(task.createdAt)}
+              <b>Tạo:</b> {task.ai ? <span className={styles.ai}>AI</span> : <Highlight text={task.createdBy?.name ?? 'Chưa có'} query={search} />} ·{' '}
+              {formatDateTime(task.createdAt)}
             </span>
             <span>
-              <b>Theo dõi:</b> {task.follower?.name ?? 'Chưa có'}
+              <b>Theo dõi:</b> <Highlight text={task.follower?.name ?? 'Chưa có'} query={search} />
             </span>
             <span>
-              <b>Thực hiện:</b> {doers}
+              <b>Thực hiện:</b> <Highlight text={doers} query={search} />
             </span>
           </span>
         </span>

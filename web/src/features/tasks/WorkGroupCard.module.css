@@ -19,7 +19,9 @@
 .trash:hover{background:var(--danger-soft);color:var(--danger)}
 /* đang chờ 10 giây (tạo, đổi tên, xóa) */
 .pending{opacity:.5}
-/* hàng cuối: câu nhắc (khi chưa có nhóm) bên trái, nút Tạo bên phải, cùng một hàng */
-.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+/* hàng cuối: câu nhắc (khi chưa có nhóm) bên trái, nút Tạo bên phải, cùng một hàng; khung cao theo hàng thống kê thì hàng cuối nằm ở đáy khung */
+.card{display:flex;flex-direction:column}
+.foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:auto;padding-top:12px}
 .add{margin-left:auto;flex:none}
-.empty{margin:0;min-width:0;color:var(--muted);font-size:13px;line-height:1.5}
+.empty{flex:1 1 180px;margin:0;min-width:0;color:var(--muted);font-size:13px;line-height:1.5}
+@media (max-width:600px){.add{flex:1 1 100%;margin-left:0}}

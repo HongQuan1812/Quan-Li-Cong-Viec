@@ -1,9 +1,12 @@
-/* Đọc công việc (docs 04): việc của nhóm (thẻ Phân công), Việc của tôi (một trang, số việc từng nhóm của danh sách, số việc từng nhóm công việc), trang việc.
+/* Đọc công việc (docs 04): việc của nhóm (thẻ Phân công), Việc của tôi (một trang, số việc từng nhóm của danh sách, số việc từng nhóm công việc,
+   thống kê Theo trạng thái / Theo nhóm), trang việc.
    Chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask / isMyTask của shared; danh sách lọc ở database: task-list-source.ts); việc không thấy được thì như không có (404). */
 import { Injectable } from '@nestjs/common';
 import {
   TASK_LIST_GROUPS,
+  TASK_LOAD_STATUSES,
   TASK_MESSAGES,
+  TASK_STATUSES,
   canApproveTask,
   canSeeAllTasks,
   canSeeTask,
@@ -11,13 +14,16 @@ import {
   type TaskAssigneesResponse,
   type TaskDetail,
   type TaskGroupCountsResponse,
+  type TaskListGroup,
   type TaskPageResponse,
+  type TaskStatsResponse,
+  type TaskTeamLoad,
   type TeamAccess,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
-import { countListByField, findListPage, sortByIds, type ListCriteria, type ListSource } from '../common/list-page';
+import { countListByField, filterOptionsOf, findListPage, sortByIds, type ListCriteria, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
-import { myTaskListSource, teamTaskListSource } from './task-list-source';
+import { countTeamLoads, myTaskListSource, teamTaskListSource, withListGroup } from './task-list-source';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 
 @Injectable()
@@ -30,11 +36,12 @@ export class TasksService {
    * @param teamId     id nhóm (TeamAccessGuard đã kiểm mình ở nhóm)
    * @param access     quyền của mình ở nhóm
    * @param userId     id người đang xem
-   * @param listQuery  trang, số dòng, lọc theo nhóm của danh sách
-   * @returns          theo TaskPageResponseSchema, mới tạo lên trên
+   * @param listQuery  trang, số dòng, tìm, sắp xếp, lọc
+   * @param group      nhóm của danh sách (Cần thực hiện, Quá hạn…); cả danh sách: undefined
+   * @returns          theo TaskPageResponseSchema, chưa sắp xếp thì mới tạo lên trên
    */
-  listTeamTasks(teamId: string, access: TeamAccess, userId: string, listQuery: ListQuery): Promise<TaskPageResponse> {
-    return this.taskPage(this.teamSource(teamId, access, userId), listQuery, () => access, userId);
+  listTeamTasks(teamId: string, access: TeamAccess, userId: string, listQuery: ListQuery, group: TaskListGroup | undefined): Promise<TaskPageResponse> {
+    return this.taskPage(this.teamSource(teamId, access, userId), { ...listQuery, filters: withListGroup(listQuery.filters, group) }, () => access, userId);
   }
 
   /**
@@ -42,11 +49,23 @@ export class TasksService {
    * @param teamId    id nhóm
    * @param access    quyền của mình ở nhóm
    * @param userId    id người đang xem
-   * @param criteria  tìm, lọc (vd theo nhóm công việc)
+   * @param criteria  tìm, lọc
    * @returns         theo TaskGroupCountsResponseSchema
    */
   countTeamTasks(teamId: string, access: TeamAccess, userId: string, criteria: ListCriteria): Promise<TaskGroupCountsResponse> {
     return this.groupCounts(this.teamSource(teamId, access, userId), criteria);
+  }
+
+  /**
+   * Khung Theo trạng thái của thẻ Phân công: mọi việc mình thấy ở nhóm, không theo lọc.
+   * @param teamId  id nhóm
+   * @param access  quyền của mình ở nhóm
+   * @param userId  id người đang xem
+   * @returns       theo TaskStatsResponseSchema (không có khung Theo nhóm)
+   */
+  async teamTaskStats(teamId: string, access: TeamAccess, userId: string): Promise<TaskStatsResponse> {
+    const statuses = await this.statusCounts(this.teamSource(teamId, access, userId));
+    return { statuses, showsProposed: canApproveTask(access) || canSeeAllTasks(access), teams: [] };
   }
 
   /**
@@ -92,8 +111,18 @@ export class TasksService {
    * @returns         theo TaskGroupCountsResponseSchema
    */
   private async groupCounts(source: ListSource, criteria: ListCriteria): Promise<TaskGroupCountsResponse> {
-    const counted = await countListByField(this.prisma, source, 'group', criteria);
-    return { counts: Object.fromEntries(TASK_LIST_GROUPS.map((group) => [group, counted[group] ?? 0])) as TaskGroupCountsResponse['counts'] };
+    const [counted, filterOptions] = await Promise.all([countListByField(this.prisma, source, 'group', criteria), filterOptionsOf(this.prisma, source)]);
+    return { counts: Object.fromEntries(TASK_LIST_GROUPS.map((group) => [group, counted[group] ?? 0])) as TaskGroupCountsResponse['counts'], filterOptions };
+  }
+
+  /**
+   * Số việc mình thấy được theo trạng thái hiện (khung Theo trạng thái); trạng thái không có việc nào là 0.
+   * @param source  nguồn danh sách việc
+   * @returns       số việc theo trạng thái
+   */
+  private async statusCounts(source: ListSource): Promise<TaskStatsResponse['statuses']> {
+    const counted = await countListByField(this.prisma, source, 'status');
+    return Object.fromEntries(TASK_STATUSES.map((status) => [status, counted[status] ?? 0])) as TaskStatsResponse['statuses'];
   }
 
   /**
@@ -113,12 +142,40 @@ export class TasksService {
   /**
    * Một trang Việc của tôi: việc mình thực hiện, theo dõi hoặc chờ mình duyệt, ở mọi nhóm của mình, kèm việc cá nhân.
    * @param userId     id người đang xem
-   * @param listQuery  trang, số dòng, lọc theo nhóm của danh sách
-   * @returns          theo TaskPageResponseSchema, mới tạo lên trên
+   * @param listQuery  trang, số dòng, tìm, sắp xếp, lọc
+   * @param group      nhóm của danh sách; cả danh sách: undefined
+   * @returns          theo TaskPageResponseSchema, chưa sắp xếp thì mới tạo lên trên
    */
-  async listMyTasks(userId: string, listQuery: ListQuery): Promise<TaskPageResponse> {
+  async listMyTasks(userId: string, listQuery: ListQuery, group: TaskListGroup | undefined): Promise<TaskPageResponse> {
     const { source, accessByTeam } = await this.mySource(userId);
-    return this.taskPage(source, listQuery, (teamId) => accessByTeam.get(teamId)!, userId);
+    return this.taskPage(source, { ...listQuery, filters: withListGroup(listQuery.filters, group) }, (teamId) => accessByTeam.get(teamId)!, userId);
+  }
+
+  /**
+   * Khung Theo trạng thái, Theo nhóm của Việc của tôi: mọi việc của tôi, không theo lọc.
+   * Theo nhóm: mỗi nhóm mình ở (kể cả Cá nhân) một thẻ; nhiều việc trước, bằng nhau thì nhiều Quá hạn trước, rồi theo tên.
+   * @param userId  id người đang xem
+   * @returns       theo TaskStatsResponseSchema
+   */
+  async myTaskStats(userId: string): Promise<TaskStatsResponse> {
+    const { source, accessByTeam, members } = await this.mySource(userId);
+    const [statuses, loadRows] = await Promise.all([this.statusCounts(source), countTeamLoads(this.prisma, source, userId)]);
+
+    // Mỗi nhóm một thẻ, đủ các trạng thái
+    const teams: TaskTeamLoad[] = members.map(({ team }) => ({
+      team: { id: team.id, name: team.personal ? 'Cá nhân' : team.name, personal: team.personal },
+      counts: Object.fromEntries(TASK_LOAD_STATUSES.map((status) => [status, 0])) as TaskTeamLoad['counts'],
+    }));
+    for (const row of loadRows) {
+      const load = teams.find((candidate) => candidate.team.id === row.teamId);
+      if (load) load.counts[row.status] = row.count;
+    }
+    const totalOf = (load: TaskTeamLoad) => TASK_LOAD_STATUSES.reduce((sum, status) => sum + load.counts[status], 0);
+    teams.sort((a, b) => totalOf(b) - totalOf(a) || b.counts.late - a.counts.late || a.team.name.localeCompare(b.team.name, 'vi'));
+
+    // Chờ duyệt: có quyền Duyệt và giao việc hoặc Xem mọi việc ở một nhóm thật (nhóm cá nhân không có việc Chờ duyệt)
+    const showsProposed = [...accessByTeam.values()].some((access) => !access.personal && (canApproveTask(access) || canSeeAllTasks(access)));
+    return { statuses, showsProposed, teams };
   }
 
   /**
@@ -145,11 +202,11 @@ export class TasksService {
    * @param userId  id người đang xem
    * @returns       nguồn, quyền theo id nhóm
    */
-  private async mySource(userId: string): Promise<{ source: ListSource; accessByTeam: Map<string, TeamAccess> }> {
+  private async mySource(userId: string) {
     const members = await this.prisma.member.findMany({ where: { userId }, include: { team: true, role: true } });
     const accessByTeam = new Map(members.map((member) => [member.teamId, teamAccessOfMember(member, userId)]));
     const approveTeamIds = [...accessByTeam].filter(([, access]) => canApproveTask(access)).map(([teamId]) => teamId);
-    return { source: myTaskListSource(userId, [...accessByTeam.keys()], approveTeamIds), accessByTeam };
+    return { source: myTaskListSource(userId, [...accessByTeam.keys()], approveTeamIds), accessByTeam, members };
   }
 
   /**

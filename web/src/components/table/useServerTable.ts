@@ -11,9 +11,7 @@ import { pageQueryOptions, usePrefetchNextPage, type ListPage, type ListSource }
 import { loadErrorMessage } from '../LoadError';
 import { readTableState, saveTableState } from './tableStateStore';
 import { createFilterGroup, isFilterActive, toListFilters, type FilterGroup, type SortRules } from './tableTools';
-
-/** Thời gian chờ sau lần gõ cuối rồi mới tìm trên máy chủ. */
-const SEARCH_DEBOUNCE_MS = 300;
+import { useSearchText } from './useSearchText';
 
 /** Giá trị rỗng dùng chung khi chưa tải xong, để bảng không bị tính lại mỗi lần vẽ. */
 const NO_FILTER_OPTIONS: Record<string, FieldOption[]> = {};
@@ -94,8 +92,7 @@ export function useServerTable<Row>({
 
   // Bắt đầu từ cách xem đã nhớ (nếu có)
   const [saved] = useState(() => readTableState(tableId));
-  const [query, setQuery] = useState(saved?.query ?? '');
-  const [searchText, setSearchText] = useState(saved?.query ?? '');
+  const { query, setQuery, searchText } = useSearchText(saved?.query ?? '');
   const [sorting, setSorting] = useState<SortRules>(saved?.sorting ?? []);
   const [ownFilters, setOwnFilters] = useState<FilterGroup>(() => saved?.filters ?? createFilterGroup());
   const filters = controlledFilters ?? ownFilters;
@@ -112,13 +109,6 @@ export function useServerTable<Row>({
   useEffect(() => {
     saveTableState(tableId, { query, sorting, filters, pageIndex });
   }, [tableId, query, sorting, filters, pageIndex]);
-
-  // Ngừng gõ một lúc thì mới tìm trên máy chủ
-  useEffect(() => {
-    if (query === searchText) return;
-    const timer = setTimeout(() => setSearchText(query), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [query, searchText]);
 
   // Tải trang đang xem; trong lúc chờ thì giữ trang cũ (isPlaceholderData)
   const listQuery: ListQuery = {

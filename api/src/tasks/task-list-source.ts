@@ -1,8 +1,18 @@
-/* Danh sách việc đọc ở database (list-page.ts): ai thấy việc nào, việc nằm ở nhóm nào của danh sách, nhóm công việc nào, viết bằng SQL.
-   Cùng luật với shared: canSeeTask / isMyTask (tasks--access.ts), taskListGroupOf (tasks--list.ts); đổi luật ở shared thì sửa cả ở đây
+/* Danh sách việc đọc ở database (list-page.ts): ai thấy việc nào, việc nằm ở nhóm nào của danh sách, các cột tìm / Sắp xếp / Lọc (TASK_LIST_QUERY_FIELDS),
+   số việc chưa xong của mình ở từng nhóm (khung Theo nhóm), viết bằng SQL.
+   Cùng luật với shared: canSeeTask / isMyTask (tasks--access.ts), taskListGroupOf (tasks--list.ts), taskStatusOf (tasks--status.ts); đổi luật ở shared thì sửa cả ở đây
    (test e2e của danh sách việc so hai bên). */
+import {
+  SOON_DAYS,
+  TASK_AI_CREATOR,
+  TASK_LOAD_STATUSES,
+  TASK_STATUSES,
+  TASK_STATUS_LABEL,
+  type ListFilterGroup,
+  type TaskListGroup,
+} from '@qlcv/shared';
 import { Prisma } from '../generated/prisma/client';
-import type { ListSource } from '../common/list-page';
+import { sqlCase, type ListSource, type ListSourceField } from '../common/list-page';
 import { personalTeamId } from '../teams/personal-team';
 
 /**
@@ -59,22 +69,111 @@ const myWorkGroupSql = (userId: string) => Prisma.sql`(CASE WHEN t."teamId" = ${
   ELSE (SELECT m."workGroupId" FROM "TaskMyWorkGroup" m WHERE m."taskId" = t.id AND m."userId" = ${userId}) END)`;
 
 /**
- * Nguồn danh sách việc (cột theo TASK_LIST_QUERY_FIELDS của shared), mới tạo lên trên.
+ * Thời điểm theo giờ Việt Nam dạng 'YYYY-MM-DDTHH:mm' (toVietnamTime của shared).
+ * @param moment  biểu thức thời điểm
+ * @returns       biểu thức chữ; không có: NULL
+ */
+const vietnamTimeSql = (moment: Prisma.Sql) => Prisma.sql`to_char(${moment} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI')`;
+
+/**
+ * Trạng thái hiện của việc t (taskStatusOf): so tới phút như giờ Việt Nam ở shared.
+ * @returns  biểu thức chữ, giá trị là TaskStatus
+ */
+export const taskStatusSql = () => Prisma.sql`(CASE
+  WHEN t.status IN ('proposed', 'signup') THEN t.status::text
+  WHEN t.status = 'done' THEN (CASE WHEN t.due IS NOT NULL AND date_trunc('minute', t."doneAt") > date_trunc('minute', t.due) THEN 'overdone' ELSE 'ontime' END)
+  WHEN t.due < date_trunc('minute', now()) THEN 'late'
+  WHEN t.due <= date_trunc('minute', now()) + make_interval(days => ${SOON_DAYS}) THEN 'soon'
+  ELSE t.status::text END)`;
+
+/**
+ * Tên một người (chữ hiện ở ô, để tìm kiếm, sắp xếp).
+ * @param userId  biểu thức id người
+ * @returns       biểu thức chữ
+ */
+const userNameSql = (userId: Prisma.Sql) => Prisma.sql`(SELECT u.name FROM "User" u WHERE u.id = ${userId})`;
+
+/**
+ * Người để lọc (Tạo, Theo dõi, Thực hiện, Người liên quan): thành viên các nhóm của danh sách, theo tên (peopleOpts4Filter của bản mẫu).
+ * @param teamIds  các nhóm
+ * @param withAi   thêm lựa chọn AI ở đầu (cột Tạo)
+ * @returns        câu truy vấn các dòng value, label
+ */
+const peopleOptionsSql = (teamIds: readonly string[], withAi = false) => Prisma.sql`SELECT value, label FROM (
+  ${withAi ? Prisma.sql`SELECT ${TASK_AI_CREATOR} AS value, 'AI' AS label, 0 AS rank UNION ALL` : Prisma.empty}
+  SELECT DISTINCT u.id AS value, u.name AS label, 1 AS rank FROM "Member" m JOIN "User" u ON u.id = m."userId" WHERE ${isOneOf(Prisma.sql`m."teamId"`, teamIds)}
+) people ORDER BY rank, label COLLATE "vi_list", value`;
+
+/**
+ * Chữ của nội dung việc (văn bản có định dạng): các đoạn chữ nối lại, để ô tìm tìm được trong nội dung.
+ * @returns  biểu thức chữ
+ */
+const contentTextSql = () => Prisma.sql`(SELECT string_agg(part #>> '{}', ' ') FROM jsonb_path_query(t.content, 'strict $.**.text') part)`;
+
+/** Người thực hiện của việc t: id nối bằng dấu phẩy (chỉ để biết ô trống), tên theo thứ tự lúc giao (tìm kiếm). */
+const doerIdsSql = Prisma.sql`(SELECT string_agg(d."userId", ',') FROM "TaskDoer" d WHERE d."taskId" = t.id)`;
+const doerNamesSql = Prisma.sql`(SELECT string_agg(u.name, ', ' ORDER BY d."position") FROM "TaskDoer" d JOIN "User" u ON u.id = d."userId" WHERE d."taskId" = t.id)`;
+
+/**
+ * Tên nhóm của việc t: nhóm cá nhân là "Cá nhân" (như dòng việc).
+ * @returns  biểu thức chữ
+ */
+const teamNameSql = () => Prisma.sql`(SELECT CASE WHEN tm.personal THEN 'Cá nhân' ELSE tm.name END FROM "Team" tm WHERE tm.id = t."teamId")`;
+
+/**
+ * Nguồn danh sách việc (cột theo TASK_LIST_QUERY_FIELDS của shared, thêm cột group: nhóm của danh sách), chưa sắp xếp thì mới tạo lên trên.
  * @param where        các việc người đang xem thấy được
  * @param userId       id người đang xem
  * @param workGroupId  nhóm công việc hiện ở trang (thẻ Phân công: của nhóm; Việc của tôi: của tôi)
+ * @param teamIds      các nhóm của danh sách (người để lọc là thành viên các nhóm này)
+ * @param mine         Việc của tôi: thêm cột Nhóm
  * @returns            nguồn của danh sách
  */
-const taskListSource = (where: Prisma.Sql, userId: string, workGroupId: Prisma.Sql): ListSource => ({
-  from: Prisma.sql`"Task" t`,
-  where,
-  id: Prisma.sql`t.id`,
-  fields: [
+function taskListSource(where: Prisma.Sql, userId: string, workGroupId: Prisma.Sql, teamIds: readonly string[], mine: boolean): ListSource {
+  const people = peopleOptionsSql(teamIds);
+  const status = taskStatusSql();
+  const fields: ListSourceField[] = [
     { key: 'group', type: 'select', value: listGroupSql(userId) },
+    { key: 'title', type: 'text', value: Prisma.sql`t.title` },
     { key: 'workGroup', type: 'select', value: workGroupId, label: workGroupNameSql(workGroupId) },
-  ],
-  tieBreak: Prisma.sql`t."createdAt" DESC, t.id DESC`,
-});
+    {
+      key: 'createdBy',
+      type: 'select',
+      value: Prisma.sql`(CASE WHEN t.ai THEN ${TASK_AI_CREATOR} ELSE t."createdById" END)`,
+      label: Prisma.sql`(CASE WHEN t.ai THEN 'AI' ELSE ${userNameSql(Prisma.sql`t."createdById"`)} END)`,
+      options: peopleOptionsSql(teamIds, true),
+    },
+    { key: 'createdAt', type: 'datetime', value: vietnamTimeSql(Prisma.sql`t."createdAt"`) },
+    { key: 'due', type: 'datetime', value: vietnamTimeSql(Prisma.sql`t.due`) },
+    {
+      key: 'status',
+      type: 'select',
+      value: status,
+      label: sqlCase(status, TASK_STATUS_LABEL),
+      order: sqlCase(status, Object.fromEntries(TASK_STATUSES.map((key, index) => [key, index]))),
+    },
+    { key: 'follower', type: 'select', value: Prisma.sql`t."followerId"`, label: userNameSql(Prisma.sql`t."followerId"`), options: people },
+    {
+      key: 'doer',
+      type: 'select',
+      value: doerIdsSql,
+      label: doerNamesSql,
+      options: people,
+      hasValue: (personId) => isDoerSql(personId),
+    },
+    // Người liên quan: tên đã có ở hai cột trên, ô này không thêm chữ để tìm
+    {
+      key: 'person',
+      type: 'select',
+      value: Prisma.sql`coalesce(t."followerId", ${doerIdsSql})`,
+      label: Prisma.sql`''`,
+      options: people,
+      hasValue: (personId) => Prisma.sql`(t."followerId" = ${personId} OR ${isDoerSql(personId)})`,
+    },
+  ];
+  if (mine) fields.push({ key: 'team', type: 'select', value: Prisma.sql`t."teamId"`, label: teamNameSql(), optionsFromData: true });
+  return { from: Prisma.sql`"Task" t`, where, id: Prisma.sql`t.id`, fields, extraSearch: [contentTextSql()], tieBreak: Prisma.sql`t."createdAt" DESC, t.id DESC` };
+}
 
 /**
  * Việc của một nhóm mình thấy được (thẻ Phân công; canSeeTask): có quyền Xem mọi việc thì mọi việc; không thì việc đang mở đăng kí và Việc của tôi.
@@ -86,7 +185,7 @@ const taskListSource = (where: Prisma.Sql, userId: string, workGroupId: Prisma.S
  */
 export function teamTaskListSource(teamId: string, userId: string, seesAll: boolean, canApprove: boolean): ListSource {
   const visible = seesAll ? Prisma.sql`TRUE` : Prisma.sql`(t.status = 'signup' OR ${isMyTaskSql(userId, canApprove ? Prisma.sql`TRUE` : Prisma.sql`FALSE`)})`;
-  return taskListSource(Prisma.sql`t."teamId" = ${teamId} AND ${visible}`, userId, Prisma.sql`t."workGroupId"`);
+  return taskListSource(Prisma.sql`t."teamId" = ${teamId} AND ${visible}`, userId, Prisma.sql`t."workGroupId"`, [teamId], false);
 }
 
 /**
@@ -101,5 +200,32 @@ export function myTaskListSource(userId: string, teamIds: readonly string[], app
     Prisma.sql`${isOneOf(Prisma.sql`t."teamId"`, teamIds)} AND ${isMyTaskSql(userId, isOneOf(Prisma.sql`t."teamId"`, approveTeamIds))}`,
     userId,
     myWorkGroupSql(userId),
+    teamIds,
+    true,
   );
+}
+
+/**
+ * Bộ lọc của người dùng kèm lấy một nhóm của danh sách (tham số group). Bộ lọc đã qua parseListQuery nên lồng thêm một tầng ở đây không sao.
+ * @param filters  nhóm lọc gốc của người dùng
+ * @param group    nhóm của danh sách; không có: giữ nguyên
+ * @returns        nhóm lọc gốc
+ */
+export function withListGroup(filters: ListFilterGroup, group: TaskListGroup | undefined): ListFilterGroup {
+  if (!group) return filters;
+  return { join: 'and', children: [{ fieldKey: 'group', operator: 'equals', value: group, from: '', to: '' }, filters] };
+}
+
+/**
+ * Số việc chưa xong mình thực hiện hoặc theo dõi (đã giao, đang làm) ở từng nhóm, theo trạng thái hiện (khung Theo nhóm của Việc của tôi).
+ * @param db      kết nối
+ * @param source  nguồn Việc của tôi
+ * @param userId  id người đang xem
+ * @returns       các dòng nhóm, trạng thái (một trong TASK_LOAD_STATUSES), số việc
+ */
+export function countTeamLoads(db: Prisma.TransactionClient, source: ListSource, userId: string) {
+  return db.$queryRaw<{ teamId: string; status: (typeof TASK_LOAD_STATUSES)[number]; count: number }[]>`
+    SELECT t."teamId" AS "teamId", ${taskStatusSql()} AS status, count(*)::int AS count FROM "Task" t
+    WHERE ${source.where ?? Prisma.sql`TRUE`} AND t.status IN ('assigned', 'doing') AND (t."followerId" = ${userId} OR ${isDoerSql(userId)})
+    GROUP BY 1, 2`;
 }

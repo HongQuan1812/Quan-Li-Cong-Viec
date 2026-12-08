@@ -1,26 +1,32 @@
 /* Trang Việc của tôi (my-tasks.js của bản mẫu): việc mình thực hiện, theo dõi, chờ mình duyệt, gom từ mọi nhóm, kèm việc cá nhân mình tự thêm.
-   + Thêm việc thêm việc cá nhân (chỉ mình thấy, mình tự làm). Khung Theo nhóm công việc (nhóm công việc của tôi; bấm dòng để lọc danh sách).
-   Khung Theo trạng thái, Theo nhóm, nút Thống kê thêm ở bước 4f. */
+   Hàng thống kê ba khung: Theo trạng thái, Theo nhóm, Theo nhóm công việc (nhóm công việc của tôi); bấm để lọc. Khung Danh sách công việc: tìm, Sắp xếp, Lọc (thêm cột Nhóm).
+   + Thêm việc thêm việc cá nhân (chỉ mình thấy, mình tự làm). */
 import { useState } from 'react';
-import type { TaskWorkGroupFilter } from '@qlcv/shared';
 import { useMyTeams } from '../../api/teams';
 import { PAGE_LABEL, PAGE_PATH } from '../../app/paths';
 import { Button } from '../../components/Button';
 import { PageHead } from '../../components/PageHead';
+import { StatusCard } from '../../features/tasks/StatusCard';
 import { TaskFormDialog } from '../../features/tasks/TaskFormDialog';
 import { TaskListCard } from '../../features/tasks/TaskListCard';
-import { TaskStatsRow } from '../../features/tasks/TaskStatsRow';
+import { StatsButton, TaskStats, useTaskStatsLayout } from '../../features/tasks/TaskStats';
+import { TeamLoadCard } from '../../features/tasks/TeamLoadCard';
+import { useTaskListFields } from '../../features/tasks/useTaskListFields';
+import { useTaskListView } from '../../features/tasks/useTaskListView';
 import { WorkGroupCard } from '../../features/tasks/WorkGroupCard';
 import pageStyles from '../../styles/page.module.css';
 
 /**
  * Trang Việc của tôi.
- * @returns  đầu trang, khung thống kê, khung danh sách việc, hộp Thêm việc mới (việc cá nhân)
+ * @returns  đầu trang, hàng thống kê, khung danh sách việc, hộp Thêm việc mới (việc cá nhân)
  */
 export function MyTasksPage() {
   const teamCount = useMyTeams().data?.length ?? 0;
   const [formOpen, setFormOpen] = useState(false);
-  const [workGroup, setWorkGroup] = useState<TaskWorkGroupFilter>();
+  const view = useTaskListView('myTasks');
+  const fields = useTaskListFields('mine');
+  const statsLayout = useTaskStatsLayout(true);
+  const workGroupCard = <WorkGroupCard scope="mine" view={view} />;
 
   return (
     <div className={pageStyles.page}>
@@ -28,18 +34,31 @@ export function MyTasksPage() {
         title={PAGE_LABEL.myTasks}
         lead={`Việc bạn thực hiện, theo dõi hoặc chờ bạn duyệt, ở cả ${teamCount} nhóm của bạn, kèm việc cá nhân bạn tự thêm.`}
       />
-      <TaskStatsRow>
-        <WorkGroupCard scope="mine" filter={workGroup} onFilterChange={setWorkGroup} />
-      </TaskStatsRow>
+      <TaskStats
+        layout={statsLayout}
+        cards={
+          <>
+            <StatusCard scope="mine" view={view} />
+            <TeamLoadCard view={view} />
+            {workGroupCard}
+          </>
+        }
+        solo={workGroupCard}
+      />
       <TaskListCard
         scope="mine"
         showTeam
-        workGroup={workGroup}
+        view={view}
+        fields={fields}
+        searchPlaceholder="Tìm theo tên, nội dung việc, nhóm, người tạo, người theo dõi, người thực hiện"
         backTo={{ label: PAGE_LABEL.myTasks, path: PAGE_PATH.myTasks }}
         actions={
-          <Button variant="primary" title="Việc cá nhân: chỉ mình bạn thấy, bạn tự làm" onClick={() => setFormOpen(true)}>
-            + Thêm việc
-          </Button>
+          <>
+            <StatsButton layout={statsLayout} active={view.statsFiltered} />
+            <Button variant="primary" title="Việc cá nhân: chỉ mình bạn thấy, bạn tự làm" onClick={() => setFormOpen(true)}>
+              + Thêm việc
+            </Button>
+          </>
         }
       />
       <TaskFormDialog target={formOpen ? { teamId: null, mode: 'personal' } : null} onClose={() => setFormOpen(false)} />

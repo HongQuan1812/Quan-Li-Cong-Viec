@@ -1,0 +1,17 @@
+/* Hàng thống kê đầu trang (theo .dash.two, .statsSolo, .statsSheet, .statsBtn trong charts.css, todo-list.css của bản mẫu). */
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* vành khuyên và chú thích đứng giữa khung (ba khung một hàng, khung trượt) */
+.three [data-donut],.sheet [data-donut]{justify-content:center}
+/* khung nằm riêng ở trang (màn hình hẹp): tiêu đề cỡ như "Danh sách công việc" */
+.solo section h2{font-size:17px}
+/* khung trượt: các khung xếp dọc, mỗi khung rộng hết khung trượt */
+.sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:20px}
+.sheet>section{padding:18px}
+@media (max-width:600px){
+  .solo>section,.sheet>section{padding:16px 14px}
+  .sheet{padding:16px}
+}
+/* nút Thống kê: chấm xanh khi đang lọc theo thống kê */
+.statsButton{position:relative}
+.dot{position:absolute;top:4px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}

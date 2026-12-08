@@ -1,4 +1,0 @@
-/* Hàng khung thống kê (theo .dash.two trong charts.css của bản mẫu): hai cột, dưới 1100 px mỗi khung một hàng; chỉ có một khung thì khung rộng hết hàng. */
-.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.row>:only-child{grid-column:1/-1}
-@media(max-width:1100px){.row{grid-template-columns:minmax(0,1fr)}}

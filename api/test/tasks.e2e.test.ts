@@ -18,11 +18,18 @@ import {
   LIST_PAGE_SIZE_MAX,
   SCROLL_PAGE_SIZE,
   TASK_LIST_GROUPS,
+  TASK_LIST_GROUP_PARAM,
+  TASK_LOAD_STATUSES,
+  TASK_STATUSES,
+  TASK_AI_CREATOR,
+  TaskStatsResponseSchema,
+  normalizeText,
+  taskStatusOf,
+  teamTaskStatsPath,
   TaskGroupCountsResponseSchema,
   TaskPageResponseSchema,
   TeamSchema,
   listQueryParams,
-  taskListFilters,
   taskListGroupOf,
   teamTaskCountsPath,
   vietnamNow,
@@ -36,6 +43,7 @@ import {
   type CreateTaskRequest,
   type EditTaskRequest,
   type ListQuery,
+  type TaskListGroup,
   type TaskPlan,
 } from '@qlcv/shared';
 import { createTestApp } from './create-test-app';
@@ -94,8 +102,9 @@ describe('tasks', () => {
    * Một trang danh sách việc.
    * @returns  trang, đúng TaskPageResponseSchema
    */
-  const listPage = async (cookie: string, path: string, listQuery: Partial<ListQuery> = {}) => {
+  const listPage = async (cookie: string, path: string, listQuery: Partial<ListQuery> = {}, group?: TaskListGroup) => {
     const params = listQueryParams({ page: 1, pageSize: SCROLL_PAGE_SIZE, search: '', sort: [], filters: { join: 'and', children: [] }, ...listQuery });
+    if (group) params[TASK_LIST_GROUP_PARAM] = group;
     return TaskPageResponseSchema.parse((await call(cookie, 'get', `${path}?${new URLSearchParams(params)}`).expect(200)).body);
   };
 
@@ -172,7 +181,7 @@ describe('tasks', () => {
       const { counts } = TaskGroupCountsResponseSchema.parse((await call(cookie, 'get', countsPath).expect(200)).body);
       const allIds: number[] = [];
       for (const group of TASK_LIST_GROUPS) {
-        const { tasks, total } = await listPage(cookie, listPath, { pageSize: LIST_PAGE_SIZE_MAX, filters: taskListFilters(undefined, group) });
+        const { tasks, total } = await listPage(cookie, listPath, { pageSize: LIST_PAGE_SIZE_MAX }, group);
         expect([group, total, tasks.length]).toEqual([group, counts[group], counts[group]]);
         expect(tasks.filter((task) => taskListGroupOf(task, userId, vietnamNow()) !== group)).toEqual([]);
         allIds.push(...tasks.map((task) => task.id));
@@ -188,6 +197,79 @@ describe('tasks', () => {
     expect(second.tasks.map((task) => task.id)).toEqual(whole.tasks.slice(3, 6).map((task) => task.id));
     expect((await listPage(cookie, teamTasksPath('t1'), { page: 999, pageSize: 3 })).page).toBe(Math.ceil(whole.total / 3));
     await call(cookie, 'get', `${teamTasksPath('t1')}?sort=khongco:asc`).expect(422);
+  });
+
+  it('bảng việc: tìm trong tên, nội dung, người; lọc theo trạng thái hiện, người thực hiện; sắp xếp theo Thời hạn, ô trống cuối', async () => {
+    const cookie = await loginAs(app, 'u2');
+    const path = teamTasksPath('t1');
+    const all = (await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX })).tasks;
+    const rule = (fieldKey: string, value: string) => ({ join: 'and' as const, children: [{ fieldKey, operator: 'equals' as const, value, from: '', to: '' }] });
+
+    // Tìm theo tên (không dấu, không phân biệt hoa thường) và theo người thực hiện
+    const word = all[0]!.title.split(' ')[0]!;
+    const byTitle = await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, search: normalizeText(word).toUpperCase() });
+    expect(byTitle.tasks.map((task) => task.id)).toContain(all[0]!.id);
+    const doer = all.find((task) => task.doers.length)!.doers[0]!.user;
+    const byDoerName = await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, search: doer.name });
+    expect(byDoerName.tasks.length).toBeGreaterThan(0);
+
+    // Lọc trạng thái hiện: đúng như taskStatusOf
+    const now = vietnamNow();
+    for (const status of TASK_STATUSES) {
+      const { tasks } = await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, filters: rule('status', status) });
+      expect([status, tasks.map((task) => task.id).sort()]).toEqual([status, all.filter((task) => taskStatusOf(task, now) === status).map((task) => task.id).sort()]);
+    }
+
+    // Lọc người thực hiện, người liên quan
+    const doing = (await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, filters: rule('doer', doer.id) })).tasks;
+    expect(doing.map((task) => task.id).sort()).toEqual(all.filter((task) => task.doers.some((one) => one.user.id === doer.id)).map((task) => task.id).sort());
+    const related = (await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, filters: rule('person', doer.id) })).tasks;
+    expect(related.map((task) => task.id).sort()).toEqual(
+      all.filter((task) => task.follower?.id === doer.id || task.doers.some((one) => one.user.id === doer.id)).map((task) => task.id).sort(),
+    );
+
+    // Sắp xếp Thời hạn tăng dần: việc không có hạn xuống cuối
+    const dues = (await listPage(cookie, path, { pageSize: LIST_PAGE_SIZE_MAX, sort: [{ id: 'due', desc: false }] })).tasks.map((task) => task.due);
+    const withDue = dues.filter((due) => due !== null);
+    expect(withDue).toEqual([...withDue].sort());
+    expect(dues.slice(withDue.length).every((due) => due === null)).toBe(true);
+
+    // Lựa chọn lọc người: thành viên nhóm; nhóm của danh sách sai thì 422
+    const { filterOptions } = TaskGroupCountsResponseSchema.parse((await call(cookie, 'get', teamTaskCountsPath('t1')).expect(200)).body);
+    expect(filterOptions.follower?.map((option) => option.value)).toContain(doer.id);
+    expect(filterOptions.createdBy?.[0]).toEqual({ value: TASK_AI_CREATOR, label: 'AI' });
+    await call(cookie, 'get', `${path}?${TASK_LIST_GROUP_PARAM}=khongco`).expect(422);
+  });
+
+  it('thống kê: Theo trạng thái đếm mọi việc thấy được; Theo nhóm đếm việc chưa xong mình làm, theo dõi', async () => {
+    const now = vietnamNow();
+    for (const [userId, listPath, statsPath] of [
+      ['u2', teamTasksPath('t1'), teamTaskStatsPath('t1')],
+      ['u4', teamTasksPath('t1'), teamTaskStatsPath('t1')],
+      ['u3', ENDPOINTS.tasks.myTasks, ENDPOINTS.tasks.myTaskStats],
+    ] as const) {
+      const cookie = await loginAs(app, userId);
+      const stats = TaskStatsResponseSchema.parse((await call(cookie, 'get', statsPath).expect(200)).body);
+      const all = (await listPage(cookie, listPath, { pageSize: LIST_PAGE_SIZE_MAX })).tasks;
+      for (const status of TASK_STATUSES) expect([status, stats.statuses[status]]).toEqual([status, all.filter((task) => taskStatusOf(task, now) === status).length]);
+    }
+
+    // Người thường (u4) ở Phân công không thấy Chờ duyệt; Theo nhóm chỉ có ở Việc của tôi
+    const plain = TaskStatsResponseSchema.parse((await call(await loginAs(app, 'u4'), 'get', teamTaskStatsPath('t1')).expect(200)).body);
+    expect([plain.showsProposed, plain.teams]).toEqual([false, []]);
+
+    // Theo nhóm: mỗi nhóm mình ở một thẻ, đếm đúng việc chưa xong đã giao mình làm / theo dõi
+    const cookie = await loginAs(app, 'u3');
+    const mine = TaskStatsResponseSchema.parse((await call(cookie, 'get', ENDPOINTS.tasks.myTaskStats).expect(200)).body);
+    const myTasks = (await listPage(cookie, ENDPOINTS.tasks.myTasks, { pageSize: LIST_PAGE_SIZE_MAX })).tasks;
+    for (const load of mine.teams) {
+      const open = myTasks.filter(
+        (task) => task.team.id === load.team.id && ['assigned', 'doing'].includes(task.status) && (task.follower?.id === 'u3' || task.doers.some((doer) => doer.user.id === 'u3')),
+      );
+      for (const status of TASK_LOAD_STATUSES) expect([load.team.name, status, load.counts[status]]).toEqual([load.team.name, status, open.filter((task) => taskStatusOf(task, now) === status).length]);
+    }
+    const totals = mine.teams.map((load) => TASK_LOAD_STATUSES.reduce((sum, status) => sum + load.counts[status], 0));
+    expect(totals).toEqual([...totals].sort((a, b) => b - a));
   });
 
   it('trang việc: thấy được thì có nội dung, người làm; không thấy được thì 404', async () => {

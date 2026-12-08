@@ -1,4 +1,4 @@
-/* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, người chọn được khi giao, thêm việc,
+/* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi (từng nhóm của danh sách, số việc, thống kê), trang việc, người chọn được khi giao, thêm việc,
    khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ.
    Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc); xóa thì không tải lại trang của việc vừa xóa;
    báo cáo tiến độ không đổi danh sách nên chỉ thay trang việc bằng việc máy chủ trả về. */
@@ -14,9 +14,10 @@ import {
   taskPeoplePath,
   taskPlanPath,
   taskReportsPath,
+  TASK_LIST_GROUP_PARAM,
   teamTaskCountsPath,
+  teamTaskStatsPath,
   teamTasksPath,
-  taskListFilters,
   type AddTaskReportRequest,
   type CreateTaskRequest,
   type TaskAcceptRole,
@@ -24,12 +25,14 @@ import {
   type EditTaskRequest,
   type TaskAssigneesResponse,
   type TaskDetail,
+  type ListFilterGroup,
   type TaskGroupCountsResponse,
+  type TaskListGroup,
+  type TaskStatsResponse,
   type TaskPageResponse,
   type TaskPeople,
   type TaskPlan,
   type TaskSummary,
-  type TaskWorkGroupFilter,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
@@ -43,46 +46,73 @@ export type TaskListScope = { teamId: string } | 'mine';
 /**
  * Khóa lưu tạm, đường dẫn API của một danh sách việc.
  * @param scope  danh sách nào
- * @returns      khóa gốc; đường dẫn một trang; đường dẫn số việc từng nhóm
+ * @returns      khóa gốc; đường dẫn một trang; đường dẫn số việc từng nhóm; đường dẫn thống kê
  */
 function taskListApi(scope: TaskListScope) {
   return scope === 'mine'
-    ? { queryKey: [...TASKS_KEY, 'mine'], listPath: ENDPOINTS.tasks.myTasks, countsPath: ENDPOINTS.tasks.myTaskCounts }
-    : { queryKey: [...TASKS_KEY, 'team', scope.teamId], listPath: teamTasksPath(scope.teamId), countsPath: teamTaskCountsPath(scope.teamId) };
+    ? { queryKey: [...TASKS_KEY, 'mine'], listPath: ENDPOINTS.tasks.myTasks, countsPath: ENDPOINTS.tasks.myTaskCounts, statsPath: ENDPOINTS.tasks.myTaskStats }
+    : {
+        queryKey: [...TASKS_KEY, 'team', scope.teamId],
+        listPath: teamTasksPath(scope.teamId),
+        countsPath: teamTaskCountsPath(scope.teamId),
+        statsPath: teamTaskStatsPath(scope.teamId),
+      };
 }
 
 /**
- * Nguồn các trang của một danh sách việc (mới tạo lên trên); mỗi nhóm của danh sách là một bộ lọc (taskListFilters).
+ * Nguồn các trang của một nhóm trong danh sách việc (Cần thực hiện, Quá hạn…), hỏi bằng tham số group ngoài bộ lọc của người dùng.
  * @param scope  danh sách nào
+ * @param group  nhóm của danh sách
  * @returns      ListSource; dùng useMemo để giữ nguyên tham chiếu
  */
-export function taskListSource(scope: TaskListScope): ListSource<TaskSummary> {
+export function taskListSource(scope: TaskListScope, group: TaskListGroup): ListSource<TaskSummary> {
   const { queryKey, listPath: path } = taskListApi(scope);
   return {
-    queryKey: [...queryKey, 'list'],
+    queryKey: [...queryKey, 'list', group],
     fetchPage: async (listQuery) => {
-      const page = await apiFetch<TaskPageResponse>(listPath(path, listQuery));
+      const page = await apiFetch<TaskPageResponse>(`${listPath(path, listQuery)}&${TASK_LIST_GROUP_PARAM}=${group}`);
       return toListPage(page.tasks, page);
     },
   };
 }
 
 /**
- * Số việc ở từng nhóm của một danh sách việc, theo lọc nhóm công việc.
- * @param scope      danh sách nào
- * @param workGroup  lọc theo nhóm công việc (khung Theo nhóm công việc); không lọc: undefined
- * @returns          kết quả useQuery; data = số việc theo nhóm
+ * Khóa gốc các trang của mọi nhóm trong một danh sách việc (nút ↻ của Danh sách công việc tải lại hết).
+ * @param scope  danh sách nào
+ * @returns      khóa TanStack Query
  */
-export function useTaskGroupCounts(scope: TaskListScope, workGroup: TaskWorkGroupFilter | undefined) {
+export const taskListKey = (scope: TaskListScope) => [...taskListApi(scope).queryKey, 'list'];
+
+/** Tìm, lọc của danh sách việc (không tính trang, sắp xếp). */
+export interface TaskListCriteria {
+  search: string;
+  filters: ListFilterGroup;
+}
+
+/**
+ * Số việc ở từng nhóm của một danh sách việc theo tìm, lọc, kèm lựa chọn lọc (người, nhóm) cho bảng Lọc.
+ * @param scope     danh sách nào
+ * @param criteria  tìm, lọc
+ * @returns         kết quả useQuery; data = { counts, filterOptions }
+ */
+export function useTaskGroupCounts(scope: TaskListScope, criteria: TaskListCriteria) {
   const { queryKey, countsPath } = taskListApi(scope);
-  const filters = taskListFilters(workGroup);
   return useQuery({
-    queryKey: [...queryKey, 'counts', filters],
-    queryFn: () => apiFetch<TaskGroupCountsResponse>(listPath(countsPath, { page: 1, pageSize: 1, search: '', sort: [], filters })),
-    select: (response) => response.counts,
-    // Đổi lọc: giữ số cũ trong lúc chờ cho khỏi nháy
+    queryKey: [...queryKey, 'counts', criteria],
+    queryFn: () => apiFetch<TaskGroupCountsResponse>(listPath(countsPath, { page: 1, pageSize: 1, sort: [], ...criteria })),
+    // Đổi tìm, lọc: giữ số cũ trong lúc chờ cho khỏi nháy
     placeholderData: keepPreviousData,
   });
+}
+
+/**
+ * Thống kê của một danh sách việc (khung Theo trạng thái; Việc của tôi: thêm Theo nhóm): mọi việc mình thấy, không theo lọc.
+ * @param scope  danh sách nào
+ * @returns      kết quả useQuery
+ */
+export function useTaskStats(scope: TaskListScope) {
+  const { queryKey, statsPath } = taskListApi(scope);
+  return useQuery({ queryKey: [...queryKey, 'stats'], queryFn: () => apiFetch<TaskStatsResponse>(statsPath) });
 }
 
 /**

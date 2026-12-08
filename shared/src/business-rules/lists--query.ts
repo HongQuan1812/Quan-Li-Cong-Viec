@@ -30,6 +30,8 @@ export interface TableField<Row> {
   options?: readonly FieldOption[];
   /** Chỉ cột select: thứ tự khi sắp xếp tăng dần (số nhỏ trước), vd Đang mở → Nháp → Đã đóng. Không có thì xếp theo tên hiển thị */
   getOrder?: (row: Row) => number;
+  /** false: chỉ lọc, không có trong bảng Sắp xếp (vd Thực hiện: một việc nhiều người) */
+  sortable?: false;
 }
 
 /**

@@ -1,42 +1,71 @@
-/* Thẻ Phân công của nhóm (board.js của bản mẫu): khung Theo nhóm công việc (bấm dòng để lọc danh sách), khung Danh sách công việc, nút + Thêm việc (quyền Thêm việc).
-   Khung Theo trạng thái, nút Thống kê thêm ở bước 4f. */
+/* Thẻ Phân công của nhóm (board.js của bản mẫu): hàng thống kê (Theo trạng thái, Theo nhóm công việc; bấm để lọc), khung Danh sách công việc (tìm, Sắp xếp, Lọc),
+   nút Thống kê (màn hình hẹp), nút + Thêm việc (quyền Thêm việc). */
 import { useState } from 'react';
-import { canCreateTask, taskCreateMode, type TaskWorkGroupFilter } from '@qlcv/shared';
+import { canCreateTask, taskCreateMode, type Team, type TeamAccess } from '@qlcv/shared';
 import { teamPagePath } from '../../app/paths';
 import { Button } from '../../components/Button';
+import { StatusCard } from '../../features/tasks/StatusCard';
 import { TEAM_TASKS_BACK_LABEL } from '../../features/tasks/taskBack';
 import { TaskFormDialog } from '../../features/tasks/TaskFormDialog';
 import { TaskListCard } from '../../features/tasks/TaskListCard';
-import { TaskStatsRow } from '../../features/tasks/TaskStatsRow';
+import { StatsButton, TaskStats, useTaskStatsLayout } from '../../features/tasks/TaskStats';
+import { useTaskListFields } from '../../features/tasks/useTaskListFields';
+import { useTaskListView } from '../../features/tasks/useTaskListView';
 import { WorkGroupCard } from '../../features/tasks/WorkGroupCard';
 import { useTeamOutlet } from './teamOutlet';
 
 /**
- * Thẻ Phân công.
- * @returns  khung thống kê, khung danh sách việc và hộp Thêm việc mới
+ * Thẻ Phân công: đổi nhóm thì dựng lại (cách xem, bộ lọc riêng từng nhóm).
+ * @returns  nội dung thẻ của nhóm đang xem
  */
 export function TasksTab() {
   const { team, access } = useTeamOutlet();
+  return <TeamTasks key={team.id} team={team} access={access} />;
+}
+
+/**
+ * Nội dung thẻ Phân công của một nhóm.
+ * @param team    nhóm
+ * @param access  quyền của mình ở nhóm
+ * @returns       hàng thống kê, khung danh sách việc và hộp Thêm việc mới
+ */
+function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
+  const scope = { teamId: team.id };
   const [formOpen, setFormOpen] = useState(false);
-  const [workGroup, setWorkGroup] = useState<TaskWorkGroupFilter>();
+  const view = useTaskListView(`team.${team.id}.tasks`);
+  const fields = useTaskListFields(scope);
+  const statsLayout = useTaskStatsLayout(false);
   // Nhóm thường: có quyền Duyệt và giao thì thêm và giao, không thì chờ duyệt
   const mode = taskCreateMode(access) === 'assign' ? 'assign' : 'propose';
+  const workGroupCard = <WorkGroupCard scope={scope} view={view} />;
 
   return (
     <>
-      <TaskStatsRow>
-        <WorkGroupCard scope={{ teamId: team.id }} filter={workGroup} onFilterChange={setWorkGroup} />
-      </TaskStatsRow>
+      <TaskStats
+        layout={statsLayout}
+        cards={
+          <>
+            <StatusCard scope={scope} view={view} />
+            {workGroupCard}
+          </>
+        }
+        solo={workGroupCard}
+      />
       <TaskListCard
-        scope={{ teamId: team.id }}
-        workGroup={workGroup}
+        scope={scope}
+        view={view}
+        fields={fields}
+        searchPlaceholder="Tìm theo tên, nội dung việc, người tạo, người theo dõi, người thực hiện"
         backTo={{ label: TEAM_TASKS_BACK_LABEL, path: teamPagePath(team.id) }}
         actions={
-          canCreateTask(access) && (
-            <Button variant="primary" onClick={() => setFormOpen(true)}>
-              + Thêm việc
-            </Button>
-          )
+          <>
+            <StatsButton layout={statsLayout} active={view.statsFiltered} />
+            {canCreateTask(access) && (
+              <Button variant="primary" onClick={() => setFormOpen(true)}>
+                + Thêm việc
+              </Button>
+            )}
+          </>
         }
       />
       <TaskFormDialog target={formOpen ? { teamId: team.id, mode } : null} onClose={() => setFormOpen(false)} />

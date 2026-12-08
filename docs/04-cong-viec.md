@@ -149,6 +149,27 @@ Việc cá nhân lưu nhóm công việc của tôi ở `wg` (như việc của 
 - Trang việc: việc cá nhân không có dòng **Nhóm công việc** (nhóm công việc của việc cá nhân là của tôi, nằm ở ô chọn).
 - Bản thật lưu ở bảng `WorkGroup` (nhóm công việc của tôi là nhóm công việc của nhóm cá nhân), cột `Task.workGroupId`, bảng `TaskMyWorkGroup` (việc, người, nhóm công việc) thay cho `myWg`. Tên không trùng trong nhóm nhờ khóa (nhóm, tên chữ thường).
 
+## Bảng việc, thống kê
+
+Thẻ Phân công và Việc của tôi: hàng thống kê, rồi khung **Danh sách công việc** (ô tìm, Sắp xếp, Lọc, các nhóm theo trạng thái).
+
+```
+Theo trạng thái    22 việc   Theo nhóm      9 việc chưa xong   Theo nhóm công việc   3 nhóm
+ (vành khuyên)  ■ Đã giao 3   ┌ Phòng Đào tạo  5 việc ┐            ◆ Khảo thí   5  42%
+                ■ Đang làm 6  │ ▬▬▬▬▬▬▬▬▬▬▬▬▬         │            …
+                …             └ ● Đang làm 3 · ● Quá hạn 2 ┘
+```
+
+| Chỗ | Luật |
+|---|---|
+| Ô tìm | Tìm trong tên, nội dung, nhóm công việc, người tạo, người theo dõi, người thực hiện (Việc của tôi: thêm tên nhóm); không phân biệt hoa thường, dấu; chữ khớp tô vàng ở dòng việc |
+| Cột (Sắp xếp, Lọc) | Công việc · Nhóm công việc · Tạo (người tạo, hoặc AI) · Ngày tạo · **Thời hạn** · Trạng thái · Theo dõi · Thực hiện (chỉ lọc) · Người liên quan (theo dõi hoặc thực hiện; chỉ lọc) · Nhóm (chỉ Việc của tôi). Nguồn, Loại nguồn thêm ở bước Nguồn. Người để lọc: thành viên nhóm (Việc của tôi: thành viên mọi nhóm của mình). Chưa sắp xếp: việc mới tạo lên trên |
+| Nhóm của danh sách | Số việc ở từng nhóm (Cần thực hiện, Quá hạn…) đếm theo tìm, lọc |
+| Khung **Theo trạng thái** | Vành khuyên và chú thích: số việc, tỉ lệ từng trạng thái hiện. Chờ duyệt chỉ có khi mình có quyền Duyệt và giao việc hoặc Xem mọi việc (Việc của tôi: ở bất kì nhóm nào). Di chuột lên lát hoặc dòng chú thích thì hai bên làm nổi nhau. Bấm dòng để lọc theo trạng thái, bấm lại thì bỏ |
+| Khung **Theo nhóm** (chỉ Việc của tôi) | Mỗi nhóm mình ở (kể cả Cá nhân) một thẻ: số việc chưa xong mình thực hiện hoặc theo dõi (Đã giao, Đang làm, Sắp tới hạn, Quá hạn), thanh chia đoạn theo trạng thái, số từng trạng thái. Xếp nhiều việc lên trước, bằng nhau thì nhiều Quá hạn trước, rồi theo tên. Nhiều nhóm thì cuộn trong khung. Bấm thẻ để lọc theo nhóm, bấm lại thì bỏ |
+| Bấm để lọc | Bấm ô thống kê là thêm điều kiện "=" ở tầng ngoài của bảng Lọc (thay điều kiện cùng cột ở tầng đó); bảng Lọc thấy và sửa được điều kiện này |
+| Số ở các khung thống kê | Đếm mọi việc mình thấy ở trang đó, không theo tìm, lọc |
+
 ## Người rời nhóm: giao lại
 
 Khi một người rời nhóm (tự rời hoặc bị bỏ), mọi việc **đã giao, chưa xong** có người đó (theo dõi hoặc thực hiện) **về Chờ duyệt** (`sendBackToPending`):

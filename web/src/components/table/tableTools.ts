@@ -157,28 +157,30 @@ export function removeFilterNode(group: FilterGroup, nodeId: number): FilterGrou
 }
 
 /**
- * Giá trị đang lọc "=" của một cột ở tầng ngoài cùng của bộ lọc (để tô viền ô thống kê đang chọn).
+ * Giá trị đang lọc bằng ô thống kê ở một cột: một điều kiện duy nhất ở tầng ngoài cùng của bộ lọc, "=" một giá trị hoặc "Trống"
+ * (soleFilter của bản mẫu; để tô viền ô thống kê đang chọn, chấm xanh ở nút Thống kê).
  * @param group     nhóm lọc gốc
  * @param fieldKey  cột
- * @returns         giá trị đang lọc; không lọc cột đó ở tầng ngoài cùng thì null
+ * @returns         giá trị đang lọc · null = đang lọc "Trống" · undefined = không lọc kiểu này
  */
-export function equalsFilterValue(group: FilterGroup, fieldKey: string): string | null {
-  const rule = group.children.find(
-    (node): node is FilterRule => !isFilterGroup(node) && node.fieldKey === fieldKey && node.operator === 'equals' && node.value !== '',
-  );
-  return rule ? rule.value : null;
+export function quickFilterValue(group: FilterGroup, fieldKey: string): string | null | undefined {
+  const rules = group.children.filter((node): node is FilterRule => !isFilterGroup(node) && node.fieldKey === fieldKey && isFilterActive(node));
+  const [rule] = rules;
+  if (rules.length !== 1 || !rule) return undefined;
+  return rule.operator === 'empty' ? null : rule.operator === 'equals' ? rule.value : undefined;
 }
 
 /**
- * Bấm một ô thống kê: lọc cột đó "=" giá trị đã bấm, ở tầng ngoài cùng (thay điều kiện cùng cột ở tầng đó);
+ * Bấm một ô thống kê: lọc cột đó theo giá trị đã bấm ("=", hoặc "Trống" khi value là null), ở tầng ngoài cùng (thay điều kiện cùng cột ở tầng đó);
  * bấm lại đúng giá trị đó thì bỏ lọc. Nhóm con và điều kiện cột khác giữ nguyên.
  * @param group     nhóm lọc gốc
  * @param fieldKey  cột
- * @param value     giá trị vừa bấm
+ * @param value     giá trị vừa bấm; null = ô trống (vd Chưa có nhóm công việc)
  * @returns         nhóm lọc gốc mới
  */
-export function toggleEqualsFilter(group: FilterGroup, fieldKey: string, value: string): FilterGroup {
-  const wasOn = equalsFilterValue(group, fieldKey) === value;
+export function toggleQuickFilter(group: FilterGroup, fieldKey: string, value: string | null): FilterGroup {
+  const wasOn = quickFilterValue(group, fieldKey) === value;
   const others = group.children.filter((node) => isFilterGroup(node) || node.fieldKey !== fieldKey);
-  return { ...group, children: wasOn ? others : [...others, { ...createFilterRule(fieldKey), value }] };
+  const rule = value === null ? createFilterRule(fieldKey, 'empty') : { ...createFilterRule(fieldKey), value };
+  return { ...group, children: wasOn ? others : [...others, rule] };
 }

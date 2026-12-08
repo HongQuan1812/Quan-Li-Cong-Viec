@@ -18,7 +18,6 @@ import {
   listQueryParams,
   myWorkGroupPath,
   plainTextToRichText,
-  taskListFilters,
   taskMyWorkGroupPath,
   taskPath,
   teamTaskCountsPath,
@@ -26,7 +25,7 @@ import {
   teamWorkGroupPath,
   teamWorkGroupsPath,
   type CreateTaskRequest,
-  type TaskWorkGroupFilter,
+  type ListFilterGroup,
 } from '@qlcv/shared';
 import { createTestApp } from './create-test-app';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
@@ -64,11 +63,21 @@ describe('work-groups', () => {
   const call = (cookie: string, method: 'get' | 'post' | 'put' | 'delete', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
 
   /**
+   * Bộ lọc theo nhóm công việc (như bấm một dòng ở khung Theo nhóm công việc).
+   * @param workGroupId  id nhóm công việc; null = Chưa có nhóm công việc
+   * @returns            nhóm lọc gốc
+   */
+  const workGroupFilters = (workGroupId: string | null): ListFilterGroup => ({
+    join: 'and',
+    children: [{ fieldKey: 'workGroup', operator: workGroupId === null ? 'empty' : 'equals', value: workGroupId ?? '', from: '', to: '' }],
+  });
+
+  /**
    * Số việc khớp lọc theo nhóm công việc ở một danh sách việc.
    * @returns  tổng số việc của mọi trang
    */
-  const filteredTotal = async (cookie: string, path: string, workGroup: TaskWorkGroupFilter) => {
-    const params = listQueryParams({ page: 1, pageSize: LIST_PAGE_SIZE_MAX, search: '', sort: [], filters: taskListFilters(workGroup) });
+  const filteredTotal = async (cookie: string, path: string, workGroup: string | null) => {
+    const params = listQueryParams({ page: 1, pageSize: LIST_PAGE_SIZE_MAX, search: '', sort: [], filters: workGroupFilters(workGroup) });
     return TaskPageResponseSchema.parse((await call(cookie, 'get', `${path}?${new URLSearchParams(params)}`).expect(200)).body).total;
   };
 
@@ -122,7 +131,7 @@ describe('work-groups', () => {
   it('số việc từng nhóm của danh sách đếm theo lọc nhóm công việc', async () => {
     const cookie = await loginAs(app, 'u2');
     const workGroupId = 't1-wg1';
-    const params = new URLSearchParams(listQueryParams({ page: 1, pageSize: 1, search: '', sort: [], filters: taskListFilters(workGroupId) }));
+    const params = new URLSearchParams(listQueryParams({ page: 1, pageSize: 1, search: '', sort: [], filters: workGroupFilters(workGroupId) }));
     const { counts } = TaskGroupCountsResponseSchema.parse((await call(cookie, 'get', `${teamTaskCountsPath('t1')}?${params}`).expect(200)).body);
     expect(Object.values(counts).reduce((sum, count) => sum + count, 0)).toBe(await filteredTotal(cookie, teamTasksPath('t1'), workGroupId));
   });

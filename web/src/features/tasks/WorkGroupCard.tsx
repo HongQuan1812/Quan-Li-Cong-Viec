@@ -1,9 +1,10 @@
 /* Khung Theo nhóm công việc (wgCard của bản mẫu): thẻ Phân công (nhóm công việc của nhóm) · Việc của tôi (nhóm công việc của tôi).
-   Mỗi nhóm công việc một dòng: biểu tượng màu theo thứ tự, tên, số việc, tỉ lệ; dòng cuối Chưa có nhóm công việc. Bấm một dòng để lọc Danh sách công việc, bấm lại thì bỏ.
+   Mỗi nhóm công việc một dòng: biểu tượng màu theo thứ tự, tên, số việc, tỉ lệ; dòng cuối Chưa có nhóm công việc. Bấm một dòng để lọc Danh sách công việc
+   (điều kiện cột Nhóm công việc ở tầng ngoài của bảng Lọc; Chưa có: "Trống"), bấm lại thì bỏ.
    Người sửa được (nhóm: quyền Thêm việc; của tôi: luôn được): nút sửa, xóa ngay sau tên (lớp phủ có bản sao tên vô hình đẩy nút tới đúng chỗ,
    vì nút không nằm được trong nút của dòng), nút + Tạo nhóm công việc ở cuối khung. Tạo, đổi tên, xóa chờ 10 giây hoàn tác; đang chờ thì dòng mờ đi. */
 import { useRef, useState } from 'react';
-import type { TaskWorkGroupFilter, WorkGroupStat } from '@qlcv/shared';
+import type { WorkGroupStat } from '@qlcv/shared';
 import type { TaskListScope } from '../../api/tasks';
 import { useWorkGroups } from '../../api/workGroups';
 import { Button } from '../../components/Button';
@@ -14,6 +15,7 @@ import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { useUndoable } from '../undo/UndoProvider';
+import type { TaskListView } from './useTaskListView';
 import { useWorkGroupActions, workGroupUndoKey } from './useWorkGroupActions';
 import { WorkGroupDialog } from './WorkGroupDialog';
 import styles from './WorkGroupCard.module.css';
@@ -36,9 +38,8 @@ type OpenDialog = { workGroup: WorkGroupStat | null } | null;
 interface WorkGroupCardProps {
   /** của nhóm nào; 'mine' = nhóm công việc của tôi (Việc của tôi) */
   scope: TaskListScope;
-  /** đang lọc theo nhóm công việc nào; không lọc: undefined */
-  filter: TaskWorkGroupFilter | undefined;
-  onFilterChange: (filter: TaskWorkGroupFilter | undefined) => void;
+  /** cách xem Danh sách công việc (lọc theo nhóm công việc) */
+  view: TaskListView;
 }
 
 /**
@@ -46,26 +47,27 @@ interface WorkGroupCardProps {
  * @param props  xem WorkGroupCardProps
  * @returns      khung biểu đồ
  */
-export function WorkGroupCard({ scope, filter, onFilterChange }: WorkGroupCardProps) {
+export function WorkGroupCard({ scope, view }: WorkGroupCardProps) {
   const query = useWorkGroups(scope);
   const { scheduleCreate, scheduleRename, scheduleDelete } = useWorkGroupActions();
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const mine = scope === 'mine';
   const list = query.data;
   const loadError = loadErrorMessage(query);
+  const filter = view.quickFilter('workGroup');
 
   /**
    * Bấm một dòng: lọc theo dòng đó, bấm lại thì bỏ.
    * @param value  id nhóm công việc · null = Chưa có nhóm công việc
    */
-  const toggle = (value: TaskWorkGroupFilter) => onFilterChange(filter === value ? undefined : value);
+  const toggle = (value: string | null) => view.toggleQuick('workGroup', value);
 
   /**
    * Xóa một nhóm công việc: đang lọc theo nhóm đó thì bỏ lọc (như bản mẫu).
    * @param workGroup  nhóm công việc
    */
   function remove(workGroup: WorkGroupStat) {
-    if (filter === workGroup.id) onFilterChange(undefined);
+    if (filter === workGroup.id) toggle(workGroup.id);
     scheduleDelete(scope, workGroup, workGroup.taskCount);
   }
 
@@ -80,7 +82,7 @@ export function WorkGroupCard({ scope, filter, onFilterChange }: WorkGroupCardPr
 
   const total = list.workGroups.reduce((sum, workGroup) => sum + workGroup.taskCount, list.noneCount);
   return (
-    <ChartCard title="Theo nhóm công việc" refresh={refresh} aside={<ChartTotal amount={list.workGroups.length} unit="nhóm" />}>
+    <ChartCard title="Theo nhóm công việc" refresh={refresh} aside={<ChartTotal amount={list.workGroups.length} unit="nhóm" />} className={styles.card}>
       <div className={styles.list}>
         {list.workGroups.map((workGroup, index) => (
           <WorkGroupRow

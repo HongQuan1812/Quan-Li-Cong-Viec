@@ -1,32 +1,40 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
    phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc.
-   Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…) là một bộ lọc cột group, tải từng trang khi cuộn;
-   số việc của từng nhóm hỏi riêng (counts). Lọc theo nhóm công việc (khung Theo nhóm công việc): cột workGroup. Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask);
-   trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
+   Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): tìm, Sắp xếp, Lọc theo các cột TASK_LIST_QUERY_FIELDS; mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…)
+   hỏi bằng tham số group (ngoài bộ lọc của người dùng), tải từng trang khi cuộn; số việc của từng nhóm hỏi riêng (counts). Khung thống kê (Theo trạng thái, Theo nhóm) hỏi stats.
+   Máy chủ chỉ trả, chỉ đếm việc người đang xem thấy được (canSeeTask); trạng thái hiện (Sắp tới hạn, Quá hạn…) giao diện tính từ giờ hiện tại (taskStatusOf). */
 import { z } from 'zod';
 import { RichTextDocSchema, isRichTextEmpty } from '../aux-schema/rich-text';
 import { TASK_EVENT_KINDS } from '../aux-schema/tasks--events';
-import { TASK_ACCEPT_ROLES, TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
+import { TASK_ACCEPT_ROLES, TASK_STATUSES, TASK_STATUS_LABEL, TASK_STORED_STATUSES, type TaskStatus } from '../aux-schema/tasks--status';
 import { taskDueOf, taskOccurrences } from '../business-rules/tasks--time';
 import { TASK_LIST_GROUPS, type TaskListGroup } from '../business-rules/tasks--list';
-import type { FieldType, ListFilterGroup } from '../aux-schema/lists';
+import { taskStatusOf } from '../business-rules/tasks--status';
+import type { TableField } from '../business-rules/lists--query';
+import { vietnamNow } from '../business-rules/vietnam-time';
+import type { FieldOption, FieldType } from '../aux-schema/lists';
 import { ListPageMetaSchema, PersonSchema } from './common';
 import { WORK_GROUP_NAME_MAX, WORK_GROUP_MESSAGES, WorkGroupSchema, normalizeWorkGroupName } from './work-groups';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
 export const TASK_ENDPOINTS = {
-  /** GET ?<một trang> (listQueryParams ở common.ts, cột TASK_LIST_QUERY_FIELDS) → TaskPageResponse: một trang việc của nhóm mình thấy được (thẻ Phân công), mới tạo lên trên ·
+  /** GET ?<một trang> (listQueryParams ở common.ts, cột TASK_LIST_QUERY_FIELDS)&group=<nhóm của danh sách, bỏ trống được> → TaskPageResponse:
+   *  một trang việc của nhóm mình thấy được (thẻ Phân công), chưa sắp xếp thì mới tạo lên trên ·
    *  POST CreateTaskRequest → CreateTaskResponse (201): thêm việc (quyền Thêm việc) */
   teamTasks: '/teams/:teamId/tasks',
-  /** GET ?filters=<lọc> (như teamTasks, không cần trang) → TaskGroupCountsResponse: số việc mình thấy được, khớp lọc, ở từng nhóm của danh sách (thẻ Phân công) */
+  /** GET ?search=…&filters=… (như teamTasks, không cần trang) → TaskGroupCountsResponse: số việc mình thấy được, khớp tìm, lọc, ở từng nhóm của danh sách (thẻ Phân công) */
   teamTaskCounts: '/teams/:teamId/tasks/counts',
+  /** GET → TaskStatsResponse: khung Theo trạng thái của thẻ Phân công (mọi việc mình thấy, không theo lọc) */
+  teamTaskStats: '/teams/:teamId/tasks/stats',
   /** GET → TaskAssigneesResponse: người chọn được làm người theo dõi, người thực hiện (mọi thành viên nhóm; quyền Thêm việc hoặc Duyệt và giao việc) */
   assignees: '/teams/:teamId/tasks/assignees',
   /** GET ?<một trang> (như teamTasks) → TaskPageResponse: một trang Việc của tôi, gom từ mọi nhóm của mình, kèm việc cá nhân */
   myTasks: '/tasks/mine',
-  /** GET ?filters=<lọc> → TaskGroupCountsResponse: số việc khớp lọc ở từng nhóm của danh sách Việc của tôi */
+  /** GET ?search=…&filters=… → TaskGroupCountsResponse: số việc khớp tìm, lọc ở từng nhóm của danh sách Việc của tôi */
   myTaskCounts: '/tasks/mine/counts',
+  /** GET → TaskStatsResponse: khung Theo trạng thái, Theo nhóm của Việc của tôi */
+  myTaskStats: '/tasks/mine/stats',
   /** POST CreateTaskRequest → CreateTaskResponse (201): thêm việc cá nhân (Việc của tôi), mình làm, mình theo dõi */
   personalTasks: '/tasks/personal',
   /** GET → TaskDetail: trang việc; không thấy được thì 404 · PUT EditTaskRequest → TaskDetail: sửa việc (canEditTask; kèm đổi người: canReassignTask) ·
@@ -66,6 +74,15 @@ export function teamTasksPath(teamId: string): string {
  */
 export function teamTaskCountsPath(teamId: string): string {
   return TASK_ENDPOINTS.teamTaskCounts.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API thống kê việc của một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/tasks/stats'
+ */
+export function teamTaskStatsPath(teamId: string): string {
+  return TASK_ENDPOINTS.teamTaskStats.replace(':teamId', encodeURIComponent(teamId));
 }
 
 /**
@@ -213,12 +230,15 @@ export const TaskDoerSchema = z.object({
 });
 export type TaskDoer = z.infer<typeof TaskDoerSchema>;
 
+/** Nhóm của việc; nhóm cá nhân: personal = true, tên "Cá nhân". */
+export const TaskTeamSchema = z.object({ id: z.string(), name: z.string(), personal: z.boolean() });
+export type TaskTeam = z.infer<typeof TaskTeamSchema>;
+
 /** Một việc ở danh sách (dòng việc). Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
 export const TaskSummarySchema = z.object({
   /** số tăng dần, hiện là "Công việc #5" */
   id: z.number().int().positive(),
-  /** nhóm của việc; nhóm cá nhân: personal = true, tên "Cá nhân" */
-  team: z.object({ id: z.string(), name: z.string(), personal: z.boolean() }),
+  team: TaskTeamSchema,
   title: z.string(),
   /** trạng thái lưu; trạng thái hiện tính bằng taskStatusOf */
   status: z.enum(TASK_STORED_STATUSES),
@@ -296,37 +316,115 @@ export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 /* ---------- Danh sách việc: một trang, số việc từng nhóm ---------- */
 
 /**
- * Các cột hỏi trang được của danh sách việc: group = nhóm của danh sách (taskListGroupOf), lọc "=" để lấy một nhóm ·
- * workGroup = nhóm công việc hiện ở trang đó (thẻ Phân công: của nhóm; Việc của tôi: của tôi), ô trống = Chưa có nhóm công việc. Bảng việc (4f) thêm cột.
+ * Các cột của danh sách việc (ô tìm, Sắp xếp, Lọc; docs 04, mục Bảng việc, thống kê). Ngày giờ là giờ Việt Nam.
+ * createdBy: id người tạo, việc AI đề xuất là TASK_AI_CREATOR · due: Thời hạn (hạn chót; khung thời gian: lúc kết thúc) · status: trạng thái hiện ·
+ * doer: một trong các người thực hiện · person: người theo dõi hoặc một người thực hiện · team: nhóm của việc (Việc của tôi) ·
+ * workGroup: nhóm công việc hiện ở trang đó (thẻ Phân công: của nhóm; Việc của tôi: của tôi), ô trống = Chưa có nhóm công việc.
  */
 export const TASK_LIST_QUERY_FIELDS = [
-  { key: 'group', type: 'select' },
+  { key: 'title', type: 'text' },
   { key: 'workGroup', type: 'select' },
+  { key: 'createdBy', type: 'select' },
+  { key: 'createdAt', type: 'datetime' },
+  { key: 'due', type: 'datetime' },
+  { key: 'status', type: 'select' },
+  { key: 'follower', type: 'select' },
+  { key: 'doer', type: 'select' },
+  { key: 'person', type: 'select' },
+  { key: 'team', type: 'select' },
 ] as const satisfies readonly { key: string; type: FieldType }[];
 
-/** Lọc theo nhóm công việc (bấm một dòng ở khung Theo nhóm công việc): id nhóm công việc · null = Chưa có nhóm công việc. */
-export type TaskWorkGroupFilter = string | null;
+/** Giá trị cột Tạo của việc AI đề xuất (không có người tạo). */
+export const TASK_AI_CREATOR = '_ai';
+
+/** Tham số trên đường dẫn danh sách việc: lấy một nhóm của danh sách (Cần thực hiện, Quá hạn…), ngoài bộ lọc của người dùng. */
+export const TASK_LIST_GROUP_PARAM = 'group';
 
 /**
- * Bộ lọc của danh sách việc: lọc theo nhóm công việc (nếu có), kèm lấy một nhóm của danh sách.
- * @param workGroup  lọc theo nhóm công việc; không lọc: undefined
- * @param group      nhóm của danh sách, vd 'late'; đếm số việc mọi nhóm: bỏ trống
- * @returns          nhóm lọc gốc, nối bằng Và
+ * Đọc tham số nhóm của danh sách.
+ * @param text  giá trị trên đường dẫn
+ * @returns     nhóm; không có tham số: undefined; sai: null (máy chủ trả 422)
  */
-export function taskListFilters(workGroup: TaskWorkGroupFilter | undefined, group?: TaskListGroup): ListFilterGroup {
-  const byWorkGroup =
-    workGroup === undefined ? [] : [{ fieldKey: 'workGroup', operator: workGroup === null ? 'empty' : 'equals', value: workGroup ?? '', from: '', to: '' } as const];
-  const byGroup = group ? [{ fieldKey: 'group', operator: 'equals', value: group, from: '', to: '' } as const] : [];
-  return { join: 'and', children: [...byWorkGroup, ...byGroup] };
+export function parseTaskListGroup(text: string | undefined): TaskListGroup | undefined | null {
+  if (text === undefined || text === '') return undefined;
+  return (TASK_LIST_GROUPS as readonly string[]).includes(text) ? (text as TaskListGroup) : null;
+}
+
+/**
+ * Các trạng thái hiện mình được thấy ở thống kê, bộ lọc (visibleStatuses của bản mẫu): Chờ duyệt chỉ khi có quyền Duyệt và giao việc hoặc Xem mọi việc.
+ * @param showsProposed  có Chờ duyệt không (TaskStatsResponse.showsProposed)
+ * @returns              các trạng thái, theo thứ tự
+ */
+export const visibleTaskStatuses = (showsProposed: boolean): TaskStatus[] => TASK_STATUSES.filter((status) => showsProposed || status !== 'proposed');
+
+/**
+ * Các cột của danh sách việc ở giao diện (thanh công cụ: Sắp xếp, Lọc), theo thứ tự của bản mẫu.
+ * Lựa chọn lọc Tạo, Theo dõi, Thực hiện, Người liên quan, Nhóm máy chủ gửi kèm số việc từng nhóm (filterOptions); Nhóm công việc lấy từ khung Theo nhóm công việc.
+ * @param options  mine: Việc của tôi (thêm cột Nhóm) · showsProposed: có Chờ duyệt ở cột Trạng thái · workGroups: lựa chọn của cột Nhóm công việc
+ * @returns        các cột
+ */
+export function taskListFields({ mine, showsProposed, workGroups }: { mine: boolean; showsProposed: boolean; workGroups: readonly FieldOption[] }): TableField<TaskSummary>[] {
+  const statuses = visibleTaskStatuses(showsProposed);
+  const statusOf = (task: TaskSummary) => taskStatusOf(task, vietnamNow());
+  const workGroupOf = (task: TaskSummary) => (mine ? task.myWorkGroup : task.workGroup);
+  const fields: TableField<TaskSummary>[] = [
+    { key: 'title', label: 'Công việc', type: 'text', getValue: (task) => task.title },
+    { key: 'workGroup', label: 'Nhóm công việc', type: 'select', getValue: (task) => workGroupOf(task)?.id ?? null, getLabel: (task) => workGroupOf(task)?.name ?? '', options: workGroups },
+    {
+      key: 'createdBy',
+      label: 'Tạo',
+      type: 'select',
+      getValue: (task) => (task.ai ? TASK_AI_CREATOR : (task.createdBy?.id ?? null)),
+      getLabel: (task) => (task.ai ? 'AI' : (task.createdBy?.name ?? '')),
+    },
+    { key: 'createdAt', label: 'Ngày tạo', type: 'datetime', getValue: (task) => task.createdAt },
+    { key: 'due', label: 'Thời hạn', type: 'datetime', getValue: (task) => task.due },
+    {
+      key: 'status',
+      label: 'Trạng thái',
+      type: 'select',
+      getValue: statusOf,
+      getLabel: (task) => TASK_STATUS_LABEL[statusOf(task)],
+      options: statuses.map((status) => ({ value: status, label: TASK_STATUS_LABEL[status] })),
+      getOrder: (task) => TASK_STATUSES.indexOf(statusOf(task)),
+    },
+    { key: 'follower', label: 'Theo dõi', type: 'select', getValue: (task) => task.follower?.id ?? null, getLabel: (task) => task.follower?.name ?? '' },
+    { key: 'doer', label: 'Thực hiện', type: 'select', sortable: false, getValue: (task) => task.doers[0]?.user.id ?? null },
+    { key: 'person', label: 'Người liên quan', type: 'select', sortable: false, getValue: (task) => task.follower?.id ?? task.doers[0]?.user.id ?? null },
+  ];
+  return mine ? [...fields, { key: 'team', label: 'Nhóm', type: 'select', getValue: (task) => task.team.id, getLabel: (task) => task.team.name }] : fields;
 }
 
 /** Trả về từ GET teamTasks, myTasks: một trang việc. */
 export const TaskPageResponseSchema = ListPageMetaSchema.extend({ tasks: z.array(TaskSummarySchema) });
 export type TaskPageResponse = z.infer<typeof TaskPageResponseSchema>;
 
-/** Trả về từ GET teamTaskCounts, myTaskCounts: số việc ở từng nhóm của danh sách. */
-export const TaskGroupCountsResponseSchema = z.object({ counts: z.record(z.enum(TASK_LIST_GROUPS), z.number().int().min(0)) });
+/** Trả về từ GET teamTaskCounts, myTaskCounts: số việc ở từng nhóm của danh sách, kèm lựa chọn lọc lấy từ dữ liệu (người, nhóm) cho bảng Lọc. */
+export const TaskGroupCountsResponseSchema = ListPageMetaSchema.pick({ filterOptions: true }).extend({
+  counts: z.record(z.enum(TASK_LIST_GROUPS), z.number().int().min(0)),
+});
 export type TaskGroupCountsResponse = z.infer<typeof TaskGroupCountsResponseSchema>;
+
+/** Các trạng thái của khung Theo nhóm (Việc của tôi): việc chưa xong đã giao (statusParts của bản mẫu). */
+export const TASK_LOAD_STATUSES = ['assigned', 'doing', 'soon', 'late'] as const satisfies readonly TaskStatus[];
+
+/** Một thẻ của khung Theo nhóm: nhóm, số việc chưa xong mình thực hiện hoặc theo dõi theo từng trạng thái. */
+export const TaskTeamLoadSchema = z.object({
+  team: TaskTeamSchema,
+  counts: z.record(z.enum(TASK_LOAD_STATUSES), z.number().int().min(0)),
+});
+export type TaskTeamLoad = z.infer<typeof TaskTeamLoadSchema>;
+
+/** Trả về từ GET teamTaskStats, myTaskStats: đếm mọi việc mình thấy ở trang đó, không theo tìm, lọc. */
+export const TaskStatsResponseSchema = z.object({
+  /** số việc theo trạng thái hiện */
+  statuses: z.record(z.enum(TASK_STATUSES), z.number().int().min(0)),
+  /** có Chờ duyệt ở thống kê, bộ lọc không: quyền Duyệt và giao việc hoặc Xem mọi việc (Việc của tôi: ở bất kì nhóm nào) */
+  showsProposed: z.boolean(),
+  /** khung Theo nhóm (chỉ Việc của tôi; thẻ Phân công: []): mỗi nhóm mình ở một thẻ, nhiều việc trước, bằng nhau thì nhiều Quá hạn trước, rồi theo tên */
+  teams: z.array(TaskTeamLoadSchema),
+});
+export type TaskStatsResponse = z.infer<typeof TaskStatsResponseSchema>;
 
 /** Trả về từ GET assignees: thành viên theo thứ tự vào nhóm. */
 export const TaskAssigneesResponseSchema = z.object({ people: z.array(PersonSchema) });

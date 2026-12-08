@@ -33,6 +33,10 @@ export interface ListSourceField {
   order?: Prisma.Sql;
   /** Chỉ cột select không có lựa chọn cố định: trả kèm lựa chọn lọc lấy từ dữ liệu (filterOptions) */
   optionsFromData?: boolean;
+  /** Chỉ cột select: lựa chọn lọc lấy bằng câu truy vấn riêng (các dòng value, label theo thứ tự), vd thành viên của nhóm thay cho người có trong dữ liệu */
+  options?: Prisma.Sql;
+  /** Chỉ cột select một ô nhiều giá trị (vd người thực hiện): điều kiện "ô có giá trị này" thay cho so bằng value; value chỉ dùng để biết ô trống */
+  hasValue?: (value: string) => Prisma.Sql;
 }
 
 /** Nguồn của một danh sách. */
@@ -162,7 +166,7 @@ function filterCondition(field: ListSourceField, filter: ListFilter): Prisma.Sql
 
   // Lựa chọn: phải bằng · chữ: bằng, chứa, bắt đầu, kết thúc (parseListQuery đã chặn "Trong khoảng" ở cột chữ)
   let matches: Prisma.Sql;
-  if (field.type === 'select') matches = Prisma.sql`(${value})::text = ${filter.value}`;
+  if (field.type === 'select') matches = field.hasValue ? field.hasValue(filter.value) : Prisma.sql`(${value})::text = ${filter.value}`;
   else if (field.type === 'text') matches = textMatches(value, normalizeText(filter.value.trim()), filter.operator === 'range' ? 'equals' : filter.operator);
 
   // Số: bằng, hoặc trong khoảng · ngày: so phần 'YYYY-MM-DD'
@@ -230,15 +234,17 @@ function orderOf(source: ListSource, sorting: readonly ListSortRule[]): Prisma.S
 }
 
 /**
- * Lựa chọn lọc của các cột select lấy từ dữ liệu (filterOptionsOf của shared): trên mọi dòng thấy được, không theo tìm kiếm, bộ lọc.
+ * Lựa chọn lọc của các cột select không có lựa chọn cố định (filterOptionsOf của shared): câu truy vấn riêng của cột (options),
+ * hoặc lấy từ dữ liệu trên mọi dòng thấy được, không theo tìm kiếm, bộ lọc.
  * @param db      kết nối (Prisma hoặc transaction)
  * @param source  nguồn
  * @returns       lựa chọn theo tên cột
  */
-async function filterOptionsOf(db: Prisma.TransactionClient, source: ListSource): Promise<Record<string, FieldOption[]>> {
-  const fields = source.fields.filter((field) => field.optionsFromData);
+export async function filterOptionsOf(db: Prisma.TransactionClient, source: ListSource): Promise<Record<string, FieldOption[]>> {
+  const fields = source.fields.filter((field) => field.optionsFromData || field.options);
   const entries = await Promise.all(
     fields.map(async (field) => {
+      if (field.options) return [field.key, await db.$queryRaw<FieldOption[]>(field.options)] as const;
       const label = displayTextOf(field);
       const order = field.order ? Prisma.sql`min(${field.order})` : Prisma.sql`min(${label}) COLLATE "vi_list"`;
       const options = await db.$queryRaw<FieldOption[]>`

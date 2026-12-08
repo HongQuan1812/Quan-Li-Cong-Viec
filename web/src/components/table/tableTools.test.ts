@@ -5,13 +5,13 @@ import {
   createFilterGroup,
   createFilterRule,
   displayText,
-  equalsFilterValue,
+  quickFilterValue,
   filterRows,
   isFilterActive,
   removeFilterNode,
   selectOptions,
   toListFilters,
-  toggleEqualsFilter,
+  toggleQuickFilter,
   type FilterRule,
   type TableField,
 } from './tableTools';
@@ -169,28 +169,36 @@ describe('sắp xếp bằng TanStack Table', () => {
   });
 });
 
-describe('toggleEqualsFilter / equalsFilterValue (bấm ô thống kê để lọc)', () => {
+describe('toggleQuickFilter / quickFilterValue (bấm ô thống kê để lọc)', () => {
   it('chưa lọc cột đó thì thêm điều kiện "=" giá trị đã bấm', () => {
-    const filters = toggleEqualsFilter(createFilterGroup(), 'status', 'nop');
-    expect(equalsFilterValue(filters, 'status')).toBe('nop');
+    const filters = toggleQuickFilter(createFilterGroup(), 'status', 'nop');
+    expect(quickFilterValue(filters, 'status')).toBe('nop');
   });
 
   it('bấm giá trị khác thì thay điều kiện cùng cột ở tầng ngoài cùng, giữ điều kiện cột khác và nhóm con', () => {
     const subGroup = createFilterGroup('or', [ruleOf('status', { value: 'bs' })]);
-    const filters = toggleEqualsFilter(
+    const filters = toggleQuickFilter(
       createFilterGroup('and', [ruleOf('status', { value: 'nop' }), ruleOf('formType', { value: 'xmm' }), subGroup]),
       'status',
       'xet',
     );
-    expect(equalsFilterValue(filters, 'status')).toBe('xet');
-    expect(equalsFilterValue(filters, 'formType')).toBe('xmm');
+    expect(quickFilterValue(filters, 'status')).toBe('xet');
+    expect(quickFilterValue(filters, 'formType')).toBe('xmm');
     expect(filters.children).toHaveLength(3);
     expect(filters.children).toContain(subGroup);
   });
 
   it('bấm lại đúng giá trị đang lọc thì bỏ lọc cột đó', () => {
-    const filters = toggleEqualsFilter(toggleEqualsFilter(createFilterGroup(), 'status', 'nop'), 'status', 'nop');
-    expect(equalsFilterValue(filters, 'status')).toBeNull();
+    const filters = toggleQuickFilter(toggleQuickFilter(createFilterGroup(), 'status', 'nop'), 'status', 'nop');
+    expect(quickFilterValue(filters, 'status')).toBeUndefined();
+  });
+
+  it('ô trống (vd Chưa có nhóm công việc): lọc "Trống", bấm lại thì bỏ; hai điều kiện cùng cột thì không coi là ô thống kê', () => {
+    const empty = toggleQuickFilter(createFilterGroup(), 'workGroup', null);
+    expect(empty.children[0]).toMatchObject({ fieldKey: 'workGroup', operator: 'empty' });
+    expect(quickFilterValue(empty, 'workGroup')).toBeNull();
+    expect(quickFilterValue(toggleQuickFilter(empty, 'workGroup', null), 'workGroup')).toBeUndefined();
+    expect(quickFilterValue(createFilterGroup('and', [ruleOf('status', { value: 'nop' }), ruleOf('status', { value: 'xet' })]), 'status')).toBeUndefined();
   });
 });
 

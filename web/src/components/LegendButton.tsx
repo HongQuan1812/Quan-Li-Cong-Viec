@@ -1,5 +1,5 @@
 /* Một dòng chú thích bấm để lọc (legendButton của bản mẫu): dấu màu, tên, số, tỉ lệ; đang lọc theo dòng này thì viền, nền màu nhấn.
-   Dùng ở khung Theo nhóm công việc; các khung thống kê của 4f dùng lại. */
+   Dùng ở khung Theo nhóm công việc, Theo trạng thái (di chuột thì làm nổi lát cùng khóa ở biểu đồ). */
 import type { ReactNode } from 'react';
 import styles from './LegendButton.module.css';
 
@@ -16,6 +16,10 @@ interface LegendButtonProps {
   marker?: ReactNode;
   /** lớp thêm (vd chia cột riêng) */
   className?: string;
+  /** đang làm nổi (di chuột lên lát cùng khóa ở biểu đồ) */
+  focused?: boolean;
+  /** di chuột lên dòng (để biểu đồ làm nổi lát cùng khóa) */
+  onHover?: () => void;
   onClick: () => void;
 }
 
@@ -24,9 +28,15 @@ interface LegendButtonProps {
  * @param props  xem LegendButtonProps
  * @returns      <button>
  */
-export function LegendButton({ label, amount, percentage, selected, color, marker, className = '', onClick }: LegendButtonProps) {
+export function LegendButton({ label, amount, percentage, selected, color, marker, className = '', focused = false, onHover, onClick }: LegendButtonProps) {
   return (
-    <button type="button" className={`${styles.item} ${selected ? styles.on : ''} ${className}`} aria-pressed={selected} onClick={onClick}>
+    <button
+      type="button"
+      className={`${styles.item} ${selected ? styles.on : ''} ${focused ? styles.focused : ''} ${className}`}
+      aria-pressed={selected}
+      onMouseEnter={onHover}
+      onClick={onClick}
+    >
       {marker ? (
         <i className={styles.marker} style={{ color }}>
           {marker}

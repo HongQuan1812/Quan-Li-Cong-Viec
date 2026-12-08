@@ -1,0 +1,13 @@
+/* Khung Theo trạng thái, Theo nhóm (theo .dwrap, .lg, .teamLoadCard, .tload, .wkey trong charts.css của bản mẫu). */
+.empty{margin:0;color:var(--muted);font-size:13px}
+/* vành khuyên và chú thích; khung hẹp thì chú thích xuống dưới vòng. Hàng ba khung, khung trượt: đứng giữa khung (data-donut, TaskStats.module.css) */
+.donutWrap{display:flex;flex-wrap:wrap;gap:18px 22px;align-items:center}
+.legend{flex:1 1 220px;max-width:420px;display:grid;gap:2px}
+/* Theo nhóm: các thẻ cuộn trong khung, cao theo hàng thống kê (contain:size để khung không bị các thẻ đẩy cao lên) */
+.teamLoadCard{display:flex;flex-direction:column}
+.tiles{flex:1 1 0;contain:size;min-height:220px;overflow-y:auto;scrollbar-width:thin;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));align-content:start;gap:12px;padding:10px 2px 4px;margin:0 -2px}
+/* dòng chú thích dưới: số nhóm bên trái */
+.key{display:flex;align-items:center;font-size:12px;color:var(--muted);margin-top:10px}
+@media (max-width:600px){
+  .tiles{flex:none;contain:none;min-height:0;max-height:440px;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+}

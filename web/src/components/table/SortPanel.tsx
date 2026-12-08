@@ -40,8 +40,10 @@ function moveRule(sorting: SortRules, fromIndex: number, toIndex: number): SortR
  * @param props  xem SortPanelProps
  * @returns      danh sách dòng sắp xếp và các nút thêm / xóa
  */
-export function SortPanel<Row>({ fields, sorting, onChange, defaultNote }: SortPanelProps<Row>) {
+export function SortPanel<Row>({ fields: allFields, sorting, onChange, defaultNote }: SortPanelProps<Row>) {
   const [drag, setDrag] = useState<DragState | null>(null);
+  // Cột chỉ lọc (sortable: false) không có trong bảng Sắp xếp
+  const fields = allFields.filter((field) => field.sortable !== false);
   const usedKeys = sorting.map((rule) => rule.id);
   const unusedField = fields.find((field) => !usedKeys.includes(field.key));
 

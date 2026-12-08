@@ -1,0 +1,8 @@
+/* Biểu đồ vành khuyên (theo .donut, .dn, .dl trong charts.css của bản mẫu). */
+.donut{width:170px;height:170px;flex:none}
+.donut circle{transition:opacity .15s}
+.number{font-size:26px;font-weight:600;fill:var(--fg);pointer-events:none}
+.unit{font-size:12px;fill:var(--muted);pointer-events:none}
+/* đang làm nổi một lát: các lát khác mờ đi */
+.hasFocus circle:not(.focused){opacity:.35}
+@media (prefers-reduced-motion:reduce){.donut circle{transition:none}}

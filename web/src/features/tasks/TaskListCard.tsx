@@ -1,30 +1,23 @@
 /* Khung Danh sách công việc (taskListCard, renderTodoGroups của bản mẫu): thẻ Phân công, Việc của tôi.
+   Thanh công cụ: ô tìm, Sắp xếp, Lọc (cách xem do trang giữ: useTaskListView; ô thống kê bấm để lọc cũng đổi bộ lọc này).
    Hai phần: Trạng thái việc, Riêng bạn; mỗi nhóm một hàng tên bấm để mở / đóng. Mở trang thì mọi nhóm đều đóng; nhóm đã mở / đóng được nhớ tới khi tải lại trang.
-   Phân trang ở máy chủ (docs 09): tên nhóm ghi số việc máy chủ đếm; mở nhóm thì tải từng trang, cuộn gần hết thì tải tiếp (useScrollList).
-   Lọc theo nhóm công việc (bấm dòng ở khung Theo nhóm công việc): số việc, các dòng của mọi nhóm theo lọc. Tìm, sắp xếp, lọc khác làm ở bước 4f. */
+   Phân trang ở máy chủ (docs 09): tên nhóm ghi số việc máy chủ đếm theo tìm, lọc; mở nhóm thì tải từng trang, cuộn gần hết thì tải tiếp (useScrollList). */
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import {
-  SCROLL_PAGE_SIZE,
-  TASK_LIST_GROUP_LABEL,
-  TASK_LIST_PARTS,
-  taskListFilters,
-  vietnamNow,
-  type TaskListGroup,
-  type TaskSummary,
-  type TaskWorkGroupFilter,
-} from '@qlcv/shared';
-import { taskListSource, useTaskGroupCounts, type TaskListScope } from '../../api/tasks';
-import type { ListSource } from '../../api/lists';
+import { SCROLL_PAGE_SIZE, TASK_LIST_GROUP_LABEL, TASK_LIST_PARTS, vietnamNow, type ListFilterGroup, type TableField, type TaskListGroup, type TaskSummary } from '@qlcv/shared';
+import { taskListKey, taskListSource, useTaskGroupCounts, type TaskListScope } from '../../api/tasks';
 import { LoadMore } from '../../components/list/LoadMore';
-import { NO_LIST_CRITERIA, useScrollList } from '../../components/list/useScrollList';
+import { useScrollList } from '../../components/list/useScrollList';
 import { ListCard } from '../../components/ListCard';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
+import { TableToolbar } from '../../components/table/TableToolbar';
+import type { SortRules } from '../../components/table/tableTools';
 import { useAuth } from '../auth/useAuth';
 import { useWheelPassThrough } from '../../lib/useWheelPassThrough';
 import type { BackTarget } from './taskBack';
 import { TaskRow } from './TaskRow';
+import type { TaskListView } from './useTaskListView';
 import styles from './TaskList.module.css';
 
 /** Màu chấm của từng nhóm, theo trạng thái tương ứng; Đã đăng kí, Đã đọc nhạt dần từ màu Đang mở đăng kí. */
@@ -43,6 +36,9 @@ const GROUP_COLOR: Record<TaskListGroup, string> = {
 /** Các nhóm đang mở (dùng chung mọi danh sách, nhớ tới khi tải lại trang). */
 const openGroups = new Set<TaskListGroup>();
 
+/** Không có lựa chọn lọc nào (chưa tải số việc). */
+const NO_FILTER_OPTIONS = {};
+
 interface TaskListCardProps {
   /** danh sách nào: việc của một nhóm, Việc của tôi */
   scope: TaskListScope;
@@ -50,8 +46,12 @@ interface TaskListCardProps {
   actions?: ReactNode;
   /** ghi nhóm của việc cạnh tên (Việc của tôi) */
   showTeam?: boolean;
-  /** lọc theo nhóm công việc; không lọc: undefined */
-  workGroup?: TaskWorkGroupFilter;
+  /** cách xem: tìm, sắp xếp, lọc (trang giữ) */
+  view: TaskListView;
+  /** các cột của thanh công cụ (taskListFields) */
+  fields: readonly TableField<TaskSummary>[];
+  /** chữ mờ trong ô tìm */
+  searchPlaceholder: string;
   /** trang đang đứng: trang việc có nút quay lại về đây */
   backTo: BackTarget;
 }
@@ -61,21 +61,32 @@ interface TaskListCardProps {
  * @param props  xem TaskListCardProps
  * @returns      <section>
  */
-export function TaskListCard({ scope, actions, showTeam = false, workGroup, backTo }: TaskListCardProps) {
+export function TaskListCard({ scope, actions, showTeam = false, view, fields, searchPlaceholder, backTo }: TaskListCardProps) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const countsQuery = useTaskGroupCounts(scope, workGroup);
+  const countsQuery = useTaskGroupCounts(scope, view.criteria);
   const workGroupView = scope === 'mine' ? 'mine' : 'team';
-  // Giữ nguồn theo danh sách (scope dựng lại mỗi lần vẽ, scopeKey đại diện cho nó)
-  const scopeKey = scope === 'mine' ? scope : scope.teamId;
-  const source = useMemo(() => taskListSource(scope), [scopeKey]);
   const loadError = loadErrorMessage(countsQuery);
   const now = vietnamNow();
   // ↻: tải lại số việc và mọi trang đang hiện của các nhóm đang mở
-  const refresh = <RefreshButton query={countsQuery} label="danh sách công việc" size="small" onRefresh={() => void queryClient.invalidateQueries({ queryKey: source.queryKey })} />;
+  const refresh = <RefreshButton query={countsQuery} label="danh sách công việc" size="small" onRefresh={() => void queryClient.invalidateQueries({ queryKey: taskListKey(scope) })} />;
 
   return (
     <ListCard title="Danh sách công việc" refresh={refresh} actions={actions}>
+      <TableToolbar
+        fields={fields}
+        filterOptions={countsQuery.data?.filterOptions ?? NO_FILTER_OPTIONS}
+        query={view.query}
+        onQueryChange={view.setQuery}
+        searchPlaceholder={searchPlaceholder}
+        searchLabel="Tìm công việc"
+        sorting={view.sorting}
+        onSortingChange={view.setSorting}
+        defaultSortNote="Danh sách đang xếp việc mới tạo lên trên."
+        filters={view.filters}
+        onFiltersChange={view.setFilters}
+        defaultFilterKey="status"
+      />
       {!countsQuery.data ? (
         <div className={styles.groups}>{loadError ? <LoadError message={loadError} /> : <p className={styles.groupEmpty}>Đang tải danh sách công việc…</p>}</div>
       ) : (
@@ -88,9 +99,11 @@ export function TaskListCard({ scope, actions, showTeam = false, workGroup, back
                   <TaskGroup
                     key={group}
                     group={group}
-                    count={countsQuery.data[group]}
-                    source={source}
-                    workGroup={workGroup}
+                    count={countsQuery.data.counts[group]}
+                    scope={scope}
+                    filters={view.criteria.filters}
+                    search={view.searchText}
+                    sorting={view.sorting}
                     userId={user.id}
                     now={now}
                     showTeam={showTeam}
@@ -109,12 +122,13 @@ export function TaskListCard({ scope, actions, showTeam = false, workGroup, back
 
 interface TaskGroupProps {
   group: TaskListGroup;
-  /** số việc của nhóm (máy chủ đếm) */
+  /** số việc của nhóm (máy chủ đếm theo tìm, lọc) */
   count: number;
-  /** nguồn các trang của danh sách */
-  source: ListSource<TaskSummary>;
-  /** lọc theo nhóm công việc; không lọc: undefined */
-  workGroup: TaskWorkGroupFilter | undefined;
+  scope: TaskListScope;
+  /** lọc, chữ tìm đã gửi, sắp xếp */
+  filters: ListFilterGroup;
+  search: string;
+  sorting: SortRules;
   userId: string;
   now: string;
   showTeam: boolean;
@@ -128,9 +142,12 @@ interface TaskGroupProps {
  * @param props  xem TaskGroupProps
  * @returns      <details>
  */
-function TaskGroup({ group, count, source, workGroup, userId, now, showTeam, workGroupView, backTo }: TaskGroupProps) {
+function TaskGroup({ group, count, scope, filters, search, sorting, userId, now, showTeam, workGroupView, backTo }: TaskGroupProps) {
   const [open, setOpen] = useState(() => openGroups.has(group));
-  const criteria = useMemo(() => ({ ...NO_LIST_CRITERIA, filters: taskListFilters(workGroup, group) }), [group, workGroup]);
+  // Giữ nguồn theo danh sách (scope dựng lại mỗi lần vẽ, scopeKey đại diện cho nó)
+  const scopeKey = scope === 'mine' ? scope : scope.teamId;
+  const source = useMemo(() => taskListSource(scope, group), [scopeKey, group]);
+  const criteria = { search, sort: sorting, filters };
   const list = useScrollList({ source, criteria, pageSize: SCROLL_PAGE_SIZE, getRowId: (task) => task.id, enabled: open && count > 0 });
   const listError = loadErrorMessage(list.query);
   const [scrolled, setScrolled] = useState(false);
@@ -170,7 +187,7 @@ function TaskGroup({ group, count, source, workGroup, userId, now, showTeam, wor
         ) : list.rows.length ? (
           <>
             {list.rows.map((task) => (
-              <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} workGroupView={workGroupView} backTo={backTo} />
+              <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} workGroupView={workGroupView} backTo={backTo} search={search} />
             ))}
             <LoadMore hasMore={list.hasMore} loading={list.isLoadingMore} onLoadMore={list.loadMore} shownCount={list.rows.length} />
           </>
