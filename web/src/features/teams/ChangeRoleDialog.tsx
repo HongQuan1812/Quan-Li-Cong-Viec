@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { ChoiceList, ChoiceOption } from '../../components/ChoiceList';
 import { Modal } from '../../components/Modal';
 import styles from './TeamDialog.module.css';
+import { Form } from '../../components/Form';
 
 interface ChangeRoleDialogProps {
   team: Team;
@@ -55,7 +56,7 @@ function ChangeRoleForm({ team, member, onClose, onSubmit }: ChangeRoleDialogPro
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit(save)} noValidate>
+    <Form className={styles.form} onSubmit={handleSubmit(save)}>
       <b>{member.name}</b>
       <ChoiceList label="Vai trò" error={errors.roleId?.message}>
         {team.roles.map((role) => (
@@ -68,6 +69,6 @@ function ChangeRoleForm({ team, member, onClose, onSubmit }: ChangeRoleDialogPro
           Lưu
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

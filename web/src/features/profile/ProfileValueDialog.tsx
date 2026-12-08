@@ -24,6 +24,7 @@ import { useToast } from '../../components/Toast';
 import { InfoAnswerInput } from '../teams/InfoAnswerInput';
 import { ProfileValueInput } from './ProfileValueInput';
 import styles from './ProfileDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Thuộc tính của hộp thêm / sửa giá trị. */
 interface ProfileValueDialogProps {
@@ -119,7 +120,7 @@ function ValueForm({
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <Field label={field.label} required error={error ?? undefined} tag={teamField && isChoiceInfoKind(teamField.kind) ? 'div' : 'label'}>
         {teamField ? (
           <InfoAnswerInput field={teamField} name="profile-value" value={text} onChange={setText} invalid={!!error} autoFocus />
@@ -139,7 +140,7 @@ function ValueForm({
           {saving ? 'Đang lưu…' : value ? 'Lưu' : 'Thêm'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }
 

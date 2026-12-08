@@ -10,6 +10,7 @@ import { ChoiceList, ChoiceOption } from '../../components/ChoiceList';
 import { Field } from '../../components/Field';
 import { Modal } from '../../components/Modal';
 import styles from './TeamDialog.module.css';
+import { Form } from '../../components/Form';
 
 interface TeamDialogProps {
   open: boolean;
@@ -69,7 +70,7 @@ function TeamForm({ team, onClose, onSubmit }: { team: Team | null; onClose: () 
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit((teamInput) => onSubmit(teamInput))} noValidate>
+    <Form className={styles.form} onSubmit={handleSubmit((teamInput) => onSubmit(teamInput))}>
       {!team && <p className={styles.note}>Nhóm mới có sẵn hai vai trò Trưởng nhóm (bạn, đủ mọi quyền) và Thành viên.</p>}
 
       {/* Tên nhóm và mã đứng cạnh nhau; điện thoại thì mỗi ô một dòng */}
@@ -108,6 +109,6 @@ function TeamForm({ team, onClose, onSubmit }: { team: Team | null; onClose: () 
           </Button>
         )}
       </div>
-    </form>
+    </Form>
   );
 }

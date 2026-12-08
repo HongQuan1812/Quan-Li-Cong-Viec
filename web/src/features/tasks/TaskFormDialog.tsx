@@ -42,6 +42,7 @@ import { taskKey } from './taskKey';
 import { TaskTextFields } from './TaskTextFields';
 import { TaskWorkGroupField } from './TaskWorkGroupField';
 import styles from './TaskFormDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Mở hộp: ô Thuộc nhóm chọn sẵn (Cá nhân: null), khung thời gian, nguồn chọn sẵn, đoạn trích nháp. */
 export interface TaskFormTarget {
@@ -193,7 +194,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const submitLabel = mode === 'propose' ? 'Thêm, chờ duyệt' : withPeople && plan.assignMode === 'signup' ? 'Mở đăng kí' : 'Thêm và giao';
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       {mode === 'personal' && <p className={styles.note}>Việc cá nhân: chỉ mình bạn thấy, bạn tự làm và tự theo dõi.</p>}
       {canCreate && mode === 'propose' && (
         <p className={styles.note}>Việc bạn thêm nằm ở Chờ duyệt. Phân công bạn chọn chưa có hiệu lực: người có quyền Duyệt và giao việc xem lại, đổi được, duyệt xong mới giao.</p>
@@ -244,6 +245,6 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
           {saving ? 'Đang lưu…' : submitLabel}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

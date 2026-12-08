@@ -38,6 +38,7 @@ import { ProfileFieldDialog } from '../profile/ProfileFieldDialog';
 import { ProfileValueDialog } from '../profile/ProfileValueDialog';
 import { InfoAnswerInput } from './InfoAnswerInput';
 import styles from './MemberInfoDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Lúc mở hộp: điền / bị chặn ở trang nhóm / tham gia nhóm (needsReview: phải chờ duyệt). */
 export type MyInfoPurpose = { kind: 'fill' } | { kind: 'gate' } | { kind: 'join'; needsReview: boolean };
@@ -262,7 +263,7 @@ function InfoForm({
 
   return (
     <>
-      <form className={styles.form} onSubmit={submit} noValidate>
+      <Form className={styles.form} onSubmit={submit}>
         {lead && <p className={styles.lead}>{lead}</p>}
         <InfoRowList
           rows={[
@@ -297,7 +298,7 @@ function InfoForm({
             </div>
           </>
         )}
-      </form>
+      </Form>
 
       {/* Hộp của trang Tôi chồng lên: thêm giá trị vào một trường / tạo trường mới, theo trường của nhóm đang điền.
           Đặt ngoài form: sự kiện gửi form của hộp chồng lên đi ngược cây React (qua portal), nằm trong thì form này cũng bị gửi */}

@@ -30,6 +30,7 @@ import { useToast } from '../../components/Toast';
 import { InfoAnswerInput } from '../teams/InfoAnswerInput';
 import { ProfileValueInput } from './ProfileValueInput';
 import styles from './ProfileDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Lỗi theo ô của hộp. */
 interface FieldFormErrors {
@@ -129,7 +130,7 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <div className={styles.grid2}>
         <Field label="Tên trường" required error={errors.label}>
           <input
@@ -176,6 +177,6 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
           {saving ? 'Đang lưu…' : field ? 'Lưu' : 'Thêm trường'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

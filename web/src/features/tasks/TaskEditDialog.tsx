@@ -17,6 +17,7 @@ import { TaskTextFields } from './TaskTextFields';
 import { TaskWorkGroupField } from './TaskWorkGroupField';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskFormDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Tên hộp: nút Sửa ở đầu trang · nút Sửa ở mục Nội dung của việc Chờ duyệt (như bản mẫu). */
 export type TaskEditTitle = 'Sửa công việc' | 'Sửa nội dung';
@@ -103,7 +104,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <TaskTextFields
         title={title}
         content={content}
@@ -148,6 +149,6 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
           Lưu
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

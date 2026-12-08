@@ -8,6 +8,7 @@ import { Modal } from '../../components/Modal';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskFormDialog.module.css';
+import { Form } from '../../components/Form';
 
 interface TaskReportDialogProps {
   /** việc cần báo cáo; đóng: null */
@@ -54,7 +55,7 @@ function TaskReportForm({ task, onClose }: { task: TaskDetail; onClose: () => vo
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <b>{task.title}</b>
       <Field label="Nội dung báo cáo" error={error} tag="div">
         <RichTextEditor
@@ -78,6 +79,6 @@ function TaskReportForm({ task, onClose }: { task: TaskDetail; onClose: () => vo
           Gửi báo cáo
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

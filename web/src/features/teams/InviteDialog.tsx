@@ -21,6 +21,7 @@ import { Field } from '../../components/Field';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import styles from './TeamDialog.module.css';
+import { Form } from '../../components/Form';
 
 interface InviteDialogProps {
   open: boolean;
@@ -83,7 +84,7 @@ function InviteForm({ team, access, onClose }: { team: Team; access: TeamAccess;
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit(sendInvite)} noValidate>
+    <Form className={styles.form} onSubmit={handleSubmit(sendInvite)}>
       <Field label="Gmail" required error={errors.email?.message}>
         <input type="email" autoComplete="off" spellCheck={false} placeholder="ten@gmail.com" aria-required="true" aria-invalid={!!errors.email} {...register('email')} />
       </Field>
@@ -106,6 +107,6 @@ function InviteForm({ team, access, onClose }: { team: Team; access: TeamAccess;
           Gửi lời mời
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

@@ -7,6 +7,7 @@ import { Field } from '../../components/Field';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import styles from './ProfileDialog.module.css';
+import { Form } from '../../components/Form';
 
 /**
  * Hộp sửa họ tên.
@@ -54,7 +55,7 @@ function NameForm({ currentName, onClose }: { currentName: string; onClose: () =
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu, đúng như trên CCCD" error={error ?? undefined}>
         <input autoComplete="name" value={name} aria-invalid={!!error} autoFocus onChange={(event) => setName(event.target.value)} />
       </Field>
@@ -66,6 +67,6 @@ function NameForm({ currentName, onClose }: { currentName: string; onClose: () =
           {updateName.isPending ? 'Đang lưu…' : 'Lưu'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

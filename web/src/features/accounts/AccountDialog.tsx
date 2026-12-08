@@ -21,6 +21,7 @@ import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { Modal } from '../../components/Modal';
 import { useAuth } from '../auth/useAuth';
 import styles from './AccountDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Ghi chú dưới ô Vai trò khi đổi được. */
 const ROLE_HINT = 'Admin quản lí tài khoản. Việc trong nhóm do nhóm tự đặt vai trò.';
@@ -132,7 +133,7 @@ function AccountForm({
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit((accountInput) => onSubmit(accountInput))} noValidate>
+    <Form className={styles.form} onSubmit={handleSubmit((accountInput) => onSubmit(accountInput))}>
       <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu, đúng như trên CCCD" error={errors.name?.message}>
         <input autoComplete="off" aria-required="true" aria-invalid={!!errors.name} {...register('name')} />
       </Field>
@@ -200,6 +201,6 @@ function AccountForm({
           <Button onClick={onClose}>Đóng</Button>
         )}
       </div>
-    </form>
+    </Form>
   );
 }

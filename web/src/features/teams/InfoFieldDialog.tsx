@@ -25,6 +25,7 @@ import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
 import { infoFieldUndoKey } from './useSettingsActions';
 import styles from './TeamDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Lỗi theo ô của hộp. */
 type FieldFormErrors = Partial<Record<'label' | 'kind' | 'options', string>>;
@@ -110,7 +111,7 @@ function InfoFieldForm({ teamId, field, onClose }: Omit<InfoFieldDialogProps, 'o
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <div className={styles.fieldTop}>
         <Field label="Tên trường" required error={errors.label}>
           <input
@@ -179,6 +180,6 @@ function InfoFieldForm({ teamId, field, onClose }: Omit<InfoFieldDialogProps, 'o
           {saving ? 'Đang lưu…' : field ? 'Lưu' : 'Thêm trường'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

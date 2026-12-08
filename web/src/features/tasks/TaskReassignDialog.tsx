@@ -10,6 +10,7 @@ import { TaskPeopleFields, type TaskPlanChange } from './TaskPlanFields';
 import { taskPlanDraftOf } from './taskPlanDraft';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskFormDialog.module.css';
+import { Form } from '../../components/Form';
 
 /**
  * Hộp Đổi người.
@@ -58,7 +59,7 @@ function TaskReassignForm({ task, onClose }: { task: TaskDetail; onClose: () => 
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <div>
         <b>{task.title}</b>
         <p className={styles.note}>Người mới được thêm vào phải tiếp nhận công việc.</p>
@@ -72,6 +73,6 @@ function TaskReassignForm({ task, onClose }: { task: TaskDetail; onClose: () => 
           Lưu
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

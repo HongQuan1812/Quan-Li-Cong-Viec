@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
 import { Modal } from '../../components/Modal';
 import styles from './TaskFormDialog.module.css';
+import { Form } from '../../components/Form';
 
 interface WorkGroupDialogProps {
   open: boolean;
@@ -63,7 +64,7 @@ function WorkGroupForm({ mine, workGroup, existing, onClose, onSubmit }: Omit<Wo
   }
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate>
+    <Form className={styles.form} onSubmit={submit}>
       <Field label="Tên nhóm công việc" required hint={hint} error={error}>
         <input
           autoComplete="off"
@@ -87,6 +88,6 @@ function WorkGroupForm({ mine, workGroup, existing, onClose, onSubmit }: Omit<Wo
           {workGroup ? 'Lưu' : 'Tạo'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

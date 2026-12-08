@@ -61,7 +61,7 @@ Không tô đỏ: × bỏ điều kiện lọc / sắp xếp, × gỡ tệp đan
 
 ## Form
 
-- Lỗi hiện **dưới ô** (chữ đỏ, viền đỏ), con trỏ tới ô sai đầu tiên. Không dùng bong bóng báo lỗi của trình duyệt.
+- Lỗi hiện **dưới ô** (chữ đỏ, viền đỏ); bấm gửi thì form tự cuộn tới ô sai đầu tiên và đưa con trỏ vào đó (mọi form dùng `Form` chung). Không dùng bong bóng báo lỗi của trình duyệt.
 - Dấu `*` đỏ ở ô bắt buộc.
 - Hàng nút cuối: Hủy · nút chính (chữ theo việc: "Thêm và giao", "Thêm, chờ duyệt", "Mở đăng kí", "Lưu nguồn"…).
 - Nội dung dài dùng ô soạn có định dạng: đậm, nghiêng, gạch chân, H1–H3, danh sách; gõ tắt kiểu Notion (`- `, `1. `, `# `).

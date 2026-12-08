@@ -53,10 +53,12 @@ export function Field({ label, required = false, hint, error, children, tag = 'l
     </>
   );
   return tag === 'div' ? (
-    <div className={styles.field} role="group" aria-labelledby={labelId}>
+    <div className={styles.field} role="group" aria-labelledby={labelId} data-invalid={error ? true : undefined}>
       {content}
     </div>
   ) : (
-    <label className={styles.field}>{content}</label>
+    <label className={styles.field} data-invalid={error ? true : undefined}>
+      {content}
+    </label>
   );
 }

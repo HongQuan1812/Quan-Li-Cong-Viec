@@ -41,6 +41,7 @@ import { FilePreview } from '../file-preview/FilePreview';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 import { ShareTeamChoices } from './ShareTeamChoices';
 import { TranscriptField } from './TranscriptField';
+import { Form } from '../../components/Form';
 
 /** Nhóm sở hữu, nhóm được chia sẻ của nguồn mới (ô Thuộc nhóm, Chia sẻ cho). */
 export type SourcePlacement = Pick<CreateSourceRequest, 'teamId' | 'sharedTeamIds'>;
@@ -145,7 +146,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
 
 
   return (
-    <form className={formStyles.form} onSubmit={submit} noValidate>
+    <Form className={formStyles.form} onSubmit={submit}>
       <FieldGroup title="Thông tin nguồn">
         <Field label="Tên nguồn" required error={errors.title}>
           <input
@@ -224,6 +225,6 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
           Lưu nguồn
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 import { ShareTeamChoices } from './ShareTeamChoices';
+import { Form } from '../../components/Form';
 
 interface ShareSourceDialogProps {
   /** nguồn đang chia sẻ; đóng: null */
@@ -50,7 +51,7 @@ function ShareSourceForm({ source, onClose, onSubmit }: ShareSourceDialogProps &
   }
 
   return (
-    <form className={formStyles.form} onSubmit={submit} noValidate>
+    <Form className={formStyles.form} onSubmit={submit}>
       <b>{source.title}</b>
       {teamsQuery.isPending ? <p>Đang tải các nhóm…</p> : teams.length ? <ShareTeamChoices label="Nhóm được chia sẻ" teams={teams} checked={checked} onChange={setChecked} /> : <p>Chưa có nhóm nào khác.</p>}
       <div className={formStyles.actions}>
@@ -61,6 +62,6 @@ function ShareSourceForm({ source, onClose, onSubmit }: ShareSourceDialogProps &
           Lưu
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

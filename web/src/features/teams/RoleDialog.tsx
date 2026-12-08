@@ -20,6 +20,7 @@ import { ChoiceList, ChoiceOption } from '../../components/ChoiceList';
 import { Field } from '../../components/Field';
 import { Modal } from '../../components/Modal';
 import styles from './TeamDialog.module.css';
+import { Form } from '../../components/Form';
 
 /** Ghi chú dưới các quyền: việc ai trong nhóm cũng làm được (như bản mẫu). */
 const EVERYONE_CAN =
@@ -80,7 +81,7 @@ function RoleForm({ team, role, onClose, onSubmit }: Omit<RoleDialogProps, 'open
   };
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit(save)} noValidate>
+    <Form className={styles.form} onSubmit={handleSubmit(save)}>
       <Field label="Tên vai trò" required error={errors.name?.message}>
         <input autoComplete="off" placeholder="VD: Phó nhóm" aria-invalid={!!errors.name} autoFocus {...register('name')} />
       </Field>
@@ -116,6 +117,6 @@ function RoleForm({ team, role, onClose, onSubmit }: Omit<RoleDialogProps, 'open
           {role ? 'Lưu' : 'Thêm vai trò'}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

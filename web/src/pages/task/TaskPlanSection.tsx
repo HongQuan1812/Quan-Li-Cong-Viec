@@ -13,6 +13,7 @@ import { useAuth } from '../../features/auth/useAuth';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from '../../features/tasks/TaskPlanFields';
 import { taskPlanDraftOf, taskPlanOf } from '../../features/tasks/taskPlanDraft';
 import styles from './TaskPage.module.css';
+import { Form } from '../../components/Form';
 
 /**
  * Câu gợi ý dưới tên khung.
@@ -90,7 +91,7 @@ export function TaskPlanSection({ task }: { task: TaskDetail }) {
         <h2>Dự kiến giao việc</h2>
         <p className={styles.hint}>{planHint(task, canEdit)}</p>
       </div>
-      <form className={styles.planForm} onSubmit={submit} noValidate>
+      <Form className={styles.planForm} onSubmit={submit}>
         <fieldset className={styles.planFields} disabled={!canEdit || pending}>
           <FieldGroup title="Phân công">
             <TaskPeopleFields draft={plan} onChange={changePlan} errors={errors} people={people} peopleRequired={false} />
@@ -111,7 +112,7 @@ export function TaskPlanSection({ task }: { task: TaskDetail }) {
             )}
           </div>
         )}
-      </form>
+      </Form>
     </section>
   );
 }
