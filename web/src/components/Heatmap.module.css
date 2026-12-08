@@ -1,0 +1,18 @@
+/* Lưới nhiệt (.heat của bản mẫu): tối đa 10 hàng rồi cuộn; tiêu đề cột, cột tên dính khi cuộn */
+.wrap{overflow:auto;max-height:calc(10 * 40px + 48px);scrollbar-width:thin}
+.heat{border-collapse:separate;border-spacing:4px;font-size:13px;min-width:100%}
+.heat th{font-weight:500;color:var(--muted);font-size:12px;text-align:center;white-space:nowrap;position:sticky;top:0;background:var(--surface)}
+.heat th small{display:block;font-size:11px;color:var(--faint)}
+.heat .name{text-align:left;font-size:13.5px;color:var(--fg);font-weight:500;position:sticky;left:0;background:var(--surface);min-width:10em}
+.heat thead .name{z-index:1;color:var(--muted);font-size:12px}
+.heat td{text-align:center;padding:0}
+.cell{display:inline-flex;align-items:center;justify-content:center;width:100%;min-width:44px;height:32px;border-radius:7px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--surface-2);color:var(--fg)}
+.l1{background:color-mix(in srgb,var(--s-reg-fg) 18%,var(--surface))}
+.l2{background:color-mix(in srgb,var(--s-reg-fg) 38%,var(--surface))}
+.l3{background:color-mix(in srgb,var(--s-reg-fg) 62%,var(--surface));color:var(--on-accent)}
+.l4{background:var(--s-reg-fg);color:var(--surface)}
+.total{font-variant-numeric:tabular-nums;min-width:5em}
+.dense{border-spacing:3px}
+.dense .cell{min-width:30px;height:30px;border-radius:6px}
+.scale{display:inline-flex;gap:3px;vertical-align:-2px}
+.scale .cell{width:14px;min-width:0;height:14px;border-radius:3px}

@@ -21,6 +21,7 @@ import { findListIds, findListPage, sortByIds, sqlCase, type ListSource } from '
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma, type Team, type TeamInfoField } from '../generated/prisma/client';
+import { openTaskCountSql } from '../tasks/task-list-source';
 import { MEMBER_INFO_INCLUDE, answerTextOf, groupAnswersByUser, missingRequiredCount, missingRequiredCountSql, usableAnswers, type MemberInfoRow } from './member-info-rows';
 import { buildMembersWorkbook, membersExportFileName, type MembersExportInfo } from './members-export';
 
@@ -59,7 +60,7 @@ export class MembersService {
 
   /**
    * Bảng thành viên của nhóm (cột theo MEMBER_LIST_FIELDS của shared). Cột Thông tin chỉ có giá trị khi người xem có quyền Xem thông tin thành viên
-   * và nhóm có trường thông tin; Việc chưa xong chưa có (bước 4g).
+   * và nhóm có trường thông tin.
    * @param team    nhóm
    * @param access  quyền của người xem
    * @returns       nguồn của danh sách
@@ -75,7 +76,7 @@ export class MembersService {
       fields: [
         { key: 'name', type: 'text', value: Prisma.sql`u.name` },
         { key: 'role', type: 'select', value: Prisma.sql`r.id`, label: Prisma.sql`r.name`, order: Prisma.sql`r.position`, optionsFromData: true },
-        { key: 'openTasks', type: 'number', value: Prisma.sql`NULL::int` },
+        { key: 'openTasks', type: 'number', value: openTaskCountSql(Prisma.sql`m."teamId"`, Prisma.sql`m."userId"`) },
         { key: 'info', type: 'select', value: info, label: sqlCase(info, { miss: 'Thiếu thông tin', ok: 'Đủ thông tin' }), order: showInfo ? missing : Prisma.sql`0` },
       ],
       defaultSorting: MEMBER_LIST_DEFAULT_SORTING,
@@ -91,11 +92,15 @@ export class MembersService {
    * @returns        các dòng
    */
   private async membersOf(team: Team, access: TeamAccess, userIds: readonly string[]): Promise<{ members: TeamMember[]; info: TeamInfo | null }> {
-    const [rows, managerCount, info] = await Promise.all([
+    const [rows, managerCount, info, openCounts] = await Promise.all([
       this.prisma.member.findMany({ where: { teamId: team.id, userId: { in: [...userIds] } }, include: { user: { select: { id: true, name: true, email: true } }, role: true } }),
       this.prisma.member.count({ where: { teamId: team.id, role: { permissions: { has: 'manage' } } } }),
       this.teamInfo(team.id, access, userIds),
+      this.prisma.$queryRaw<{ userId: string; count: number }[]>`
+        SELECT m."userId" AS "userId", ${openTaskCountSql(Prisma.sql`m."teamId"`, Prisma.sql`m."userId"`)} AS count FROM "Member" m
+        WHERE m."teamId" = ${team.id} AND m."userId" IN (${userIds.length ? Prisma.join(userIds) : Prisma.sql`NULL`})`,
     ]);
+    const openByUser = new Map(openCounts.map((row) => [row.userId, row.count]));
     const members = sortByIds(userIds, rows, (row) => row.userId).map(({ user, role }) => {
       const isOwner = team.ownerId === user.id;
       const isManager = role.permissions.includes('manage');
@@ -104,8 +109,7 @@ export class MembersService {
         role: { id: role.id, name: role.name, position: role.position },
         isOwner,
         isManager,
-        // Việc chưa xong: có ở bước 4g (người rời nhóm)
-        openTasks: null,
+        openTasks: openByUser.get(user.id) ?? 0,
         removeBlock: memberBlock({ isOwner, isManager }, managerCount),
         missingInfo: info?.fields.length ? missingRequiredCount(info.fields, info.answersByUser.get(user.id) ?? []) : null,
       };

@@ -115,7 +115,7 @@ export async function buildMembersWorkbook(exportInput: MembersExportInput): Pro
   // Từng thành viên
   exportInput.members.forEach((member, index) => {
     const infoCells = info ? [infoStateText(member), ...(info.cellsByUser.get(member.id) ?? info.fieldLabels.map(() => ''))] : [];
-    sheet.addRow([index + 1, member.isOwner ? `${member.name} (Chủ nhóm)` : member.name, member.email, member.role.name, member.openTasks ?? '', ...infoCells]);
+    sheet.addRow([index + 1, member.isOwner ? `${member.name} (Chủ nhóm)` : member.name, member.email, member.role.name, member.openTasks, ...infoCells]);
   });
 
   return Buffer.from(await workbook.xlsx.writeBuffer());

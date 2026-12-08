@@ -10,7 +10,7 @@ import { TaskFormDialog } from '../../features/tasks/TaskFormDialog';
 import { TaskListCard } from '../../features/tasks/TaskListCard';
 import { StatsButton, TaskStats, useTaskStatsLayout } from '../../features/tasks/TaskStats';
 import { useTaskListFields } from '../../features/tasks/useTaskListFields';
-import { useTaskListView } from '../../features/tasks/useTaskListView';
+import { teamTasksTableId, useTaskListView } from '../../features/tasks/useTaskListView';
 import { WorkGroupCard } from '../../features/tasks/WorkGroupCard';
 import { useTeamOutlet } from './teamOutlet';
 
@@ -32,7 +32,7 @@ export function TasksTab() {
 function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
   const scope = { teamId: team.id };
   const [formOpen, setFormOpen] = useState(false);
-  const view = useTaskListView(`team.${team.id}.tasks`);
+  const view = useTaskListView(teamTasksTableId(team.id));
   const fields = useTaskListFields(scope);
   const statsLayout = useTaskStatsLayout(false);
   // Nhóm thường: có quyền Duyệt và giao thì thêm và giao, không thì chờ duyệt

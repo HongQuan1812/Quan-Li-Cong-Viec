@@ -1,8 +1,10 @@
-/* Module nhóm API teams (nhóm), memberships (vào, ra nhóm), members (thẻ Thành viên), member-info (thông tin thành viên), team-settings (thẻ Thiết lập). TeamAccessGuard dùng lại ở các module sau (thành viên, việc, nguồn, tin).
+/* Module nhóm API teams (nhóm), memberships (vào, ra nhóm), members (thẻ Thành viên), member-work (khung Công việc theo thành viên), member-info (thông tin thành viên), team-settings (thẻ Thiết lập). TeamAccessGuard dùng lại ở các module sau (thành viên, việc, nguồn, tin).
    MembershipsController đứng trước để GET /teams/my-requests không bị /teams/:teamId bắt mất. */
 import { Module } from '@nestjs/common';
 import { MemberInfoController } from './member-info.controller';
 import { MemberInfoService } from './member-info.service';
+import { MemberWorkController } from './member-work.controller';
+import { MemberWorkService } from './member-work.service';
 import { MembersController } from './members.controller';
 import { MembersService } from './members.service';
 import { MembershipsController } from './memberships.controller';
@@ -14,8 +16,8 @@ import { TeamsController } from './teams.controller';
 import { TeamsService } from './teams.service';
 
 @Module({
-  controllers: [MembershipsController, MembersController, MemberInfoController, TeamSettingsController, TeamsController],
-  providers: [TeamsService, MembershipsService, MembersService, MemberInfoService, TeamSettingsService, TeamAccessGuard],
+  controllers: [MembershipsController, MembersController, MemberWorkController, MemberInfoController, TeamSettingsController, TeamsController],
+  providers: [TeamsService, MembershipsService, MembersService, MemberWorkService, MemberInfoService, TeamSettingsService, TeamAccessGuard],
   exports: [TeamAccessGuard],
 })
 export class TeamsModule {}

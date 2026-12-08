@@ -3,11 +3,35 @@
    Nhớ lại khi đi qua trang khác rồi quay lại (tableStateStore), như các bảng. */
 import { useEffect, useState } from 'react';
 import { readTableState, saveTableState } from '../../components/table/tableStateStore';
-import { createFilterGroup, quickFilterValue, toggleQuickFilter, toListFilters, type FilterGroup, type SortRules } from '../../components/table/tableTools';
+import { createFilterGroup, quickFilterValue, setQuickFilter, toggleQuickFilter, toListFilters, type FilterGroup, type SortRules } from '../../components/table/tableTools';
 import { useSearchText } from '../../components/table/useSearchText';
 
 /** Các cột có ô thống kê bấm để lọc (Theo trạng thái, Theo nhóm công việc, Theo nhóm): đang lọc theo một cột này thì nút Thống kê có chấm xanh. */
 const STATS_FILTER_KEYS = ['status', 'workGroup', 'team'];
+
+/**
+ * Tên riêng của Danh sách công việc ở thẻ Phân công của một nhóm (nhớ cách xem).
+ * @param teamId  id nhóm
+ * @returns       vd 'team.t1.tasks'
+ */
+export const teamTasksTableId = (teamId: string) => `team.${teamId}.tasks`;
+
+/**
+ * Đặt sẵn một điều kiện lọc cho danh sách trước khi sang trang đó (bấm tên một người ở khung Công việc theo thành viên → Phân công lọc việc người đó).
+ * Cách xem khác (chữ tìm, sắp xếp, điều kiện cột khác) giữ nguyên.
+ * @param tableId   tên riêng của danh sách
+ * @param fieldKey  cột, vd 'person'
+ * @param value     giá trị
+ */
+export function presetTaskListFilter(tableId: string, fieldKey: string, value: string): void {
+  const saved = readTableState(tableId);
+  saveTableState(tableId, {
+    query: saved?.query ?? '',
+    sorting: saved?.sorting ?? [],
+    filters: setQuickFilter(saved?.filters ?? createFilterGroup(), fieldKey, value),
+    pageIndex: 0,
+  });
+}
 
 /**
  * Cách xem Danh sách công việc.

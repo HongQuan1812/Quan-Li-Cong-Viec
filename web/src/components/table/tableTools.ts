@@ -179,8 +179,20 @@ export function quickFilterValue(group: FilterGroup, fieldKey: string): string |
  * @returns         nhóm lọc gốc mới
  */
 export function toggleQuickFilter(group: FilterGroup, fieldKey: string, value: string | null): FilterGroup {
-  const wasOn = quickFilterValue(group, fieldKey) === value;
+  if (quickFilterValue(group, fieldKey) !== value) return setQuickFilter(group, fieldKey, value);
+  return { ...group, children: group.children.filter((node) => isFilterGroup(node) || node.fieldKey !== fieldKey) };
+}
+
+/**
+ * Lọc một cột theo một giá trị ở tầng ngoài cùng (thay điều kiện cùng cột ở tầng đó), không bỏ khi đã đang lọc (setQuickFilter của bản mẫu,
+ * vd bấm tên một người ở khung Công việc theo thành viên).
+ * @param group     nhóm lọc gốc
+ * @param fieldKey  cột
+ * @param value     giá trị; null = "Trống"
+ * @returns         nhóm lọc gốc mới
+ */
+export function setQuickFilter(group: FilterGroup, fieldKey: string, value: string | null): FilterGroup {
   const others = group.children.filter((node) => isFilterGroup(node) || node.fieldKey !== fieldKey);
   const rule = value === null ? createFilterRule(fieldKey, 'empty') : { ...createFilterRule(fieldKey), value };
-  return { ...group, children: wasOn ? others : [...others, rule] };
+  return { ...group, children: [...others, rule] };
 }

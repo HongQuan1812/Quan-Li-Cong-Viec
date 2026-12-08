@@ -58,8 +58,8 @@ export const TeamMemberSchema = z.object({
   isOwner: z.boolean(),
   /** vai trò có quyền Quản lí nhóm (biết đổi vai trò có làm nhóm hết người quản lí không) */
   isManager: z.boolean(),
-  /** số việc người đó thực hiện hoặc theo dõi, chưa xong; chưa có Công việc (bước 4): null, hiện "—" */
-  openTasks: z.number().int().min(0).nullable(),
+  /** số việc người đó thực hiện hoặc theo dõi, chưa xong (Đã giao, Đang làm) */
+  openTasks: z.number().int().min(0),
   /** không bỏ khỏi nhóm được: chủ nhóm, người quản lí cuối cùng (nút Bỏ khỏi nhóm khóa kèm lí do); còn lại null */
   removeBlock: z.enum(MEMBER_BLOCKS).nullable(),
   /** số trường bắt buộc chưa điền (cột Thông tin: Đủ / Thiếu N); không có quyền Xem thông tin thành viên, hoặc nhóm không yêu cầu gì: null */

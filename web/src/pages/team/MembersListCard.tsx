@@ -1,5 +1,5 @@
 /* Khung Danh sách thành viên ở thẻ Thành viên (theo members.js của bản mẫu, docs 08).
-   Bảng: Họ tên (nhãn Chủ nhóm, Bạn), Vai trò, Việc chưa xong ("—" tới bước 4), Thông tin (Đủ / Thiếu N: quyền Xem thông tin thành viên, nhóm có yêu cầu thông tin),
+   Bảng: Họ tên (nhãn Chủ nhóm, Bạn), Vai trò, Việc chưa xong (Đã giao, Đang làm), Thông tin (Đủ / Thiếu N: quyền Xem thông tin thành viên, nhóm có yêu cầu thông tin),
    link Điền thông tin (dòng của mình) / Xem thông tin (quyền Xem thông tin thành viên), nút ⋯; tìm / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định xếp theo vai trò rồi họ tên.
    Nút ⋯: Đổi vai trò (Quản lí nhóm), Chuyển chủ nhóm (chủ nhóm, dòng người khác), Bỏ khỏi nhóm (Quản lí nhóm; chủ nhóm, người quản lí cuối cùng thì khóa kèm lí do).
    Xuất Excel: các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang (có quyền Xem thông tin thành viên: kèm thông tin); không dòng nào khớp thì nút khóa. */
@@ -37,6 +37,7 @@ import { useUndoable } from '../../features/undo/UndoProvider';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { EMPTY_TEXT } from '../../lib/format';
 import { saveToDevice } from '../../lib/saveToDevice';
+import { SheetIcon } from '../../components/table/icons';
 import tableStyles from '../../components/table/table.module.css';
 import styles from './MembersTab.module.css';
 import { ListCard } from '../../components/ListCard';
@@ -131,10 +132,7 @@ export function MembersListCard({
       title={total ? 'Các dòng đang khớp tìm kiếm, bộ lọc' : MEMBER_MESSAGES.exportEmpty}
       onClick={() => void exportExcel()}
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <rect x="3" y="3" width="18" height="18" rx="2" />
-        <path d="M3 9h18M3 15h18M9 3v18" />
-      </svg>
+      <SheetIcon />
       Xuất Excel
     </Button>
   );
@@ -299,7 +297,7 @@ function MemberRow({
           <Highlight text={displayText(roleField!, member)} query={query} />
         </span>
       </td>
-      <td>{openTasks || <span className={tableStyles.dash}>{EMPTY_TEXT}</span>}</td>
+      <td>{openTasks}</td>
       {showInfo && (
         <td>
           {member.missingInfo === null ? (

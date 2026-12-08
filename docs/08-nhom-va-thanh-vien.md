@@ -65,7 +65,7 @@ Nhóm công khai         │                                         │
 |---|---|
 | Họ tên | Kèm nhãn Bạn, Chủ nhóm |
 | Vai trò | |
-| Việc chưa xong | Số việc người đó thực hiện hoặc theo dõi, chưa xong |
+| Việc chưa xong | Số việc người đó thực hiện hoặc theo dõi, chưa xong (Đã giao, Đang làm; như khung Theo nhóm của Việc của tôi) |
 | Thông tin | Chỉ khi có `viewInfo`: **Đủ** / **Thiếu N** (nhóm không yêu cầu gì: —) |
 
 - Ô thao tác: link **Xem thông tin** (`viewInfo`) / **Điền thông tin** (dòng của mình, không cần quyền); nút **⋯** gồm Đổi vai trò (`manage`), Chuyển chủ nhóm (chủ nhóm, dòng người khác), Bỏ khỏi nhóm (`manage`; chủ nhóm, người quản lí cuối cùng thì khóa kèm lí do). Không có mục nào thì không có nút ⋯.

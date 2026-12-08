@@ -23,7 +23,7 @@ import { MembersService } from './members.service';
 import { CurrentTeam, RequireTeam, type TeamContext } from './team-access.guard';
 
 /** Kiểu nội dung file .xlsx. */
-const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+export const XLSX_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 @ApiTags('members')
 @Controller()

@@ -1,4 +1,4 @@
-/* Nút công cụ của bảng (Sắp xếp, Lọc) kèm bảng nổi bên dưới.
+/* Nút công cụ của bảng (Sắp xếp, Lọc; ô chọn nhiều PickMenu) kèm bảng nổi bên dưới.
    Bảng nổi canh mép phải theo nút; nút nằm gần mép trái mà bảng rộng hơn chỗ trống thì đẩy bảng sang phải cho nằm gọn trong màn hình.
    Bấm ra ngoài hoặc Esc thì đóng. */
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
@@ -11,9 +11,14 @@ const VIEWPORT_MARGIN_PX = 16;
 interface ToolPopoverProps {
   /** Chữ trên nút, vd "Sắp xếp"; cũng là tên của bảng nổi cho trình đọc màn hình */
   label: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   /** Số đang áp dụng (số dòng sắp xếp, số điều kiện lọc); 0 thì không hiện số và nút không tô màu */
-  count: number;
+  count?: number;
+  /** Tùy chọn: nội dung nút thay cho biểu tượng + chữ + số (PickMenu: "Việc: Tất cả việc ⌄"), nút tô màu khi on */
+  trigger?: { content: ReactNode; on: boolean; title?: string };
+  /** Tùy chọn: lớp thêm cho khung bọc, cho bảng nổi */
+  className?: string;
+  popoverClassName?: string;
   open: boolean;
   /** Bấm nút: mở nếu đang đóng, đóng nếu đang mở */
   onToggle: () => void;
@@ -30,7 +35,7 @@ interface ToolPopoverProps {
  * @param props  xem ToolPopoverProps
  * @returns      nút và (khi mở) bảng nổi
  */
-export function ToolPopover({ label, icon, count, open, onToggle, onClose, wide = false, children }: ToolPopoverProps) {
+export function ToolPopover({ label, icon, count = 0, trigger, className = '', popoverClassName = '', open, onToggle, onClose, wide = false, children }: ToolPopoverProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -70,21 +75,28 @@ export function ToolPopover({ label, icon, count, open, onToggle, onClose, wide 
   });
 
   return (
-    <div className={styles.popWrap} ref={wrapRef}>
+    <div className={`${styles.popWrap} ${className}`} ref={wrapRef}>
       <button
         ref={buttonRef}
         type="button"
-        className={`${styles.toolButton} ${count ? styles.toolButtonOn : ''}`}
+        className={`${styles.toolButton} ${(trigger ? trigger.on : count) ? styles.toolButtonOn : ''}`}
         aria-haspopup="dialog"
         aria-expanded={open}
+        title={trigger?.title}
         onClick={onToggle}
       >
-        {icon}
-        {label}
-        {count > 0 && <span className={styles.count}>{count}</span>}
+        {trigger ? (
+          trigger.content
+        ) : (
+          <>
+            {icon}
+            {label}
+            {count > 0 && <span className={styles.count}>{count}</span>}
+          </>
+        )}
       </button>
       {open && (
-        <div ref={popoverRef} className={`${styles.popover} ${wide ? styles.popoverWide : ''}`} role="dialog" aria-label={label}>
+        <div ref={popoverRef} className={`${styles.popover} ${wide ? styles.popoverWide : ''} ${popoverClassName}`} role="dialog" aria-label={label}>
           {children}
         </div>
       )}

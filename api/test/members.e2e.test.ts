@@ -1,4 +1,4 @@
-/* Test nhóm API members (thẻ Thành viên): bảng thành viên, Xuất Excel, đổi vai trò. Cần database đã migrate và seed (nhóm mẫu t1–t4).
+/* Test nhóm API members (thẻ Thành viên): bảng thành viên (kèm Việc chưa xong), Xuất Excel, đổi vai trò, khung Công việc theo thành viên. Cần database đã migrate và seed (nhóm mẫu t1–t4).
    Nhóm mẫu chỉ đọc; đổi vai trò thử trên nhóm do tài khoản test tạo (xóa khi xong). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -7,13 +7,18 @@ import request from 'supertest';
 import {
   COMMON_MESSAGES,
   MEMBER_MESSAGES,
+  MEMBER_WORK_MESSAGES,
   MEMBERSHIP_MESSAGES,
+  MemberWorkResponseSchema,
   TEAM_PERMISSION_MESSAGES,
   TeamMembersResponseSchema,
   TeamSchema,
   listQueryParams,
+  memberWorkPath,
   membersExportPath,
+  vietnamNow,
   type ListQuery,
+  type MemberWorkQuery,
 } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
@@ -69,7 +74,7 @@ describe('members', () => {
     expect(page.members.map((member) => member.role.name)).toEqual(['Trưởng phòng', 'Trưởng phòng', 'Người phê duyệt', 'Chuyên viên', 'Chuyên viên']);
     expect(page.filterOptions.role?.map((option) => option.label)).toEqual(['Trưởng phòng', 'Người phê duyệt', 'Chuyên viên']);
     const owner = page.members.find((member) => member.id === 'u2');
-    expect(owner).toMatchObject({ isOwner: true, isManager: true, removeBlock: 'owner', openTasks: null });
+    expect(owner).toMatchObject({ isOwner: true, isManager: true, removeBlock: 'owner' });
     expect(page.members.find((member) => member.id === 'u1')?.removeBlock).toBeNull();
 
     // Tìm theo vai trò; lọc Vai trò = Người phê duyệt
@@ -82,6 +87,21 @@ describe('members', () => {
     // Tham số sai: 422; người ngoài nhóm: 404
     expect((await call(viewer, 'get', '/t1/members?sort=khongco:asc').expect(422)).body.message).toBe(COMMON_MESSAGES.listQuery);
     await call(await loginAs(app, 'u7'), 'get', '/t1/members').expect(404);
+  });
+
+  it('Việc chưa xong: số việc Đã giao / Đang làm người đó theo dõi hoặc thực hiện; sắp xếp được', async () => {
+    const viewer = await loginAs(app, 'u4');
+    const prisma = app.get(PrismaService);
+    const page = await membersPage(viewer, 't1', { sort: [{ id: 'openTasks', desc: true }] });
+    for (const member of page.members) {
+      const expected = await prisma.task.count({
+        where: { teamId: 't1', status: { in: ['assigned', 'doing'] }, OR: [{ followerId: member.id }, { doers: { some: { userId: member.id } } }] },
+      });
+      expect(member.openTasks, member.name).toBe(expected);
+    }
+    expect(page.members.some((member) => member.openTasks > 0)).toBe(true);
+    const counts = page.members.map((member) => member.openTasks);
+    expect(counts).toEqual([...counts].sort((first, second) => second - first));
   });
 
   it('Xuất Excel: đúng các dòng đang khớp, đầu sheet ghi tìm kiếm; không dòng nào khớp thì 422', async () => {
@@ -148,5 +168,35 @@ describe('members', () => {
     await app.get(PrismaService).role.update({ where: { id: memberRole!.id }, data: { permissions: [] } });
     expect((await call(owner.cookie, 'get', `/${team.id}/members`).expect(403)).body.message).toBe(TEAM_PERMISSION_MESSAGES.viewMembers);
     await call(owner.cookie, 'get', `/${team.id}/members/export`).expect(403);
+  });
+
+  it('Công việc theo thành viên: mỗi thành viên một hàng, cột theo kì; Xuất Excel sheet Tổng + mỗi việc; tham số sai, chưa chọn việc thì 422', async () => {
+    const viewer = await loginAs(app, 'u4');
+    const query: MemberWorkQuery = { view: 'year', date: vietnamNow().slice(0, 10), byDay: false, role: 'both', status: 'all', tasks: null };
+    const table = MemberWorkResponseSchema.parse((await download(viewer, memberWorkPath('table', 't1', query)).expect(200)).body);
+    expect(table.cols).toHaveLength(12);
+    expect(table.rows).toHaveLength(await app.get(PrismaService).member.count({ where: { teamId: 't1' } }));
+    expect(table.names.length).toBeGreaterThan(0);
+    expect(table.rows.map((row) => row.total)).toEqual(table.rows.map((row) => row.total).sort((first, second) => second - first));
+
+    // Xuất Excel một việc: sheet Tổng và sheet của việc đó
+    const [name] = table.names;
+    const response = await download(viewer, memberWorkPath('export', 't1', { ...query, tasks: [name!] }))
+      .buffer(true)
+      .parse((res, done) => {
+        const chunks: Buffer[] = [];
+        res.on('data', (chunk: Buffer) => chunks.push(chunk));
+        res.on('end', () => done(null, Buffer.concat(chunks)));
+      })
+      .expect(200);
+    expect(response.headers['content-disposition']).toContain(`cong-viec-theo-thanh-vien-phong-dao-tao-${query.date.slice(0, 4)}.xlsx`);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(response.body as Parameters<typeof workbook.xlsx.load>[0]);
+    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['Tổng', name!.slice(0, 31).trimEnd()]);
+
+    // Sai tham số, chưa chọn việc, người ngoài nhóm
+    expect((await download(viewer, `/teams/t1/member-work?view=day`).expect(422)).body.message).toBe(MEMBER_WORK_MESSAGES.badQuery);
+    expect((await download(viewer, memberWorkPath('export', 't1', { ...query, tasks: [] })).expect(422)).body.message).toBe(MEMBER_WORK_MESSAGES.exportNoPick);
+    await download(await loginAs(app, 'u7'), memberWorkPath('table', 't1', query)).expect(404);
   });
 });

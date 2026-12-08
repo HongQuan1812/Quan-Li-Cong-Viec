@@ -1,7 +1,7 @@
 /* Thẻ Thành viên của nhóm (theo members.js của bản mẫu, docs 08). Bước 3b: khung Chờ xử lí và nút Mời thành viên.
    Chờ xử lí: xin vào, xin rời (người duyệt: Duyệt / Từ chối), lời mời chưa nhận (người mời, người duyệt: Hủy lời mời); chỉ hiện khi có việc chờ; cuộn tới đâu tải tới đó.
    Người chỉ mời / duyệt được mà không xem được danh sách: thẻ chỉ có khung Chờ xử lí (không có gì thì báo trống), nút Mời ở khung này.
-   Xem được danh sách: khung Danh sách thành viên (MembersListCard: bảng, nút ⋯, Xuất Excel), nút Mời thành viên ở khung đó.
+   Xem được danh sách: khung Danh sách thành viên (MembersListCard: bảng, nút ⋯, Xuất Excel), nút Mời thành viên ở khung đó; khung Công việc theo thành viên (MemberWorkCard).
    Thông tin thành viên: Xem thông tin người xin vào (người duyệt, nhóm có yêu cầu thông tin), Xem thông tin / Điền thông tin ở bảng; hai hộp đặt ở đây. */
 import { useMemo, useState } from 'react';
 import { Navigate } from 'react-router';
@@ -31,6 +31,7 @@ import { requestUndoKey, useMembershipActions } from '../../features/teams/useMe
 import { useUndoable } from '../../features/undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
 import tableStyles from '../../components/table/table.module.css';
+import { MemberWorkCard } from './MemberWorkCard';
 import { MembersListCard } from './MembersListCard';
 import styles from './MembersTab.module.css';
 import { ListCard } from '../../components/ListCard';
@@ -99,6 +100,9 @@ export function MembersTab() {
       {seesList && (
         <MembersListCard team={team} access={access} inviteButton={inviteButton} onViewInfo={setViewing} onFillInfo={() => setFilling(true)} />
       )}
+
+      {/* Công việc theo thành viên: cùng quyền với danh sách */}
+      {seesList && <MemberWorkCard teamId={team.id} />}
 
       <InviteDialog open={inviting} team={team} access={access} onClose={() => setInviting(false)} />
       <MemberInfoViewDialog teamId={team.id} teamName={team.name} person={viewing} onClose={() => setViewing(null)} />

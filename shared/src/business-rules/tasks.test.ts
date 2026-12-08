@@ -278,10 +278,11 @@ describe('sửa, đổi người, xóa việc', () => {
   it('sửa: việc chưa xong; người duyệt, người thêm việc (không phải việc AI); người theo dõi như người thực hiện, không sửa', () => {
     expect(canEditTask(false, doing, 'an')).toBe(true);
     expect(canEditTask(false, { ...doing, createdBy: { id: 'dung' } }, 'an')).toBe(false);
-    expect(canEditTask(false, { ...doing, follower: { id: 'dung' } }, 'an')).toBe(true);
+    const followedByDung = { ...doing, follower: { id: 'dung' } };
+    expect(canEditTask(false, followedByDung, 'an')).toBe(true);
     expect(canEditTask(true, doing, 'dung')).toBe(true);
     expect(canEditTask(false, doing, 'binh')).toBe(false);
-    expect(canEditTask(false, { ...doing, ai: true, follower: null }, 'an')).toBe(false);
+    expect(canEditTask(false, { ...doing, ai: true }, 'an')).toBe(false);
     expect(canEditTask(true, { ...doing, status: 'done' }, 'an')).toBe(false);
   });
 
@@ -383,7 +384,8 @@ describe('người rời nhóm: giao lại', () => {
   it('đang chờ giao lại như Chờ duyệt thường: người thêm, người duyệt sửa, đổi phân công; người còn lại chỉ xem; mục Báo cáo tiến độ vẫn hiện, chưa gửi được', () => {
     expect(canEditTask(false, regive, 'dung')).toBe(true);
     expect(canEditTask(true, regive, 'em')).toBe(true);
-    expect(canEditTask(false, { ...regive, follower: { id: 'binh' } }, 'binh')).toBe(false);
+    const followedByBinh = { ...regive, follower: { id: 'binh' } };
+    expect(canEditTask(false, followedByBinh, 'binh')).toBe(false);
     expect(canEditTaskPlan(false, regive, 'dung')).toBe(true);
     expect(canEditTaskPlan(true, regive, 'em')).toBe(true);
     expect(canEditTaskPlan(false, regive, 'binh')).toBe(false);

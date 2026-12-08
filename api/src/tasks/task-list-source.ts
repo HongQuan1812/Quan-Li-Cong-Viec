@@ -222,6 +222,16 @@ export function withListGroup(filters: ListFilterGroup, group: TaskListGroup | u
 }
 
 /**
+ * Số việc chưa xong (Đã giao, Đang làm) một người thực hiện hoặc theo dõi ở một nhóm (cột Việc chưa xong ở bảng Thành viên; cùng luật với khung Theo nhóm).
+ * @param teamId  biểu thức id nhóm
+ * @param userId  biểu thức id người
+ * @returns       biểu thức số
+ */
+export const openTaskCountSql = (teamId: Prisma.Sql, userId: Prisma.Sql) => Prisma.sql`(SELECT count(*)::int FROM "Task" o
+  WHERE o."teamId" = ${teamId} AND o.status IN ('assigned', 'doing')
+    AND (o."followerId" = ${userId} OR EXISTS (SELECT 1 FROM "TaskDoer" od WHERE od."taskId" = o.id AND od."userId" = ${userId})))`;
+
+/**
  * Số việc chưa xong mình thực hiện hoặc theo dõi (đã giao, đang làm) ở từng nhóm, theo trạng thái hiện (khung Theo nhóm của Việc của tôi).
  * @param db      kết nối
  * @param source  nguồn Việc của tôi
