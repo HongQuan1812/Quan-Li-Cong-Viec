@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
+import { SOURCE_MESSAGES, sourceFormErrors } from '../api-contract/sources';
+import { fileExtLabel, formatFileSize, sourceTypeOf } from './sources';
+
+describe('sourceTypeOf, fileExtLabel', () => {
+  it('loại nguồn theo đuôi tệp, không phân biệt hoa thường', () => {
+    expect(sourceTypeOf('Kết luận.PDF')).toBe('text');
+    expect(sourceTypeOf('hop.m4a')).toBe('audio');
+    expect(sourceTypeOf('anh.JPEG')).toBe('image');
+    expect(sourceTypeOf('ghi-chu.txt')).toBeNull();
+    expect(sourceTypeOf('khong-duoi')).toBeNull();
+  });
+
+  it('nhãn đuôi tệp in hoa; không có đuôi ghi TỆP', () => {
+    expect(fileExtLabel('a.docx')).toBe('DOCX');
+    expect(fileExtLabel('README')).toBe('TỆP');
+  });
+
+  it('cỡ tệp', () => {
+    expect(formatFileSize(248000)).toBe('242 KB');
+    expect(formatFileSize(1680000)).toBe('1.6 MB');
+  });
+});
+
+describe('sourceFormErrors', () => {
+  const filled = { title: 'Kết luận', issuer: 'Phòng Đào tạo', date: '2026-12-01T08:00', summary: EMPTY_RICH_TEXT_DOC };
+
+  it('thêm: tên, chủ thể, ngày, tệp bắt buộc; tóm tắt không bắt buộc', () => {
+    expect(sourceFormErrors({ title: ' ', issuer: '', date: '', summary: EMPTY_RICH_TEXT_DOC }, null, true)).toEqual({
+      title: SOURCE_MESSAGES.titleRequired,
+      issuer: SOURCE_MESSAGES.issuerRequired,
+      date: SOURCE_MESSAGES.dateRequired,
+      file: SOURCE_MESSAGES.fileRequired,
+    });
+    expect(sourceFormErrors(filled, { name: 'a.pdf', size: 10 }, true)).toEqual({ file: undefined });
+  });
+
+  it('sửa: không đổi tệp thì không cần tệp; ngày sai, tệp sai định dạng, quá cỡ', () => {
+    expect(sourceFormErrors(filled, null, false)).toEqual({});
+    expect(sourceFormErrors({ ...filled, date: '2026-02-30T08:00' }, null, false).date).toBe(SOURCE_MESSAGES.dateInvalid);
+    expect(sourceFormErrors(filled, { name: 'a.txt', size: 10 }, false).file).toBe(SOURCE_MESSAGES.fileType('a.txt'));
+    expect(sourceFormErrors(filled, { name: 'a.mp3', size: 51 * 1048576 }, false).file).toBe(SOURCE_MESSAGES.fileTooBig('a.mp3'));
+  });
+});

@@ -21,6 +21,7 @@ export const TEAM_PERMISSION_MESSAGES = {
   viewMembers: 'Bạn cần quyền Xem thành viên để làm việc này.',
   membersTab: 'Bạn cần quyền Xem thành viên, Mời thành viên hoặc Duyệt thành viên để làm việc này.',
   settings: 'Bạn cần quyền Sửa thiết lập để làm việc này.',
+  sources: 'Bạn cần quyền Xem nguồn, Thêm, sửa nguồn hoặc Chia sẻ nguồn để làm việc này.',
 } as const;
 
 /**

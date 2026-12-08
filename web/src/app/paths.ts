@@ -81,3 +81,15 @@ export const TASK_ROUTE = '/viec/:taskId';
 export function taskPagePath(taskId: number): string {
   return `/viec/${taskId}`;
 }
+
+/** Đường dẫn khai báo trong router của trang nguồn (như #nguon/s1 của bản mẫu). */
+export const SOURCE_ROUTE = '/nguon/:sourceId';
+
+/**
+ * Đường dẫn trang một nguồn.
+ * @param sourceId  id nguồn
+ * @returns         vd '/nguon/s1'
+ */
+export function sourcePagePath(sourceId: string): string {
+  return `/nguon/${encodeURIComponent(sourceId)}`;
+}

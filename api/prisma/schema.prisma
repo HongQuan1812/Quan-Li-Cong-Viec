@@ -46,6 +46,8 @@ model User {
   taskReads          TaskRead[]
   // Nhóm công việc của tôi mình gắn cho việc của nhóm
   taskMyWorkGroups   TaskMyWorkGroup[]
+  // Nguồn mình thêm
+  createdSources     Source[]            @relation("SourceCreatedBy")
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -162,6 +164,8 @@ model Team {
   tasks       Task[]
   // Nhóm công việc của nhóm (nhóm cá nhân: nhóm công việc của tôi)
   workGroups  WorkGroup[]
+  // Nguồn nhóm sở hữu (Thuộc nhóm)
+  sources     Source[]
 
   @@index([visibility])
 }
@@ -357,14 +361,14 @@ model Task {
 
 // Người thực hiện của việc (ít nhất một người khi đã giao), kèm mốc tiếp nhận, báo xong phần việc
 model TaskDoer {
-  taskId     Int
-  task       Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  acceptedAt DateTime? @db.Timestamptz(3)
-  finishedAt DateTime? @db.Timestamptz(3)
+  taskId         Int
+  task           Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  acceptedAt     DateTime? @db.Timestamptz(3)
+  finishedAt     DateTime? @db.Timestamptz(3)
   // Thứ tự lúc giao
-  position   Int
+  position       Int
   // Lí do được xếp khi Chốt người (docs 05), vd "2 buổi trong tháng · đăng kí 01/12 08:10"; giao cho người: null
   arrangedReason String?
 
@@ -510,4 +514,49 @@ model TaskRead {
 
   @@id([taskId, userId])
   @@index([userId])
+}
+
+// Loại nguồn: tính theo đuôi tệp gốc (sourceTypeOf của shared)
+enum SourceType {
+  text
+  audio
+  image
+}
+
+// Nguồn (docs 06): mỗi nguồn một tệp gốc. Nhóm sở hữu không đổi sau khi thêm
+model Source {
+  id          String     @id
+  teamId      String
+  team        Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title       String
+  type        SourceType
+  // Chủ thể ban hành, ngày ban hành
+  issuer      String
+  date        DateTime   @db.Timestamptz(3)
+  // Nội dung tóm tắt: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared); không bắt buộc
+  summary     Json
+  fileId      String     @unique
+  file        FileObject @relation(fields: [fileId], references: [id])
+  // Người thêm; tài khoản đã xóa: null
+  createdById String?
+  createdBy   User?      @relation("SourceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([teamId])
+}
+
+// Tệp lưu ở ổ đĩa máy chủ (như Cổng xử lí đơn). Mất tệp không lưu: máy chủ biết khi đọc tệp
+model FileObject {
+  id          String    @id
+  name        String
+  sizeBytes   Int
+  // Đường dẫn tương đối trong thư mục UPLOAD_DIR
+  storagePath String
+  // Mã băm SHA-256 lúc tải lên, để biết tệp trên máy chủ đã bị sửa (Tệp đã sửa)
+  sha256      String
+  // Lúc máy chủ thấy tệp khác mã băm lúc tải lên; chưa thấy: null
+  changedAt   DateTime? @db.Timestamptz(3)
+  uploadedAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  source Source?
 }

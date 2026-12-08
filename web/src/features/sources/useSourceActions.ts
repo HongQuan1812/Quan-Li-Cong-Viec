@@ -1,0 +1,68 @@
+/* Thêm, sửa nguồn chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ở trang (không ở form) vì form đóng ngay khi bấm Lưu nguồn. */
+import { useNavigate } from 'react-router';
+import { SOURCE_MESSAGES, type CreateSourceRequest, type EditSourceRequest } from '@qlcv/shared';
+import { useCreateSource, useUpdateSource } from '../../api/sources';
+import { sourcePagePath } from '../../app/paths';
+import { useToast } from '../../components/Toast';
+import { useUndoable } from '../undo/UndoProvider';
+
+/**
+ * Các thao tác ghi nguồn.
+ * @returns  scheduleCreate, scheduleSave
+ */
+export function useSourceActions() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const undoable = useUndoable();
+  const createSource = useCreateSource();
+  const updateSource = useUpdateSource();
+
+  /**
+   * Gửi, báo kết quả.
+   * @param request  gọi API
+   * @param done     câu báo khi xong
+   * @returns        nguồn vừa ghi; lỗi: null (đã báo đỏ)
+   */
+  async function send<Result>(request: () => Promise<Result>, done: string): Promise<Result | null> {
+    try {
+      const result = await request();
+      toast(done, 'success');
+      return result;
+    } catch (error) {
+      toast(error instanceof Error ? error.message : SOURCE_MESSAGES[422], 'error');
+      return null;
+    }
+  }
+
+  /**
+   * Thêm nguồn; thêm xong thì mở trang nguồn (như tạo nhóm).
+   * @param sourceInput  các ô, nhóm ở Thuộc nhóm
+   * @param file         tệp gốc
+   */
+  const scheduleCreate = (sourceInput: CreateSourceRequest, file: File) =>
+    undoable.run({
+      key: `them-nguon:${Date.now()}`,
+      message: `Thêm nguồn ${sourceInput.title.trim()}`,
+      perform: async () => {
+        const created = await send(() => createSource.mutateAsync({ sourceInput, file }), SOURCE_MESSAGES.created);
+        if (created) navigate(sourcePagePath(created.id));
+      },
+    });
+
+  /**
+   * Sửa nguồn.
+   * @param sourceId     id nguồn
+   * @param sourceInput  các ô
+   * @param file         tệp gốc mới; giữ tệp cũ: null
+   */
+  const scheduleSave = (sourceId: string, sourceInput: EditSourceRequest, file: File | null) =>
+    undoable.run({
+      key: `sua-nguon:${sourceId}`,
+      message: `Lưu nguồn ${sourceInput.title.trim()}`,
+      perform: async () => {
+        await send(() => updateSource.mutateAsync({ sourceId, sourceInput, file }), SOURCE_MESSAGES.saved);
+      },
+    });
+
+  return { scheduleCreate, scheduleSave };
+}

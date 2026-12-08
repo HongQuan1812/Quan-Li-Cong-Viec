@@ -10,12 +10,15 @@ import { MyTasksPage } from '../pages/my-tasks/MyTasksPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
 import { MembersTab } from '../pages/team/MembersTab';
 import { SettingsTab } from '../pages/team/SettingsTab';
+import { SourcesTab } from '../pages/team/SourcesTab';
+import { SourcePage } from '../pages/source/SourcePage';
+import { MySourcesPage } from '../pages/sources/MySourcesPage';
 import { TasksTab } from '../pages/team/TasksTab';
 import { TaskPage } from '../pages/task/TaskPage';
 import { TeamPage, TeamTabPlaceholder } from '../pages/team/TeamPage';
 import { TeamsPage } from '../pages/teams/TeamsPage';
 import { AppLayout } from './AppLayout';
-import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, TASK_ROUTE, TEAM_ROUTE, TEAM_TAB_SEGMENT, TEAM_TABS } from './paths';
+import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, SOURCE_ROUTE, TASK_ROUTE, TEAM_ROUTE, TEAM_TAB_SEGMENT, TEAM_TABS } from './paths';
 
 export const router = createHashRouter([
   { path: LOGIN_PATH, element: <LoginPage /> },
@@ -35,11 +38,23 @@ export const router = createHashRouter([
         element: <TeamPage />,
         children: TEAM_TABS.map((tab) => {
           const element =
-            tab === 'tasks' ? <TasksTab /> : tab === 'members' ? <MembersTab /> : tab === 'settings' ? <SettingsTab /> : <TeamTabPlaceholder tab={tab} />;
+            tab === 'tasks' ? (
+              <TasksTab />
+            ) : tab === 'members' ? (
+              <MembersTab />
+            ) : tab === 'sources' ? (
+              <SourcesTab />
+            ) : tab === 'settings' ? (
+              <SettingsTab />
+            ) : (
+              <TeamTabPlaceholder tab={tab} />
+            );
           return TEAM_TAB_SEGMENT[tab] ? { path: TEAM_TAB_SEGMENT[tab], element } : { index: true, element };
         }),
       },
-      { path: PAGE_PATH.mySources, element: <ComingSoon title={PAGE_LABEL.mySources} step={6} /> },
+      { path: PAGE_PATH.mySources, element: <MySourcesPage /> },
+      // Trang nguồn: mở từ danh sách nguồn (Nguồn của tôi, Kho nguồn)
+      { path: SOURCE_ROUTE, element: <SourcePage /> },
       { path: PAGE_PATH.me, element: <MePage /> },
       // Cấu hình: thẻ dẫn tới các trang bên dưới
       { path: PAGE_PATH.settings, element: <SettingsPage /> },

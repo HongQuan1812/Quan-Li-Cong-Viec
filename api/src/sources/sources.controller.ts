@@ -1,0 +1,144 @@
+/* Nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, trang nguồn, thêm, sửa nguồn (multipart: trường 'source' là JSON, trường 'file' là tệp gốc), chủ thể gợi ý.
+   GET /sources/mine, /sources/issuers khai báo trước GET /sources/:sourceId để không bị route có tham số bắt mất. */
+import { Body, Controller, Get, Param, Post, Put, Query, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  CreateSourceRequestSchema,
+  EditSourceRequestSchema,
+  SOURCE_ENDPOINTS,
+  SOURCE_FILE_MAX_MB,
+  SOURCE_FORM_PARTS,
+  SOURCE_LIST_QUERY_FIELDS,
+  SOURCE_MESSAGES,
+  SourceDetailSchema,
+  SourceIssuersResponseSchema,
+  SourcePageResponseSchema,
+  TEAM_PERMISSION_MESSAGES,
+  canSources,
+  type SourceDetail,
+  type SourceIssuersResponse,
+  type SourcePageResponse,
+} from '@qlcv/shared';
+import type { ZodType } from 'zod';
+import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
+import { ApiException } from '../common/api-exception';
+import { readListQuery } from '../common/list-page';
+import { openApiSchemaOf } from '../common/swagger';
+import type { User } from '../generated/prisma/client';
+import type { UploadedFile } from '../files/files.service';
+import { CurrentTeam, RequireTeam, type TeamContext } from '../teams/team-access.guard';
+import { SourcesService } from './sources.service';
+
+/** Tệp multer đưa vào bộ nhớ (chỉ các trường dùng tới; tránh phụ thuộc @types/multer), như Cổng xử lí đơn. */
+interface MulterFile {
+  originalname: string;
+  buffer: Buffer;
+}
+
+/** Nhận tệp gốc tới hơn cỡ tối đa một chút, để tệp quá cỡ được báo bằng câu của shared (422) thay cho lỗi 413 của multer. */
+const fileInterceptor = FileInterceptor(SOURCE_FORM_PARTS.file, { limits: { fileSize: (SOURCE_FILE_MAX_MB + 1) * 1048576 } });
+
+/** Cột của Kho nguồn: như Nguồn của tôi, trừ cột Nhóm. */
+const TEAM_SOURCE_FIELDS = SOURCE_LIST_QUERY_FIELDS.filter((field) => field.key !== 'team');
+
+/**
+ * Đọc phần chữ (chuỗi JSON ở trường 'source') và tệp gốc của body multipart.
+ * Multer đọc tên tệp theo latin1; trình duyệt gửi UTF-8, nên đổi lại để chữ có dấu không bị vỡ.
+ * @param sourceText  chuỗi JSON
+ * @param file        tệp multer; không gửi: undefined
+ * @param schema      schema của phần chữ
+ * @returns           phần chữ đã kiểm, tệp gốc (không gửi: null)
+ * @throws            422 phần chữ thiếu, hỏng hoặc sai dạng
+ */
+function readSourceForm<Input>(sourceText: unknown, file: MulterFile | undefined, schema: ZodType<Input>): { sourceInput: Input; upload: UploadedFile | null } {
+  let json: unknown = null;
+  try {
+    json = typeof sourceText === 'string' ? JSON.parse(sourceText) : null;
+  } catch {
+    json = null;
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) throw new ApiException(422, SOURCE_MESSAGES[422]);
+  return { sourceInput: parsed.data, upload: file ? { name: Buffer.from(file.originalname, 'latin1').toString('utf8'), content: file.buffer } : null };
+}
+
+@ApiTags('sources')
+@Controller()
+@RequireLogin()
+export class SourcesController {
+  /** @param sourcesService  đọc, ghi nguồn */
+  constructor(private readonly sourcesService: SourcesService) {}
+
+  /**
+   * Nguồn của tôi: nguồn ở mọi nhóm mình vào được Kho nguồn, kể cả nhóm cá nhân.
+   * @returns  một trang nguồn
+   * @throws   422 tham số trang sai
+   */
+  @Get(SOURCE_ENDPOINTS.mine)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourcePageResponseSchema) })
+  listMine(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<SourcePageResponse> {
+    return this.sourcesService.listMine(user.id, readListQuery(queryParams, SOURCE_LIST_QUERY_FIELDS));
+  }
+
+  /** @returns  chủ thể ban hành gợi ý */
+  @Get(SOURCE_ENDPOINTS.issuers)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceIssuersResponseSchema) })
+  issuers(@CurrentUser() user: User): Promise<SourceIssuersResponse> {
+    return this.sourcesService.issuers(user.id);
+  }
+
+  /**
+   * Kho nguồn của nhóm.
+   * @returns  một trang nguồn
+   * @throws   403 không có quyền nguồn nào · 422 tham số trang sai
+   */
+  @Get(SOURCE_ENDPOINTS.team)
+  @RequireTeam(canSources, TEAM_PERMISSION_MESSAGES.sources)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourcePageResponseSchema) })
+  listTeam(@CurrentTeam() { team, access }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<SourcePageResponse> {
+    return this.sourcesService.listTeam(team.id, access, readListQuery(queryParams, TEAM_SOURCE_FIELDS));
+  }
+
+  /**
+   * Trang nguồn.
+   * @returns  nguồn kèm tóm tắt
+   * @throws   404 không có nguồn, hoặc không xem được
+   */
+  @Get(SOURCE_ENDPOINTS.source)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
+  get(@CurrentUser() user: User, @Param('sourceId') sourceId: string): Promise<SourceDetail> {
+    return this.sourcesService.get(sourceId, user.id);
+  }
+
+  /**
+   * Thêm nguồn.
+   * @returns  nguồn vừa thêm (201)
+   * @throws   422 ô sai, thiếu tệp gốc · 403 không có Thêm, sửa nguồn ở nhóm · 404 không ở nhóm
+   */
+  @Post(SOURCE_ENDPOINTS.create)
+  @UseInterceptors(fileInterceptor)
+  @ApiCreatedResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
+  create(@CurrentUser() user: User, @Body() body: Record<string, unknown>, @UploadedPart() file: MulterFile | undefined): Promise<SourceDetail> {
+    const { sourceInput, upload } = readSourceForm(body[SOURCE_FORM_PARTS.source], file, CreateSourceRequestSchema);
+    return this.sourcesService.create(sourceInput, upload, user.id);
+  }
+
+  /**
+   * Sửa nguồn; gửi tệp thì thay tệp gốc.
+   * @returns  nguồn sau khi sửa
+   * @throws   404 không xem được · 403 không có Thêm, sửa nguồn · 422 ô sai
+   */
+  @Put(SOURCE_ENDPOINTS.source)
+  @UseInterceptors(fileInterceptor)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
+  update(
+    @CurrentUser() user: User,
+    @Param('sourceId') sourceId: string,
+    @Body() body: Record<string, unknown>,
+    @UploadedPart() file: MulterFile | undefined,
+  ): Promise<SourceDetail> {
+    const { sourceInput, upload } = readSourceForm(body[SOURCE_FORM_PARTS.source], file, EditSourceRequestSchema);
+    return this.sourcesService.update(sourceId, sourceInput, upload, user.id);
+  }
+}

@@ -9,6 +9,8 @@ import styles from './table.module.css';
  * @param sorting      các dòng sắp xếp người dùng đã chọn (không tính thứ tự mặc định)
  * @param filters      bộ lọc (nhóm gốc): cột có điều kiện đang có tác dụng ở bất kì tầng nào thì có phễu
  * @param className    class thêm cho ô, vd đường kẻ ngăn nhóm cột
+ * @param extra        các cột khác hiện chung một cột của bảng (vd Ban hành = chủ thể + ngày): mũi tên, phễu xét cả các cột này
+ * @param label        tên cột của bảng khi gộp nhiều cột; mặc định tên của field
  * @returns            thẻ <th>
  */
 export function HeaderCell<Row>({
@@ -16,21 +18,27 @@ export function HeaderCell<Row>({
   sorting,
   filters,
   className = '',
+  extra = [],
+  label,
 }: {
   field: TableField<Row>;
   sorting: SortRules;
   filters: FilterGroup;
   className?: string;
+  extra?: readonly TableField<Row>[];
+  label?: string;
 }) {
-  const sortIndex = sorting.findIndex((rule) => rule.id === field.key);
+  const keys = [field.key, ...extra.map((other) => other.key)];
+  const sortIndex = sorting.findIndex((rule) => keys.includes(rule.id));
   const sortRule = sorting[sortIndex];
-  const filtered = activeFilterRules(filters).some((rule) => rule.fieldKey === field.key);
-  const directionLabel = sortRule ? SORT_DIRECTION_LABELS[field.type][sortRule.desc ? 1 : 0] : '';
+  const filtered = activeFilterRules(filters).some((rule) => keys.includes(rule.fieldKey));
+  const sortedField = sortRule ? [field, ...extra].find((one) => one.key === sortRule.id)! : field;
+  const directionLabel = sortRule ? `${extra.length ? `${sortedField.label}: ` : ''}${SORT_DIRECTION_LABELS[sortedField.type][sortRule.desc ? 1 : 0]}` : '';
 
   return (
     <th className={`${className} ${sortRule || filtered ? styles.headerActive : ''}`}>
       <span className={styles.headerLabel}>
-        {field.label}
+        {label ?? field.label}
         {sortRule && (
           <span className={styles.indicator} title={`Đang sắp xếp: ${directionLabel}`}>
             <ArrowIcon direction={sortRule.desc ? 'down' : 'up'} />

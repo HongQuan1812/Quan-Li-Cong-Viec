@@ -64,7 +64,7 @@ const TAB_LABEL: Record<TeamTab, string> = {
 };
 
 /** Bước trong plan.md làm nội dung từng thẻ. */
-const TEAM_TAB_STEP: Record<Exclude<TeamTab, 'tasks' | 'members' | 'settings'>, string> = { news: '8', sources: '6' };
+const TEAM_TAB_STEP: Record<Exclude<TeamTab, 'tasks' | 'members' | 'sources' | 'settings'>, string> = { news: '8' };
 
 /** Thẻ nào hiện với quyền của mình. */
 export const TAB_VISIBLE: Record<TeamTab, (access: TeamAccess) => boolean> = {
@@ -264,7 +264,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
  * @param tab  thẻ
  * @returns    khung báo thẻ làm ở bước nào
  */
-export function TeamTabPlaceholder({ tab }: { tab: Exclude<TeamTab, 'tasks' | 'members' | 'settings'> }) {
+export function TeamTabPlaceholder({ tab }: { tab: Exclude<TeamTab, 'tasks' | 'members' | 'sources' | 'settings'> }) {
   const { team, access } = useTeamOutlet();
   if (!TAB_VISIBLE[tab](access)) return <Navigate to={teamPagePath(team.id)} replace />;
   return (

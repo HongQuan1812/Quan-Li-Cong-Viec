@@ -17,3 +17,4 @@ export * from './tasks--calendar';
 export * from './tasks--arrange';
 export * from './periods';
 export * from './member-work';
+export * from './sources';

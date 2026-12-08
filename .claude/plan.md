@@ -80,6 +80,24 @@ Nhánh `lich` (tách từ `cong-viec`). Làm **từng phần một** như bướ
 | 5b2 | Chốt người | Một nút Chốt người cho cả nhóm ở đầu khung danh sách việc của thẻ Phân công (khác bản mẫu: thẻ Lịch) · hộp Chốt người: mỗi việc có ô tích chốt / để lại (khác bản mẫu), người đề xuất (`planShifts`), lí do xếp, Về đề xuất, Duyệt và giao N việc (10 giây hoàn tác) · nhãn Được xếp / Không được xếp ở mục Đăng kí | |
 | 5c | Lượt đăng kí | Cột Lượt đăng kí ở khung Công việc theo thành viên (để sau từ 4h) · đã làm: `memberWorkTable` đếm `regs` (việc tự đăng kí đang xem, có lần trong kì, người đó đã đăng kí), `showRegs` khi đếm Thực hiện / Cả hai; lưới, Xuất Excel thêm cột Lượt đăng kí | |
 
+### Bước 6: Nguồn, tổ hợp
+
+Nhánh `nguon` (tách từ `lich-5b`). Làm **từng phần một** như bước 3; mỗi phần chỉ gồm những thứ liên quan với nhau.
+
+Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Dung lượng, Mất tệp do Drive (bước 7) · Tóm tắt bằng AI, Tạo transcript bằng AI, Trích việc bằng AI (bước 9).
+
+| # | Phần | Gồm | |
+|---|---|---|---|
+| 6a | Thêm nguồn, trang nguồn | Bảng `Source`, `File` · tải tệp từ máy lên ổ đĩa máy chủ (chép `files/` của Cổng), lưu mã băm · form Thêm / sửa nguồn: Tên, Thuộc nhóm, Chủ thể ban hành (gợi ý), Ngày ban hành, Tệp gốc (mỗi nguồn một tệp, loại nguồn tính theo tệp), Nội dung tóm tắt · trang nguồn: tóm tắt, tệp gốc, khung bên phải (loại, chủ thể, ngày, nhóm sở hữu) · Mất tệp / Tệp đã sửa của tệp tải lên (kiểm lúc mở, đọc tệp) · đã làm: bảng `Source`, `FileObject` (mã băm SHA-256, `changedAt`), `POST /sources`, `PUT /sources/:sourceId` (multipart: `source` JSON + `file`), `GET /sources/:sourceId`, `/sources/mine`, `/teams/:teamId/sources`, `/sources/issuers`, `GET /files/:fileId`; trang Nguồn của tôi, thẻ Kho nguồn dùng chung `SourceListCard` (Tên nguồn, Loại + đuôi tệp, Ban hành, Tạo; phần của 6b làm sớm để có chỗ mở trang nguồn), `SourceFormDialog`, `SourcePage`, `FileRow`, `FileDropZone` của Cổng · seed 14 nguồn của bản mẫu (tệp là PDF mẫu; s10 Mất tệp, s11 Tệp đã sửa) | |
+| 6b | Kho nguồn, Nguồn của tôi | Thẻ Kho nguồn của nhóm, trang Nguồn của tôi · bảng nguồn: cột Loại + đuôi tệp, cột Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa), tìm, lọc, sắp xếp, phân trang · thẻ Dung lượng (bấm một phần để lọc) | |
+| 6c | Chia sẻ nguồn | Ô Chia sẻ cho lúc thêm · hộp Chia sẻ cho nhóm khác ở trang nguồn · ẩn nhóm riêng tư mình không ở, giữ nhóm đã chia sẻ từ trước · nhóm được chia sẻ chỉ xem, gắn vào việc, trích · dòng phụ "Nhóm A chia sẻ" | |
+| 6d | Trình xem tệp | Trình xem PDF / Word / Excel / ảnh / ghi âm (pdf.js, docx-preview, exceljs của Cổng) · ghi âm: nghe, lời thoại theo mốc giờ, dán / sửa / xóa transcript · xem trước Excel ở thẻ Thành viên (để sau từ 3c) | |
+| 6e | Gắn nguồn vào việc | Ô Nguồn ở form việc (chọn nguồn, thêm nguồn từ form việc: khóa Thuộc nhóm theo việc) · mục Công việc gắn nguồn này ở trang nguồn · trạng thái Đã / Chưa trích việc · lịch sử nguồn (tạo, gắn vào việc) | |
+| 6f | Đoạn trích | Chọn đoạn theo loại tệp (PDF / Word bôi đen, Excel kéo vùng ô, ghi âm theo lời thoại, ảnh kéo khung), lưu vị trí · sửa chữ đoạn trích · chế độ Xem / Thêm, ‹ › qua lại các đoạn · đoạn trích ở trang việc · `canEditCites` | |
+| 6g | Tổ hợp | Bảng `Group` · form Thêm tổ hợp (Thuộc nhóm, Chia sẻ cho, chọn nguồn, tệp riêng) · thẻ tổ hợp ở Kho nguồn, trang tổ hợp · việc thuộc tổ hợp, trích từ tệp riêng · chia sẻ tổ hợp · lịch sử nguồn: đưa vào tổ hợp | |
+| 6h | Xóa | Xóa nguồn (chặn khi còn việc gắn, bỏ khỏi tổ hợp) · xóa tổ hợp (chặn khi còn việc thuộc, xóa tệp riêng) · xóa nhóm: Chuyển về cá nhân / Xóa cùng nhóm, bỏ nhóm khỏi danh sách chia sẻ | |
+| 6i | Trường kiểu Tệp | Kiểu Tệp ở thông tin thành viên phải cung cấp (khóa từ 3d) và trang Tôi · seed Ảnh CCCD | |
+
 ## Giai đoạn 2: Triển khai
 
 Khung Docker, CI/CD đã có từ bước 0 (chép Cổng). Làm khi app đủ dùng.

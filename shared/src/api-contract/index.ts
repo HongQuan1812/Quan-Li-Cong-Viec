@@ -1,12 +1,14 @@
 /* HỢP ĐỒNG API: mỗi nhóm API một file, gom lại ở đây. */
 import { ACCOUNT_ENDPOINTS } from './accounts';
 import { AUTH_ENDPOINTS } from './auth';
+import { FILE_ENDPOINTS } from './files';
 import { HEALTH_ENDPOINTS } from './health';
 import { MEMBER_INFO_ENDPOINTS } from './member-info';
 import { MEMBER_WORK_ENDPOINTS } from './member-work';
 import { MEMBER_ENDPOINTS } from './members';
 import { MEMBERSHIP_ENDPOINTS } from './memberships';
 import { PROFILE_ENDPOINTS } from './profile';
+import { SOURCE_ENDPOINTS } from './sources';
 import { TASK_ENDPOINTS } from './tasks';
 import { TEAM_SETTINGS_ENDPOINTS } from './team-settings';
 import { TEAM_ENDPOINTS } from './teams';
@@ -15,12 +17,14 @@ import { WORK_GROUP_ENDPOINTS } from './work-groups';
 export * from './accounts';
 export * from './auth';
 export * from './common';
+export * from './files';
 export * from './health';
 export * from './member-info';
 export * from './member-work';
 export * from './members';
 export * from './memberships';
 export * from './profile';
+export * from './sources';
 export * from './tasks';
 export * from './team-settings';
 export * from './teams';
@@ -30,12 +34,14 @@ export * from './work-groups';
 export const ENDPOINTS = {
   accounts: ACCOUNT_ENDPOINTS,
   auth: AUTH_ENDPOINTS,
+  files: FILE_ENDPOINTS,
   health: HEALTH_ENDPOINTS,
   memberInfo: MEMBER_INFO_ENDPOINTS,
   memberWork: MEMBER_WORK_ENDPOINTS,
   members: MEMBER_ENDPOINTS,
   memberships: MEMBERSHIP_ENDPOINTS,
   profile: PROFILE_ENDPOINTS,
+  sources: SOURCE_ENDPOINTS,
   tasks: TASK_ENDPOINTS,
   teamSettings: TEAM_SETTINGS_ENDPOINTS,
   teams: TEAM_ENDPOINTS,

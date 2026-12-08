@@ -14,6 +14,7 @@ import {
 } from '@qlcv/shared';
 import { Prisma } from '../generated/prisma/client';
 import { sqlCase, type ListSource, type ListSourceField } from '../common/list-page';
+import { richTextSql, userNameSql, vietnamTimeSql } from '../common/sql-text';
 import { personalTeamId } from '../teams/personal-team';
 
 /**
@@ -86,12 +87,6 @@ const workGroupNameSql = (workGroupId: Prisma.Sql) => Prisma.sql`(SELECT w.name 
 const myWorkGroupSql = (userId: string) => Prisma.sql`(CASE WHEN t."teamId" = ${personalTeamId(userId)} THEN t."workGroupId"
   ELSE (SELECT m."workGroupId" FROM "TaskMyWorkGroup" m WHERE m."taskId" = t.id AND m."userId" = ${userId}) END)`;
 
-/**
- * Thời điểm theo giờ Việt Nam dạng 'YYYY-MM-DDTHH:mm' (toVietnamTime của shared).
- * @param moment  biểu thức thời điểm
- * @returns       biểu thức chữ; không có: NULL
- */
-const vietnamTimeSql = (moment: Prisma.Sql) => Prisma.sql`to_char(${moment} AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYY-MM-DD"T"HH24:MI')`;
 
 /**
  * Trạng thái hiện của việc t (taskStatusOf): so tới phút như giờ Việt Nam ở shared.
@@ -104,12 +99,6 @@ export const taskStatusSql = () => Prisma.sql`(CASE
   WHEN t.due <= date_trunc('minute', now()) + make_interval(days => ${SOON_DAYS}) THEN 'soon'
   ELSE t.status::text END)`;
 
-/**
- * Tên một người (chữ hiện ở ô, để tìm kiếm, sắp xếp).
- * @param userId  biểu thức id người
- * @returns       biểu thức chữ
- */
-const userNameSql = (userId: Prisma.Sql) => Prisma.sql`(SELECT u.name FROM "User" u WHERE u.id = ${userId})`;
 
 /**
  * Người để lọc (Tạo, Theo dõi, Thực hiện, Người liên quan): thành viên các nhóm của danh sách, theo tên (peopleOpts4Filter của bản mẫu).
@@ -122,11 +111,6 @@ const peopleOptionsSql = (teamIds: readonly string[], withAi = false) => Prisma.
   SELECT DISTINCT u.id AS value, u.name AS label, 1 AS rank FROM "Member" m JOIN "User" u ON u.id = m."userId" WHERE ${isOneOf(Prisma.sql`m."teamId"`, teamIds)}
 ) people ORDER BY rank, label COLLATE "vi_list", value`;
 
-/**
- * Chữ của nội dung việc (văn bản có định dạng): các đoạn chữ nối lại, để ô tìm tìm được trong nội dung.
- * @returns  biểu thức chữ
- */
-const contentTextSql = () => Prisma.sql`(SELECT string_agg(part #>> '{}', ' ') FROM jsonb_path_query(t.content, 'strict $.**.text') part)`;
 
 /** Người thực hiện của việc t: id nối bằng dấu phẩy (chỉ để biết ô trống), tên theo thứ tự lúc giao (tìm kiếm). */
 const doerIdsSql = Prisma.sql`(SELECT string_agg(d."userId", ',') FROM "TaskDoer" d WHERE d."taskId" = t.id)`;
@@ -192,7 +176,7 @@ function taskListSource(where: Prisma.Sql, userId: string, workGroupId: Prisma.S
     },
   ];
   if (mine) fields.push({ key: 'team', type: 'select', value: Prisma.sql`t."teamId"`, label: teamNameSql(), optionsFromData: true });
-  return { from: Prisma.sql`"Task" t`, where, id: Prisma.sql`t.id`, fields, extraSearch: [contentTextSql(), registrantNamesSql], tieBreak: Prisma.sql`t."createdAt" DESC, t.id DESC` };
+  return { from: Prisma.sql`"Task" t`, where, id: Prisma.sql`t.id`, fields, extraSearch: [richTextSql(Prisma.sql`t.content`), registrantNamesSql], tieBreak: Prisma.sql`t."createdAt" DESC, t.id DESC` };
 }
 
 /**

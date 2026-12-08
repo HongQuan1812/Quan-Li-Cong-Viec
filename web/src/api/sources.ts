@@ -1,0 +1,109 @@
+/* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, trang nguồn, thêm, sửa nguồn (multipart), chủ thể ban hành gợi ý; đường dẫn tệp gốc. */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ENDPOINTS,
+  SOURCE_FORM_PARTS,
+  fileContentPath,
+  sourcePath,
+  teamSourcesPath,
+  type CreateSourceRequest,
+  type EditSourceRequest,
+  type SourceDetail,
+  type SourceIssuersResponse,
+  type SourcePageResponse,
+  type SourceSummary,
+} from '@qlcv/shared';
+import { apiFetch } from './client';
+import { listPath, toListPage, type ListSource } from './lists';
+
+/** Khóa lưu tạm mọi thứ của nguồn trong TanStack Query (thêm, sửa nguồn thì tải lại cả). */
+export const SOURCES_KEY = ['sources'] as const;
+
+/**
+ * Nguồn danh sách nguồn.
+ * @param path      đường dẫn API danh sách
+ * @param queryKey  khóa lưu tạm
+ * @returns         nguồn cho useServerTable
+ */
+const sourceListSource = (path: string, queryKey: readonly unknown[]): ListSource<SourceSummary> => ({
+  queryKey,
+  fetchPage: async (listQuery) => {
+    const { sources, ...pageMeta } = await apiFetch<SourcePageResponse>(listPath(path, listQuery));
+    return toListPage(sources, pageMeta);
+  },
+});
+
+/** Bảng Nguồn của tôi. */
+export const MY_SOURCES_SOURCE = sourceListSource(ENDPOINTS.sources.mine, [...SOURCES_KEY, 'mine']);
+
+/**
+ * Bảng Kho nguồn của một nhóm.
+ * @param teamId  id nhóm
+ * @returns       nguồn cho useServerTable
+ */
+export const teamSourcesSource = (teamId: string) => sourceListSource(teamSourcesPath(teamId), [...SOURCES_KEY, 'team', teamId]);
+
+/**
+ * Trang một nguồn.
+ * @param sourceId  id nguồn
+ * @returns         kết quả useQuery
+ */
+export function useSource(sourceId: string) {
+  return useQuery({ queryKey: [...SOURCES_KEY, 'one', sourceId], queryFn: () => apiFetch<SourceDetail>(sourcePath(sourceId)) });
+}
+
+/**
+ * Chủ thể ban hành gợi ý (ô Chủ thể ban hành).
+ * @param enabled  true = tải (form đang mở)
+ * @returns        kết quả useQuery; data = các chủ thể
+ */
+export function useSourceIssuers(enabled: boolean) {
+  return useQuery({
+    queryKey: [...SOURCES_KEY, 'issuers'],
+    queryFn: () => apiFetch<SourceIssuersResponse>(ENDPOINTS.sources.issuers),
+    select: (response) => response.issuers,
+    enabled,
+  });
+}
+
+/**
+ * Body multipart của thêm / sửa nguồn.
+ * @param sourceInput  các ô
+ * @param file         tệp gốc; sửa mà không đổi tệp: null
+ * @returns            FormData
+ */
+function sourceFormData(sourceInput: CreateSourceRequest | EditSourceRequest, file: File | null): FormData {
+  const body = new FormData();
+  body.append(SOURCE_FORM_PARTS.source, JSON.stringify(sourceInput));
+  if (file) body.append(SOURCE_FORM_PARTS.file, file);
+  return body;
+}
+
+/**
+ * Gọi một API ghi nguồn, xong thì tải lại mọi danh sách, trang nguồn.
+ * @param request  gọi API
+ * @returns        useMutation
+ */
+function useSourceMutation<Variables>(request: (variables: Variables) => Promise<SourceDetail>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: request, onSuccess: () => queryClient.invalidateQueries({ queryKey: SOURCES_KEY }) });
+}
+
+/** Thêm nguồn. */
+export const useCreateSource = () =>
+  useSourceMutation(({ sourceInput, file }: { sourceInput: CreateSourceRequest; file: File }) =>
+    apiFetch<SourceDetail>(ENDPOINTS.sources.create, { method: 'POST', body: sourceFormData(sourceInput, file) }),
+  );
+
+/** Sửa nguồn; có tệp thì thay tệp gốc. */
+export const useUpdateSource = () =>
+  useSourceMutation(({ sourceId, sourceInput, file }: { sourceId: string; sourceInput: EditSourceRequest; file: File | null }) =>
+    apiFetch<SourceDetail>(sourcePath(sourceId), { method: 'PUT', body: sourceFormData(sourceInput, file) }),
+  );
+
+/**
+ * Đường dẫn mở tệp gốc ở thẻ mới (trình xem tệp: 6d).
+ * @param fileId  id tệp
+ * @returns       vd '/api/files/df1'
+ */
+export const fileUrl = (fileId: string) => `/api${fileContentPath(fileId)}`;

@@ -107,6 +107,8 @@
    tới 320px thì xuống dòng (chữ liền dài cũng ngắt); không hẹp hơn 120px để bảng chật thì cuộn ngang chứ không bóp cột */
 .wrapText{display:block;min-width:120px;max-width:320px;white-space:normal;overflow-wrap:break-word}
 .dash{color:var(--faint)}
+/* dòng phụ dưới chữ chính của ô (subLine của bản mẫu): vd ngày dưới người tạo, đuôi tệp dưới loại */
+.subLine{display:block;margin-top:3px;font-size:12.5px;font-weight:400;color:var(--muted)}
 /* đường kẻ dọc mở đầu nhóm cột bên phải (vd Người tiếp nhận / Người xử lí) */
 .table .groupStart{border-left:1px solid var(--line)}
 .numberCell{color:var(--muted)}

@@ -1,12 +1,19 @@
 /* Dữ liệu mẫu cho database (chỉ dùng khi phát triển): xóa sạch rồi nạp lại. Chạy: pnpm --filter api prisma db seed.
    Dữ liệu mẫu đặt ở shared/src/seed (như Cổng xử lí đơn). */
+import { createHash } from 'node:crypto';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 import {
   SEED_PROFILES,
+  SEED_SOURCES,
   SEED_TASKS,
   SEED_TEAMS,
   SEED_USERS,
+  buildSamplePdfText,
+  fileExtension,
   plainTextToRichText,
   seedMomentToVietnamTime,
+  sourceTypeOf,
   taskSpanDue,
   teamNameTagKey,
   workGroupNameKey,
@@ -14,6 +21,7 @@ import {
   type SeedTask,
 } from '@qlcv/shared';
 import { createDatabaseAdapter } from '../src/common/database-adapter';
+import { DEFAULT_UPLOAD_DIR } from '../src/config/app-config';
 import { fromVietnamTime, toVietnamTime } from '../src/common/vietnam-time';
 import { loadDevEnvFile } from '../src/config/env-file';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client';
@@ -22,11 +30,16 @@ import { createPersonalTeam } from '../src/teams/personal-team';
 // Biến môi trường: .env.dev khi chạy trên máy, compose truyền vào khi chạy container
 loadDevEnvFile();
 
+/** Thư mục tệp tải lên (như AppConfig): seed xóa sạch rồi ghi tệp gốc của nguồn mẫu. */
+const uploadDir = resolve(process.env.UPLOAD_DIR || DEFAULT_UPLOAD_DIR);
+
 const prisma = new PrismaClient({ adapter: createDatabaseAdapter(process.env.DATABASE_URL) });
 try {
   // Xóa sạch: nhóm trước (nhóm giữ người tạo, chủ nhóm), rồi người dùng (phiên đăng nhập, hồ sơ xóa theo)
   await prisma.team.deleteMany();
   await prisma.user.deleteMany();
+  await prisma.fileObject.deleteMany();
+  await rm(uploadDir, { recursive: true, force: true });
 
   // Người dùng mẫu, kèm hồ sơ Tôi (trường, giá trị theo thứ tự)
   for (const seedUser of SEED_USERS) {
@@ -182,9 +195,43 @@ try {
       });
     }
   }
+  // Nguồn mẫu: tệp gốc là PDF mẫu ghi tên tệp; s10 mất tệp (không ghi lên ổ đĩa), s11 tệp đã sửa (mã băm khác lúc tải lên)
+  for (const seedSource of SEED_SOURCES) {
+    const content = Buffer.from(buildSamplePdfText(seedSource.file.name), 'latin1');
+    const storagePath = `seed/${seedSource.file.id}.${fileExtension(seedSource.file.name)}`;
+    if (!seedSource.file.missing) {
+      await mkdir(join(uploadDir, 'seed'), { recursive: true });
+      await writeFile(join(uploadDir, storagePath), content);
+    }
+    await prisma.source.create({
+      data: {
+        id: seedSource.id,
+        team: { connect: { id: seedSource.teamId } },
+        title: seedSource.title,
+        type: sourceTypeOf(seedSource.file.name)!,
+        issuer: seedSource.issuer,
+        date: fromVietnamTime(seedSource.date),
+        summary: plainTextToRichText(seedSource.summary),
+        file: {
+          create: {
+            id: seedSource.file.id,
+            name: seedSource.file.name,
+            sizeBytes: seedSource.file.size,
+            storagePath,
+            sha256: seedSource.file.changed ? 'tep-da-sua' : createHash('sha256').update(content).digest('hex'),
+            changedAt: seedSource.file.changed ? fromVietnamTime('2026-11-26T09:12') : null,
+            uploadedAt: fromVietnamTime(seedSource.createdAt),
+          },
+        },
+        createdBy: { connect: { id: seedSource.createdBy } },
+        createdAt: fromVietnamTime(seedSource.createdAt),
+      },
+    });
+  }
+
   // Việc thêm sau tiếp số sau việc mẫu cuối cùng
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;
-  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc.`);
+  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc; ${SEED_SOURCES.length} nguồn.`);
 } finally {
   await prisma.$disconnect();
 }
