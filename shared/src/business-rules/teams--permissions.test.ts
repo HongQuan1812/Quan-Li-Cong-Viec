@@ -6,8 +6,10 @@ import {
   canDeleteTeam,
   canEditTeamSettings,
   canInvite,
+  canManageNews,
   canManageTeam,
   canMembersTab,
+  canPostNews,
   canSources,
   canViewInfo,
   canViewMembers,
@@ -43,5 +45,13 @@ describe('quyền trong nhóm', () => {
     expect(canMembersTab(accessWith(['postNews']))).toBe(false);
     expect(canSources(accessWith(['shareSources']))).toBe(true);
     expect(canSources(accessWith(['create']))).toBe(false);
+  });
+
+  it('Đăng tin theo quyền, tin Cá nhân ai cũng đăng được; Quản lí tin không có ở nhóm cá nhân', () => {
+    expect(canPostNews(accessWith(['postNews']))).toBe(true);
+    expect(canPostNews(accessWith(['manageNews']))).toBe(false);
+    expect(canPostNews(accessWith([], { personal: true }))).toBe(true);
+    expect(canManageNews(accessWith(['manageNews']))).toBe(true);
+    expect(canManageNews(accessWith(['manageNews'], { personal: true }))).toBe(false);
   });
 });

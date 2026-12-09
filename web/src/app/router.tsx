@@ -1,14 +1,15 @@
 /* Đường dẫn dạng #/... (như Cổng xử lí đơn).
    Trang Đăng nhập nằm ngoài khung; các trang còn lại nằm trong AppLayout (thanh menu, phải đăng nhập). */
 import { createHashRouter, Navigate } from 'react-router';
-import { ComingSoon } from '../components/ComingSoon';
 import { AccountsPage } from '../pages/accounts/AccountsPage';
 import { AppearancePage } from '../pages/appearance/AppearancePage';
 import { LoginPage } from '../pages/login/LoginPage';
 import { MePage } from '../pages/me/MePage';
 import { MyTasksPage } from '../pages/my-tasks/MyTasksPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
+import { MyNewsPage } from '../pages/news/MyNewsPage';
 import { MembersTab } from '../pages/team/MembersTab';
+import { NewsTab } from '../pages/team/NewsTab';
 import { SettingsTab } from '../pages/team/SettingsTab';
 import { SourcesTab } from '../pages/team/SourcesTab';
 import { SourcePage } from '../pages/source/SourcePage';
@@ -16,14 +17,13 @@ import { SourceGroupPage } from '../pages/source-group/SourceGroupPage';
 import { MySourcesPage } from '../pages/sources/MySourcesPage';
 import { TasksTab } from '../pages/team/TasksTab';
 import { TaskPage } from '../pages/task/TaskPage';
-import { TeamPage, TeamTabPlaceholder } from '../pages/team/TeamPage';
+import { TeamPage } from '../pages/team/TeamPage';
 import { TeamsPage } from '../pages/teams/TeamsPage';
 import { AppLayout } from './AppLayout';
 import {
   HOME_PATH,
   LOGIN_PATH,
   MY_SOURCE_GROUPS_PATH,
-  PAGE_LABEL,
   PAGE_PATH,
   SOURCE_GROUP_ROUTE,
   SOURCE_ROUTE,
@@ -41,7 +41,7 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <Navigate to={HOME_PATH} replace /> },
       // Trang tạm: số là bước trong .claude/plan.md sẽ làm trang đó
-      { path: PAGE_PATH.myNews, element: <ComingSoon title={PAGE_LABEL.myNews} step={8} /> },
+      { path: PAGE_PATH.myNews, element: <MyNewsPage /> },
       { path: PAGE_PATH.myTasks, element: <MyTasksPage /> },
       // Trang việc: mở từ danh sách việc (Phân công, Việc của tôi)
       { path: TASK_ROUTE, element: <TaskPage /> },
@@ -62,7 +62,7 @@ export const router = createHashRouter([
               ) : tab === 'settings' ? (
                 <SettingsTab />
               ) : (
-                <TeamTabPlaceholder tab={tab} />
+                <NewsTab />
               );
             return TEAM_TAB_SEGMENT[tab] ? { path: TEAM_TAB_SEGMENT[tab], element } : { index: true, element };
           }),

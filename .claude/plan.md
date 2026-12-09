@@ -88,6 +88,16 @@ Nhánh `google-drive`. Làm từng phần như bước 6. Từ 7b: xong phần n
 | 7e | Tệp đính kèm báo cáo tiến độ | Tệp đính kèm ở hộp Thêm báo cáo tiến độ, mục Báo cáo tiến độ (docs 04) | ✓ chưa duyệt |
 | 7f | Bảo mật | Rà 8 điểm Bảo mật của docs 10, test e2e cho từng điểm | ✓ chưa duyệt |
 
+### Bước 8: Tin tức
+
+Nhánh `tin-tuc`. Làm từng phần như bước 6: mỗi phần đủ `shared` → `api` → `web`, chạy test, cậu bấm thử, cậu cho phép thì mới commit. Bản mẫu: `js/pages/news.js`, `js/forms/post-form.js`, `js/domain/news.js`, `js/data/seed-news.js`, `css/pages/news.css`.
+
+| # | Phần | Gồm | |
+|---|---|---|---|
+| 8a | Bảng tin, cảm xúc | `docs/02` (`PostShare`) · bảng `Post`, `PostShare`, `PostFile`, `PostReaction` + migration · seed p1–p5 (tệp pf1–pf4) · hợp đồng `posts.ts`: tin của nhóm (thẻ Tin tức), Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay) · ai xem được tin thì xem được tệp của tin · thẻ Tin tức, trang Tin của tôi: thanh tìm / Lọc, tin (chữ, Xem thêm, ảnh, tệp xem ngay theo màu loại tệp, Phóng to, Tải về), cảm xúc · 390px | ✓ |
+| 8b | Đăng, sửa, xóa tin | Hộp Đăng tin / Sửa tin (Thuộc nhóm, Chia sẻ cho, Nội dung, Tệp đính kèm từ máy; multipart) · Xóa tin, Gỡ khỏi nhóm này · hoàn tác 10 giây (Đang chờ đăng / xóa / gỡ) · xóa nhóm: xóa tin, bỏ khỏi chia sẻ · test e2e | |
+| 8c | Tệp Drive của tin | Google Drive ở hộp Đăng tin (chọn thì thêm vào danh sách) · Mất tệp / Tệp đã sửa / Bản sao từ Drive · trang Tôi đếm cả tin, Ngừng chia sẻ với nhóm, rời nhóm thì chép tệp của tin · test e2e | |
+
 ## Giai đoạn 2: Triển khai
 
 Khung Docker, CI/CD đã có từ bước 0 (chép Cổng). Làm khi app đủ dùng.

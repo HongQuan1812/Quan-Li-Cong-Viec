@@ -112,13 +112,14 @@ const DRIVE_COLUMNS_CLEARED = {
   driveStopped: false,
 } satisfies Prisma.FileObjectUpdateInput;
 
-/** Tệp không thuộc nguồn, tổ hợp, giá trị trong hồ sơ, câu tự điền, báo cáo tiến độ nào. Thêm chỗ chứa tệp mới (tệp của tin) thì thêm vào đây. */
+/** Tệp không thuộc nguồn, tổ hợp, giá trị trong hồ sơ, câu tự điền, báo cáo tiến độ, tin nào. Thêm chỗ chứa tệp mới thì thêm vào đây. */
 const UNUSED_FILE = {
   source: { is: null },
   groupFile: { is: null },
   profileValue: { is: null },
   memberInfo: { is: null },
   reportFile: { is: null },
+  postFile: { is: null },
 } satisfies Prisma.FileObjectWhereInput;
 
 @Injectable()

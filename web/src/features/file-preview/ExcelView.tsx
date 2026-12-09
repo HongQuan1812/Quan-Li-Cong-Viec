@@ -116,12 +116,13 @@ function cellAreaOf(target: Element | null): CellArea | null {
 }
 
 /**
- * @param blob      nội dung tệp .xlsx
- * @param citeHits  đoạn trích tô trên sheet (Trình Preview); không có: không tô
- * @param pick      chế độ Thêm: kéo vùng ô để chọn; không có: không chọn
- * @returns         thẻ chọn sheet và bảng của sheet đang chọn; đang mở thì có chữ chờ; hỏng thì có câu báo
+ * @param blob            nội dung tệp .xlsx
+ * @param citeHits        đoạn trích tô trên sheet (Trình Preview); không có: không tô
+ * @param pick            chế độ Thêm: kéo vùng ô để chọn; không có: không chọn
+ * @param firstSheetOnly  chỉ hiện sheet đầu, không có thẻ chọn sheet, ghi số sheet còn lại (tệp xem ngay trên tin, docs 11)
+ * @returns               thẻ chọn sheet và bảng của sheet đang chọn; đang mở thì có chữ chờ; hỏng thì có câu báo
  */
-export function ExcelView({ blob, citeHits, pick }: { blob: Blob; citeHits?: CiteHits; pick?: PickProps }) {
+export function ExcelView({ blob, citeHits, pick, firstSheetOnly = false }: { blob: Blob; citeHits?: CiteHits; pick?: PickProps; firstSheetOnly?: boolean }) {
   const [sheets, setSheets] = useState<PreviewSheet[] | null>(null);
   const [selectedSheetIndex, setSelectedSheetIndex] = useState(0);
   const [hasError, setHasError] = useState(false);
@@ -289,30 +290,40 @@ export function ExcelView({ blob, citeHits, pick }: { blob: Blob; citeHits?: Cit
           </table>
         )}
       </div>
-      <div className={styles.sheetBar}>
-        <div className={styles.sheetTabs} role="tablist" aria-label="Các sheet">
-          {sheets.map((tabSheet, index) => (
-            <button
-              key={tabSheet.name}
-              type="button"
-              role="tab"
-              aria-selected={index === selectedSheetIndex}
-              className={styles.sheetTab}
-              onClick={() => {
-                if (pick && index !== selectedSheetIndex) pick.onPick(null);
-                setSelectedSheetIndex(index);
-              }}
-            >
-              {tabSheet.name}
-            </button>
-          ))}
+      {firstSheetOnly ? (
+        sheets.length > 1 && (
+          <div className={styles.sheetBar}>
+            <span className={styles.sheetNote}>
+              {sheet.name} · còn {sheets.length - 1} sheet khác, bấm Phóng to để xem
+            </span>
+          </div>
+        )
+      ) : (
+        <div className={styles.sheetBar}>
+          <div className={styles.sheetTabs} role="tablist" aria-label="Các sheet">
+            {sheets.map((tabSheet, index) => (
+              <button
+                key={tabSheet.name}
+                type="button"
+                role="tab"
+                aria-selected={index === selectedSheetIndex}
+                className={styles.sheetTab}
+                onClick={() => {
+                  if (pick && index !== selectedSheetIndex) pick.onPick(null);
+                  setSelectedSheetIndex(index);
+                }}
+              >
+                {tabSheet.name}
+              </button>
+            ))}
+          </div>
+          {sheet.isTruncated && (
+            <span className={styles.sheetNote}>
+              Chỉ hiện tối đa {MAX_PREVIEW_ROWS} dòng, {MAX_PREVIEW_COLUMNS} cột đầu · tải file về để xem đủ
+            </span>
+          )}
         </div>
-        {sheet.isTruncated && (
-          <span className={styles.sheetNote}>
-            Chỉ hiện tối đa {MAX_PREVIEW_ROWS} dòng, {MAX_PREVIEW_COLUMNS} cột đầu · tải file về để xem đủ
-          </span>
-        )}
-      </div>
+      )}
     </div>
   );
 }

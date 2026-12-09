@@ -2,10 +2,9 @@
    ‹ Quay lại Nhóm của tôi · đầu trang (nhãn Nhóm, tên #mã, nút Thông tin nhóm · Sửa · Xóa) · hàng thẻ · nội dung thẻ + khung Thông tin nhóm.
    Thẻ hiện theo quyền: Tin tức · Phân công (xem Danh sách / Lịch) · Thành viên (xem / mời / duyệt được) · Kho nguồn (một trong ba quyền nguồn) · Thiết lập.
    Nút Rời nhóm (chủ nhóm, người quản lí cuối cùng: khóa kèm lí do); đã xin rời thì dải nhắc có Hủy yêu cầu. Thẻ Thành viên ghi số yêu cầu chờ mình duyệt.
-   Còn thiếu thông tin bắt buộc (vd nhóm vừa thêm trường) thì hộp "Nhóm cần thông tin của bạn" chặn trang; Để sau / đóng hộp thì ra khỏi trang nhóm.
-   Nội dung từng thẻ làm ở bước ghi trong TEAM_TAB_STEP; bước 4 thêm Việc chưa xong ở mục Số liệu. */
+   Còn thiếu thông tin bắt buộc (vd nhóm vừa thêm trường) thì hộp "Nhóm cần thông tin của bạn" chặn trang; Để sau / đóng hộp thì ra khỏi trang nhóm. */
 import { useState, type ReactNode } from 'react';
-import { Navigate, Outlet, useNavigate, useParams } from 'react-router';
+import { Outlet, useNavigate, useParams } from 'react-router';
 import {
   MEMBER_BLOCK_MESSAGES,
   TEAM_VISIBILITY_LABEL,
@@ -46,7 +45,7 @@ import { formatDateTime } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TeamTag } from '../teams/TeamTag';
 import styles from './TeamPage.module.css';
-import { useTeamOutlet, type TeamOutletContext } from './teamOutlet';
+import type { TeamOutletContext } from './teamOutlet';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
 const SIDE_PANEL_TITLE = 'Thông tin nhóm';
@@ -63,9 +62,6 @@ const TAB_LABEL: Record<TeamTab, string> = {
   sources: 'Kho nguồn',
   settings: 'Thiết lập',
 };
-
-/** Bước trong plan.md làm nội dung từng thẻ. */
-const TEAM_TAB_STEP: Record<Exclude<TeamTab, 'tasks' | 'members' | 'sources' | 'settings'>, string> = { news: '8' };
 
 /** Thẻ nào hiện với quyền của mình. */
 export const TAB_VISIBLE: Record<TeamTab, (access: TeamAccess) => boolean> = {
@@ -262,22 +258,5 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
         }}
       />
     </div>
-  );
-}
-
-/**
- * Nội dung tạm của một thẻ (chưa làm). Thẻ không có quyền xem (mở thẳng đường dẫn) thì về Phân công.
- * @param tab  thẻ
- * @returns    khung báo thẻ làm ở bước nào
- */
-export function TeamTabPlaceholder({ tab }: { tab: Exclude<TeamTab, 'tasks' | 'members' | 'sources' | 'settings'> }) {
-  const { team, access } = useTeamOutlet();
-  if (!TAB_VISIBLE[tab](access)) return <Navigate to={teamPagePath(team.id)} replace />;
-  return (
-    <section className={pageStyles.card}>
-      <p>
-        Thẻ {TAB_LABEL[tab]} sẽ làm ở bước {TEAM_TAB_STEP[tab]}.
-      </p>
-    </section>
   );
 }

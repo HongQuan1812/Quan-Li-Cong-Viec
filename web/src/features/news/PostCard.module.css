@@ -1,0 +1,71 @@
+/* Một tin (news.css của bản mẫu): đầu tin, nội dung, ảnh, tệp xem ngay, cảm xúc. */
+.post{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.head{display:flex;align-items:center;gap:10px}
+.who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.meta{font-size:12.5px;color:var(--muted)}
+.teamLink{color:var(--fg);font-weight:500;text-decoration:none}
+.teamLink:hover{color:var(--accent-ink);text-decoration:underline}
+.shared{color:var(--muted)}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.text a{color:var(--accent-ink)}
+.clamped{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.more{align-self:flex-start;margin-top:-6px;padding:0;border:0;background:none;font:inherit;font-size:13.5px;font-weight:500;color:var(--accent-ink);cursor:pointer}
+.more:hover{text-decoration:underline}
+
+/* ảnh: một ảnh to; hai ảnh hai cột; ba ảnh trở lên lưới hai cột, ảnh đầu trọn hàng */
+.images{display:grid;gap:4px;border-radius:10px;overflow:hidden;margin:0 -2px}
+.images2,.images3{grid-template-columns:1fr 1fr}
+.images3 .image:first-child{grid-column:1/-1}
+.image{position:relative;display:block;padding:0;border:0;background:var(--surface-2);cursor:zoom-in;min-width:0}
+.imageBox{width:100%;height:100%}
+.image img{display:block;width:100%;height:100%;max-height:460px;object-fit:cover}
+.images1 .image img{object-fit:contain;height:auto}
+.images2 .image img,.images3 .image img,.images2 .imageWait,.images3 .imageWait{aspect-ratio:4/3}
+.imageWait{display:grid;place-items:center;aspect-ratio:16/10;padding:12px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.imageTag{position:absolute;left:8px;top:8px;display:flex;gap:4px}
+.imageTag>span{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+
+/* tệp đính kèm: thanh tên + khung xem trước cuộn được, như khung xem tệp */
+.file{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);min-width:0}
+.fileHead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line)}
+.fileType{display:inline-grid;place-items:center;flex:none;min-width:38px;height:22px;padding:0 7px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.05em}
+.fileName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.fileSize{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.iconButton{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.iconButton:hover{background:var(--hover);color:var(--fg)}
+.iconButton:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+/* thanh tên tô màu đặc trưng theo loại tệp: nền nhạt, nhãn đuôi nền đậm chữ trắng; nền tối dùng màu sáng hơn */
+.toneWord{--file-tone:#2B579A}
+.toneExcel{--file-tone:#217346}
+.tonePdf{--file-tone:#D93025}
+:global([data-theme=dark]) .toneWord{--file-tone:#6C9BE0}
+:global([data-theme=dark]) .toneExcel{--file-tone:#4CAF7D}
+:global([data-theme=dark]) .tonePdf{--file-tone:#F0695F}
+.toneWord .fileHead,.toneExcel .fileHead,.tonePdf .fileHead{background:color-mix(in srgb,var(--file-tone) 12%,var(--surface));border-bottom-color:color-mix(in srgb,var(--file-tone) 30%,var(--line))}
+.toneWord .fileType,.toneExcel .fileType,.tonePdf .fileType{background:var(--file-tone);color:#fff}
+:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf) .fileHead{background:color-mix(in srgb,var(--file-tone) 18%,var(--surface))}
+:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf) .fileType{color:#10151C}
+/* khung xem trước: dùng khung của trình xem tệp, cao cố định, nền xám như bản mẫu */
+.post .fileBody{flex:none;height:400px;padding:14px 16px;background:#E4E6EA;gap:10px}
+.post .fileSheet{padding:0;background:#fff}
+.post .fileSheet>*{box-shadow:none;height:100%}
+
+/* cảm xúc */
+.reacts{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.reactButton{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.reactButton:hover{background:var(--hover);color:var(--fg)}
+.reactButton b{font-weight:600;color:var(--fg)}
+.reactButton:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.reactOn{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink)}
+.reactOn b{color:var(--accent-ink)}
+.reactIcon{display:inline-flex;line-height:1}
+@media (max-width:560px){
+.reactLabel{display:none}
+.post .fileBody{height:280px}
+}
+/* câu báo (mất tệp, chưa xem được), ghi âm: cao theo nội dung; chữ màu thường (trình xem tệp toàn màn hình nền tối) */
+.post .fileMessage{height:auto;padding:22px 16px;background:var(--surface-2)}
+.post .fileMessage>*{color:var(--muted)}
+.post .fileMessage strong{color:var(--fg)}
+.post .fileAudio{height:auto;padding:12px;background:var(--surface-2)}
+.fileAudio audio{width:100%}

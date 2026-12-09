@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './common/prisma.module';
 import { ConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
+import { PostsModule } from './posts/posts.module';
 import { ProfileModule } from './profile/profile.module';
 import { TasksModule } from './tasks/tasks.module';
 import { TeamsModule } from './teams/teams.module';
@@ -14,5 +15,5 @@ import { SourcesModule } from './sources/sources.module';
 import { CitesModule } from './cites/cites.module';
 import { DriveModule } from './drive/drive.module';
 
-@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, FilesModule, SourcesModule, SourceGroupsModule, CitesModule, DriveModule, HealthModule] })
+@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, FilesModule, SourcesModule, SourceGroupsModule, CitesModule, DriveModule, PostsModule, HealthModule] })
 export class AppModule {}

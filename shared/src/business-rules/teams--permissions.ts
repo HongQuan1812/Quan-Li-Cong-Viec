@@ -65,5 +65,11 @@ export const canSources = (access: TeamAccess) => can(access, 'viewSources') || 
 /** Thẻ Tin tức: nhóm không phải nhóm cá nhân. */
 export const hasNews = (access: TeamAccess) => !access.personal;
 
+/** Viết tin, sửa / xóa tin của mình, chia sẻ tin cho nhóm này (docs 11): quyền Đăng tin; tin Cá nhân (nhóm cá nhân) ai cũng đăng được. */
+export const canPostNews = (access: TeamAccess) => access.personal || can(access, 'postNews');
+
+/** Xóa tin của người khác, gỡ tin nhóm khác chia sẻ vào (docs 11): quyền Quản lí tin; nhóm cá nhân không có thẻ Tin tức nên không có. */
+export const canManageNews = (access: TeamAccess) => hasNews(access) && can(access, 'manageNews');
+
 /** Mọi quyền, theo thứ tự ở form vai trò (vai trò Trưởng nhóm của nhóm mới, nhóm cá nhân). */
 export const ALL_TEAM_PERMISSIONS: readonly TeamPermission[] = TEAM_PERMISSION_IDS;

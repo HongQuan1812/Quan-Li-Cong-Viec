@@ -5,7 +5,7 @@ import { fileExtension, sourceTypeOf } from './sources';
 export type PreviewKind = 'pdf' | 'word' | 'excel' | 'image' | 'audio';
 
 /** Đuôi tệp xem được, theo cách xem (.doc, .xls cũ không xem được: tải về để mở). */
-const PREVIEW_EXTENSIONS: Record<PreviewKind, readonly string[]> = {
+export const PREVIEW_EXTENSIONS: Record<PreviewKind, readonly string[]> = {
   pdf: ['pdf'],
   word: ['docx'],
   excel: ['xlsx'],

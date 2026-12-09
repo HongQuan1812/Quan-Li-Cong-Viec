@@ -1,5 +1,5 @@
 /* Thanh công cụ phía trên bảng: ô tìm kiếm, nút Sắp xếp, nút Lọc, và các nút thêm của từng trang
-   (vd Hiện CCCD) nằm ngay sau nút Lọc. Mỗi lúc chỉ mở một bảng nổi. */
+   (vd Hiện CCCD) nằm ngay sau nút Lọc. Mỗi lúc chỉ mở một bảng nổi. Danh sách luôn một thứ tự (vd bảng tin: mới nhất ở trên) thì không có Sắp xếp. */
 import { useCallback, useState, type ReactNode } from 'react';
 import { FilterPanel } from './FilterPanel';
 import { FilterIcon, SortIcon } from './icons';
@@ -19,10 +19,10 @@ interface TableToolbarProps<Row> {
   searchPlaceholder: string;
   /** Tên ô tìm kiếm cho trình đọc màn hình, vd "Tìm đơn đã nộp" */
   searchLabel: string;
-  sorting: SortRules;
-  onSortingChange: (sorting: SortRules) => void;
-  /** Câu giải thích thứ tự mặc định trong bảng Sắp xếp */
-  defaultSortNote: string;
+  /** Sắp xếp: các dòng sắp xếp, đổi sắp xếp, câu giải thích thứ tự mặc định trong bảng Sắp xếp; không có thì không có nút Sắp xếp */
+  sorting?: SortRules;
+  onSortingChange?: (sorting: SortRules) => void;
+  defaultSortNote?: string;
   filters: FilterGroup;
   onFiltersChange: (filters: FilterGroup) => void;
   /** Cột của điều kiện lọc mới thêm, vd 'status' */
@@ -61,17 +61,19 @@ export function TableToolbar<Row>(props: TableToolbarProps<Row>) {
     <div className={styles.toolbar}>
       <SearchField placeholder={searchPlaceholder} aria-label={searchLabel} value={query} onValueChange={onQueryChange} />
       <div className={styles.toolButtons}>
-        <ToolPopover
-          label="Sắp xếp"
-          title="Sắp xếp theo"
-          icon={<SortIcon />}
-          count={sorting.length}
-          open={openTool === 'sort'}
-          onToggle={() => toggle('sort')}
-          onClose={close}
-        >
-          <SortPanel fields={fields} sorting={sorting} onChange={onSortingChange} defaultNote={defaultSortNote} />
-        </ToolPopover>
+        {sorting && onSortingChange && (
+          <ToolPopover
+            label="Sắp xếp"
+            title="Sắp xếp theo"
+            icon={<SortIcon />}
+            count={sorting.length}
+            open={openTool === 'sort'}
+            onToggle={() => toggle('sort')}
+            onClose={close}
+          >
+            <SortPanel fields={fields} sorting={sorting} onChange={onSortingChange} defaultNote={defaultSortNote ?? ''} />
+          </ToolPopover>
+        )}
         <ToolPopover
           label="Lọc"
           title="Lọc theo"

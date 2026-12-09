@@ -56,6 +56,9 @@ model User {
   taskGroupLinks      Task[]              @relation("TaskGroupLinkedBy")
   // Tài khoản Google Drive mình đã kết nối
   driveAccounts       DriveAccount[]
+  // Tin mình đăng; cảm xúc mình thả
+  posts               Post[]
+  postReactions       PostReaction[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -196,6 +199,9 @@ model Team {
   // Tổ hợp nhóm sở hữu; tổ hợp nhóm khác chia sẻ cho
   sourceGroups       SourceGroup[]
   sharedSourceGroups SourceGroupShare[]
+  // Tin nhóm sở hữu (nhóm cá nhân: tin Cá nhân); tin nhóm khác / cá nhân chia sẻ cho
+  posts              Post[]
+  sharedPosts        PostShare[]
 
   @@index([visibility])
 }
@@ -684,6 +690,7 @@ model FileObject {
   profileValue ProfileValue?
   memberInfo   MemberInfo?
   reportFile   TaskReportFile?
+  postFile     PostFile?
 }
 
 // Tổ hợp nguồn (docs 06, mục Tổ hợp): gom nhiều nguồn (một nguồn nằm được trong nhiều tổ hợp) và tệp riêng. Nhóm sở hữu không đổi sau khi thêm
@@ -756,4 +763,68 @@ model SourceGroupShare {
 
   @@id([groupId, teamId])
   @@index([teamId])
+}
+
+// Tin tức (docs 11): tin của nhóm sở hữu (nhóm cá nhân: tin Cá nhân), chữ thường, tệp đính kèm, cảm xúc. Không bình luận.
+// Nhóm sở hữu không đổi sau khi đăng. Xóa nhóm thì xóa tin; người đăng xóa tài khoản thì tin còn
+model Post {
+  id        String         @id
+  teamId    String
+  team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Người đăng; tài khoản đã xóa: null
+  byId      String?
+  by        User?          @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at        DateTime       @db.Timestamptz(3)
+  // Chữ thường, giữ xuống dòng; chỉ có tệp: ''
+  text      String
+  // Lúc sửa gần nhất; chưa sửa: null
+  editedAt  DateTime?      @db.Timestamptz(3)
+  // Các nhóm được chia sẻ: tin hiện thêm ở thẻ Tin tức của các nhóm này; gỡ khỏi nhóm, xóa nhóm thì bỏ dòng
+  shares    PostShare[]
+  files     PostFile[]
+  reactions PostReaction[]
+
+  @@index([teamId])
+  @@index([at])
+}
+
+// Tin chia sẻ cho một nhóm khác nhóm sở hữu
+model PostShare {
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([postId, teamId])
+  @@index([teamId])
+}
+
+// Tệp đính kèm của tin, theo thứ tự chọn. Xóa tin thì xóa dòng này; dòng tệp không còn thuộc chỗ nào thì FilesService.removeUnused xóa
+model PostFile {
+  fileId   String     @id
+  file     FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  postId   String
+  post     Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@index([postId])
+}
+
+// Ba cảm xúc của tin (POST_REACTIONS của shared)
+enum PostReactionKind {
+  like
+  love
+  haha
+}
+
+// Cảm xúc: mỗi người một cảm xúc cho một tin; lúc thả để xếp tên người đã thả
+model PostReaction {
+  postId String
+  post   Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   PostReactionKind
+  at     DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@id([postId, userId])
 }

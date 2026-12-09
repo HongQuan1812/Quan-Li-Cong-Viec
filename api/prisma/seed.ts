@@ -8,6 +8,7 @@ import {
   DEFAULT_INFO_FILE_MAX_MB,
   DEMO_DRIVE_FILES,
   SEED_DRIVE_ACCOUNTS,
+  SEED_POSTS,
   SEED_PROFILES,
   SEED_SOURCE_GROUPS,
   SEED_SOURCES,
@@ -376,9 +377,37 @@ try {
     ),
   });
 
+  // Tin mẫu: tệp đính kèm chép từ prisma/seed-files (tệp đã mất: không chép, như tf1 của g4); cảm xúc thả sau lúc đăng, theo thứ tự
+  for (const seedPost of SEED_POSTS) {
+    const postedAt = moment(seedPost.at)!;
+    const files = await Promise.all(
+      seedPost.files.map(async (file, position) => {
+        if (file.missing) {
+          const storagePath = `seed/${file.id}.${fileExtension(file.name)}`;
+          return { position, file: { create: { id: file.id, name: file.name, sizeBytes: file.size ?? 0, storagePath, sha256: '', uploadedAt: postedAt } } };
+        }
+        const stored = await storeSeedFile(file.id, file.name);
+        const sha256 = createHash('sha256').update(stored.content).digest('hex');
+        return { position, file: { create: { id: file.id, name: file.name, sizeBytes: stored.content.byteLength, storagePath: stored.storagePath, sha256, uploadedAt: postedAt } } };
+      }),
+    );
+    await prisma.post.create({
+      data: {
+        id: seedPost.id,
+        team: { connect: { id: seedPost.teamId } },
+        by: { connect: { id: seedPost.by } },
+        at: postedAt,
+        text: seedPost.text,
+        shares: { create: seedPost.shared.map((teamId) => ({ teamId })) },
+        files: { create: files },
+        reactions: { create: seedPost.reactions.map(([userId, kind], index) => ({ userId, kind, at: new Date(postedAt.getTime() + (index + 1) * 60_000) })) },
+      },
+    });
+  }
+
   // Việc thêm sau tiếp số sau việc mẫu cuối cùng
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;
-  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc; ${SEED_SOURCES.length} nguồn; ${SEED_SOURCE_GROUPS.length} tổ hợp.`);
+  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc; ${SEED_SOURCES.length} nguồn; ${SEED_SOURCE_GROUPS.length} tổ hợp; ${SEED_POSTS.length} tin.`);
 } finally {
   await prisma.$disconnect();
 }

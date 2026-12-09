@@ -1,4 +1,4 @@
-/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp, tệp của trường kiểu Tệp, tệp đính kèm báo cáo tiến độ để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
+/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp, tệp của trường kiểu Tệp, tệp đính kèm báo cáo tiến độ, tệp của tin để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
    Đã kiểm tra tệp đã sửa (người sửa được nguồn / tổ hợp chứa tệp). */
 import { Controller, Get, Param, Put, Res, StreamableFile } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -43,6 +43,7 @@ const FILE_OWNERS_INCLUDE = {
   profileValue: { select: { field: { select: { userId: true } }, memberInfos: { select: { teamId: true } } } },
   memberInfo: { select: { teamId: true, userId: true } },
   reportFile: { select: { report: { select: { taskId: true } } } },
+  postFile: { select: { post: { select: { teamId: true, shares: { select: { teamId: true } } } } } },
 } as const;
 
 @ApiTags('files')
@@ -135,7 +136,8 @@ export class FilesController {
 
   /**
    * Người xem có xem được tệp không, theo chỗ chứa tệp: nguồn, tổ hợp (xem được nguồn, tổ hợp) · giá trị kiểu Tệp ở trang Tôi, câu tự điền
-   * (chính chủ, hoặc xem được thông tin của người đó ở nhóm đang dùng tệp) · tệp đính kèm báo cáo tiến độ (xem được việc).
+   * (chính chủ, hoặc xem được thông tin của người đó ở nhóm đang dùng tệp) · tệp đính kèm báo cáo tiến độ (xem được việc) ·
+   * tệp của tin (ở nhóm sở hữu hoặc một nhóm được chia sẻ, docs 11).
    * @param file      tệp kèm chỗ chứa
    * @param viewerId  người xem
    * @returns         true = xem được
@@ -144,6 +146,10 @@ export class FilesController {
     if (file.source) return !!(await sourceViewById(this.prisma, file.source.id, viewerId));
     if (file.groupFile) return !!(await groupViewById(this.prisma, file.groupFile.groupId, viewerId));
     if (file.reportFile) return !!(await visibleTaskOf(this.prisma, file.reportFile.report.taskId, viewerId));
+    if (file.postFile) {
+      const { post } = file.postFile;
+      return !!(await this.prisma.member.count({ where: { userId: viewerId, teamId: { in: [post.teamId, ...post.shares.map((share) => share.teamId)] } } }));
+    }
 
     // Tệp kiểu Tệp: chủ, các nhóm đang dùng tệp
     const owner = file.profileValue?.field.userId ?? file.memberInfo?.userId;

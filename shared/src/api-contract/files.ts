@@ -9,7 +9,8 @@ import { SourceFileCopiedSchema, SourceFileDriveSchema } from './drive';
 export const FILE_ENDPOINTS = {
   /** GET → nội dung tệp (không phải JSON): Content-Type theo đuôi tệp, tên tệp trong Content-Disposition.
       Xem được khi xem được nguồn chứa tệp gốc, tổ hợp chứa tệp riêng (xem được tổ hợp thì xem được tệp gốc của nguồn trong tổ hợp);
-      tệp của trường kiểu Tệp: chính chủ, người xem được thông tin của người đó ở nhóm đang dùng tệp; tệp đính kèm báo cáo tiến độ: người xem được việc.
+      tệp của trường kiểu Tệp: chính chủ, người xem được thông tin của người đó ở nhóm đang dùng tệp; tệp đính kèm báo cáo tiến độ: người xem được việc;
+      tệp của tin: thành viên nhóm sở hữu hoặc một nhóm được chia sẻ tin.
       Không có tệp, không được xem, hoặc mất tệp trên máy chủ: 404 */
   content: '/files/:fileId',
   /** Đã kiểm tra tệp đã sửa (docs 06, mục Mất tệp, tệp đã sửa): GET → FileCheckState (bấm được Đã kiểm tra không);

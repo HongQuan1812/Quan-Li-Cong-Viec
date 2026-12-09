@@ -123,7 +123,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `id`, `team`, `by`, `at` | Nhóm sở hữu (nhóm cá nhân `p-<người>` là tin Cá nhân), người đăng, lúc đăng |
 | `shared` | [nhóm], nhóm được chia sẻ: tin hiện thêm ở Tin tức của các nhóm này |
 | `text` | Chữ thường, giữ xuống dòng |
-| `files` | `[{id, name, size, img?}]`, nhiều tệp. `img`: ảnh thu nhỏ lưu kèm (chỉ bản mẫu) |
+| `files` | `[{id, name, size, img?, drive?, fromDrive?}]`, nhiều tệp (tải lên hoặc Google Drive, như tệp gốc của nguồn). `img`: ảnh thu nhỏ lưu kèm (chỉ bản mẫu) |
 | `reacts` | `{người: 'like' \| 'love' \| 'haha'}`, mỗi người một cảm xúc |
 | `editedAt` | Lúc sửa gần nhất |
 
@@ -168,7 +168,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `TaskSource` (task, source) | `srcs` | |
 | `Source`, `SourceShare` (source, team) | nguồn | |
 | `SourceGroup`, `SourceGroupItem` (group, source, thứ tự, lúc thêm, người thêm), `SourceGroupFile` (group, file: tệp riêng), `SourceGroupShare` (group, team) | tổ hợp | Việc thuộc tổ hợp: cột `Task.groupId` (kèm lúc, người chọn tổ hợp); dòng `TaskSource` của việc luôn là các nguồn của tổ hợp (sửa nguồn của tổ hợp thì đổi theo) |
-| `Post`, `PostFile` (post, file), `PostReaction` (post, user, kind; khóa post + user) | `posts` | Xóa nhóm thì xóa tin |
+| `Post` (team, by, at, text, editedAt), `PostShare` (post, team), `PostFile` (post, file, thứ tự), `PostReaction` (post, user, kind; khóa post + user) | `posts` | Xóa nhóm thì xóa tin, bỏ nhóm khỏi `PostShare`. Gỡ khỏi nhóm này: xóa dòng `PostShare`. Người đăng xóa tài khoản: tin còn, người đăng trống |
 | `FileObject` | mọi tệp | Như Cổng xử lí đơn: lưu ở ổ đĩa máy chủ. Mất tệp không lưu cột riêng: máy chủ biết khi đọc tệp. Tệp Drive: thêm `driveFileId`, tài khoản (`driveUserId` người chọn tệp, `driveGoogleSub`, `driveEmail`), `driveMimeType` (Docs / Sheets / Slides: export), `driveModifiedAt` (lần sửa lúc chọn), `driveWebViewLink`, `driveLostReason` (tệp đã xóa / ngắt kết nối / thu hồi quyền / ngừng chia sẻ), `driveStopped` (ngừng chia sẻ với nhóm, hoặc người thêm rời nhóm mà không chép được: máy chủ không đọc Drive cho tệp này nữa, giữ lí do mất tệp), không có tệp trên ổ (`storagePath`, mã băm trống). Chép lên máy chủ khi người thêm rời nhóm: có tệp trên ổ, bỏ các cột Drive, giữ `copiedFromDrive*` (email tài khoản, tên người rời, lúc chép) để hiện Bản sao từ Drive |
 | `DriveAccount` (user, mã tài khoản Google `sub`, email, refresh token mã hóa) | `db.drive` (`{userId: [email]}`) | Mỗi người **nhiều** tài khoản Google đã kết nối, mỗi tài khoản một dòng; khóa user + `sub` ([10](10-ban-mau-va-ban-that.md), mục Bảo mật) |
 | `TaskEvent` (task, kind, by, at) | | Lịch sử việc: mỗi thao tác một dòng ([04](04-cong-viec.md), mục Lịch sử việc). Bản mẫu dựng từ các mốc thời gian |
