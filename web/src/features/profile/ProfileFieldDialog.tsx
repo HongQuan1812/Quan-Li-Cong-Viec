@@ -20,7 +20,6 @@ import {
   type MyProfile,
   type ProfileField,
   type ProfileFieldKind,
-  type SourceFile,
   type TeamInfoField,
 } from '@qlcv/shared';
 import { useCreateProfileField, useUpdateProfileField } from '../../api/profile';
@@ -30,6 +29,7 @@ import { GroupSelect } from '../../components/GroupSelect';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { InfoAnswerInput } from '../teams/InfoAnswerInput';
+import { newInfoFileOf, type InfoFileChoice } from './infoFileChoice';
 import { ProfileValueInput } from './ProfileValueInput';
 import styles from './ProfileDialog.module.css';
 import { Form } from '../../components/Form';
@@ -81,7 +81,7 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
   const [label, setLabel] = useState(field?.label ?? teamField?.label ?? '');
   const [kind, setKind] = useState<ProfileFieldKind>(fixedKind ?? field?.kind ?? 'text');
   const [firstValue, setFirstValue] = useState('');
-  const [firstFile, setFirstFile] = useState<SourceFile | null>(null);
+  const [firstFile, setFirstFile] = useState<InfoFileChoice | null>(null);
   const isFile = kind === 'file';
   const [errors, setErrors] = useState<FieldFormErrors>({});
   const kindLocked = (field?.values.length ?? 0) > 0;
@@ -127,8 +127,8 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
       } else {
         profile = await createField.mutateAsync(
           isFile
-            ? { label: label.trim(), kind, firstFileId: firstFile?.id }
-            : { label: label.trim(), kind, firstValue: teamField ? normalizeInfoAnswer(teamField, firstValue) : firstValue },
+            ? { fieldInput: { label: label.trim(), kind }, file: newInfoFileOf(firstFile) }
+            : { fieldInput: { label: label.trim(), kind, firstValue: teamField ? normalizeInfoAnswer(teamField, firstValue) : firstValue } },
         );
         toast(PROFILE_MESSAGES.fieldAdded(label.trim()), 'success');
       }
@@ -144,7 +144,7 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
   // Ô kiểu Tệp: chọn tệp thì bỏ lỗi
   const fileInput = {
     file: firstFile,
-    onFileChange: (nextFile: SourceFile | null) => {
+    onFileChange: (nextFile: InfoFileChoice | null) => {
       setFirstFile(nextFile);
       setErrors((current) => ({ ...current, firstValue: undefined }));
     },

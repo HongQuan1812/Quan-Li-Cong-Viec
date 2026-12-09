@@ -4,8 +4,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { MEMBERSHIP_MESSAGES, type PublicTeam, type SaveMemberInfoRequest } from '@qlcv/shared';
-import { fetchMyMemberInfo, myMemberInfoKey } from '../../api/memberInfo';
+import { MEMBERSHIP_MESSAGES, type PublicTeam } from '@qlcv/shared';
+import { fetchMyMemberInfo, myMemberInfoKey, type MemberInfoSubmit } from '../../api/memberInfo';
 import { useJoinTeam } from '../../api/memberships';
 import { teamPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
@@ -32,10 +32,10 @@ export function useJoinFlow() {
   /**
    * Gửi lệnh tham gia kèm thông tin: vào luôn thì mở trang nhóm, phải chờ duyệt thì báo. Lỗi thì ném ra.
    * @param team       nhóm muốn vào
-   * @param infoInput  thông tin nhóm yêu cầu
+   * @param submit  thông tin nhóm yêu cầu, tệp tự điền mới
    */
-  async function sendJoin(team: PublicTeam, infoInput: SaveMemberInfoRequest) {
-    const { status } = await joinTeam.mutateAsync({ teamId: team.id, infoInput });
+  async function sendJoin(team: PublicTeam, submit: MemberInfoSubmit) {
+    const { status } = await joinTeam.mutateAsync({ teamId: team.id, submit });
     if (status === 'pending') return toast(MEMBERSHIP_MESSAGES.joinRequested(team.name), 'success');
     toast(MEMBERSHIP_MESSAGES.joined(team.name), 'success');
     navigate(teamPagePath(team.id));
@@ -51,7 +51,7 @@ export function useJoinFlow() {
     try {
       const sheet = await queryClient.fetchQuery({ queryKey: myMemberInfoKey(team.id), queryFn: () => fetchMyMemberInfo(team.id), staleTime: 0 });
       if (sheet.fields.length) setTarget({ team, needsReview });
-      else await sendJoin(team, { answers: {} });
+      else await sendJoin(team, { infoInput: { answers: {} }, files: new Map() });
     } catch (error) {
       toast(error instanceof Error ? error.message : MEMBERSHIP_MESSAGES[422], 'error');
     } finally {
@@ -64,9 +64,9 @@ export function useJoinFlow() {
       team={target?.team ?? null}
       purpose={{ kind: 'join', needsReview: target?.needsReview ?? false }}
       onClose={() => setTarget(null)}
-      onJoin={async (infoInput) => {
+      onJoin={async (submit) => {
         if (!target) return;
-        await sendJoin(target.team, infoInput);
+        await sendJoin(target.team, submit);
         setTarget(null);
       }}
     />

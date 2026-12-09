@@ -18,7 +18,7 @@ import { FileDropZone } from '../../components/FileDropZone';
 import { Form } from '../../components/Form';
 import { Modal } from '../../components/Modal';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
-import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
+import { FilePreview, localFilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { FileList, FileRow } from '../files/FileRow';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskFormDialog.module.css';
@@ -41,13 +41,6 @@ export function TaskReportDialog({ task, onClose }: TaskReportDialogProps) {
     </Modal>
   );
 }
-
-/**
- * Tệp vừa chọn để hiện ở dòng tệp, mở trình xem (xem thẳng trong trình duyệt).
- * @param file  tệp
- * @returns     PreviewFile
- */
-const chosenPreview = (file: File): PreviewFile => ({ name: file.name, size: file.size, content: file });
 
 /**
  * Form trong hộp Thêm báo cáo tiến độ.
@@ -110,7 +103,7 @@ function TaskReportForm({ task, onClose }: { task: TaskDetail; onClose: () => vo
               <FileRow
                 key={`${file.name}:${index}`}
                 file={file}
-                onOpen={() => setPreviewing(chosenPreview(file))}
+                onOpen={() => setPreviewing(localFilePreview(file))}
                 onRemove={() => {
                   setFiles((list) => list.filter((one) => one !== file));
                   setErrors((now) => ({ ...now, files: undefined }));

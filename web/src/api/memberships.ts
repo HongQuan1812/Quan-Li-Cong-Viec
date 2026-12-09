@@ -5,7 +5,6 @@ import {
   ENDPOINTS,
   membershipPath,
   type InviteRequest,
-  type JoinTeamRequest,
   type JoinTeamResponse,
   type LeaveTeamResponse,
   type MembershipRequest,
@@ -13,6 +12,7 @@ import {
   type TeamMembershipRequestsResponse,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
+import { memberInfoBody, type MemberInfoSubmit } from './memberInfo';
 import { listPath, toListPage, type ListSource } from './lists';
 import { TEAMS_KEY, useTeamMutation } from './teams';
 
@@ -42,10 +42,10 @@ export function teamRequestsSource(teamId: string): ListSource<MembershipRequest
   };
 }
 
-/** Nhận lời mời / tham gia nhóm công khai, kèm thông tin nhóm yêu cầu: mutateAsync({ teamId, infoInput }) → { status: joined | pending }. */
+/** Nhận lời mời / tham gia nhóm công khai, kèm thông tin nhóm yêu cầu, tệp tự điền mới: mutateAsync({ teamId, submit }) → { status: joined | pending }. */
 export const useJoinTeam = () =>
-  useTeamMutation(({ teamId, infoInput }: { teamId: string; infoInput: JoinTeamRequest }) =>
-    apiFetch<JoinTeamResponse>(membershipPath('join', { teamId }), { method: 'POST', body: JSON.stringify(infoInput) }),
+  useTeamMutation(({ teamId, submit }: { teamId: string; submit: MemberInfoSubmit }) =>
+    apiFetch<JoinTeamResponse>(membershipPath('join', { teamId }), { method: 'POST', body: memberInfoBody(submit) }),
   );
 
 /** Từ chối lời mời, hủy yêu cầu vào / rời của mình: mutateAsync(teamId). */

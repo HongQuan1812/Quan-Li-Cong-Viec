@@ -2,7 +2,7 @@
    (gửi lựa chọn trong source.drive / group.driveFiles, máy chủ đọc từ Drive). Dùng ở form và nơi giữ nguồn, tổ hợp mới chưa lưu (form việc, form tổ hợp). */
 import { SOURCE_TYPE_LABEL, driveFilePath, formatDateTime, sourceTypeOf, type CreateSourceRequest, type DriveFileChoice } from '@qlcv/shared';
 import type { DriveFilePick } from '../drive/DriveFilePane';
-import type { PreviewFile } from '../file-preview/FilePreview';
+import { localFilePreview, type PreviewFile } from '../file-preview/FilePreview';
 
 /** Tệp gốc mới. */
 export type NewSourceFile = { kind: 'upload'; upload: File } | { kind: 'drive'; picked: DriveFilePick };
@@ -42,7 +42,7 @@ export const newFileInfo = (file: NewSourceFile): { name: string; size: number }
  * @returns     PreviewFile
  */
 export function newFilePreview(file: NewSourceFile): PreviewFile {
-  if (file.kind === 'upload') return { name: file.upload.name, size: file.upload.size, content: file.upload };
+  if (file.kind === 'upload') return localFilePreview(file.upload);
   return {
     name: file.picked.name,
     size: file.picked.size,

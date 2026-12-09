@@ -28,7 +28,7 @@ import {
 import { ApiException } from '../common/api-exception';
 import { findListPage, sortByIds, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
-import { FilesService } from '../files/files.service';
+import { FilesService, type UploadedFile } from '../files/files.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { sendBackToPending } from '../tasks/workflow.service';
@@ -96,11 +96,13 @@ export class MembershipsService {
    * @param teamId     nhóm muốn vào
    * @param userId     id của mình
    * @param infoInput  thông tin nhóm yêu cầu (gửi kèm yêu cầu chờ duyệt, hoặc lưu luôn khi vào)
+   * @param uploads    tệp gửi kèm theo tên trường multipart (tệp tự điền mới)
    * @returns          joined / pending
-   * @throws           404 nhóm không có, nhóm cá nhân, nhóm riêng tư mà không được mời · 409 đã ở nhóm, đã xin vào · 422 thông tin sai, thiếu trường bắt buộc
+   * @throws           404 nhóm không có, nhóm cá nhân, nhóm riêng tư mà không được mời · 409 đã ở nhóm, đã xin vào · 422 thông tin sai, tệp sai, thiếu trường bắt buộc
    */
-  async join(teamId: string, userId: string, infoInput: SaveMemberInfoRequest): Promise<JoinTeamResponse> {
-    return this.writeThenCleanFiles(async (transaction) => {
+  async join(teamId: string, userId: string, infoInput: SaveMemberInfoRequest, uploads: ReadonlyMap<string, UploadedFile>): Promise<JoinTeamResponse> {
+    // Ghi cùng tệp tự điền mới trong một giao dịch, xong thì xóa tệp không còn dùng (như writeThenCleanFiles)
+    const response = await this.memberInfoService.withAnswerFiles(infoInput, uploads, async (transaction, newFiles): Promise<JoinTeamResponse> => {
       // Nhóm, việc chờ của mình ở nhóm đó
       const team = await transaction.team.findUnique({ where: { id: teamId }, include: { roles: { orderBy: { position: 'asc' } } } });
       if (!team || team.personal) throw new ApiException(404, MEMBERSHIP_MESSAGES.cannotJoin);
@@ -111,7 +113,7 @@ export class MembershipsService {
       if (!invite && team.visibility !== 'public') throw new ApiException(404, MEMBERSHIP_MESSAGES.cannotJoin);
 
       // Thông tin nhóm yêu cầu: kiểm, ghi (đi kèm yêu cầu chờ duyệt, hoặc của thành viên mới)
-      await this.memberInfoService.writeAnswers(transaction, teamId, userId, infoInput);
+      await this.memberInfoService.writeAnswers(transaction, teamId, userId, infoInput, newFiles);
 
       // Phải chờ duyệt: lời mời đổi thành yêu cầu vào (giữ người mời, vai trò), hoặc tạo yêu cầu mới
       if (needsJoinReview(team.approveIn, await this.canApprove(transaction, teamId, invite?.invitedById ?? null))) {
@@ -125,6 +127,8 @@ export class MembershipsService {
       await transaction.member.create({ data: { teamId, userId, roleId: invite?.roleId ?? defaultJoinRoleId(team.roles) } });
       return { status: 'joined' };
     });
+    await this.filesService.removeUnused();
+    return response;
   }
 
   /**

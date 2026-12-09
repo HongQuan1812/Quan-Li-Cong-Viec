@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import {
+  MEMBER_INFO_FORM_PARTS,
   MEMBER_INFO_MESSAGES,
   MEMBER_INFO_RULE_MESSAGES,
   MyProfileSchema,
@@ -22,6 +23,7 @@ import {
 } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
+import { sendForm } from './send-form';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
 
 /** Email của các tài khoản test tạo ra (xóa sau khi xong) */
@@ -109,14 +111,14 @@ describe('member-info', () => {
     expect(phoneSuggestion.profileFieldId).toBe(`f-${joiner.userId}-phone`);
 
     // Thiếu SĐT: 422; Cỡ áo không có trong lựa chọn: 422
-    expect((await call(joiner.cookie, 'post', `/teams/${team.id}/join`).send({ answers: {} }).expect(422)).body.message).toBe(MEMBER_INFO_MESSAGES.missingRequired(['SĐT']));
+    expect((await sendForm(call(joiner.cookie, 'post', `/teams/${team.id}/join`), MEMBER_INFO_FORM_PARTS.request, { answers: {} }).expect(422)).body.message).toBe(MEMBER_INFO_MESSAGES.missingRequired(['SĐT']));
     const withPhone = { [phoneFieldId]: { source: 'profile', profileValueId: phoneSuggestion.profileValueId } };
     expect(
-      (await call(joiner.cookie, 'post', `/teams/${team.id}/join`).send({ answers: { ...withPhone, [sizeFieldId]: { source: 'own', value: 'XL' } } }).expect(422)).body.message,
+      (await sendForm(call(joiner.cookie, 'post', `/teams/${team.id}/join`), MEMBER_INFO_FORM_PARTS.request, { answers: { ...withPhone, [sizeFieldId]: { source: 'own', value: 'XL' } } }).expect(422)).body.message,
     ).toBe(MEMBER_INFO_MESSAGES.fieldInvalid('Cỡ áo', MEMBER_INFO_RULE_MESSAGES.chooseOption));
 
     // Đủ: vào luôn (nhóm không duyệt lúc vào); trường đã điền ghi ở nhóm
-    await call(joiner.cookie, 'post', `/teams/${team.id}/join`).send({ answers: { ...withPhone, [sizeFieldId]: { source: 'own', value: 'M' } } }).expect(200);
+    await sendForm(call(joiner.cookie, 'post', `/teams/${team.id}/join`), MEMBER_INFO_FORM_PARTS.request, { answers: { ...withPhone, [sizeFieldId]: { source: 'own', value: 'M' } } }).expect(200);
     expect((await readTeam(joiner.cookie, team.id)).myAnsweredFieldIds).toEqual([phoneFieldId, sizeFieldId]);
 
     // Bảng thành viên của chủ nhóm (có quyền Xem thông tin thành viên): chủ nhóm thiếu 1, người vào đủ
@@ -140,18 +142,18 @@ describe('member-info', () => {
     const { team, owner, phoneFieldId, sizeFieldId } = await createTeamWithFields();
     const joiner = await createTestUser(app, TEST_EMAIL_PREFIX, { phone: '0911222333' });
     const suggestion = (await readMine(joiner.cookie, team.id)).suggestions[phoneFieldId]!;
-    await call(joiner.cookie, 'post', `/teams/${team.id}/join`).send({ answers: { [phoneFieldId]: { source: 'profile', profileValueId: suggestion.profileValueId } } }).expect(200);
+    await sendForm(call(joiner.cookie, 'post', `/teams/${team.id}/join`), MEMBER_INFO_FORM_PARTS.request, { answers: { [phoneFieldId]: { source: 'profile', profileValueId: suggestion.profileValueId } } }).expect(200);
     const minePath = memberInfoPath('mine', { teamId: team.id });
 
     // Lưu: tự điền sai kiểu thì 422 kèm tên trường; giá trị không phải của mình thì 422; đúng thì lưu
-    expect((await call(owner.cookie, 'put', minePath).send({ answers: { [phoneFieldId]: { source: 'own', value: '123' } } }).expect(422)).body.message).toBe(
+    expect((await sendForm(call(owner.cookie, 'put', minePath), MEMBER_INFO_FORM_PARTS.request, { answers: { [phoneFieldId]: { source: 'own', value: '123' } } }).expect(422)).body.message).toBe(
       MEMBER_INFO_MESSAGES.fieldInvalid('SĐT', VALIDATION_MESSAGES.phone),
     );
     expect(
-      (await call(owner.cookie, 'put', minePath).send({ answers: { [phoneFieldId]: { source: 'profile', profileValueId: suggestion.profileValueId } } }).expect(422)).body.message,
+      (await sendForm(call(owner.cookie, 'put', minePath), MEMBER_INFO_FORM_PARTS.request, { answers: { [phoneFieldId]: { source: 'profile', profileValueId: suggestion.profileValueId } } }).expect(422)).body.message,
     ).toBe(MEMBER_INFO_MESSAGES.valueNotFound);
     const saved = MemberInfoSheetSchema.parse(
-      (await call(owner.cookie, 'put', minePath).send({ answers: { [phoneFieldId]: { source: 'own', value: '0901 234 567' }, [sizeFieldId]: { source: 'own', value: 'S' } } }).expect(200)).body,
+      (await sendForm(call(owner.cookie, 'put', minePath), MEMBER_INFO_FORM_PARTS.request, { answers: { [phoneFieldId]: { source: 'own', value: '0901 234 567' }, [sizeFieldId]: { source: 'own', value: 'S' } } }).expect(200)).body,
     );
     expect(saved.answers[phoneFieldId]).toMatchObject({ value: '0901234567', source: 'own', profileValueId: null });
 
@@ -174,9 +176,9 @@ describe('member-info', () => {
     expect((await readTeam(joiner.cookie, team.id)).myAnsweredFieldIds).toEqual([]);
 
     // Rời nhóm: câu trả lời xóa theo
-    await call(owner.cookie, 'put', minePath).send({ answers: { [phoneFieldId]: { source: 'own', value: '0901234567' } } }).expect(200);
+    await sendForm(call(owner.cookie, 'put', minePath), MEMBER_INFO_FORM_PARTS.request, { answers: { [phoneFieldId]: { source: 'own', value: '0901234567' } } }).expect(200);
     const joinerAnswers = () => app.get(PrismaService).memberInfo.count({ where: { teamId: team.id, userId: joiner.userId } });
-    await call(joiner.cookie, 'put', minePath).send({ answers: { [phoneFieldId]: { source: 'own', value: '0911222333' } } }).expect(200);
+    await sendForm(call(joiner.cookie, 'put', minePath), MEMBER_INFO_FORM_PARTS.request, { answers: { [phoneFieldId]: { source: 'own', value: '0911222333' } } }).expect(200);
     expect(await joinerAnswers()).toBe(1);
     await call(joiner.cookie, 'post', `/teams/${team.id}/leave`).expect(200);
     expect(await joinerAnswers()).toBe(0);
@@ -186,7 +188,7 @@ describe('member-info', () => {
     const { team, owner, phoneFieldId } = await createTeamWithFields(true);
     const joiner = await createTestUser(app, TEST_EMAIL_PREFIX);
     expect(
-      (await call(joiner.cookie, 'post', `/teams/${team.id}/join`).send({ answers: { [phoneFieldId]: { source: 'own', value: '0933444555' } } }).expect(200)).body.status,
+      (await sendForm(call(joiner.cookie, 'post', `/teams/${team.id}/join`), MEMBER_INFO_FORM_PARTS.request, { answers: { [phoneFieldId]: { source: 'own', value: '0933444555' } } }).expect(200)).body.status,
     ).toBe('pending');
 
     // Người duyệt xem thông tin người xin vào

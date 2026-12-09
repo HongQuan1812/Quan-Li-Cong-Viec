@@ -4,7 +4,7 @@
    - join: nhận lời mời / tham gia nhóm có yêu cầu thông tin: Tham gia / Gửi yêu cầu (gửi kèm, đóng hộp là không vào).
    Mỗi trường chọn nguồn giá trị: Tự điền (ô nhập theo kiểu, chỉ lưu cho nhóm này) · Từ trang Tôi (chọn một giá trị cùng kiểu trong hồ sơ;
    + Thêm giá trị mới / + Tạo trường mới mở hộp của trang Tôi chồng lên, lưu xong chọn sẵn). Lần đầu điền thì gợi ý giá trị từ trang Tôi. Lưu ngay.
-   Trường Tệp: tự điền là chọn tệp (tải lên ngay, theo định dạng, dung lượng của trường); từ trang Tôi chỉ hiện tệp hợp. */
+   Trường Tệp: tự điền là chọn tệp (theo định dạng, dung lượng của trường; chỉ ở trình duyệt, bấm lưu mới gửi cùng câu trả lời); từ trang Tôi chỉ hiện tệp hợp. */
 import { useState, type FormEvent } from 'react';
 import {
   MEMBER_INFO_MESSAGES,
@@ -23,11 +23,10 @@ import {
   type MemberInfoSource,
   type MyProfile,
   type ProfileField,
-  type SaveMemberInfoRequest,
-  type SourceFile,
   type TeamInfoField,
 } from '@qlcv/shared';
-import { useMyMemberInfo, useSaveMyMemberInfo } from '../../api/memberInfo';
+import { useMyMemberInfo, useSaveMyMemberInfo, type MemberInfoSubmit } from '../../api/memberInfo';
+import { newInfoFileOf, type InfoFileChoice } from '../profile/infoFileChoice';
 import { useMyProfile } from '../../api/profile';
 import { Button } from '../../components/Button';
 import { RequiredMark } from '../../components/Field';
@@ -62,8 +61,8 @@ interface DraftAnswer {
   source: MemberInfoSource;
   /** Tự điền: giá trị đang gõ / chọn */
   ownValue: string;
-  /** Tự điền trường Tệp: tệp đang chọn (đã tải lên); chưa có: null */
-  ownFile: SourceFile | null;
+  /** Tự điền trường Tệp: tệp đang nộp (đã lưu) hoặc tệp vừa chọn (chỉ ở trình duyệt tới lúc bấm lưu); chưa có: null */
+  ownFile: InfoFileChoice | null;
   /** Từ trang Tôi: id giá trị đang chọn; '' = chưa chọn */
   profileValueId: string;
   /** đang là gợi ý từ trang Tôi (chưa điền lần nào) */
@@ -82,7 +81,7 @@ interface MyInfoDialogProps {
   /** fill, gate: lưu xong */
   onSaved?: () => void;
   /** join: gửi thông tin kèm lệnh tham gia; lỗi thì ném ra (hộp báo lỗi, vẫn mở) */
-  onJoin?: (infoInput: SaveMemberInfoRequest) => Promise<void>;
+  onJoin?: (submit: MemberInfoSubmit) => Promise<void>;
 }
 
 /**
@@ -207,11 +206,12 @@ function InfoForm({
   }
 
   /**
-   * Kiểm từng trường theo nguồn, dựng câu trả lời gửi lên.
-   * @returns  câu trả lời, hoặc null nếu có lỗi (lỗi hiện dưới từng trường)
+   * Kiểm từng trường theo nguồn, dựng câu trả lời và tệp tự điền mới gửi lên.
+   * @returns  câu trả lời, tệp mới theo id trường; hoặc null nếu có lỗi (lỗi hiện dưới từng trường)
    */
-  function buildInfoInput(): SaveMemberInfoRequest | null {
+  function buildSubmit(): MemberInfoSubmit | null {
     const answers: Record<string, MemberInfoAnswerInput> = {};
+    const files = new Map<string, File>();
     const found: Record<string, string> = {};
     for (const field of sheet.fields) {
       const draft = drafts[field.id]!;
@@ -221,9 +221,11 @@ function InfoForm({
         else if (field.required) found[field.id] = MEMBER_INFO_RULE_MESSAGES.pickValue;
         continue;
       }
-      // Tự điền trường Tệp: gửi id tệp (đã kiểm lúc chọn); bỏ trống thì bỏ, trừ trường bắt buộc
+      // Tự điền trường Tệp: tệp vừa chọn gửi kèm (đã kiểm lúc chọn), tệp đang nộp thì giữ; bỏ trống thì bỏ, trừ trường bắt buộc
       if (field.kind === 'file') {
-        if (draft.ownFile) answers[field.id] = { source: 'own', value: '', fileId: draft.ownFile.id };
+        const newFile = newInfoFileOf(draft.ownFile);
+        if (newFile) files.set(field.id, newFile);
+        if (draft.ownFile) answers[field.id] = { source: 'own', value: '' };
         else if (field.required) found[field.id] = PROFILE_FIELD_MESSAGES.fileRequired;
         continue;
       }
@@ -234,7 +236,7 @@ function InfoForm({
       else if (value) answers[field.id] = { source: 'own', value };
     }
     setErrors(found);
-    return Object.keys(found).length ? null : { answers };
+    return Object.keys(found).length ? null : { infoInput: { answers }, files };
   }
 
   /**
@@ -243,14 +245,14 @@ function InfoForm({
    */
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const infoInput = buildInfoInput();
-    if (!infoInput) return;
+    const submitted = buildSubmit();
+    if (!submitted) return;
 
     // Tham gia: gửi kèm lệnh tham gia (nơi mở hộp làm)
     if (purpose.kind === 'join') {
       setJoining(true);
       try {
-        await onJoin?.(infoInput);
+        await onJoin?.(submitted);
       } catch (error) {
         toast(error instanceof Error ? error.message : MEMBER_INFO_MESSAGES[422], 'error');
       } finally {
@@ -261,7 +263,7 @@ function InfoForm({
 
     // Điền / bị chặn: lưu ngay
     try {
-      await saveInfo.mutateAsync({ teamId: sheet.team.id, infoInput });
+      await saveInfo.mutateAsync({ teamId: sheet.team.id, submit: submitted });
       toast(MEMBER_INFO_MESSAGES.saved, 'success');
       onSaved?.();
     } catch (error) {

@@ -1,5 +1,5 @@
-/* Nhóm API member-info: điền thông tin của mình cho nhóm, xem thông tin một thành viên. */
-import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
+/* Nhóm API member-info: điền thông tin của mình cho nhóm (multipart, tệp tự điền gửi cùng lúc lưu), xem thông tin một thành viên. */
+import { Body, Controller, Get, Param, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   MEMBER_INFO_ENDPOINTS,
@@ -7,12 +7,12 @@ import {
   MemberInfoSheetSchema,
   SaveMemberInfoRequestSchema,
   type MemberInfoSheet,
-  type SaveMemberInfoRequest,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { openApiSchemaOf } from '../common/swagger';
-import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { MulterFile } from '../common/multipart-form';
 import type { User } from '../generated/prisma/client';
+import { memberInfoFilesInterceptor, readMemberInfoForm } from './member-info-form';
 import { MemberInfoService } from './member-info.service';
 import { CurrentTeam, RequireTeam, type TeamContext } from './team-access.guard';
 
@@ -30,16 +30,19 @@ export class MemberInfoController {
     return this.memberInfoService.findMySheet(teamId, user);
   }
 
-  /** @returns thông tin sau khi lưu · 404 không ở nhóm · 422 giá trị sai, thiếu trường bắt buộc */
+  /** @returns thông tin sau khi lưu · 404 không ở nhóm · 422 giá trị sai, tệp sai định dạng, quá cỡ, thiếu trường bắt buộc */
   @Put(MEMBER_INFO_ENDPOINTS.mine)
   @RequireTeam()
+  @UseInterceptors(memberInfoFilesInterceptor)
   @ApiOkResponse({ schema: openApiSchemaOf(MemberInfoSheetSchema) })
   saveMine(
     @CurrentUser() user: User,
     @CurrentTeam() { team }: TeamContext,
-    @Body(new ZodValidationPipe(SaveMemberInfoRequestSchema, MEMBER_INFO_MESSAGES[422])) infoInput: SaveMemberInfoRequest,
+    @Body() body: Record<string, unknown> | undefined,
+    @UploadedFiles() files: MulterFile[] | undefined,
   ): Promise<MemberInfoSheet> {
-    return this.memberInfoService.saveMine(team.id, user, infoInput);
+    const { input, uploads } = readMemberInfoForm(body, files, SaveMemberInfoRequestSchema, MEMBER_INFO_MESSAGES[422]);
+    return this.memberInfoService.saveMine(team.id, user, input, uploads);
   }
 
   /** @returns thông tin một thành viên / người xin vào · 403 thiếu quyền · 404 người đó không ở nhóm */

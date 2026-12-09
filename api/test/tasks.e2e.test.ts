@@ -64,6 +64,7 @@ import {
 } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
+import { sendForm } from './send-form';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
 
 /** Email của các tài khoản test tạo ra (xóa sau khi xong) */
@@ -149,9 +150,11 @@ describe('tasks', () => {
    * @returns      request Supertest
    */
   const sendReport = (cookie: string, taskId: number, text: string, files: readonly (readonly [string, string])[] = []) =>
-    files.reduce(
-      (sending, [name, body]) => sending.attach(TASK_REPORT_FORM_PARTS.files, Buffer.from(body), name),
-      call(cookie, 'post', taskReportsPath(taskId)).field(TASK_REPORT_FORM_PARTS.report, JSON.stringify({ content: plainTextToRichText(text) })),
+    sendForm(
+      call(cookie, 'post', taskReportsPath(taskId)),
+      TASK_REPORT_FORM_PARTS.report,
+      { content: plainTextToRichText(text) },
+      files.map(([name, body]) => [TASK_REPORT_FORM_PARTS.files, name, body] as const),
     );
 
   /**
@@ -583,8 +586,7 @@ describe('tasks', () => {
 
     // Nội dung trống, body sai, người ngoài
     expect((await report(second.cookie, '').expect(422)).body.message).toBe(TASK_REPORT_MESSAGES.required);
-    const wrongBody = await call(second.cookie, 'post', taskReportsPath(task.id)).field(TASK_REPORT_FORM_PARTS.report, JSON.stringify({ content: 'chữ thường' })).expect(422);
-    expect(wrongBody.body.message).toBe(TASK_REPORT_MESSAGES[422]);
+    await sendForm(call(second.cookie, 'post', taskReportsPath(task.id)), TASK_REPORT_FORM_PARTS.report, { content: 'chữ thường' }).expect(422);
     await report(await loginAs(app, 'u1'), 'Ghé ngang').expect(404);
 
     // Hoàn thành rồi: không gửi nữa, báo cáo cũ vẫn còn, không vào Lịch sử

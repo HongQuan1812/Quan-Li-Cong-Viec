@@ -1,7 +1,7 @@
 /* Hồ sơ Tôi của chính người đang đăng nhập: đọc, đổi họ tên, thêm / sửa / xóa trường và giá trị, đặt giá trị chính.
    Chỉ làm việc với database và luật của shared/; trường / giá trị không thuộc người gọi thì coi như không có (404).
    Mỗi giá trị kèm các nhóm đang dùng (thông tin thành viên Từ trang Tôi); xóa giá trị / trường thì câu trả lời của nhóm xóa theo (nhóm thành thiếu).
-   Trường Tệp: giá trị là tệp đã tải lên (POST /files/info), value là tên tệp; thay / xóa thì tệp cũ bị xóa (FilesService.removeUnused). */
+   Trường Tệp: giá trị là tệp gửi kèm lúc lưu (multipart), value là tên tệp; thay / xóa thì tệp cũ bị xóa (FilesService.removeUnused). */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
@@ -22,8 +22,8 @@ import {
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
-import { FilesService, sourceFileOf } from '../files/files.service';
-import type { Prisma, ProfileField, User } from '../generated/prisma/client';
+import { FilesService, sourceFileOf, type UploadedFile } from '../files/files.service';
+import type { FileObject, Prisma, ProfileField, User } from '../generated/prisma/client';
 
 /** Đọc trường kèm giá trị theo thứ tự. */
 const WITH_VALUES = { values: { orderBy: { position: 'asc' } } } satisfies Prisma.ProfileFieldInclude;
@@ -111,21 +111,23 @@ export class ProfileService {
    * Thêm trường, kèm giá trị đầu tiên nếu có.
    * @param userId      id người dùng
    * @param fieldInput  tên, kiểu, giá trị đầu tiên đã kiểm tra dạng
+   * @param upload      trường Tệp: tệp của giá trị đầu tiên (gửi cùng lúc lưu); không có: null
    * @returns           hồ sơ sau khi thêm
-   * @throws            422 tên trùng trường đã có, giá trị đầu tiên sai theo kiểu
+   * @throws            422 tên trùng trường đã có, giá trị đầu tiên sai theo kiểu, tệp sai định dạng, quá cỡ
    */
-  async createField(userId: string, fieldInput: CreateProfileFieldRequest): Promise<MyProfile> {
+  async createField(userId: string, fieldInput: CreateProfileFieldRequest, upload: UploadedFile | null): Promise<MyProfile> {
     // Tên không trùng; giá trị đầu tiên (nếu có) đúng theo kiểu
     const fields = await this.prisma.profileField.findMany({ where: { userId } });
     this.assertLabelFree(fields, fieldInput.label);
     const isFile = fieldInput.kind === 'file';
     const firstValue = isFile ? '' : normalizeProfileValue(fieldInput.kind, fieldInput.firstValue ?? '');
     if (firstValue) this.assertValueValid({ kind: fieldInput.kind, fixedKey: null }, firstValue);
+    const firstUpload = isFile ? upload : null;
+    this.assertFileFits(firstUpload);
 
-    // Ghi ở cuối hồ sơ; trường Tệp: giá trị đầu tiên là tệp vừa tải lên (nếu có)
+    // Ghi ở cuối hồ sơ; trường Tệp: giá trị đầu tiên là tệp gửi kèm (nếu có), lưu cùng giao dịch
     const position = Math.max(-1, ...fields.map((field) => field.position)) + 1;
-    await this.prisma.$transaction(async (transaction) => {
-      const file = isFile && fieldInput.firstFileId ? await this.claimFile(transaction, userId, fieldInput.firstFileId, null) : null;
+    await this.filesService.withStored(firstUpload ? [firstUpload] : [], async (transaction, [file]) => {
       const first = file ? { value: file.name, fileId: file.id } : firstValue ? { value: firstValue } : null;
       await transaction.profileField.create({
         data: {
@@ -182,13 +184,15 @@ export class ProfileService {
    * @param userId      id người dùng
    * @param fieldId     id trường
    * @param valueInput  giá trị, nhãn
+   * @param upload      trường Tệp: tệp (gửi cùng lúc lưu, bắt buộc); kiểu khác: bỏ qua
    * @returns           hồ sơ sau khi thêm
-   * @throws            404 không có trường · 422 giá trị sai theo kiểu
+   * @throws            404 không có trường · 422 giá trị sai theo kiểu, chưa chọn tệp, tệp sai định dạng, quá cỡ
    */
-  async addValue(userId: string, fieldId: string, valueInput: ProfileValueRequest): Promise<MyProfile> {
+  async addValue(userId: string, fieldId: string, valueInput: ProfileValueRequest, upload: UploadedFile | null): Promise<MyProfile> {
     const field = await this.findOwnedField(userId, fieldId);
-    await this.prisma.$transaction(async (transaction) => {
-      const content = await this.valueContentOf(transaction, userId, field, valueInput, null);
+    const fileUpload = this.fileUploadOf(field, upload);
+    await this.filesService.withStored(fileUpload ? [fileUpload] : [], async (transaction, [file]) => {
+      const content = this.valueContentOf(field, valueInput, file ?? null);
       await transaction.profileValue.create({
         data: { id: `v-${randomUUID()}`, fieldId, ...content, note: valueInput.note ?? '', position: field.values.length },
       });
@@ -201,13 +205,15 @@ export class ProfileService {
    * @param userId      id người dùng
    * @param valueId     id giá trị
    * @param valueInput  giá trị, nhãn
+   * @param upload      trường Tệp: tệp mới (thay tệp cũ, tệp cũ máy chủ xóa); không gửi: giữ tệp cũ. Kiểu khác: bỏ qua
    * @returns           hồ sơ sau khi sửa
-   * @throws            404 không có giá trị · 422 giá trị sai theo kiểu
+   * @throws            404 không có giá trị · 422 giá trị sai theo kiểu, tệp sai định dạng, quá cỡ
    */
-  async updateValue(userId: string, valueId: string, valueInput: ProfileValueRequest): Promise<MyProfile> {
+  async updateValue(userId: string, valueId: string, valueInput: ProfileValueRequest, upload: UploadedFile | null): Promise<MyProfile> {
     const { field, value: current } = await this.findOwnedValue(userId, valueId);
-    await this.prisma.$transaction(async (transaction) => {
-      const content = await this.valueContentOf(transaction, userId, field, { ...valueInput, fileId: valueInput.fileId ?? current.fileId ?? undefined }, current.fileId);
+    const fileUpload = this.fileUploadOf(field, upload);
+    await this.filesService.withStored(fileUpload ? [fileUpload] : [], async (transaction, [file]) => {
+      const content = this.valueContentOf(field, valueInput, file ?? current.file);
       await transaction.profileValue.update({ where: { id: valueId }, data: { ...content, note: valueInput.note ?? '' } });
     });
     await this.filesService.removeUnused();
@@ -264,56 +270,54 @@ export class ProfileService {
    * Tìm giá trị của chính người gọi.
    * @param userId   id người dùng
    * @param valueId  id giá trị
-   * @returns        giá trị và trường của nó (kèm mọi giá trị của trường)
+   * @returns        giá trị (kèm tệp) và trường của nó (kèm mọi giá trị của trường)
    * @throws         404 không có, hoặc của người khác
    */
   private async findOwnedValue(userId: string, valueId: string) {
-    const value = await this.prisma.profileValue.findFirst({ where: { id: valueId, field: { userId } }, include: { field: { include: WITH_VALUES } } });
+    const value = await this.prisma.profileValue.findFirst({ where: { id: valueId, field: { userId } }, include: { file: true, field: { include: WITH_VALUES } } });
     if (!value) throw new ApiException(404, PROFILE_MESSAGES[404]);
     return { value, field: value.field };
   }
 
   /**
-   * Nội dung một giá trị sắp ghi: kiểu gõ chữ thì giá trị đã chuẩn hóa, đã kiểm theo kiểu; trường Tệp thì tệp (nhận tệp, value là tên tệp).
-   * @param transaction    transaction đang ghi
-   * @param userId         id người dùng
-   * @param field          kiểu, trường cố định
-   * @param valueInput     giá trị, id tệp
-   * @param currentFileId  tệp đang có của giá trị (sửa); thêm: null
-   * @returns              value, fileId để ghi
-   * @throws               422 giá trị sai theo kiểu, chưa chọn tệp, tệp không dùng được
+   * Nội dung một giá trị sắp ghi: kiểu gõ chữ thì giá trị đã chuẩn hóa, đã kiểm theo kiểu; trường Tệp thì tệp (value là tên tệp).
+   * @param field       kiểu, trường cố định
+   * @param valueInput  giá trị
+   * @param file        trường Tệp: tệp vừa lưu, hoặc tệp đang có của giá trị (sửa mà không gửi tệp mới); chưa có: null
+   * @returns           value, fileId để ghi
+   * @throws            422 giá trị sai theo kiểu, chưa chọn tệp
    */
-  private async valueContentOf(
-    transaction: Prisma.TransactionClient,
-    userId: string,
-    field: Pick<ProfileField, 'kind' | 'fixedKey'>,
-    valueInput: ProfileValueRequest,
-    currentFileId: string | null,
-  ): Promise<{ value: string; fileId: string | null }> {
+  private valueContentOf(field: Pick<ProfileField, 'kind' | 'fixedKey'>, valueInput: ProfileValueRequest, file: FileObject | null): { value: string; fileId: string | null } {
     if (field.kind !== 'file') {
       const value = normalizeProfileValue(field.kind, valueInput.value);
       this.assertValueValid(field, value);
       return { value, fileId: null };
     }
-    if (!valueInput.fileId) throw new ApiException(422, PROFILE_FIELD_MESSAGES.fileRequired);
-    const file = await this.claimFile(transaction, userId, valueInput.fileId, currentFileId);
+    if (!file) throw new ApiException(422, PROFILE_FIELD_MESSAGES.fileRequired);
     return { value: file.name, fileId: file.id };
   }
 
   /**
-   * Nhận tệp cho giá trị kiểu Tệp (FilesService.claimInfoFile), tệp mới thì kiểm theo luật trang Tôi (mọi định dạng của nguồn, tối đa 50 MB).
-   * @param transaction    transaction đang ghi
-   * @param userId         id người dùng
-   * @param fileId         id tệp gửi lên
-   * @param currentFileId  tệp đang có của giá trị; chưa có: null
-   * @returns              dòng tệp
-   * @throws               422 tệp không dùng được, sai định dạng, quá cỡ
+   * Tệp gửi kèm khi thêm / sửa giá trị: chỉ trường Tệp nhận tệp, kiểm trước khi lưu.
+   * @param field   kiểu trường
+   * @param upload  tệp gửi kèm; không gửi: null
+   * @returns       tệp cần lưu; kiểu khác hoặc không gửi: null
+   * @throws        422 tệp sai định dạng, quá cỡ
    */
-  private async claimFile(transaction: Prisma.TransactionClient, userId: string, fileId: string, currentFileId: string | null) {
-    const { file, isNew } = await this.filesService.claimInfoFile(transaction, fileId, userId, currentFileId);
-    const error = isNew && infoFileError(PROFILE_FILE_RULE, { name: file.name, size: file.sizeBytes });
+  private fileUploadOf(field: Pick<ProfileField, 'kind'>, upload: UploadedFile | null): UploadedFile | null {
+    const fileUpload = field.kind === 'file' ? upload : null;
+    this.assertFileFits(fileUpload);
+    return fileUpload;
+  }
+
+  /**
+   * Tệp hợp luật trang Tôi (mọi định dạng của nguồn, tối đa 50 MB).
+   * @param upload  tệp gửi kèm; không gửi: null (không kiểm)
+   * @throws        422 sai định dạng, quá cỡ
+   */
+  private assertFileFits(upload: UploadedFile | null): void {
+    const error = upload && infoFileError(PROFILE_FILE_RULE, { name: upload.name, size: upload.content.byteLength });
     if (error) throw new ApiException(422, error);
-    return file;
   }
 
   /**

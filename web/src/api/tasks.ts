@@ -47,7 +47,7 @@ import {
   type TaskSummary,
   type TaskLink,
 } from '@qlcv/shared';
-import { apiFetch } from './client';
+import { apiFetch, multipartBody } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
 import { SOURCES_KEY } from './sources';
 
@@ -209,12 +209,11 @@ const taskQueryKey = (taskId: number) => [...TASKS_KEY, 'task', taskId] as const
 export function useAddTaskReport() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ taskId, reportInput, files }: { taskId: number; reportInput: AddTaskReportRequest; files: readonly File[] }) => {
-      const body = new FormData();
-      body.append(TASK_REPORT_FORM_PARTS.report, JSON.stringify(reportInput));
-      for (const file of files) body.append(TASK_REPORT_FORM_PARTS.files, file);
-      return apiFetch<TaskDetail>(taskReportsPath(taskId), { method: 'POST', body });
-    },
+    mutationFn: ({ taskId, reportInput, files }: { taskId: number; reportInput: AddTaskReportRequest; files: readonly File[] }) =>
+      apiFetch<TaskDetail>(taskReportsPath(taskId), {
+        method: 'POST',
+        body: multipartBody(TASK_REPORT_FORM_PARTS.report, reportInput, files.map((file) => [TASK_REPORT_FORM_PARTS.files, file] as const)),
+      }),
     onSuccess: (task) => queryClient.setQueryData(taskQueryKey(task.id), task),
   });
 }

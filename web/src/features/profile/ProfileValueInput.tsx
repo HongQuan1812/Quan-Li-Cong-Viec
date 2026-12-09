@@ -1,14 +1,15 @@
 /* Ô nhập một giá trị của hồ sơ, theo kiểu trường (như infoInput của bản mẫu):
    Trả lời dài: ô nhiều dòng · Ngày: ô dd/mm/yyyy · Số điện thoại, Chuỗi số: bàn phím số · Số: bàn phím số thập phân · Email: ô email ·
-   Tệp: khung chọn tệp, tải lên ngay (InfoFilePicker). */
-import { PROFILE_FILE_RULE, type InfoFileRule, type ProfileFieldKind, type SourceFile } from '@qlcv/shared';
+   Tệp: khung chọn tệp, tệp chỉ ở trình duyệt tới lúc bấm lưu (InfoFilePicker). */
+import { PROFILE_FILE_RULE, type InfoFileRule, type ProfileFieldKind } from '@qlcv/shared';
 import { DateInput } from '../../components/DateInput';
+import type { InfoFileChoice } from './infoFileChoice';
 import { InfoFilePicker } from './InfoFilePicker';
 
-/** Ô kiểu Tệp: tệp đang chọn, đổi tệp, báo lỗi, định dạng / dung lượng nhận (không có: luật của trang Tôi). */
+/** Ô kiểu Tệp: tệp đang chọn (đã lưu hoặc vừa chọn), đổi tệp, báo lỗi, định dạng / dung lượng nhận (không có: luật của trang Tôi). */
 export interface InfoFileInputProps {
-  file: SourceFile | null;
-  onFileChange: (file: SourceFile | null) => void;
+  file: InfoFileChoice | null;
+  onFileChange: (file: InfoFileChoice | null) => void;
   onFileError: (message: string | null) => void;
   fileRule?: InfoFileRule;
 }

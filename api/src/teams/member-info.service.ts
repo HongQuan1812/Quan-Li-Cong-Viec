@@ -1,6 +1,7 @@
 /* Thông tin thành viên (docs 08): điền thông tin của mình cho nhóm, xem thông tin một thành viên, kiểm và ghi câu trả lời (dùng lại khi tham gia nhóm).
    Luật (giá trị hợp với trường, kiểm theo kiểu, gợi ý, trường bắt buộc) gọi hàm của shared, không viết lại.
-   Trường Tệp: tự điền là tệp đã tải lên (POST /files/info); từ trang Tôi chỉ nhận tệp hợp định dạng, dung lượng của trường. */
+   Trường Tệp: tự điền là tệp gửi kèm lúc lưu (multipart, memberInfoFilePart), ghi cùng giao dịch với câu trả lời; không gửi tệp mới thì giữ tệp đang nộp.
+   Từ trang Tôi chỉ nhận tệp hợp định dạng, dung lượng của trường. */
 import { Injectable } from '@nestjs/common';
 import {
   FIXED_PROFILE_FIELDS,
@@ -10,6 +11,7 @@ import {
   infoAnswerError,
   infoFileError,
   isSameProfileFieldName,
+  memberInfoFilePart,
   maskCccd,
   missingRequiredInfoFields,
   normalizeInfoAnswer,
@@ -25,8 +27,8 @@ import {
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
-import { FilesService, sourceFileOf } from '../files/files.service';
-import type { Prisma } from '../generated/prisma/client';
+import { FilesService, sourceFileOf, type UploadedFile } from '../files/files.service';
+import type { FileObject, Prisma } from '../generated/prisma/client';
 import { memberInfoAccessOf } from './member-info-access';
 import { MEMBER_INFO_INCLUDE, answerTextOf, usableAnswers, type MemberInfoRow } from './member-info-rows';
 import { TEAM_INFO_FIELD_SELECT, toTeamInfoField } from './team-settings.service';
@@ -87,11 +89,12 @@ export class MemberInfoService {
    * @param teamId     id nhóm
    * @param me         người đang đăng nhập
    * @param infoInput  câu trả lời theo id trường
+   * @param uploads    tệp gửi kèm theo tên trường multipart (tệp tự điền mới: memberInfoFilePart)
    * @returns          thông tin sau khi lưu
-   * @throws           422 giá trị sai, giá trị không có trong hồ sơ, thiếu trường bắt buộc
+   * @throws           422 giá trị sai, tệp sai định dạng, quá cỡ, giá trị không có trong hồ sơ, thiếu trường bắt buộc
    */
-  async saveMine(teamId: string, me: Person, infoInput: SaveMemberInfoRequest): Promise<MemberInfoSheet> {
-    await this.prisma.$transaction((transaction) => this.writeAnswers(transaction, teamId, me.id, infoInput));
+  async saveMine(teamId: string, me: Person, infoInput: SaveMemberInfoRequest, uploads: ReadonlyMap<string, UploadedFile>): Promise<MemberInfoSheet> {
+    await this.withAnswerFiles(infoInput, uploads, (transaction, newFiles) => this.writeAnswers(transaction, teamId, me.id, infoInput, newFiles));
     await this.filesService.removeUnused();
     const team = await this.prisma.team.findUniqueOrThrow({ where: { id: teamId } });
     return this.buildSheet(team, me, { own: true, showCccd: false });
@@ -117,15 +120,39 @@ export class MemberInfoService {
   }
 
   /**
+   * Lưu tệp tự điền mới (của các trường có câu trả lời) rồi ghi phần còn lại trong cùng một giao dịch; không ghi được thì xóa tệp vừa lưu.
+   * Dùng khi lưu thông tin và khi tham gia nhóm.
+   * @param infoInput  câu trả lời theo id trường
+   * @param uploads    tệp gửi kèm theo tên trường multipart
+   * @param write      ghi câu trả lời (và phần khác), nhận tệp vừa lưu theo id trường
+   * @returns          giá trị write trả về
+   */
+  withAnswerFiles<Result>(
+    infoInput: SaveMemberInfoRequest,
+    uploads: ReadonlyMap<string, UploadedFile>,
+    write: (transaction: Database, newFiles: ReadonlyMap<string, FileObject>) => Promise<Result>,
+  ): Promise<Result> {
+    const fileUploads = Object.keys(infoInput.answers).flatMap((fieldId) => {
+      const upload = uploads.get(memberInfoFilePart(fieldId));
+      return upload ? [{ fieldId, upload }] : [];
+    });
+    return this.filesService.withStored(
+      fileUploads.map(({ upload }) => upload),
+      (transaction, files) => write(transaction, new Map(fileUploads.map(({ fieldId }, index) => [fieldId, files[index]!]))),
+    );
+  }
+
+  /**
    * Kiểm rồi ghi câu trả lời của một người cho một nhóm (thay toàn bộ câu cũ). Dùng khi lưu thông tin và khi tham gia nhóm.
    * Tệp tự điền bị thay / bỏ không xóa ở đây: nơi gọi gọi FilesService.removeUnused sau khi ghi xong.
    * @param database   transaction đang chạy
    * @param teamId     id nhóm
    * @param userId     người điền
    * @param infoInput  câu trả lời theo id trường
-   * @throws           422 trường không có, giá trị sai, giá trị không có trong hồ sơ của người đó, thiếu trường bắt buộc
+   * @param newFiles   tệp tự điền vừa lưu theo id trường (withAnswerFiles)
+   * @throws           422 trường không có, giá trị sai, tệp sai định dạng, quá cỡ, giá trị không có trong hồ sơ của người đó, thiếu trường bắt buộc
    */
-  async writeAnswers(database: Database, teamId: string, userId: string, infoInput: SaveMemberInfoRequest): Promise<void> {
+  async writeAnswers(database: Database, teamId: string, userId: string, infoInput: SaveMemberInfoRequest, newFiles: ReadonlyMap<string, FileObject>): Promise<void> {
     const [fields, oldRows] = await Promise.all([
       database.teamInfoField.findMany({ where: { teamId }, orderBy: { position: 'asc' } }),
       database.memberInfo.findMany({ where: { teamId, userId } }),
@@ -136,14 +163,14 @@ export class MemberInfoService {
     for (const [fieldId, answer] of Object.entries(infoInput.answers)) {
       const field = fields.find((candidate) => candidate.id === fieldId);
       if (!field) throw new ApiException(422, MEMBER_INFO_MESSAGES[422]);
-      // Tự điền trường Tệp: tệp mới tải lên (kiểm định dạng, dung lượng của trường) hoặc tệp đang nộp (giữ nguyên); không có tệp thì bỏ trống
+      // Tự điền trường Tệp: tệp mới gửi kèm (kiểm định dạng, dung lượng của trường) hoặc tệp đang nộp (giữ nguyên); không có tệp thì bỏ trống
       if (answer.source === 'own' && field.kind === 'file') {
-        if (!answer.fileId) continue;
-        const currentFileId = oldRows.find((row) => row.fieldId === fieldId)?.ownFileId ?? null;
-        const { file, isNew } = await this.filesService.claimInfoFile(database, answer.fileId, userId, currentFileId);
-        const error = isNew && infoFileError(fileRuleOf(field), { name: file.name, size: file.sizeBytes });
+        const newFile = newFiles.get(fieldId);
+        const error = newFile && infoFileError(fileRuleOf(field), { name: newFile.name, size: newFile.sizeBytes });
         if (error) throw new ApiException(422, MEMBER_INFO_MESSAGES.fieldInvalid(field.label, error));
-        answerRows.push({ fieldId, userId, teamId, ownValue: file.name, ownFileId: file.id, profileValueId: null });
+        const current = oldRows.find((row) => row.fieldId === fieldId && row.ownFileId);
+        const file = newFile ? { name: newFile.name, id: newFile.id } : current && { name: current.ownValue ?? '', id: current.ownFileId! };
+        if (file) answerRows.push({ fieldId, userId, teamId, ownValue: file.name, ownFileId: file.id, profileValueId: null });
         continue;
       }
       if (answer.source === 'own') {

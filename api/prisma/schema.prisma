@@ -651,8 +651,6 @@ model FileObject {
   // Lúc máy chủ thấy không còn tệp trên ổ đĩa (Mất tệp); thấy lại tệp: null. Kiểm lúc mở danh sách, trang nguồn, đọc tệp
   missingAt    DateTime? @db.Timestamptz(3)
   uploadedAt   DateTime  @default(now()) @db.Timestamptz(3)
-  // Người tải lên tệp của trường kiểu Tệp (POST /files/info); tệp của nguồn, tổ hợp: null
-  uploadedById String?
 
   // Tệp trên Google Drive (docs 06, mục Tệp gốc từ Google Drive): không lưu trên ổ đĩa, máy chủ đọc bằng token của người chọn tệp mỗi lần cần.
   // Tệp tải lên: các cột drive* đều null

@@ -5,22 +5,23 @@ import { useState } from 'react';
 import type { SourceFile } from '@qlcv/shared';
 import { FileList, FileRow } from '../files/FileRow';
 import { FilePreview } from '../file-preview/FilePreview';
+import { infoFilePreview, type InfoFileChoice } from './infoFileChoice';
 import styles from './InfoFileView.module.css';
 
 /**
  * Dòng tệp, bấm tên để xem.
- * @param file      tệp
+ * @param file      tệp đã lưu, hoặc tệp vừa chọn (ô chọn tệp, chưa gửi)
  * @param onRemove  bấm gỡ (ô chọn tệp); không có thì không có nút
  * @returns         danh sách một dòng, trình xem tệp
  */
-export function InfoFileRow({ file, onRemove }: { file: SourceFile; onRemove?: () => void }) {
+export function InfoFileRow({ file, onRemove }: { file: InfoFileChoice; onRemove?: () => void }) {
   const [previewing, setPreviewing] = useState(false);
   return (
     <>
       <FileList label="Tệp">
         <FileRow file={file} onOpen={() => setPreviewing(true)} onRemove={onRemove} />
       </FileList>
-      <FilePreview file={previewing ? file : null} onClose={() => setPreviewing(false)} />
+      <FilePreview file={previewing ? infoFilePreview(file) : null} onClose={() => setPreviewing(false)} />
     </>
   );
 }

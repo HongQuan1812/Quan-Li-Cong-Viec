@@ -18,6 +18,20 @@ export class ApiError extends Error {
 }
 
 /**
+ * Body multipart gửi lúc bấm lưu: phần chữ là chuỗi JSON ở một trường, tệp mới (chỉ ở trình duyệt tới lúc này) ở các trường khác.
+ * @param requestPart  tên trường của phần chữ, vd PROFILE_FORM_PARTS.request
+ * @param request      phần chữ
+ * @param files        [tên trường, tệp], theo thứ tự gửi
+ * @returns            FormData để gửi
+ */
+export function multipartBody(requestPart: string, request: unknown, files: Iterable<readonly [string, File]> = []): FormData {
+  const body = new FormData();
+  body.append(requestPart, JSON.stringify(request));
+  for (const [part, file] of files) body.append(part, file, file.name);
+  return body;
+}
+
+/**
  * Gọi API và trả về dữ liệu đã đọc từ JSON.
  * @param path  đường dẫn sau /api, vd "/forms"
  * @param init  tùy chọn của fetch (method, body, headers…); body là FormData khi gửi tệp

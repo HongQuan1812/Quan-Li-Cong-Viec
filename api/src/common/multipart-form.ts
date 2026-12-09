@@ -1,10 +1,13 @@
-/* Đọc body multipart gồm một trường chữ là chuỗi JSON và các tệp (multer đưa vào bộ nhớ). Dùng ở báo cáo tiến độ (tệp đính kèm). */
-import type { ZodType } from 'zod';
+/* Đọc body multipart gồm một trường chữ là chuỗi JSON và các tệp (multer đưa vào bộ nhớ).
+   Tệp mới chỉ đến máy chủ khi bấm lưu, cùng một lần với thứ chứa nó: báo cáo tiến độ, giá trị ở trang Tôi, thông tin cho nhóm. */
+import type { z } from 'zod';
 import type { UploadedFile } from '../files/files.service';
-import { ApiException } from './api-exception';
+import { ZodValidationPipe } from './zod-validation.pipe';
 
 /** Tệp multer đưa vào bộ nhớ (chỉ các trường dùng tới). */
 export interface MulterFile {
+  /** tên trường multipart chứa tệp */
+  fieldname: string;
   originalname: string;
   buffer: Buffer;
 }
@@ -17,22 +20,37 @@ export interface MulterFile {
 export const uploadOfMulter = (file: MulterFile): UploadedFile => ({ name: Buffer.from(file.originalname, 'latin1').toString('utf8'), content: file.buffer });
 
 /**
- * Đọc phần chữ (chuỗi JSON) và các tệp của body multipart.
+ * Các tệp tải lên theo tên trường multipart (AnyFilesInterceptor: mỗi tệp một trường riêng); trường gửi nhiều tệp thì lấy tệp đầu.
+ * @param files  tệp multer; không gửi: undefined
+ * @returns      tệp theo tên trường
+ */
+export function uploadsByPart(files: readonly MulterFile[] | undefined): Map<string, UploadedFile> {
+  const uploads = new Map<string, UploadedFile>();
+  for (const file of files ?? []) if (!uploads.has(file.fieldname)) uploads.set(file.fieldname, uploadOfMulter(file));
+  return uploads;
+}
+
+/**
+ * Đọc phần chữ (chuỗi JSON) và các tệp của body multipart. Phần chữ kiểm như body JSON (ZodValidationPipe: câu lỗi của ô đầu tiên bị sai);
+ * không gửi phần chữ thì kiểm undefined (schema có giá trị mặc định thì dùng mặc định).
  * @param jsonText      chuỗi JSON của trường chữ
  * @param files         tệp multer; không gửi: undefined
  * @param schema        schema của phần chữ
- * @param errorMessage  câu báo khi phần chữ thiếu, hỏng hoặc sai dạng
+ * @param errorMessage  câu báo khi phần chữ hỏng, hoặc sai mà schema không có câu riêng
  * @returns             phần chữ đã kiểm, các tệp theo thứ tự gửi
  * @throws              422 phần chữ thiếu, hỏng hoặc sai dạng
  */
-export function readMultipartForm<Input>(jsonText: unknown, files: readonly MulterFile[] | undefined, schema: ZodType<Input>, errorMessage: string): { input: Input; uploads: UploadedFile[] } {
-  let json: unknown = null;
+export function readMultipartForm<Schema extends z.ZodType>(
+  jsonText: unknown,
+  files: readonly MulterFile[] | undefined,
+  schema: Schema,
+  errorMessage: string,
+): { input: z.output<Schema>; uploads: UploadedFile[] } {
+  let json: unknown;
   try {
-    json = typeof jsonText === 'string' ? JSON.parse(jsonText) : null;
+    json = typeof jsonText === 'string' ? JSON.parse(jsonText) : undefined;
   } catch {
     json = null;
   }
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) throw new ApiException(422, errorMessage);
-  return { input: parsed.data, uploads: (files ?? []).map(uploadOfMulter) };
+  return { input: new ZodValidationPipe(schema, errorMessage).transform(json), uploads: (files ?? []).map(uploadOfMulter) };
 }

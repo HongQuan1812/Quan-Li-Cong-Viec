@@ -72,6 +72,13 @@ export interface PreviewFile {
   contentPath?: string;
 }
 
+/**
+ * Tệp vừa chọn trên máy (chưa gửi lên máy chủ) để mở trình xem: xem thẳng trong trình duyệt.
+ * @param file  tệp vừa chọn
+ * @returns     PreviewFile
+ */
+export const localFilePreview = (file: File): PreviewFile => ({ name: file.name, size: file.size, content: file });
+
 /** Transcript của ghi âm đang xem (tệp gốc của nguồn). */
 export interface PreviewTranscript {
   /** chưa có: null */

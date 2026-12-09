@@ -380,10 +380,10 @@ export class TasksController {
   addReport(
     @Param('taskId') taskId: string,
     @CurrentUser() user: User,
-    @Body() body: Record<string, unknown>,
+    @Body() body: Record<string, unknown> | undefined,
     @UploadedFiles() files: MulterFile[] | undefined,
   ): Promise<TaskDetail> {
-    const { input, uploads } = readMultipartForm(body[TASK_REPORT_FORM_PARTS.report], files, AddTaskReportRequestSchema, TASK_REPORT_MESSAGES[422]);
+    const { input, uploads } = readMultipartForm(body?.[TASK_REPORT_FORM_PARTS.report], files, AddTaskReportRequestSchema, TASK_REPORT_MESSAGES[422]);
     return this.workflowService.addReport(parseTaskId(taskId), user.id, input, uploads);
   }
 

@@ -14,7 +14,7 @@ import { ListPageMetaSchema, PersonSchema } from './common';
 export const MEMBERSHIP_ENDPOINTS = {
   /** GET → MyMembershipRequestsResponse: lời mời gửi tới mình, nhóm mình đã xin vào đang chờ duyệt (Nhóm của tôi). Đặt trước /teams/:teamId */
   mine: '/teams/my-requests',
-  /** POST JoinTeamRequest → JoinTeamResponse: nhận lời mời, hoặc tham gia nhóm công khai, kèm thông tin nhóm yêu cầu (đủ trường bắt buộc). Vào luôn hoặc gửi yêu cầu chờ duyệt */
+  /** POST multipart (MEMBER_INFO_FORM_PARTS: JoinTeamRequest, tệp tự điền mới) → JoinTeamResponse: nhận lời mời, hoặc tham gia nhóm công khai, kèm thông tin nhóm yêu cầu (đủ trường bắt buộc). Vào luôn hoặc gửi yêu cầu chờ duyệt */
   join: '/teams/:teamId/join',
   /** DELETE → 204: bỏ việc chờ của mình ở nhóm: từ chối lời mời, hủy yêu cầu vào, hủy yêu cầu rời */
   myRequest: '/teams/:teamId/my-request',

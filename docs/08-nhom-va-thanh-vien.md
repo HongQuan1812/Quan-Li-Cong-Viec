@@ -169,7 +169,7 @@ Câu Chọn một / Chọn nhiều: giá trị trong hồ sơ chỉ dùng đư�
 - Chọn bằng khung kéo thả như form nguồn; chọn xong hiện dòng tệp (bấm tên để mở trình xem tệp, nút gỡ). Chọn tệp khác thì thay tệp cũ.
 - Trang Tôi nhận mọi định dạng của nguồn (PDF, Word, Excel, ghi âm, ảnh), tối đa 50 MB. Điền cho nhóm: theo định dạng, dung lượng của trường; **Từ trang Tôi** chỉ hiện các tệp hợp định dạng, dung lượng.
 - Trang Tôi, hộp xem thông tin: giá trị hiện là dòng tệp, bấm để xem. Xuất Excel danh sách thành viên ghi tên tệp.
-- Chọn tệp là tải lên máy chủ ngay; tệp chưa được lưu vào đâu sau 1 giờ thì máy chủ xóa. Tệp không còn dùng ở đâu (thay tệp, xóa giá trị, rời nhóm, bỏ trường…) thì máy chủ cũng xóa.
+- Chọn tệp thì tệp chỉ nằm ở trình duyệt (xem trước được); bấm lưu thì gửi một lần cùng giá trị / câu trả lời, như mọi chỗ có tệp trong ứng dụng (nguồn, tổ hợp, báo cáo tiến độ). Tệp không còn dùng ở đâu (thay tệp, xóa giá trị, rời nhóm, bỏ trường…) thì máy chủ xóa.
 - **Ai xem được tệp**: chính chủ; người xem được thông tin của người đó ở nhóm đang dùng tệp (xem dưới). Người khác: 404 như tệp không có.
 
 **Xem thông tin một thành viên**: như xem lá đơn. Câu trả lời trong khung xám; câu chọn hiện các lựa chọn (khóa). Thông tin của mình ghi nguồn giá trị và có nút Sửa. Thông tin người khác **không ai sửa được**. CCCD che mặc định (chỉ 4 số cuối), bấm **Hiện CCCD** để xem đủ ([10](10-ban-mau-va-ban-that.md)). Người duyệt xem được thông tin người xin vào (link Xem thông tin ở khung Chờ xử lí).

@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
+  PROFILE_FORM_PARTS,
   profileFieldPath,
   profileFieldValuesPath,
   profileMainValuePath,
@@ -17,7 +18,7 @@ import {
 import { ACCOUNTS_KEY } from './accounts';
 import { SESSION_KEY } from './auth';
 import { TEAMS_KEY } from './teams';
-import { apiFetch } from './client';
+import { apiFetch, multipartBody } from './client';
 
 /** Khóa lưu tạm hồ sơ của mình trong TanStack Query. */
 export const PROFILE_KEY = ['profile'] as const;
@@ -74,9 +75,22 @@ function useProfileMutation<Variables>(request: (variables: Variables) => Promis
 const sendProfile = (path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unknown) =>
   apiFetch<MyProfile>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
-/** Thêm trường: mutate(CreateProfileFieldRequest). */
+/**
+ * Gửi thêm trường, thêm / sửa giá trị (multipart): phần chữ, tệp mới của trường Tệp (chỉ ở trình duyệt tới lúc bấm lưu).
+ * @param path     đường dẫn sau /api
+ * @param method   POST | PUT
+ * @param request  phần chữ
+ * @param file     tệp mới; không có: null
+ * @returns        hồ sơ mới
+ */
+const sendProfileForm = (path: string, method: 'POST' | 'PUT', request: unknown, file: File | null) =>
+  apiFetch<MyProfile>(path, { method, body: multipartBody(PROFILE_FORM_PARTS.request, request, file ? [[PROFILE_FORM_PARTS.file, file]] : []) });
+
+/** Thêm trường: mutate({ fieldInput, file }); file: tệp của giá trị đầu tiên (trường Tệp). */
 export const useCreateProfileField = () =>
-  useProfileMutation((fieldInput: CreateProfileFieldRequest) => sendProfile(ENDPOINTS.profile.fields, 'POST', fieldInput));
+  useProfileMutation(({ fieldInput, file = null }: { fieldInput: CreateProfileFieldRequest; file?: File | null }) =>
+    sendProfileForm(ENDPOINTS.profile.fields, 'POST', fieldInput, file),
+  );
 
 /** Đổi tên, kiểu trường: mutate({ fieldId, fieldInput }). */
 export const useUpdateProfileField = () =>
@@ -87,16 +101,16 @@ export const useUpdateProfileField = () =>
 /** Xóa trường: mutate(fieldId). */
 export const useDeleteProfileField = () => useProfileMutation((fieldId: string) => sendProfile(profileFieldPath(fieldId), 'DELETE'));
 
-/** Thêm giá trị: mutate({ fieldId, valueInput }). */
+/** Thêm giá trị: mutate({ fieldId, valueInput, file }); file: tệp (trường Tệp). */
 export const useAddProfileValue = () =>
-  useProfileMutation(({ fieldId, valueInput }: { fieldId: string; valueInput: ProfileValueRequest }) =>
-    sendProfile(profileFieldValuesPath(fieldId), 'POST', valueInput),
+  useProfileMutation(({ fieldId, valueInput, file = null }: { fieldId: string; valueInput: ProfileValueRequest; file?: File | null }) =>
+    sendProfileForm(profileFieldValuesPath(fieldId), 'POST', valueInput, file),
   );
 
-/** Sửa giá trị, nhãn: mutate({ valueId, valueInput }). */
+/** Sửa giá trị, nhãn: mutate({ valueId, valueInput, file }); file: tệp mới thay tệp cũ (trường Tệp), không có thì giữ tệp cũ. */
 export const useUpdateProfileValue = () =>
-  useProfileMutation(({ valueId, valueInput }: { valueId: string; valueInput: ProfileValueRequest }) =>
-    sendProfile(profileValuePath(valueId), 'PUT', valueInput),
+  useProfileMutation(({ valueId, valueInput, file = null }: { valueId: string; valueInput: ProfileValueRequest; file?: File | null }) =>
+    sendProfileForm(profileValuePath(valueId), 'PUT', valueInput, file),
   );
 
 /** Xóa giá trị: mutate(valueId). */

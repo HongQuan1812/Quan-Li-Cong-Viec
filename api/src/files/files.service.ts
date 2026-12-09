@@ -1,13 +1,13 @@
 /* Tệp lưu ở máy chủ: lưu tệp mới (kèm mã băm), kiểm tệp còn không (ghi lại Mất tệp), đọc tệp và phát hiện Tệp đã sửa (docs 06, mục Mất tệp, tệp đã sửa).
    Không chặn, chỉ phát hiện và báo; kiểm lúc có người mở / đọc tệp, không quét định kì.
-   Tệp của trường kiểu Tệp (docs 08): tải lên trước (uploadedById = người tải), lưu giá trị / câu trả lời thì nhận tệp (uploadedById = null);
-   tệp không thuộc chỗ nào thì xóa: đã từng được nhận thì xóa ngay, tải lên mà chưa lưu thì sau 1 giờ.
+   Tệp mới chỉ đến máy chủ khi bấm lưu, cùng một lần với thứ chứa nó (nguồn, tổ hợp, báo cáo tiến độ, giá trị kiểu Tệp, câu tự điền): withStored ghi tệp và chỗ chứa
+   trong một giao dịch. Tệp không còn thuộc chỗ nào (thay tệp, xóa giá trị, rời nhóm, bỏ trường, xóa việc…) thì removeUnused xóa.
    Tệp trên Google Drive (docs 06): không có trên ổ đĩa, đọc qua DriveFilesService bằng token của người chọn tệp; Mất tệp / Tệp đã sửa ghi lại như tệp tải lên.
    Ngừng chia sẻ với nhóm: tệp của nhóm đó thành Mất tệp, không đọc nữa. Người chọn tệp rời nhóm: chép tệp lên máy chủ (Bản sao từ Drive). */
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { Injectable, Logger } from '@nestjs/common';
-import { DRIVE_MESSAGES, FILE_MESSAGES, PROFILE_FILE_RULE, infoFileError, type SourceFile, type SourceFileChoice } from '@qlcv/shared';
+import { DRIVE_MESSAGES, FILE_MESSAGES, type SourceFile, type SourceFileChoice } from '@qlcv/shared';
 import { DriveFilesService, DriveLostError, type DriveFileMeta } from '../drive/drive-files.service';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
@@ -112,9 +112,6 @@ const DRIVE_COLUMNS_CLEARED = {
   driveStopped: false,
 } satisfies Prisma.FileObjectUpdateInput;
 
-/** Tệp tải lên cho trường kiểu Tệp mà chưa lưu vào đâu: giữ chừng này rồi xóa. */
-const PENDING_UPLOAD_MS = 60 * 60 * 1000;
-
 /** Tệp không thuộc nguồn, tổ hợp, giá trị trong hồ sơ, câu tự điền, báo cáo tiến độ nào. Thêm chỗ chứa tệp mới (tệp của tin) thì thêm vào đây. */
 const UNUSED_FILE = {
   source: { is: null },
@@ -143,13 +140,12 @@ export class FilesService {
    * Lưu một tệp lên ổ đĩa, ghi vào bảng tệp.
    * @param transaction  giao dịch đang ghi (nguồn chứa tệp ghi cùng lúc)
    * @param upload       tên, nội dung
-   * @param uploadedById tệp của trường kiểu Tệp: người tải lên; còn lại null
    * @returns            dòng tệp vừa ghi
    */
-  async create(transaction: Prisma.TransactionClient, upload: UploadedFile, uploadedById: string | null = null): Promise<FileObject> {
+  async create(transaction: Prisma.TransactionClient, upload: UploadedFile): Promise<FileObject> {
     const storagePath = await this.storage.save(upload.content, upload.name);
     return transaction.fileObject.create({
-      data: { id: randomUUID(), name: upload.name, sizeBytes: upload.content.byteLength, storagePath, sha256: sha256Of(upload.content), uploadedById },
+      data: { id: randomUUID(), name: upload.name, sizeBytes: upload.content.byteLength, storagePath, sha256: sha256Of(upload.content) },
     });
   }
 
@@ -204,44 +200,11 @@ export class FilesService {
   }
 
   /**
-   * Tải lên tệp cho trường kiểu Tệp: mọi định dạng của nguồn, tối đa 50 MB; chưa thuộc chỗ nào cho tới khi lưu giá trị / câu trả lời.
-   * Dọn các tệp không còn dùng trước khi ghi.
-   * @param userId  người tải lên
-   * @param upload  tên, nội dung
-   * @returns       tệp vừa lưu
-   * @throws        422 sai định dạng, quá cỡ
-   */
-  async createInfoUpload(userId: string, upload: UploadedFile): Promise<SourceFile> {
-    const error = infoFileError(PROFILE_FILE_RULE, { name: upload.name, size: upload.content.byteLength });
-    if (error) throw new ApiException(422, error);
-    await this.removeUnused();
-    return sourceFileOf(await this.withStored([upload], async (_transaction, [stored]) => stored!, userId));
-  }
-
-  /**
-   * Nhận một tệp cho giá trị / câu trả lời kiểu Tệp: tệp mình vừa tải lên, chưa thuộc chỗ nào; hoặc tệp đang có của chính chỗ đó (giữ nguyên).
-   * @param database       transaction đang ghi giá trị / câu trả lời
-   * @param fileId         id tệp gửi lên
-   * @param userId         người lưu
-   * @param currentFileId  tệp đang có của chỗ đó; chưa có: null
-   * @returns              dòng tệp; isNew = tệp mới (cần kiểm định dạng, dung lượng theo trường)
-   * @throws               422 không phải tệp mình vừa tải lên, hoặc đã bị xóa vì quá 1 giờ
-   */
-  async claimInfoFile(database: Prisma.TransactionClient, fileId: string, userId: string, currentFileId: string | null): Promise<{ file: FileObject; isNew: boolean }> {
-    if (fileId === currentFileId) return { file: await database.fileObject.findUniqueOrThrow({ where: { id: fileId } }), isNew: false };
-    const pending = await database.fileObject.findFirst({ where: { id: fileId, uploadedById: userId, ...UNUSED_FILE } });
-    if (!pending) throw new ApiException(422, FILE_MESSAGES.uploadGone);
-    return { file: await database.fileObject.update({ where: { id: fileId }, data: { uploadedById: null } }), isNew: true };
-  }
-
-  /**
-   * Xóa các tệp không thuộc chỗ nào (dòng tệp và tệp trên ổ đĩa): tệp đã từng được nhận (thay tệp, xóa giá trị, rời nhóm, bỏ trường…) xóa ngay,
-   * tệp tải lên mà chưa lưu thì sau 1 giờ. Gọi sau khi ghi xong những việc có thể bỏ tệp kiểu Tệp.
+   * Xóa các tệp không thuộc chỗ nào (dòng tệp và tệp trên ổ đĩa): thay tệp, xóa giá trị, rời nhóm, bỏ trường, xóa việc…
+   * Gọi sau khi ghi xong những việc có thể bỏ tệp. Tệp đang ghi trong một giao dịch chưa xong thì giao dịch khác không thấy, nên không bị xóa nhầm.
    */
   async removeUnused(): Promise<void> {
-    const unused = await this.prisma.fileObject.findMany({
-      where: { ...UNUSED_FILE, OR: [{ uploadedById: null }, { uploadedAt: { lt: new Date(Date.now() - PENDING_UPLOAD_MS) } }] },
-    });
+    const unused = await this.prisma.fileObject.findMany({ where: UNUSED_FILE });
     if (!unused.length) return;
     await this.prisma.fileObject.deleteMany({ where: { id: { in: unused.map((file) => file.id) }, ...UNUSED_FILE } });
     await Promise.all(unused.map((file) => this.removeStored(file)));
@@ -250,19 +213,14 @@ export class FilesService {
   /**
    * Ghi các tệp mới rồi ghi phần còn lại trong một giao dịch; giao dịch không thành thì xóa các tệp vừa ghi trên ổ đĩa.
    * @param uploads  các tệp mới (có thể rỗng)
-   * @param write    ghi phần còn lại (nguồn, tổ hợp), nhận các dòng tệp vừa ghi theo thứ tự
-   * @param uploadedById  tệp của trường kiểu Tệp: người tải lên; tệp của nguồn, tổ hợp: null
+   * @param write    ghi phần còn lại (nguồn, tổ hợp, báo cáo, giá trị, câu trả lời), nhận các dòng tệp vừa ghi theo thứ tự
    * @returns        giá trị write trả về
    */
-  async withStored<Result>(
-    uploads: readonly UploadedFile[],
-    write: (transaction: Prisma.TransactionClient, files: FileObject[]) => Promise<Result>,
-    uploadedById: string | null = null,
-  ): Promise<Result> {
+  async withStored<Result>(uploads: readonly UploadedFile[], write: (transaction: Prisma.TransactionClient, files: FileObject[]) => Promise<Result>): Promise<Result> {
     const stored: FileObject[] = [];
     try {
       return await this.prisma.$transaction(async (transaction) => {
-        for (const upload of uploads) stored.push(await this.create(transaction, upload, uploadedById));
+        for (const upload of uploads) stored.push(await this.create(transaction, upload));
         return write(transaction, stored);
       });
     } catch (error) {

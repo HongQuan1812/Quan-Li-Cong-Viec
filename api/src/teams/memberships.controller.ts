@@ -1,5 +1,5 @@
 /* Nhóm API memberships: vào, ra nhóm (lời mời, xin vào, xin rời, duyệt, rời nhóm, bỏ khỏi nhóm). */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   InviteRequestSchema,
@@ -21,14 +21,15 @@ import {
   type LeaveTeamResponse,
   type MembershipRequest,
   type MyMembershipRequestsResponse,
-  type SaveMemberInfoRequest,
   type TeamMembershipRequestsResponse,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { readListQuery } from '../common/list-page';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import type { MulterFile } from '../common/multipart-form';
 import type { User } from '../generated/prisma/client';
+import { memberInfoFilesInterceptor, readMemberInfoForm } from './member-info-form';
 import { MembershipsService } from './memberships.service';
 import { CurrentTeam, RequireTeam, type TeamContext } from './team-access.guard';
 
@@ -46,16 +47,22 @@ export class MembershipsController {
     return this.membershipsService.findMyRequests(user.id);
   }
 
-  /** @returns vào luôn / chờ duyệt · 404 nhóm riêng tư không được mời · 409 đã ở nhóm, đã xin vào · 422 thông tin sai, thiếu trường bắt buộc */
+  /**
+   * Multipart như lưu thông tin (nhóm không yêu cầu gì thì không cần gửi phần chữ).
+   * @returns vào luôn / chờ duyệt · 404 nhóm riêng tư không được mời · 409 đã ở nhóm, đã xin vào · 422 thông tin sai, tệp sai, thiếu trường bắt buộc
+   */
   @Post(MEMBERSHIP_ENDPOINTS.join)
   @HttpCode(200)
+  @UseInterceptors(memberInfoFilesInterceptor)
   @ApiOkResponse({ schema: openApiSchemaOf(JoinTeamResponseSchema) })
   join(
     @CurrentUser() user: User,
     @Param('teamId') teamId: string,
-    @Body(new ZodValidationPipe(JoinTeamRequestSchema, MEMBERSHIP_MESSAGES[422])) infoInput: SaveMemberInfoRequest,
+    @Body() body: Record<string, unknown> | undefined,
+    @UploadedFiles() files: MulterFile[] | undefined,
   ): Promise<JoinTeamResponse> {
-    return this.membershipsService.join(teamId, user.id, infoInput);
+    const { input, uploads } = readMemberInfoForm(body, files, JoinTeamRequestSchema, MEMBERSHIP_MESSAGES[422]);
+    return this.membershipsService.join(teamId, user.id, input, uploads);
   }
 
   /** Từ chối lời mời, hủy yêu cầu vào / rời của mình · 404 không có việc chờ */

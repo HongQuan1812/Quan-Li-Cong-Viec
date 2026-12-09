@@ -1,6 +1,6 @@
 /* Hộp "Thêm giá trị" / "Sửa giá trị" của một trường ở trang Tôi (như openInfoValueForm của bản mẫu):
    giá trị (bắt buộc, kiểm theo kiểu), nhãn ngắn (vd Cá nhân, Công việc; không bắt buộc); sửa giá trị nhóm đang dùng thì ghi các nhóm đó. Lưu ngay.
-   Sửa giá trị CCCD: tải số đầy đủ trước để điền sẵn (hồ sơ chỉ có số đã che). Trường Tệp: chọn tệp (tải lên ngay), sửa thì thay tệp.
+   Sửa giá trị CCCD: tải số đầy đủ trước để điền sẵn (hồ sơ chỉ có số đã che). Trường Tệp: chọn tệp (chỉ ở trình duyệt, bấm lưu mới gửi cùng giá trị), sửa thì thay tệp.
    Mở từ hộp điền thông tin cho nhóm (+ Thêm giá trị mới): nhập như câu hỏi của nhóm (câu chọn hiện các lựa chọn), lưu xong báo hồ sơ mới. */
 import { useState, type FormEvent } from 'react';
 import {
@@ -15,7 +15,6 @@ import {
   type MyProfile,
   type ProfileField,
   type ProfileValue,
-  type SourceFile,
   type TeamInfoField,
 } from '@qlcv/shared';
 import { useAddProfileValue, useMyCccds, useUpdateProfileValue } from '../../api/profile';
@@ -25,6 +24,7 @@ import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { InfoAnswerInput } from '../teams/InfoAnswerInput';
+import { newInfoFileOf, type InfoFileChoice } from './infoFileChoice';
 import { ProfileValueInput } from './ProfileValueInput';
 import styles from './ProfileDialog.module.css';
 import { Form } from '../../components/Form';
@@ -90,7 +90,7 @@ function ValueForm({
   const addValue = useAddProfileValue();
   const updateValue = useUpdateProfileValue();
   const [text, setText] = useState(initialValue);
-  const [file, setFile] = useState<SourceFile | null>(value?.file ?? null);
+  const [file, setFile] = useState<InfoFileChoice | null>(value?.file ?? null);
   const isFile = field.kind === 'file';
   const [note, setNote] = useState(value?.note ?? '');
   const [error, setError] = useState<string | null>(null);
@@ -112,13 +112,15 @@ function ValueForm({
     setError(found || null);
     if (found) return;
     try {
-      const valueInput = isFile ? { value: '', note, fileId: file!.id } : { value: valueText, note };
+      // Trường Tệp: gửi tệp vừa chọn cùng lúc lưu; giữ tệp cũ thì không gửi tệp
+      const valueInput = { value: isFile ? '' : valueText, note };
+      const newFile = newInfoFileOf(file);
       let profile: MyProfile;
       if (value) {
-        profile = await updateValue.mutateAsync({ valueId: value.id, valueInput });
+        profile = await updateValue.mutateAsync({ valueId: value.id, valueInput, file: newFile });
         toast(PROFILE_MESSAGES.valueSaved, 'success');
       } else {
-        profile = await addValue.mutateAsync({ fieldId: field.id, valueInput });
+        profile = await addValue.mutateAsync({ fieldId: field.id, valueInput, file: newFile });
         toast(PROFILE_MESSAGES.valueAdded, 'success');
       }
       onClose();
@@ -131,7 +133,7 @@ function ValueForm({
   // Ô kiểu Tệp: chọn tệp thì bỏ lỗi
   const fileInput = {
     file,
-    onFileChange: (nextFile: SourceFile | null) => {
+    onFileChange: (nextFile: InfoFileChoice | null) => {
       setFile(nextFile);
       setError(null);
     },

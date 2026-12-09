@@ -1,5 +1,6 @@
-/* HỢP ĐỒNG nhóm API tệp (files.ts của Cổng xử lí đơn): lấy nội dung một tệp đã lưu ở máy chủ, để xem, tải về; tải lên tệp của trường kiểu Tệp.
-   Tệp của nguồn, tổ hợp tải lên đi chung với nguồn (sources.ts), tổ hợp (source-groups.ts). Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
+/* HỢP ĐỒNG nhóm API tệp (files.ts của Cổng xử lí đơn): lấy nội dung một tệp đã lưu ở máy chủ, để xem, tải về.
+   Tệp mới chỉ nằm ở trình duyệt tới khi bấm lưu, rồi đi chung một lần với thứ chứa nó (multipart): nguồn (sources.ts), tổ hợp (source-groups.ts),
+   báo cáo tiến độ (task-reports.ts), giá trị ở trang Tôi (profile.ts), thông tin cho nhóm (member-info.ts). Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
 import { z } from 'zod';
 import { SourceFileCopiedSchema, SourceFileDriveSchema } from './drive';
 
@@ -8,12 +9,9 @@ import { SourceFileCopiedSchema, SourceFileDriveSchema } from './drive';
 export const FILE_ENDPOINTS = {
   /** GET → nội dung tệp (không phải JSON): Content-Type theo đuôi tệp, tên tệp trong Content-Disposition.
       Xem được khi xem được nguồn chứa tệp gốc, tổ hợp chứa tệp riêng (xem được tổ hợp thì xem được tệp gốc của nguồn trong tổ hợp);
-      tệp của trường kiểu Tệp: chính chủ, người xem được thông tin của người đó ở nhóm đang dùng tệp; tệp vừa tải lên chưa lưu vào đâu: người tải lên.
+      tệp của trường kiểu Tệp: chính chủ, người xem được thông tin của người đó ở nhóm đang dùng tệp; tệp đính kèm báo cáo tiến độ: người xem được việc.
       Không có tệp, không được xem, hoặc mất tệp trên máy chủ: 404 */
   content: '/files/:fileId',
-  /** POST multipart (phần 'file') → SourceFile (201): tải lên tệp cho trường kiểu Tệp (trang Tôi, điền thông tin cho nhóm), mọi định dạng của nguồn, tối đa 50 MB.
-      Gửi id tệp khi lưu giá trị / câu trả lời; tệp chưa lưu vào đâu sau 1 giờ thì máy chủ xóa */
-  infoUpload: '/files/info',
   /** Đã kiểm tra tệp đã sửa (docs 06, mục Mất tệp, tệp đã sửa): GET → FileCheckState (bấm được Đã kiểm tra không);
       PUT → SourceFile: bỏ cảnh báo Tệp đã sửa (tệp tải lên: lưu mã băm mới; tệp Drive: ghi lần sửa mới). Lưu ngay, không chờ 10 giây (docs 09).
       Chỉ người sửa được nguồn chứa tệp gốc / tổ hợp chứa tệp riêng (Thêm, sửa nguồn ở nhóm sở hữu).
@@ -53,10 +51,6 @@ export const FILE_MESSAGES = {
   notFound: 'Không có tệp này, hoặc bạn không có quyền xem.',
   /** GET /files/:fileId khi tệp đã mất trên máy chủ (404; tệp Drive: câu của DRIVE_MESSAGES.lost) */
   missing: 'Không còn tệp trên máy chủ.',
-  /** POST /files/info không có tệp (422) */
-  uploadMissing: 'Chọn tệp.',
-  /** Lưu giá trị / câu trả lời với id tệp không phải tệp mình vừa tải lên, hoặc tệp đã bị xóa vì quá 1 giờ (422) */
-  uploadGone: 'Tệp đã chọn không còn, chọn lại tệp.',
   /** PUT /files/:fileId/check khi không sửa được nguồn / tổ hợp chứa tệp (403) */
   checkForbidden: 'Bạn không sửa được nguồn chứa tệp này.',
   /** Đã kiểm tra xong */

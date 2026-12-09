@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import {
+  PROFILE_FORM_PARTS,
   MyProfileSchema,
   PROFILE_FIELD_MESSAGES,
   PROFILE_MESSAGES,
@@ -12,6 +13,7 @@ import {
   type MyProfile,
 } from '@qlcv/shared';
 import { createTestApp } from './create-test-app';
+import { sendForm } from './send-form';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
 
 /** Email của các tài khoản test tạo ra (xóa sau khi xong) */
@@ -69,20 +71,20 @@ describe('profile', () => {
 
   it('thêm trường: kèm giá trị đầu tiên; tên trùng (cùng ý) 422; giá trị sai kiểu 422; trường Tệp chưa có tệp thì chưa có giá trị', async () => {
     const { cookie } = await newUser();
-    const added = profileOf((await call(cookie, 'post', '/fields').send({ label: 'Số tài khoản', kind: 'number', firstValue: '0071 000.123' }).expect(200)).body);
+    const added = profileOf((await sendForm(call(cookie, 'post', '/fields'), PROFILE_FORM_PARTS.request, { label: 'Số tài khoản', kind: 'number', firstValue: '0071 000.123' }).expect(200)).body);
     expect(added.fields.at(-1)).toMatchObject({ label: 'Số tài khoản', kind: 'number', fixedKey: null, values: [{ value: '0071000123', note: '' }] });
 
-    const duplicate = await call(cookie, 'post', '/fields').send({ label: 'SĐT', kind: 'phone' }).expect(422);
+    const duplicate = await sendForm(call(cookie, 'post', '/fields'), PROFILE_FORM_PARTS.request, { label: 'SĐT', kind: 'phone' }).expect(422);
     expect(duplicate.body.message).toBe(PROFILE_FIELD_MESSAGES.duplicateLabel);
-    const wrongValue = await call(cookie, 'post', '/fields').send({ label: 'Email công việc', kind: 'email', firstValue: 'khong-phai-email' }).expect(422);
+    const wrongValue = await sendForm(call(cookie, 'post', '/fields'), PROFILE_FORM_PARTS.request, { label: 'Email công việc', kind: 'email', firstValue: 'khong-phai-email' }).expect(422);
     expect(wrongValue.body.message).toBe(VALIDATION_MESSAGES.email);
-    const fileKind = profileOf((await call(cookie, 'post', '/fields').send({ label: 'Ảnh', kind: 'file' }).expect(200)).body);
+    const fileKind = profileOf((await sendForm(call(cookie, 'post', '/fields'), PROFILE_FORM_PARTS.request, { label: 'Ảnh', kind: 'file' }).expect(200)).body);
     expect(fileKind.fields.at(-1)).toMatchObject({ label: 'Ảnh', kind: 'file', values: [] });
   });
 
   it('sửa trường: đổi tên được; đã có giá trị thì không đổi kiểu; trường cố định không đổi tên, không xóa', async () => {
     const { cookie } = await newUser();
-    const created = profileOf((await call(cookie, 'post', '/fields').send({ label: 'Biệt danh', kind: 'text', firstValue: 'Quân' }).expect(200)).body);
+    const created = profileOf((await sendForm(call(cookie, 'post', '/fields'), PROFILE_FORM_PARTS.request, { label: 'Biệt danh', kind: 'text', firstValue: 'Quân' }).expect(200)).body);
     const nickname = created.fields.at(-1)!;
     const phone = created.fields.find((field) => field.fixedKey === 'phone')!;
 
@@ -103,11 +105,11 @@ describe('profile', () => {
     const cccd = start.fields.find((field) => field.fixedKey === 'cccd')!;
     const phoneValues = (profile: MyProfile) => profile.fields.find((field) => field.id === phone.id)!.values;
 
-    const added = profileOf((await call(cookie, 'post', `/fields/${phone.id}/values`).send({ value: '028 3829 1234', note: 'Cơ quan' }).expect(200)).body);
+    const added = profileOf((await sendForm(call(cookie, 'post', `/fields/${phone.id}/values`), PROFILE_FORM_PARTS.request, { value: '028 3829 1234', note: 'Cơ quan' }).expect(200)).body);
     const officeId = phoneValues(added)[1]!.id;
     expect(phoneValues(added).map((value) => value.value)).toEqual(['0911111111', '02838291234']);
 
-    const edited = profileOf((await call(cookie, 'put', `/values/${officeId}`).send({ value: '02838299999', note: 'Phòng' }).expect(200)).body);
+    const edited = profileOf((await sendForm(call(cookie, 'put', `/values/${officeId}`), PROFILE_FORM_PARTS.request, { value: '02838299999', note: 'Phòng' }).expect(200)).body);
     expect(phoneValues(edited)[1]).toMatchObject({ value: '02838299999', note: 'Phòng' });
 
     const main = profileOf((await call(cookie, 'post', `/values/${officeId}/main`).expect(200)).body);
@@ -116,7 +118,7 @@ describe('profile', () => {
     const afterDelete = profileOf((await call(cookie, 'delete', `/values/${officeId}`).expect(200)).body);
     expect(phoneValues(afterDelete).map((value) => value.value)).toEqual(['0911111111']);
 
-    const wrongCccd = await call(cookie, 'post', `/fields/${cccd.id}/values`).send({ value: '123' }).expect(422);
+    const wrongCccd = await sendForm(call(cookie, 'post', `/fields/${cccd.id}/values`), PROFILE_FORM_PARTS.request, { value: '123' }).expect(422);
     expect(wrongCccd.body.message).toBe(VALIDATION_MESSAGES.cccd);
   });
 

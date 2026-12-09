@@ -10,7 +10,7 @@ import { TeamInfoFieldSchema } from './team-settings';
 
 export const MEMBER_INFO_ENDPOINTS = {
   /** GET → MemberInfoSheet: thông tin của mình cho nhóm, kèm gợi ý. Thành viên, người được mời, người đang xin vào, hoặc nhóm công khai (điền trước khi tham gia).
-      PUT SaveMemberInfoRequest → MemberInfoSheet: lưu (thành viên) */
+      PUT multipart (MEMBER_INFO_FORM_PARTS: SaveMemberInfoRequest, tệp tự điền mới ở memberInfoFilePart) → MemberInfoSheet: lưu (thành viên) */
   mine: '/teams/:teamId/my-info',
   /** GET ?showCccd=true → MemberInfoSheet: thông tin một thành viên (quyền Xem thông tin thành viên hoặc Quản lí nhóm),
       hoặc người đang xin vào (quyền Duyệt thành viên hoặc Quản lí nhóm). CCCD che, showCccd=true thì trả số đủ */
@@ -65,14 +65,25 @@ export const MemberInfoSheetSchema = z.object({
 export type MemberInfoSheet = z.infer<typeof MemberInfoSheetSchema>;
 
 /** Câu trả lời gửi lên cho một trường: tự điền (máy chủ kiểm theo kiểu) · từ trang Tôi (id giá trị trong hồ sơ của mình).
-    Tự điền trường Tệp: fileId là tệp vừa tải lên (POST /files/info) hoặc tệp đang nộp cho trường này; value bỏ qua. */
+    Tự điền trường Tệp: value bỏ qua; tệp mới gửi kèm ở trường multipart memberInfoFilePart(id trường), không gửi tệp mới thì giữ tệp đang nộp. */
 export const MemberInfoAnswerInputSchema = z.discriminatedUnion('source', [
-  z.object({ source: z.literal('own'), value: z.string(), fileId: z.string().min(1).optional() }),
+  z.object({ source: z.literal('own'), value: z.string() }),
   z.object({ source: z.literal('profile'), profileValueId: z.string().min(1) }),
 ]);
 export type MemberInfoAnswerInput = z.infer<typeof MemberInfoAnswerInputSchema>;
 
-/** Body của PUT /teams/:teamId/my-info (và POST /teams/:teamId/join): câu trả lời theo id trường; trường không gửi = bỏ trống. */
+/** Tên các trường của body multipart khi lưu thông tin, tham gia nhóm: 'request' là JSON SaveMemberInfoRequest / JoinTeamRequest; tệp tự điền mới: memberInfoFilePart.
+    Tệp chỉ ở trình duyệt tới khi bấm lưu. */
+export const MEMBER_INFO_FORM_PARTS = { request: 'request' } as const;
+
+/**
+ * Tên trường multipart chứa tệp tự điền mới của một trường kiểu Tệp.
+ * @param fieldId  id trường của nhóm
+ * @returns        vd 'file:tf-3'
+ */
+export const memberInfoFilePart = (fieldId: string): string => `file:${fieldId}`;
+
+/** Phần chữ của PUT /teams/:teamId/my-info (và POST /teams/:teamId/join): câu trả lời theo id trường; trường không gửi = bỏ trống. */
 export const SaveMemberInfoRequestSchema = z.object({ answers: z.record(z.string(), MemberInfoAnswerInputSchema) });
 export type SaveMemberInfoRequest = z.infer<typeof SaveMemberInfoRequestSchema>;
 

@@ -2,8 +2,8 @@
    Khóa đặt dưới TEAMS_KEY, nên mọi lệnh đổi nhóm tải lại cả thông tin. Lưu xong tải lại nhóm (trường đã điền), bảng thành viên (cột Thông tin),
    hồ sơ Tôi (nhóm đang dùng mỗi giá trị). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { memberInfoPath, type MemberInfoSheet, type SaveMemberInfoRequest } from '@qlcv/shared';
-import { apiFetch } from './client';
+import { MEMBER_INFO_FORM_PARTS, memberInfoFilePart, memberInfoPath, type MemberInfoSheet, type SaveMemberInfoRequest } from '@qlcv/shared';
+import { apiFetch, multipartBody } from './client';
 import { PROFILE_KEY } from './profile';
 import { TEAMS_KEY } from './teams';
 
@@ -46,15 +46,33 @@ export function useMemberInfo(teamId: string, userId: string | null, showCccd: b
   });
 }
 
+/** Thông tin gửi lên khi lưu, tham gia nhóm: câu trả lời, tệp tự điền mới theo id trường (chỉ ở trình duyệt tới lúc bấm lưu). */
+export interface MemberInfoSubmit {
+  infoInput: SaveMemberInfoRequest;
+  files: ReadonlyMap<string, File>;
+}
+
+/**
+ * Body multipart khi lưu thông tin, tham gia nhóm.
+ * @param submit  câu trả lời, tệp mới
+ * @returns       FormData
+ */
+export const memberInfoBody = ({ infoInput, files }: MemberInfoSubmit): FormData =>
+  multipartBody(
+    MEMBER_INFO_FORM_PARTS.request,
+    infoInput,
+    [...files].map(([fieldId, file]) => [memberInfoFilePart(fieldId), file] as const),
+  );
+
 /**
  * Lưu thông tin của mình cho một nhóm: tải lại dữ liệu nhóm, hồ sơ.
- * @returns  kết quả useMutation; mutateAsync({ teamId, infoInput })
+ * @returns  kết quả useMutation; mutateAsync({ teamId, submit })
  */
 export function useSaveMyMemberInfo() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ teamId, infoInput }: { teamId: string; infoInput: SaveMemberInfoRequest }) =>
-      apiFetch<MemberInfoSheet>(memberInfoPath('mine', { teamId }), { method: 'PUT', body: JSON.stringify(infoInput) }),
+    mutationFn: ({ teamId, submit }: { teamId: string; submit: MemberInfoSubmit }) =>
+      apiFetch<MemberInfoSheet>(memberInfoPath('mine', { teamId }), { method: 'PUT', body: memberInfoBody(submit) }),
     onSuccess: (sheet) => {
       queryClient.setQueryData(myMemberInfoKey(sheet.team.id), sheet);
       void queryClient.invalidateQueries({ queryKey: TEAMS_KEY });
