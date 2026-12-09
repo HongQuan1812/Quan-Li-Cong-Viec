@@ -8,12 +8,13 @@ import { CalendarChannelCard } from '../../features/notify/CalendarChannelCard';
 import { NotifyTypeTable } from '../../features/notify/NotifyTypeTable';
 import { PushChannelCard } from '../../features/notify/PushChannelCard';
 import { QuietCard } from '../../features/notify/QuietCard';
+import { RemindCard } from '../../features/notify/RemindCard';
 import styles from '../../features/notify/Notify.module.css';
 import pageStyles from '../../styles/page.module.css';
 import { BackToSettings } from '../settings/BackToSettings';
 
 /**
- * Trang Thông báo: hai khung kênh, bảng loại tin × kênh, Không làm phiền.
+ * Trang Thông báo: hai khung kênh, bảng loại tin × kênh, Nhắc hạn chót, Không làm phiền.
  * @returns  trang
  */
 export function NotifyPage() {
@@ -35,7 +36,10 @@ export function NotifyPage() {
       {settings && (
         <>
           <NotifyTypeTable settings={settings} onChange={saveSettings} calendarConnected={false} pushOn={pushState === 'granted'} />
-          <QuietCard settings={settings} onChange={saveSettings} />
+          <div className={styles.grid}>
+            <RemindCard settings={settings} onChange={saveSettings} />
+            <QuietCard settings={settings} onChange={saveSettings} />
+          </div>
         </>
       )}
     </div>

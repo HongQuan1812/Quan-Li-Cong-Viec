@@ -1,10 +1,11 @@
-/* Test nhắc định kì (10d, docs 12 mục Nhắc định kì): Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng;
-   chỉ từ 07:00; mỗi hạn nhắc một lần (kiểm lại, như restart, không nhắc trùng); đổi hạn thì nhắc lại; người đã báo xong, đã đăng kí không nhận.
+/* Test nhắc định kì (10d, docs 12 mục Nhắc định kì): Sắp tới hạn chót theo mức nhắc trước của từng người, Đã quá hạn, Hạn đăng kí sắp đóng;
+   mỗi lúc nhắc một lần (kiểm lại, như restart, không nhắc trùng); đổi hạn thì nhắc lại; người đã báo xong, đã đăng kí không nhận;
+   giờ yên lặng giữ tin quá hạn trừ khi chọn vẫn gửi ngay.
    Kiểm với giờ giả năm 2099 (việc thử hạn 31/12/2099). Chỗ gửi thay bằng bản ghi lại; nhóm, người dùng của test xóa khi xong. */
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { CreateTaskResponseSchema, TeamSchema, defaultNotifySettings, plainTextToRichText, teamTasksPath, type CreateTaskRequest, type PushMessage } from '@qlcv/shared';
+import { CreateTaskResponseSchema, TeamSchema, defaultNotifySettings, plainTextToRichText, teamTasksPath, type CreateTaskRequest, type NotifySettings, type PushMessage } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { fromVietnamTime } from '../src/common/vietnam-time';
 import { NotificationsService } from '../src/notify/notifications.service';
@@ -75,6 +76,18 @@ describe('task reminders', () => {
   };
 
   /**
+   * Đổi cấu hình thông báo của một người.
+   * @param person   người
+   * @param changes  sửa cấu hình đang có
+   */
+  const changeSettings = async (person: Person, changes: (settings: NotifySettings) => void) => {
+    const service = app.get(NotifyService);
+    const settings = await service.findSettings(person.userId);
+    changes(settings);
+    await service.saveSettings(person.userId, settings);
+  };
+
+  /**
    * Kiểm nhắc một lần lúc giờ giả, chờ ghi, gửi xong.
    * @param vietnamTime  giờ Việt Nam 'YYYY-MM-DDTHH:mm'
    */
@@ -139,88 +152,97 @@ describe('task reminders', () => {
     await app.close();
   });
 
-  it('sắp tới hạn từ 07:00 ngày trước hạn, quá hạn khi qua hạn: người thực hiện, người theo dõi; mỗi hạn một lần', async () => {
+  it('sắp tới hạn theo mức nhắc trước của từng người, mỗi lúc nhắc một lần; quá hạn một lần, người đã báo xong không nhận', async () => {
     const { owner, first, second, addTask } = await teamOfThree();
+    await changeSettings(owner, (settings) => (settings.remind = [3 * 1440]));
+    await changeSettings(first, (settings) => (settings.remind = [1440]));
     const task = await addTask();
 
-    // Chưa tới lúc nhắc
-    await checkAt('2099-12-30T06:50');
-    expect(titlesOf(first, task.id)).toEqual([]);
+    // Chưa tới lần nhắc nào
+    await checkAt('2099-12-28T16:50');
+    expect(sender.sent).toEqual([]);
 
-    // 07:00 ngày trước hạn: Sắp tới hạn chót cho cả ba; kiểm lại (như restart) không nhắc trùng
-    await checkAt('2099-12-30T07:00');
-    await checkAt('2099-12-30T07:10');
-    for (const person of [owner, first, second]) expect(titlesOf(person, task.id)).toEqual(['Việc sắp tới hạn chót']);
+    // 3 ngày trước: chủ nhóm; 1 ngày trước: hai người thực hiện; kiểm lại (như restart) không nhắc trùng
+    await checkAt('2099-12-28T17:00');
+    await checkAt('2099-12-30T17:00');
+    await checkAt('2099-12-30T17:10');
+    expect(titlesOf(owner, task.id)).toEqual(['Việc sắp tới hạn chót']);
+    expect(titlesOf(first, task.id)).toEqual(['Việc sắp tới hạn chót']);
+    expect(titlesOf(second, task.id)).toEqual(['Việc sắp tới hạn chót']);
     expect(sender.sent.find((sent) => sent.endpoint === first.endpoint)?.message.body).toBe('Việc thử nhắc hạn · hạn 31/12 17:00');
 
-    // Người đã báo xong phần việc không nhận tin quá hạn
+    // 1 giờ trước: chỉ người để mặc định (1 ngày trước, 1 giờ trước)
+    await checkAt('2099-12-31T16:00');
+    expect(titlesOf(second, task.id)).toEqual(['Việc sắp tới hạn chót', 'Việc sắp tới hạn chót']);
+    expect(titlesOf(first, task.id)).toEqual(['Việc sắp tới hạn chót']);
+
+    // Quá hạn: một lần; người đã báo xong phần việc không nhận
     await prisma.taskDoer.update({ where: { taskId_userId: { taskId: task.id, userId: first.userId } }, data: { finishedAt: new Date() } });
     await checkAt('2099-12-31T17:10');
     await checkAt('2099-12-31T17:20');
     expect(titlesOf(first, task.id)).toEqual(['Việc sắp tới hạn chót']);
-    expect(titlesOf(second, task.id)).toEqual(['Việc sắp tới hạn chót', 'Việc đã quá hạn']);
+    expect(titlesOf(second, task.id)).toEqual(['Việc sắp tới hạn chót', 'Việc sắp tới hạn chót', 'Việc đã quá hạn']);
     expect(titlesOf(owner, task.id)).toEqual(['Việc sắp tới hạn chót', 'Việc đã quá hạn']);
   });
 
-  it('qua hạn lúc đêm thì 07:00 mới nhắc; đổi hạn thì nhắc lại theo hạn mới; việc hoàn thành không nhắc', async () => {
+  it('thêm việc khi đã qua lúc nhắc thì nhắc luôn; đổi hạn thì nhắc lại; việc hoàn thành không nhắc', async () => {
     const { second, addTask } = await teamOfThree();
-    const task = await addTask({ due: '2099-12-31T23:30' });
+    const task = await addTask();
 
-    await checkAt('2100-01-01T03:00');
-    expect(titlesOf(second, task.id)).toEqual([]);
-    await checkAt('2100-01-01T07:00');
-    expect(titlesOf(second, task.id)).toEqual(['Việc đã quá hạn']);
+    // Thêm lúc 10:00 ngày hạn: đã qua lúc nhắc 1 ngày trước → nhắc luôn; 16:00 nhắc lần 1 giờ trước
+    await checkAt('2099-12-31T10:00');
+    await checkAt('2099-12-31T16:00');
+    expect(titlesOf(second, task.id)).toEqual(['Việc sắp tới hạn chót', 'Việc sắp tới hạn chót']);
 
-    // Dời hạn: tới gần hạn mới thì nhắc lại
+    // Dời hạn: nhắc lại theo hạn mới
     await prisma.task.update({ where: { id: task.id }, data: { due: fromVietnamTime('2100-01-05T17:00') } });
-    await checkAt('2100-01-04T08:00');
-    expect(titlesOf(second, task.id)).toEqual(['Việc đã quá hạn', 'Việc sắp tới hạn chót']);
+    await checkAt('2100-01-04T17:00');
+    expect(titlesOf(second, task.id)).toHaveLength(3);
 
     // Hoàn thành: không nhắc nữa
     await prisma.task.update({ where: { id: task.id }, data: { status: 'done', doneAt: new Date() } });
+    await checkAt('2100-01-05T16:00');
     await checkAt('2100-01-06T08:00');
-    expect(titlesOf(second, task.id)).toEqual(['Việc đã quá hạn', 'Việc sắp tới hạn chót']);
+    expect(titlesOf(second, task.id)).toHaveLength(3);
   });
 
-  it('hạn đăng kí sắp đóng: thành viên chưa đăng kí, từ 07:00 ngày trước hạn đăng kí, một lần', async () => {
+  it('hạn đăng kí sắp đóng: thành viên chưa đăng kí, theo Nhắc trước của từng người', async () => {
     const { owner, first, second, addTask } = await teamOfThree();
+    await changeSettings(owner, (settings) => (settings.remind = [120]));
     const task = await addTask({ assignMode: 'signup', followerId: '', doerIds: [], need: 1, closeAt: '2099-12-30T17:00' });
     await prisma.taskRegistration.create({ data: { taskId: task.id, userId: first.userId, at: new Date() } });
 
-    await checkAt('2099-12-29T06:00');
+    // 1 ngày trước: người để mặc định; 2 giờ trước: chủ nhóm; 1 giờ trước: lần hai của người để mặc định
+    await checkAt('2099-12-29T16:50');
     expect(titlesOf(second, task.id)).toEqual([]);
-    await checkAt('2099-12-29T07:00');
-    await checkAt('2099-12-30T09:00');
+    await checkAt('2099-12-29T17:00');
+    await checkAt('2099-12-29T17:10');
     expect(titlesOf(second, task.id)).toEqual(['Sắp đóng đăng kí']);
+    expect(titlesOf(owner, task.id)).toEqual([]);
+    await checkAt('2099-12-30T15:00');
+    await checkAt('2099-12-30T16:00');
     expect(titlesOf(owner, task.id)).toEqual(['Sắp đóng đăng kí']);
+    expect(titlesOf(second, task.id)).toEqual(['Sắp đóng đăng kí', 'Sắp đóng đăng kí']);
     expect(titlesOf(first, task.id)).toEqual([]);
     expect(sender.sent.find((sent) => sent.endpoint === second.endpoint)?.message.body).toBe('Việc thử nhắc hạn · đóng 30/12 17:00');
 
     // Đã đóng đăng kí, chưa chốt người: không nhắc hạn chót của việc đang mở đăng kí
     await checkAt('2099-12-31T18:00');
-    expect(titlesOf(second, task.id)).toEqual(['Sắp đóng đăng kí']);
+    expect(titlesOf(second, task.id)).toEqual(['Sắp đóng đăng kí', 'Sắp đóng đăng kí']);
   });
 
-  it('tắt loại tin thì không nhận; tin quá hạn vẫn gửi trong giờ yên lặng, sắp tới hạn thì chờ', async () => {
-    const { first, second, addTask } = await teamOfThree();
-    const task = await addTask();
-    const quietAllDay = defaultNotifySettings();
-    quietAllDay.batch = false;
-    quietAllDay.quiet = { on: true, from: '00:00', to: '23:59', weekend: true };
-    await app.get(NotifyService).saveSettings(first.userId, quietAllDay);
-    const dueSoonOff = defaultNotifySettings();
-    dueSoonOff.quiet.on = false;
-    dueSoonOff.batch = false;
-    dueSoonOff.types.dueSoon.push = false;
-    await app.get(NotifyService).saveSettings(second.userId, dueSoonOff);
+  it('giờ yên lặng giữ tin quá hạn, trừ khi chọn vẫn gửi ngay; tắt loại tin thì không nhận', async () => {
+    const { owner, first, second, addTask } = await teamOfThree();
+    const quietAllDay = { on: true, from: '00:00', to: '23:59', weekend: true };
+    await changeSettings(owner, (settings) => (settings.quiet = { ...quietAllDay, overdue: false }));
+    await changeSettings(first, (settings) => (settings.quiet = { ...quietAllDay, overdue: true }));
+    await changeSettings(second, (settings) => (settings.types.overdue.push = false));
+    const task = await addTask({ due: '2099-12-31T23:30' });
 
-    await checkAt('2099-12-30T08:00');
-    expect(titlesOf(first, task.id)).toEqual([]);
+    // Qua hạn lúc đêm: người chọn vẫn gửi ngay nhận ngay, người không chọn chờ hết giờ yên lặng, người tắt loại tin không nhận
+    await checkAt('2099-12-31T23:40');
+    expect(titlesOf(first, task.id)).toEqual(['Việc đã quá hạn']);
+    expect(titlesOf(owner, task.id)).toEqual([]);
     expect(titlesOf(second, task.id)).toEqual([]);
-
-    // Quá hạn: người đang yên lặng vẫn nhận ngay (tin sắp tới hạn vẫn chờ hết giờ yên lặng)
-    await checkAt('2099-12-31T18:00');
-    expect(sender.sent.filter((sent) => sent.endpoint === first.endpoint).map((sent) => sent.message.title)).toEqual(['Việc đã quá hạn']);
-    expect(titlesOf(second, task.id)).toEqual(['Việc đã quá hạn']);
   });
 });

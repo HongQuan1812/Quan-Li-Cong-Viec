@@ -1,4 +1,4 @@
-/* Khung "Không làm phiền" (docs 12): giờ yên lặng (Từ, Đến, cả thứ Bảy, Chủ nhật), gom tin. Đổi là lưu ngay.
+/* Khung "Không làm phiền" (docs 12): giờ yên lặng (Từ, Đến, cả thứ Bảy, Chủ nhật, tin Đã quá hạn vẫn gửi ngay), gom tin. Đổi là lưu ngay.
    Giờ yên lặng: Từ trùng Đến thì không lưu (giữ giờ cũ). */
 import type { NotifySettings } from '@qlcv/shared';
 import { TimeInput } from '../../components/TimeInput';
@@ -30,7 +30,7 @@ export function QuietCard({ settings, onChange }: { settings: NotifySettings; on
         <input type="checkbox" className={styles.checkbox} checked={quiet.on} onChange={(event) => changeQuiet({ on: event.target.checked })} />
         <span>
           <b>Giờ yên lặng</b>
-          <small>Trong khoảng này không đẩy thông báo lên thiết bị, tin được gom lại gửi khi hết giờ. Tin quá hạn vẫn gửi.</small>
+          <small>Trong khoảng này không đẩy thông báo lên thiết bị, tin được gom lại gửi khi hết giờ.</small>
         </span>
       </label>
       {quiet.on && (
@@ -47,6 +47,13 @@ export function QuietCard({ settings, onChange }: { settings: NotifySettings; on
           </label>
           <label>
             <input type="checkbox" className={styles.checkbox} checked={quiet.weekend} onChange={(event) => changeQuiet({ weekend: event.target.checked })} /> Cả ngày thứ Bảy, Chủ nhật
+          </label>
+          <label className={styles.subRow}>
+            <input type="checkbox" className={styles.checkbox} checked={quiet.overdue} onChange={(event) => changeQuiet({ overdue: event.target.checked })} />
+            <span>
+              Tin "Đã quá hạn" vẫn gửi ngay
+              <small>Không chọn: chờ hết giờ yên lặng như các tin khác.</small>
+            </span>
           </label>
         </div>
       )}

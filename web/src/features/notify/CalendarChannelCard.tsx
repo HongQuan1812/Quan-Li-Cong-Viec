@@ -1,8 +1,8 @@
 /* Khung kênh Google Calendar (docs 12). Chưa kết nối: nút Kết nối Google Calendar.
-   Kết nối, lịch Công việc riêng, Nhắc trước, Ngắt kết nối: phần 10e (giờ khóa nút). */
+   Kết nối, lịch Công việc riêng, Ngắt kết nối: phần 10e (giờ khóa nút). Nhắc trước: khung Nhắc hạn chót (dùng chung với thiết bị). */
 import { Button } from '../../components/Button';
-import { Icon } from '../../app/pageIcons';
 import pageStyles from '../../styles/page.module.css';
+import { GoogleCalendarLogo } from './GoogleCalendarLogo';
 import styles from './Notify.module.css';
 
 /**
@@ -14,11 +14,7 @@ export function CalendarChannelCard() {
     <section className={`${pageStyles.card} ${styles.channel}`} aria-labelledby="notify-calendar-title">
       <div className={styles.head}>
         <span className={`${styles.icon} ${styles.iconCalendar}`}>
-          <Icon>
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M3 10h18M8 3v4M16 3v4" />
-            <path d="M8 14h3v3H8z" />
-          </Icon>
+          <GoogleCalendarLogo size={26} />
         </span>
         <div>
           <h2 id="notify-calendar-title">Google Calendar</h2>

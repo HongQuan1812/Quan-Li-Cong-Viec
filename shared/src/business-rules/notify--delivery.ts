@@ -1,12 +1,10 @@
 /* LUẬT gửi tin theo sự việc (docs 12, mục Gửi tin): nội dung thông báo của từng loại tin, giờ yên lặng, gom tin.
    Máy chủ ghi tin chờ gửi (bảng Notification) khi có sự việc, rồi gửi lên thiết bị theo cấu hình của người nhận. */
+import { shiftVietnamTime } from './notify--reminders';
 import { MY_NEWS_PAGE_PATH, MY_TASKS_PAGE_PATH, taskPagePath, type NotifySettings, type NotifyType, type PushMessage } from './notify';
 
 /** Gom tin: đã gửi một thông báo thì các tin tới trong 10 phút sau chờ, hết 10 phút gửi chung một thông báo. */
 export const NOTIFY_BATCH_MINUTES = 10;
-
-/** Loại tin vẫn gửi trong giờ yên lặng. */
-export const NOTIFY_QUIET_BYPASS: readonly NotifyType[] = ['overdue'];
 
 /** Việc nhắc trong thông báo. */
 export interface NotifyTask {
@@ -187,14 +185,28 @@ export function isQuietTime(quiet: NotifySettings['quiet'], vietnamTime: string)
 }
 
 /**
- * Tin loại này gửi lúc này được không theo giờ yên lặng (tin quá hạn vẫn gửi).
+ * Tin loại này gửi lúc này được không theo giờ yên lặng (tin Đã quá hạn vẫn gửi nếu người nhận chọn "vẫn gửi ngay").
  * @param type         loại tin
  * @param quiet        giờ yên lặng của người nhận
  * @param vietnamTime  bây giờ, giờ Việt Nam
  * @returns            true nếu gửi được
  */
 export function canPushNow(type: NotifyType, quiet: NotifySettings['quiet'], vietnamTime: string): boolean {
-  return NOTIFY_QUIET_BYPASS.includes(type) || !isQuietTime(quiet, vietnamTime);
+  return (type === 'overdue' && quiet.overdue) || !isQuietTime(quiet, vietnamTime);
+}
+
+/**
+ * Tin loại này tới lúc này thì hiện trên thiết bị lúc nào (giờ yên lặng giữ lại tới khi hết giờ; ví dụ của khung Nhắc hạn chót).
+ * @param type         loại tin
+ * @param quiet        giờ yên lặng của người nhận
+ * @param vietnamTime  lúc tin tới, giờ Việt Nam
+ * @returns            lúc hiện; vd giờ yên lặng 18:00–07:30, tin tới 22:00 → 07:30 sáng hôm sau
+ */
+export function pushTimeOf(type: NotifyType, quiet: NotifySettings['quiet'], vietnamTime: string): string {
+  let time = vietnamTime;
+  // Giờ yên lặng dài nhất: từ tối thứ Sáu qua hết Chủ nhật tới sáng thứ Hai (dưới 4 ngày)
+  for (let step = 0; step < 4 * 24 * 60 && !canPushNow(type, quiet, time); step++) time = shiftVietnamTime(time, 1);
+  return time;
 }
 
 /**

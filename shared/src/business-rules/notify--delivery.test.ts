@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultNotifySettings } from './notify';
-import { batchNotifyMessage, batchWaitUntil, canPushNow, isQuietTime, notifyContent, type NotifyTask } from './notify--delivery';
+import { batchNotifyMessage, batchWaitUntil, canPushNow, isQuietTime, notifyContent, pushTimeOf, type NotifyTask } from './notify--delivery';
 
 const task: NotifyTask = { id: 5, title: 'Rà soát danh sách sinh viên dự thi', due: '2026-12-10T17:00', allDay: false };
 
@@ -75,9 +75,18 @@ describe('giờ yên lặng, gom tin', () => {
     expect(isQuietTime({ ...quiet, on: false }, '2026-12-12T23:00')).toBe(false);
   });
 
-  it('tin quá hạn vẫn gửi trong giờ yên lặng', () => {
+  it('tin quá hạn chờ như tin khác, trừ khi chọn vẫn gửi ngay', () => {
     expect(canPushNow('assigned', quiet, '2026-12-09T20:00')).toBe(false);
-    expect(canPushNow('overdue', quiet, '2026-12-09T20:00')).toBe(true);
+    expect(canPushNow('overdue', quiet, '2026-12-09T20:00')).toBe(false);
+    expect(canPushNow('overdue', { ...quiet, overdue: true }, '2026-12-09T20:00')).toBe(true);
+    expect(canPushNow('dueSoon', { ...quiet, overdue: true }, '2026-12-09T20:00')).toBe(false);
+  });
+
+  it('lúc hiện trên thiết bị: giờ yên lặng giữ tới khi hết giờ, cuối tuần giữ tới sáng thứ Hai', () => {
+    expect(pushTimeOf('dueSoon', quiet, '2026-12-09T17:00')).toBe('2026-12-09T17:00');
+    expect(pushTimeOf('dueSoon', quiet, '2026-12-09T22:00')).toBe('2026-12-10T07:30');
+    expect(pushTimeOf('overdue', { ...quiet, overdue: true }, '2026-12-09T22:00')).toBe('2026-12-09T22:00');
+    expect(pushTimeOf('dueSoon', quiet, '2026-12-11T20:00')).toBe('2026-12-14T07:30'); // tối thứ Sáu
   });
 
   it('gom tin: chờ 10 phút sau lần gửi gần nhất', () => {

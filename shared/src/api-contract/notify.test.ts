@@ -22,6 +22,18 @@ describe('NotifySettingsSchema', () => {
     expect(NotifySettingsSchema.safeParse(wrong).success).toBe(false);
   });
 
+  it('nhắc trước: 1–3 lần, mỗi lần 5 phút – 7 ngày, không trùng', () => {
+    const remindOk = (remind: number[]) => NotifySettingsSchema.safeParse({ ...defaultNotifySettings(), remind }).success;
+    expect(remindOk([5])).toBe(true);
+    expect(remindOk([7 * 1440, 90, 5])).toBe(true);
+    expect(remindOk([])).toBe(false);
+    expect(remindOk([1440, 60, 30, 15])).toBe(false);
+    expect(remindOk([4])).toBe(false);
+    expect(remindOk([7 * 1440 + 1])).toBe(false);
+    expect(remindOk([60, 60])).toBe(false);
+    expect(remindOk([1.5])).toBe(false);
+  });
+
   it('thiếu loại tin thì sai', () => {
     const settings = defaultNotifySettings() as unknown as { types: Record<string, unknown> };
     delete settings.types.news;

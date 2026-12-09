@@ -25,26 +25,60 @@ export const NOTIFY_TYPE_INFO: Record<NotifyType, { label: string; description: 
   news: { label: 'Tin mới trong nhóm', description: 'Bài đăng mới ở Tin tức của các nhóm bạn ở', timed: false, defaults: { calendar: false, push: false } },
 };
 
-/** Nhắc trước bao lâu (sự kiện trên Google Calendar). */
-export const CALENDAR_REMINDS = ['15m', '1h', '1d', '1d1h'] as const;
-export type CalendarRemind = (typeof CALENDAR_REMINDS)[number];
+/* Nhắc trước (khung Nhắc hạn chót): mỗi lần nhắc là số phút trước hạn chót / hạn đăng kí.
+   Dùng cho thông báo trên thiết bị (Sắp tới hạn chót, Hạn đăng kí sắp đóng) và sự kiện trên Google Calendar. */
 
-/** Chữ hiện của từng mức nhắc trước. */
-export const CALENDAR_REMIND_LABEL: Record<CalendarRemind, string> = {
-  '15m': '15 phút trước',
-  '1h': '1 giờ trước',
-  '1d': '1 ngày trước',
-  '1d1h': '1 ngày và 1 giờ trước',
-};
+/** Nhiều nhất 3 lần nhắc. */
+export const REMIND_MAX_COUNT = 3;
+
+/** Mỗi lần nhắc: sớm nhất 7 ngày trước, muộn nhất 5 phút trước. */
+export const REMIND_MIN_MINUTES = 5;
+export const REMIND_MAX_MINUTES = 7 * 24 * 60;
+
+/** Đơn vị nhập một lần nhắc, lớn trước. */
+export const REMIND_UNITS = [
+  { label: 'ngày', minutes: 24 * 60 },
+  { label: 'giờ', minutes: 60 },
+  { label: 'phút', minutes: 1 },
+] as const;
+
+/**
+ * Tách số phút thành số và đơn vị lớn nhất chia hết, để hiện và để sửa.
+ * @param minutes  số phút trước hạn
+ * @returns        vd 1440 → { amount: 1, unit: 1440 }, 90 → { amount: 90, unit: 1 }
+ */
+export function remindAmountOf(minutes: number): { amount: number; unit: number } {
+  const unit = REMIND_UNITS.find((option) => minutes % option.minutes === 0)?.minutes ?? 1;
+  return { amount: minutes / unit, unit };
+}
+
+/**
+ * Chữ của một lần nhắc.
+ * @param minutes  số phút trước hạn
+ * @returns        vd 1440 → '1 ngày trước', 90 → '90 phút trước'
+ */
+export function remindLabel(minutes: number): string {
+  const { amount, unit } = remindAmountOf(minutes);
+  return `${amount} ${REMIND_UNITS.find((option) => option.minutes === unit)?.label ?? 'phút'} trước`;
+}
+
+/**
+ * Sắp các lần nhắc: bỏ trùng, sớm trước (nhiều phút trước).
+ * @param remind  các lần nhắc
+ * @returns       vd [60, 1440, 60] → [1440, 60]
+ */
+export function sortRemind(remind: readonly number[]): number[] {
+  return [...new Set(remind)].sort((a, b) => b - a);
+}
 
 /** Cấu hình thông báo của một người. */
 export interface NotifySettings {
-  /** nhắc trước (Google Calendar) */
-  remind: CalendarRemind;
+  /** nhắc trước hạn chót, hạn đăng kí: các lần nhắc tính bằng phút trước hạn, sớm trước (thiết bị, Google Calendar) */
+  remind: number[];
   /** loại tin nào đi kênh nào */
   types: Record<NotifyType, NotifyChannelChoice>;
-  /** giờ yên lặng: from, to dạng 'HH:mm' (to < from = qua đêm); weekend = cả ngày thứ Bảy, Chủ nhật */
-  quiet: { on: boolean; from: string; to: string; weekend: boolean };
+  /** giờ yên lặng: from, to dạng 'HH:mm' (to < from = qua đêm); weekend = cả ngày thứ Bảy, Chủ nhật; overdue = tin Đã quá hạn vẫn gửi ngay */
+  quiet: { on: boolean; from: string; to: string; weekend: boolean; overdue: boolean };
   /** gom nhiều tin trong 10 phút thành một thông báo */
   batch: boolean;
 }
@@ -55,9 +89,9 @@ export interface NotifySettings {
  */
 export function defaultNotifySettings(): NotifySettings {
   return {
-    remind: '1d1h',
+    remind: [24 * 60, 60],
     types: Object.fromEntries(NOTIFY_TYPES.map((type) => [type, { ...NOTIFY_TYPE_INFO[type].defaults }])) as NotifySettings['types'],
-    quiet: { on: true, from: '18:00', to: '07:30', weekend: true },
+    quiet: { on: true, from: '18:00', to: '07:30', weekend: true, overdue: false },
     batch: true,
   };
 }

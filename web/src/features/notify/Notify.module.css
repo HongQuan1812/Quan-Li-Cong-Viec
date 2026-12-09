@@ -8,7 +8,7 @@
 .head>div{flex:1;min-width:0}
 .sub{margin-top:2px;color:var(--muted);font-size:13px}
 .icon{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
-.iconCalendar{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
+.iconCalendar{background:#fff;border:1px solid var(--line)}
 .badge{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
 .badgeOn{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
 .badgeOff{background:var(--danger-soft);color:var(--danger)}
@@ -84,6 +84,40 @@
 .times{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;padding:0 0 10px 30px;font-size:14px}
 .times label{display:flex;align-items:center;gap:8px}
 .timeInput{width:120px}
+/* dòng chọn thêm của giờ yên lặng (tin Đã quá hạn vẫn gửi ngay): hết bề ngang, ghi chú dưới chữ */
+.times .subRow{flex-basis:100%;align-items:flex-start;cursor:pointer}
+.subRow input{margin-top:1px;flex:none}
+.subRow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+
+/* nhắc hạn chót: ô chọn, ví dụ các lần nhắc */
+.remindRow{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.fieldLabel{font-size:14px;font-weight:500}
+.chips{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 6px 0 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:13.5px;font-weight:500}
+.chip:not(:has(button)){padding-right:12px}
+.chipRemove{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.chipRemove:hover{background:var(--surface)}
+.addRemind{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:14px}
+.addActions{display:flex;gap:6px;margin-left:auto}
+.amount{width:64px;min-height:36px;padding:4px 8px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit}
+.amount:focus,.select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.error{flex-basis:100%;margin:0;color:var(--danger);font-size:12.5px}
+.hint{margin:10px 0 0;color:var(--muted);font-size:12.5px}
+.select{width:auto;max-width:100%;min-height:36px;padding:4px 10px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-weight:400;cursor:pointer}
+.select:hover{border-color:var(--accent)}
+.sample{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--hover);font-size:13px}
+.sampleHead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px;color:var(--muted)}
+.sampleHead .timeInput{width:110px;color:var(--fg)}
+.sampleList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.sampleList li{display:grid;grid-template-columns:22px auto minmax(0,1fr);align-items:center;gap:4px 8px}
+.sampleList b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sampleList>li>b{min-width:118px}
+.sampleIcon{width:22px;height:22px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.sampleDue .sampleIcon{background:var(--danger-soft);color:var(--danger)}
+.sampleDue>span:nth-of-type(2){color:var(--muted)}
+.sampleQuiet{grid-column:2/-1;display:flex;align-items:flex-start;gap:6px;color:var(--muted);font-size:12.5px}
+.sampleQuiet svg{flex:none;margin-top:2px}
+@media(max-width:560px){.sampleList li{grid-template-columns:22px minmax(0,1fr)}.sampleList>li>span:nth-of-type(2){grid-column:2}}
 
 /* thông báo mẫu trong trang (trông như thông báo của hệ điều hành) */
 .preview{position:fixed;top:16px;right:16px;z-index:200;display:flex;gap:12px;width:min(360px,calc(100vw - 32px));padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-lg);font-size:13.5px;transform:translateX(120%);transition:transform .3s ease}

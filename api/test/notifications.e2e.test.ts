@@ -142,7 +142,7 @@ describe('notifications', () => {
    */
   const quietAroundNow = (settings: NotifySettings) => {
     const clock = (offsetHours: number) => toVietnamTime(new Date(Date.now() + offsetHours * 3_600_000)).slice(11, 16);
-    settings.quiet = { on: true, from: clock(-1), to: clock(1), weekend: false };
+    settings.quiet = { on: true, from: clock(-1), to: clock(1), weekend: false, overdue: false };
   };
 
   /** Bây giờ cộng thêm số phút. */

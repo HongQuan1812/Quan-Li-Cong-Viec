@@ -401,10 +401,13 @@ model Task {
   groupLinkedById    String?
   groupLinkedBy      User?        @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
   // Nhắc định kì (docs 12): hạn chót / hạn đăng kí đã nhắc (Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng); chưa nhắc: null.
-  // Khác hạn hiện tại (đổi hạn) thì nhắc lại theo hạn mới; restart không nhắc trùng
+  // Khác hạn hiện tại (đổi hạn) thì nhắc lại theo hạn mới; restart không nhắc trùng.
+  // Sắp tới hạn chót, Hạn đăng kí sắp đóng nhắc theo Nhắc trước của từng người: <loại>RemindedFor = hạn đang xét, <loại>CheckedAt = lần kiểm gần nhất của hạn đó
   dueSoonRemindedFor     DateTime? @db.Timestamptz(3)
+  dueSoonCheckedAt       DateTime? @db.Timestamptz(3)
   overdueRemindedFor     DateTime? @db.Timestamptz(3)
   signupCloseRemindedFor DateTime? @db.Timestamptz(3)
+  signupCloseCheckedAt   DateTime? @db.Timestamptz(3)
 
   doers         TaskDoer[]
   events        TaskEvent[]
@@ -873,8 +876,8 @@ model PostReaction {
 model NotifySetting {
   userId       String   @id
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Nhắc trước trên Google Calendar: 15m · 1h · 1d · 1d1h
-  remind       String
+  // Nhắc trước hạn chót, hạn đăng kí (thiết bị, Google Calendar): các lần nhắc, phút trước hạn, sớm trước; 1–3 lần, 5 phút – 7 ngày
+  remind       Int[]
   // Loại tin × kênh: { <loại tin>: { calendar, push } }
   types        Json
   // Giờ yên lặng: from, to 'HH:mm' (to < from = qua đêm); weekend = cả thứ Bảy, Chủ nhật
@@ -882,6 +885,8 @@ model NotifySetting {
   quietFrom    String
   quietTo      String
   quietWeekend Boolean
+  // Tin Đã quá hạn vẫn gửi ngay trong giờ yên lặng
+  quietOverdue Boolean  @default(false)
   // Gom tin trong 10 phút
   batch        Boolean
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)

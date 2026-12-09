@@ -1,14 +1,16 @@
 /* LUẬT nhắc định kì (docs 12, mục Nhắc định kì): Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng.
-   Máy chủ kiểm mỗi 10 phút; mỗi việc, mỗi loại nhắc một lần cho mỗi hạn (đổi hạn thì nhắc lại theo hạn mới). */
+   Máy chủ kiểm mỗi 10 phút.
+   - Sắp tới hạn chót: theo "Nhắc trước" của từng người (vd 1 ngày trước và 1 giờ trước: nhắc 2 lần).
+   - Đã quá hạn: một lần, khi qua hạn chót mà chưa hoàn thành.
+   - Hạn đăng kí sắp đóng: thành viên chưa đăng kí, cũng theo "Nhắc trước" của từng người.
+   Giờ yên lặng của người nhận giữ tin lại tới khi hết giờ (docs 12, mục Gửi tin). Đổi hạn thì nhắc lại theo hạn mới. */
 import type { TaskStoredStatus } from '../aux-schema/tasks--status';
-
-/** Nhắc chỉ gửi từ giờ này trong ngày (giờ Việt Nam), để không nhắc lúc nửa đêm (như thư nhắc hạn của Cổng). */
-export const REMIND_FROM_TIME = '07:00';
+import { REMIND_MAX_MINUTES, sortRemind } from './notify';
 
 /** Ba loại nhắc định kì (cũng là loại tin ở bảng "Nhận tin gì, qua kênh nào"). */
 export type TaskReminderKind = 'dueSoon' | 'overdue' | 'signupClose';
 
-/** Một lần nhắc: loại, mốc được nhắc (hạn chót hoặc hạn đăng kí, giờ Việt Nam 'YYYY-MM-DDTHH:mm'). */
+/** Việc đang ở giai đoạn nhắc nào: loại, mốc được nhắc (hạn chót hoặc hạn đăng kí, giờ Việt Nam 'YYYY-MM-DDTHH:mm'). */
 export interface TaskReminder {
   kind: TaskReminderKind;
   at: string;
@@ -24,33 +26,55 @@ export interface TaskReminderInput {
 }
 
 /**
- * Lúc bắt đầu nhắc trước một mốc: 07:00 ngày trước ngày của mốc.
- * @param at  mốc, giờ Việt Nam 'YYYY-MM-DDTHH:mm'
- * @returns   vd '2026-12-10T17:00' → '2026-12-09T07:00'
+ * Dời một mốc giờ Việt Nam một số phút.
+ * @param vietnamTime  'YYYY-MM-DDTHH:mm'
+ * @param minutes      số phút, âm là lùi
+ * @returns            'YYYY-MM-DDTHH:mm'
  */
-export function remindStartOf(at: string): string {
-  const [year = 0, month = 1, day = 1] = at.slice(0, 10).split('-').map(Number);
-  const dayBefore = new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
-  return `${dayBefore}T${REMIND_FROM_TIME}`;
+export function shiftVietnamTime(vietnamTime: string, minutes: number): string {
+  return new Date(Date.parse(`${vietnamTime}:00Z`) + minutes * 60_000).toISOString().slice(0, 16);
 }
 
 /**
- * Việc cần nhắc gì lúc này (chưa xét đã nhắc chưa):
- * - Đang mở đăng kí: Hạn đăng kí sắp đóng từ 07:00 ngày trước hạn đăng kí, tới khi đóng.
- * - Đã giao, Đang làm: Đã quá hạn khi qua hạn chót; Sắp tới hạn chót từ 07:00 ngày trước hạn chót.
- * - Trước 07:00: không nhắc gì (qua hạn lúc đêm thì sáng mới nhắc).
+ * Các lúc nhắc trước một hạn theo Nhắc trước của người nhận.
+ * @param at      hạn chót / hạn đăng kí, giờ Việt Nam
+ * @param remind  các lần nhắc (phút trước hạn)
+ * @returns       các lúc nhắc, sớm trước; vd hạn 31/12 17:00, [1440, 60] → 30/12 17:00, 31/12 16:00
+ */
+export function remindMoments(at: string, remind: readonly number[]): string[] {
+  return sortRemind(remind).map((minutes) => shiftVietnamTime(at, -minutes));
+}
+
+/**
+ * Việc đang ở giai đoạn nhắc nào lúc này (chưa xét đã nhắc chưa, chưa xét Nhắc trước của từng người):
+ * - Đang mở đăng kí: Hạn đăng kí sắp đóng khi hạn đăng kí còn trong 7 ngày (Nhắc trước xa nhất), tới khi đóng.
+ * - Đã giao, Đang làm: Đã quá hạn khi qua hạn chót; Sắp tới hạn chót khi hạn chót còn trong 7 ngày.
  * @param task  việc
  * @param now   bây giờ, giờ Việt Nam 'YYYY-MM-DDTHH:mm'
- * @returns     lần nhắc; không cần nhắc: null
+ * @returns     giai đoạn nhắc; không cần nhắc: null
  */
 export function taskReminderOf(task: TaskReminderInput, now: string): TaskReminder | null {
-  if (now.slice(11, 16) < REMIND_FROM_TIME) return null;
+  const soon = (at: string) => now >= shiftVietnamTime(at, -REMIND_MAX_MINUTES);
   if (task.status === 'signup') {
-    if (task.closeAt === null || task.closeAt <= now || now < remindStartOf(task.closeAt)) return null;
+    if (task.closeAt === null || task.closeAt <= now || !soon(task.closeAt)) return null;
     return { kind: 'signupClose', at: task.closeAt };
   }
   if ((task.status !== 'assigned' && task.status !== 'doing') || task.due === null) return null;
   if (task.due < now) return { kind: 'overdue', at: task.due };
-  if (now >= remindStartOf(task.due)) return { kind: 'dueSoon', at: task.due };
+  if (soon(task.due)) return { kind: 'dueSoon', at: task.due };
   return null;
+}
+
+/**
+ * Lần kiểm này có nhắc một người trước hạn không (Sắp tới hạn chót, Hạn đăng kí sắp đóng): có lúc nhắc đã tới mà lần kiểm trước chưa tới
+ * (lần đầu xét hạn này: có lúc nhắc đã qua là nhắc, vd thêm việc hạn chiều mai khi chọn 1 ngày trước). Nhiều lúc cùng tới: nhắc một lần.
+ * @param at         hạn chót / hạn đăng kí, giờ Việt Nam
+ * @param remind     Nhắc trước của người nhận
+ * @param checkedAt  lần kiểm trước của hạn này, giờ Việt Nam; chưa kiểm lần nào: null
+ * @param now        bây giờ, giờ Việt Nam
+ * @returns          true nếu nhắc
+ */
+export function remindsNow(at: string, remind: readonly number[], checkedAt: string | null, now: string): boolean {
+  if (at < now) return false;
+  return remindMoments(at, remind).some((moment) => moment <= now && (checkedAt === null || moment > checkedAt));
 }

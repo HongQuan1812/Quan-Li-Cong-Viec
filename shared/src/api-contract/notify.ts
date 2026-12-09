@@ -1,7 +1,7 @@
 /* HỢP ĐỒNG nhóm API thông báo (docs 12): cấu hình thông báo của chính mình (đổi gì lưu ngay, không có nút Lưu, không chờ hoàn tác),
    thiết bị nhận thông báo đẩy (Web Push), gửi thử. */
 import { z } from 'zod';
-import { CALENDAR_REMINDS, NOTIFY_TYPES, NOTIFY_TYPE_INFO, type NotifySettings } from '../business-rules/notify';
+import { NOTIFY_TYPES, NOTIFY_TYPE_INFO, REMIND_MAX_COUNT, REMIND_MAX_MINUTES, REMIND_MIN_MINUTES, type NotifySettings } from '../business-rules/notify';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -46,6 +46,13 @@ const invalidDevice = { error: NOTIFY_MESSAGES.invalidDevice };
 /** Giờ 'HH:mm' (00:00–23:59). */
 const ClockSchema = z.string(invalid).regex(/^([01]\d|2[0-3]):[0-5]\d$/, invalid);
 
+/** Các lần nhắc trước: 1–3 lần, mỗi lần 5 phút – 7 ngày, không trùng. */
+const RemindSchema = z
+  .array(z.int(invalid).min(REMIND_MIN_MINUTES, invalid).max(REMIND_MAX_MINUTES, invalid), invalid)
+  .min(1, invalid)
+  .max(REMIND_MAX_COUNT, invalid)
+  .refine((remind) => new Set(remind).size === remind.length, invalid);
+
 /** Kênh nhận của một loại tin. */
 const ChannelChoiceSchema = z.strictObject({ calendar: z.boolean(invalid), push: z.boolean(invalid) }, invalid);
 
@@ -53,9 +60,9 @@ const ChannelChoiceSchema = z.strictObject({ calendar: z.boolean(invalid), push:
 export const NotifySettingsSchema: z.ZodType<NotifySettings> = z
   .strictObject(
     {
-      remind: z.enum(CALENDAR_REMINDS, invalid),
+      remind: RemindSchema,
       types: z.strictObject(Object.fromEntries(NOTIFY_TYPES.map((type) => [type, ChannelChoiceSchema])) as Record<(typeof NOTIFY_TYPES)[number], typeof ChannelChoiceSchema>, invalid),
-      quiet: z.strictObject({ on: z.boolean(invalid), from: ClockSchema, to: ClockSchema, weekend: z.boolean(invalid) }, invalid),
+      quiet: z.strictObject({ on: z.boolean(invalid), from: ClockSchema, to: ClockSchema, weekend: z.boolean(invalid), overdue: z.boolean(invalid) }, invalid),
       batch: z.boolean(invalid),
     },
     invalid,
