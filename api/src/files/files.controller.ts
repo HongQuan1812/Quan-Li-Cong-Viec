@@ -1,4 +1,4 @@
-/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp, tệp của trường kiểu Tệp để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
+/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp, tệp của trường kiểu Tệp, tệp đính kèm báo cáo tiến độ để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
    tải lên tệp cho trường kiểu Tệp; Đã kiểm tra tệp đã sửa (người sửa được nguồn / tổ hợp chứa tệp). */
 import { Controller, Get, HttpCode, Param, Post, Put, Res, StreamableFile, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -11,6 +11,7 @@ import { PrismaService } from '../common/prisma.service';
 import type { Prisma, User } from '../generated/prisma/client';
 import { openApiSchemaOf } from '../common/swagger';
 import { accessByTeamOf, groupViewById, sourceViewById } from '../sources/source-access';
+import { visibleTaskOf } from '../tasks/task-rows';
 import { memberInfoAccessOf } from '../teams/member-info-access';
 import { contentTypeOf } from './file-content-type';
 import { FilesService, type FileContent } from './files.service';
@@ -42,6 +43,7 @@ const FILE_OWNERS_INCLUDE = {
   groupFile: { select: { groupId: true } },
   profileValue: { select: { field: { select: { userId: true } }, memberInfos: { select: { teamId: true } } } },
   memberInfo: { select: { teamId: true, userId: true } },
+  reportFile: { select: { report: { select: { taskId: true } } } },
 } as const;
 
 @ApiTags('files')
@@ -152,7 +154,7 @@ export class FilesController {
 
   /**
    * Người xem có xem được tệp không, theo chỗ chứa tệp: nguồn, tổ hợp (xem được nguồn, tổ hợp) · giá trị kiểu Tệp ở trang Tôi, câu tự điền
-   * (chính chủ, hoặc xem được thông tin của người đó ở nhóm đang dùng tệp) · tệp vừa tải lên chưa lưu (người tải lên).
+   * (chính chủ, hoặc xem được thông tin của người đó ở nhóm đang dùng tệp) · tệp đính kèm báo cáo tiến độ (xem được việc) · tệp vừa tải lên chưa lưu (người tải lên).
    * @param file      tệp kèm chỗ chứa
    * @param viewerId  người xem
    * @returns         true = xem được
@@ -160,6 +162,7 @@ export class FilesController {
   private async canView(file: Prisma.FileObjectGetPayload<{ include: typeof FILE_OWNERS_INCLUDE }>, viewerId: string): Promise<boolean> {
     if (file.source) return !!(await sourceViewById(this.prisma, file.source.id, viewerId));
     if (file.groupFile) return !!(await groupViewById(this.prisma, file.groupFile.groupId, viewerId));
+    if (file.reportFile) return !!(await visibleTaskOf(this.prisma, file.reportFile.report.taskId, viewerId));
 
     // Tệp kiểu Tệp: chủ, các nhóm đang dùng tệp
     const owner = file.profileValue?.field.userId ?? file.memberInfo?.userId ?? file.uploadedById;

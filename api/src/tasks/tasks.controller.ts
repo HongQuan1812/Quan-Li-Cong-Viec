@@ -1,7 +1,8 @@
 /* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận,
    báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc.
    GET /tasks/mine, /tasks/mine/counts khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AcceptTaskRequestSchema,
@@ -13,6 +14,10 @@ import {
   type ArrangeTasksResponse,
   type TaskArrangeResponse,
   AddTaskReportRequestSchema,
+  SOURCE_FILE_MAX_MB,
+  TASK_REPORT_FILES_MAX,
+  TASK_REPORT_FORM_PARTS,
+  TASK_REPORT_MESSAGES,
   CreateTaskResponseSchema,
   CreateTaskRequestSchema,
   EditTaskRequestSchema,
@@ -38,7 +43,6 @@ import {
   canCreateTask,
   canPickTaskPeople,
   type AcceptTaskRequest,
-  type AddTaskReportRequest,
   type CreateTaskRequest,
   type CreateTaskResponse,
   type EditTaskRequest,
@@ -55,6 +59,7 @@ import {
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { ApiException } from '../common/api-exception';
 import { readListQuery } from '../common/list-page';
+import { readMultipartForm, type MulterFile } from '../common/multipart-form';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
@@ -81,8 +86,8 @@ const taskPeopleBody = new ZodValidationPipe(TaskPeopleSchema, TASK_MESSAGES[422
 /** Kiểm body tiếp nhận. */
 const acceptTaskBody = new ZodValidationPipe(AcceptTaskRequestSchema, TASK_MESSAGES[422]);
 
-/** Kiểm body báo cáo tiến độ; nội dung trống kiểm ở WorkflowService. */
-const addTaskReportBody = new ZodValidationPipe(AddTaskReportRequestSchema, TASK_MESSAGES[422]);
+/** Nhận tệp đính kèm báo cáo tới hơn cỡ tối đa một chút (tệp quá cỡ báo bằng câu của shared, 422), quá số tệp thêm một để báo bằng câu của shared. */
+const reportFilesInterceptor = FilesInterceptor(TASK_REPORT_FORM_PARTS.files, TASK_REPORT_FILES_MAX + 1, { limits: { fileSize: (SOURCE_FILE_MAX_MB + 1) * 1048576 } });
 
 /** Kiểm body nhóm công việc của tôi của một việc. */
 const setMyWorkGroupBody = new ZodValidationPipe(SetMyWorkGroupRequestSchema, WORK_GROUP_MESSAGES[422]);
@@ -363,12 +368,23 @@ export class TasksController {
     return this.workflowService.completeTask(parseTaskId(taskId), user.id);
   }
 
-  /** @throws  404 không thấy việc · 409 không phải người theo dõi / người thực hiện, việc không Đã giao / Đang làm · 422 chưa có nội dung */
+  /**
+   * Thêm báo cáo tiến độ (multipart: trường 'report' là JSON AddTaskReportRequest, các trường 'files' là tệp đính kèm).
+   * @throws  404 không thấy việc · 409 không phải người theo dõi / người thực hiện, việc không Đã giao / Đang làm ·
+   *          422 phần chữ sai, không có nội dung lẫn tệp, tệp sai định dạng, quá cỡ, quá số tệp
+   */
   @Post(TASK_ENDPOINTS.taskReports)
   @HttpCode(200)
+  @UseInterceptors(reportFilesInterceptor)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
-  addReport(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(addTaskReportBody) reportInput: AddTaskReportRequest): Promise<TaskDetail> {
-    return this.workflowService.addReport(parseTaskId(taskId), user.id, reportInput);
+  addReport(
+    @Param('taskId') taskId: string,
+    @CurrentUser() user: User,
+    @Body() body: Record<string, unknown>,
+    @UploadedFiles() files: MulterFile[] | undefined,
+  ): Promise<TaskDetail> {
+    const { input, uploads } = readMultipartForm(body[TASK_REPORT_FORM_PARTS.report], files, AddTaskReportRequestSchema, TASK_REPORT_MESSAGES[422]);
+    return this.workflowService.addReport(parseTaskId(taskId), user.id, input, uploads);
   }
 
   /** @throws  404 không thấy việc · 409 hết hạn đăng kí, không còn mở đăng kí, đã đăng kí */

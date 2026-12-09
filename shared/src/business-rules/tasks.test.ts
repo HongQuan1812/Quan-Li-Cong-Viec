@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC, type RichTextDoc } from '../aux-schema/rich-text';
-import { TASK_MESSAGES, taskCreateErrors, taskEditErrors, taskPlanErrors, taskReportError, type TaskPlan } from '../api-contract/tasks';
+import { TASK_MESSAGES, taskCreateErrors, taskEditErrors, taskPlanErrors, type TaskPlan } from '../api-contract/tasks';
+import { TASK_REPORT_FILES_MAX, TASK_REPORT_MESSAGES, taskReportErrors } from '../api-contract/task-reports';
+import { SOURCE_MESSAGES } from '../api-contract/sources';
 import { formatTaskDue, formatTaskSpan, monthByOptions, repeatText, taskDueOf, taskOccurrences, taskSpanDue } from './tasks--time';
 import { canAcceptTask, canCompleteTask, canMarkTaskRead, canRegisterTask, canUnregisterTask, canDeleteTask, canEditTask, canEditTaskPlan, canReassignTask, canFinishAndCompleteTask, canFinishTask, canReportTask, canSeeTask, isMyTask, showsCompleteTask, showsTaskReports, taskCreateMode } from './tasks--access';
 import { taskListGroupOf, taskTickOf } from './tasks--list';
@@ -360,10 +362,14 @@ describe('báo cáo tiến độ', () => {
     expect(canReportTask({ ...doing, status: 'proposed' }, 'an')).toBe(false);
   });
 
-  it('phải có nội dung', () => {
+  it('có nội dung, tệp đính kèm, hoặc cả hai; tệp như tệp gốc, không quá số tệp', () => {
     const content: RichTextDoc = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Đã gọi 10 sinh viên' }] }] };
-    expect(taskReportError({ content })).toBeUndefined();
-    expect(taskReportError({ content: EMPTY_RICH_TEXT_DOC })).toBe(TASK_MESSAGES.reportRequired);
+    const pdf = { name: 'danh-sach.pdf', size: 1000 };
+    expect(taskReportErrors({ content }, [])).toEqual({});
+    expect(taskReportErrors({ content: EMPTY_RICH_TEXT_DOC }, [pdf])).toEqual({});
+    expect(taskReportErrors({ content: EMPTY_RICH_TEXT_DOC }, [])).toEqual({ content: TASK_REPORT_MESSAGES.required });
+    expect(taskReportErrors({ content }, [{ name: 'a.exe', size: 1 }])).toEqual({ files: SOURCE_MESSAGES.fileType('a.exe') });
+    expect(taskReportErrors({ content }, Array(TASK_REPORT_FILES_MAX + 1).fill(pdf))).toEqual({ files: TASK_REPORT_MESSAGES.tooManyFiles });
   });
 });
 

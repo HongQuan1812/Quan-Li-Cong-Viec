@@ -18,6 +18,7 @@ import {
   taskReadPath,
   taskRegistrationPath,
   taskReportsPath,
+  TASK_REPORT_FORM_PARTS,
   TASK_LIST_GROUP_PARAM,
   teamTaskCountsPath,
   teamTaskStatsPath,
@@ -202,14 +203,18 @@ export function useTask(taskId: number) {
 const taskQueryKey = (taskId: number) => [...TASKS_KEY, 'task', taskId] as const;
 
 /**
- * Thêm báo cáo tiến độ: mutateAsync({ taskId, reportInput }) → việc kèm báo cáo vừa thêm.
+ * Thêm báo cáo tiến độ (multipart: nội dung, tệp đính kèm): mutateAsync({ taskId, reportInput, files }) → việc kèm báo cáo vừa thêm.
  * @returns  kết quả useMutation
  */
 export function useAddTaskReport() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ taskId, reportInput }: { taskId: number; reportInput: AddTaskReportRequest }) =>
-      apiFetch<TaskDetail>(taskReportsPath(taskId), { method: 'POST', body: JSON.stringify(reportInput) }),
+    mutationFn: ({ taskId, reportInput, files }: { taskId: number; reportInput: AddTaskReportRequest; files: readonly File[] }) => {
+      const body = new FormData();
+      body.append(TASK_REPORT_FORM_PARTS.report, JSON.stringify(reportInput));
+      for (const file of files) body.append(TASK_REPORT_FORM_PARTS.files, file);
+      return apiFetch<TaskDetail>(taskReportsPath(taskId), { method: 'POST', body });
+    },
     onSuccess: (task) => queryClient.setQueryData(taskQueryKey(task.id), task),
   });
 }

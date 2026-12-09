@@ -106,7 +106,8 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 
 - **Ai, khi nào**: người thực hiện, người theo dõi, khi việc Đã giao / Đang làm (kể cả Sắp tới hạn, Quá hạn). Nút **Thêm báo cáo** ở đầu mục.
 - **Mục Báo cáo tiến độ** ở trang việc, dưới Nội dung: mọi người xem được việc đều thấy. Ẩn khi việc Chờ duyệt, Đang mở đăng kí; việc về Chờ duyệt vì có người rời nhóm thì vẫn hiện (4g). Mỗi báo cáo một dòng: ai, lúc nào, nội dung, tệp; cũ nhất ở trên. Chưa có thì ghi "Chưa có báo cáo."
-- **Hộp Thêm báo cáo tiến độ**: tên việc, ô Nội dung báo cáo (định dạng như nội dung việc), Tệp đính kèm (bước 7; trước đó chỉ có nội dung, phải nhập nội dung). Bấm **Gửi báo cáo** thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi.
+- **Hộp Thêm báo cáo tiến độ**: tên việc, dòng "Nhập nội dung, đính kèm tệp, hoặc cả hai.", ô Nội dung báo cáo (định dạng như nội dung việc), **Tệp đính kèm** (tải lên từ máy như bản mẫu, không lấy từ Google Drive; định dạng, cỡ như tệp gốc của nguồn; tối đa 10 tệp; bấm tên để xem, gỡ được). Phải có nội dung hoặc tệp. Bấm **Gửi báo cáo** thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi.
+- **Tệp đính kèm** lưu ở máy chủ như tệp tải lên khác (Mất tệp, Tệp đã sửa như tệp gốc). Ai xem được việc thì xem được tệp; xóa việc thì xóa tệp. Không tính vào thẻ Dung lượng nguồn.
 - Gửi rồi không sửa, không xóa (như bản mẫu). Bản thật lưu bảng riêng (`TaskReport`), không vào Lịch sử.
 
 ### Sửa, đổi người, xóa

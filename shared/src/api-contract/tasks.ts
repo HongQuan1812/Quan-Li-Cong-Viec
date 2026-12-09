@@ -82,7 +82,7 @@ export const TASK_ENDPOINTS = {
   finishTask: '/tasks/:taskId/finish',
   /** POST → TaskDetail: xác nhận hoàn thành (người theo dõi, việc Đang làm, mọi người thực hiện đã báo xong) → Hoàn thành */
   completeTask: '/tasks/:taskId/complete',
-  /** POST AddTaskReportRequest → TaskDetail: thêm báo cáo tiến độ (người theo dõi, người thực hiện, việc Đã giao / Đang làm: canReportTask) */
+  /** POST multipart (TASK_REPORT_FORM_PARTS: AddTaskReportRequest, tệp đính kèm) → TaskDetail: thêm báo cáo tiến độ (người theo dõi, người thực hiện, việc Đã giao / Đang làm: canReportTask) */
   taskReports: '/tasks/:taskId/reports',
   /** PUT SetMyWorkGroupRequest → TaskDetail: gắn / bỏ nhóm công việc của tôi cho việc (ai xem được việc cũng được; việc cá nhân: đổi nhóm công việc của việc) */
   taskMyWorkGroup: '/tasks/:taskId/my-work-group',
@@ -438,14 +438,17 @@ export const TaskEventSchema = z.object({
 });
 export type TaskEvent = z.infer<typeof TaskEventSchema>;
 
-/** Một báo cáo tiến độ (docs 04, mục Báo cáo tiến độ). Tệp đính kèm thêm ở bước 7. */
+/** Một báo cáo tiến độ (docs 04, mục Báo cáo tiến độ). Gửi báo cáo: task-reports.ts. */
 export const TaskReportSchema = z.object({
   id: z.number().int().positive(),
   /** người gửi; tài khoản đã xóa: null */
   by: PersonSchema.nullable(),
   /** giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
   at: z.string(),
+  /** nội dung; chỉ gửi tệp: văn bản trống */
   content: RichTextDocSchema,
+  /** tệp đính kèm, theo thứ tự chọn */
+  files: z.array(SourceFileSchema),
 });
 export type TaskReport = z.infer<typeof TaskReportSchema>;
 
@@ -749,22 +752,9 @@ export type CreateTaskResponse = z.infer<typeof CreateTaskResponseSchema>;
 export const AcceptTaskRequestSchema = z.object({ role: z.enum(TASK_ACCEPT_ROLES) });
 export type AcceptTaskRequest = z.infer<typeof AcceptTaskRequestSchema>;
 
-/** Body của POST báo cáo tiến độ (hộp Thêm báo cáo tiến độ). */
-export const AddTaskReportRequestSchema = z.object({ content: RichTextDocSchema });
-export type AddTaskReportRequest = z.infer<typeof AddTaskReportRequestSchema>;
-
 /** Body của PUT nhóm công việc của tôi của một việc (ô chọn ở trang việc): id nhóm công việc của tôi; bỏ: null. */
 export const SetMyWorkGroupRequestSchema = z.object({ workGroupId: z.string().nullable() });
 export type SetMyWorkGroupRequest = z.infer<typeof SetMyWorkGroupRequestSchema>;
-
-/**
- * Kiểm hộp Thêm báo cáo tiến độ như máy chủ: phải có nội dung (tệp đính kèm thêm ở bước 7: có tệp thì nội dung được trống).
- * @param reportInput  dữ liệu hộp
- * @returns            câu lỗi của ô Nội dung báo cáo; đúng: undefined
- */
-export function taskReportError(reportInput: AddTaskReportRequest): string | undefined {
-  return isRichTextEmpty(reportInput.content) ? TASK_MESSAGES.reportRequired : undefined;
-}
 
 /** Lỗi theo ô của form Thêm việc, khung Phân công. when: ô Thời gian. */
 export type TaskFormErrors = Partial<Record<'title' | 'content' | 'workGroup' | 'when' | 'followerId' | 'doerIds' | 'need' | 'closeAt', string>>;
@@ -925,7 +915,6 @@ export const TASK_MESSAGES = {
   markedDone: 'Đã đánh dấu hoàn thành công việc',
   titleRequired: 'Nhập tên công việc.',
   contentRequired: 'Nhập nội dung công việc.',
-  reportRequired: 'Nhập nội dung báo cáo.',
   dueRequired: 'Nhập hạn chót.',
   dateInvalid: 'Ngày không hợp lệ.',
   startRequired: 'Nhập ngày bắt đầu.',

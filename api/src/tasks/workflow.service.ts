@@ -37,7 +37,7 @@ import {
   taskOccurrences,
   taskPeopleErrors,
   taskPlanErrors,
-  taskReportError,
+  taskReportErrors,
   taskSpanDue,
   type CreateTaskRequest,
   type AddTaskReportRequest,
@@ -56,7 +56,8 @@ import {
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
-import { Prisma } from '../generated/prisma/client';
+import { FilesService, type UploadedFile } from '../files/files.service';
+import { Prisma, type FileObject } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
 import { checkTaskSourceChoice, taskSourceLinks } from './task-sources';
@@ -256,11 +257,13 @@ export class WorkflowService {
    * @param prisma             ghi việc, đọc thành viên
    * @param tasksService       đọc việc mình thấy được
    * @param workGroupsService  nhóm công việc chọn ở form việc
+   * @param filesService       lưu tệp đính kèm báo cáo, dọn tệp khi xóa việc
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly tasksService: TasksService,
     private readonly workGroupsService: WorkGroupsService,
+    private readonly filesService: FilesService,
   ) {}
 
   /**
@@ -540,23 +543,33 @@ export class WorkflowService {
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (!canDeleteTask(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.deleteForbidden);
     await this.prisma.task.delete({ where: { id: taskId } });
+    // Tệp đính kèm báo cáo của việc
+    await this.filesService.removeUnused();
   }
 
   /**
    * Thêm báo cáo tiến độ (hộp Thêm báo cáo tiến độ; đã chờ 10 giây ở giao diện): người theo dõi, người thực hiện, khi việc Đã giao / Đang làm.
+   * Tệp đính kèm lưu lên máy chủ cùng giao dịch; không gửi được thì xóa tệp vừa lưu.
    * @param taskId       id việc
    * @param userId       người gửi
    * @param reportInput  nội dung báo cáo
+   * @param uploads      tệp đính kèm, theo thứ tự chọn
    * @returns            việc kèm báo cáo vừa thêm
-   * @throws             ApiException 404 không thấy việc · 409 không gửi được (canReportTask) · 422 chưa có nội dung
+   * @throws             ApiException 404 không thấy việc · 409 không gửi được (canReportTask) · 422 không có nội dung lẫn tệp, tệp sai định dạng, quá cỡ, quá số tệp
    */
-  async addReport(taskId: number, userId: string, reportInput: AddTaskReportRequest): Promise<TaskDetail> {
-    const error = taskReportError(reportInput);
+  async addReport(taskId: number, userId: string, reportInput: AddTaskReportRequest, uploads: readonly UploadedFile[]): Promise<TaskDetail> {
+    const error = Object.values(taskReportErrors(reportInput, uploads.map((upload) => ({ name: upload.name, size: upload.content.byteLength }))))[0];
     if (error) throw new ApiException(422, error);
-    return this.changeLockedTask(taskId, userId, (task, now) => {
-      if (!canReportTask(task, userId)) throw new ApiException(409, TASK_MESSAGES.cannotReport);
-      return { reports: { create: { byId: userId, at: now, content: reportInput.content as unknown as Prisma.InputJsonValue } } };
-    });
+    return this.changeLockedTask(
+      taskId,
+      userId,
+      (task, now, files) => {
+        if (!canReportTask(task, userId)) throw new ApiException(409, TASK_MESSAGES.cannotReport);
+        const content = reportInput.content as unknown as Prisma.InputJsonValue;
+        return { reports: { create: { byId: userId, at: now, content, files: { create: files.map((file, position) => ({ fileId: file.id, position })) } } } };
+      },
+      uploads,
+    );
   }
 
   /**
@@ -697,16 +710,22 @@ export class WorkflowService {
    * (vd hai người tiếp nhận cùng lúc, người sau chuyển việc sang Đang làm; báo xong rồi xác nhận ngay).
    * @param taskId  id việc
    * @param userId  người thao tác
-   * @param change  kiểm việc vừa đọc lại (ném ApiException nếu không được), trả các cột đổi kèm sự kiện; now là giờ thao tác
-   * @returns       việc sau khi đổi
-   * @throws        ApiException 404 không thấy việc · lỗi change ném ra
+   * @param change   kiểm việc vừa đọc lại (ném ApiException nếu không được), trả các cột đổi kèm sự kiện; now là giờ thao tác, files là dòng tệp của uploads
+   * @param uploads  tệp lưu lên máy chủ cùng giao dịch (tệp đính kèm báo cáo); giao dịch không thành thì xóa
+   * @returns        việc sau khi đổi
+   * @throws         ApiException 404 không thấy việc · lỗi change ném ra
    */
-  private async changeLockedTask(taskId: number, userId: string, change: (task: TaskSummary, now: Date) => Prisma.TaskUpdateInput): Promise<TaskDetail> {
+  private async changeLockedTask(
+    taskId: number,
+    userId: string,
+    change: (task: TaskSummary, now: Date, files: readonly FileObject[]) => Prisma.TaskUpdateInput,
+    uploads: readonly UploadedFile[] = [],
+  ): Promise<TaskDetail> {
     const { access } = await this.tasksService.findVisibleTask(taskId, userId);
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const updated = await this.filesService.withStored(uploads, async (tx, files) => {
       await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${taskId} FOR UPDATE`;
       const row = await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_INCLUDE });
-      return tx.task.update({ where: { id: taskId }, data: change(toTaskSummary(row, access, userId), new Date()), include: TASK_DETAIL_INCLUDE });
+      return tx.task.update({ where: { id: taskId }, data: change(toTaskSummary(row, access, userId), new Date(), files), include: TASK_DETAIL_INCLUDE });
     });
     return toTaskDetail(updated, access, userId);
   }

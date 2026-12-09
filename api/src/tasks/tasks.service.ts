@@ -11,7 +11,6 @@ import {
   TASK_STATUSES,
   canApproveTask,
   canSeeAllTasks,
-  canSeeTask,
   type ListQuery,
   type TaskAssigneesResponse,
   type TaskCalendarRange,
@@ -30,7 +29,7 @@ import { countListByField, filterOptionsOf, findListIds, findListPage, sortByIds
 import { PrismaService } from '../common/prisma.service';
 import { accessByTeamOf, groupViewById, sourceViewById } from '../sources/source-access';
 import { countTeamLoads, linkedTaskListSource, myTaskListSource, teamTaskListSource, withCalendarRange, withListGroup } from './task-list-source';
-import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
+import { TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, visibleTaskOf, type TaskDetailRow } from './task-rows';
 
 @Injectable()
 export class TasksService {
@@ -326,12 +325,9 @@ export class TasksService {
    * @throws        ApiException 404 việc không có, mình không ở nhóm của việc, hoặc không thấy được
    */
   async findVisibleTask(taskId: number, userId: string): Promise<{ row: TaskDetailRow; access: TeamAccess }> {
-    const row = await this.prisma.task.findUnique({ where: { id: taskId }, include: TASK_DETAIL_INCLUDE });
-    const member = row && (await this.prisma.member.findUnique({ where: { teamId_userId: { teamId: row.teamId, userId } }, include: { team: true, role: true } }));
-    if (!row || !member) throw new ApiException(404, TASK_MESSAGES[404]);
-    const access = teamAccessOfMember(member, userId);
-    if (!canSeeTask(access, toTaskSummary(row, access, userId), userId)) throw new ApiException(404, TASK_MESSAGES[404]);
-    return { row, access };
+    const visible = await visibleTaskOf(this.prisma, taskId, userId);
+    if (!visible) throw new ApiException(404, TASK_MESSAGES[404]);
+    return visible;
   }
 
   /**

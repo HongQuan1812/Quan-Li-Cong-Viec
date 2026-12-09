@@ -196,6 +196,18 @@ try {
     ];
   };
   for (const seedTask of SEED_TASKS) {
+    // Tệp đính kèm báo cáo: chép tệp mẫu lên thư mục tệp trước, theo thứ tự báo cáo
+    const reportFiles = await Promise.all(
+      (seedTask.reports ?? []).map((report) =>
+        Promise.all(
+          (report.files ?? []).map(async (file, position) => {
+            const stored = await storeSeedFile(file.id, file.name);
+            const sha256 = createHash('sha256').update(stored.content).digest('hex');
+            return { position, file: { create: { id: file.id, name: file.name, sizeBytes: stored.content.byteLength, storagePath: stored.storagePath, sha256 } } };
+          }),
+        ),
+      ),
+    );
     await prisma.task.create({
       data: {
         id: seedTask.id,
@@ -225,7 +237,9 @@ try {
           create: (seedTask.doers ?? []).map(([userId, acceptedAt, finishedAt], position) => ({ userId, acceptedAt: moment(acceptedAt), finishedAt: moment(finishedAt), position })),
         },
         events: { create: eventsOf(seedTask) },
-        reports: { create: (seedTask.reports ?? []).map((report) => ({ byId: report.by, at: moment(report.at)!, content: report.content })) },
+        reports: {
+          create: (seedTask.reports ?? []).map((report, index) => ({ byId: report.by, at: moment(report.at)!, content: report.content, files: { create: reportFiles[index]! } })),
+        },
         registrations: { create: (seedTask.registrations ?? []).map(([userId, at]) => ({ userId, at: moment(at)! })) },
         reads: { create: (seedTask.reads ?? []).map(([userId, at]) => ({ userId, at: moment(at)! })) },
       },

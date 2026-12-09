@@ -164,7 +164,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `ProfileField`, `ProfileValue` (thứ tự để biết giá trị chính) | `profiles` | Kiểu Tệp: `ProfileValue.file` trỏ tới `FileObject`, `value` là tên tệp |
 | `Task` | việc | `doers`, `acc`, `fin` → bảng `TaskDoer` (task, user, acceptedAt, finishedAt) |
 | `TaskCite` (task, file, vị trí JSONB, text, by, at) | `cites` | Xóa việc thì xóa đoạn trích. Thêm đoạn trích vào việc chưa gắn nguồn: thêm dòng `TaskSource` |
-| `TaskReport`, `TaskRegistration`, `TaskRead`, `TaskRegive` | | |
+| `TaskReport`, `TaskReportFile` (report, file, thứ tự: tệp đính kèm), `TaskRegistration`, `TaskRead`, `TaskRegive` | | |
 | `TaskSource` (task, source) | `srcs` | |
 | `Source`, `SourceShare` (source, team) | nguồn | |
 | `SourceGroup`, `SourceGroupItem` (group, source, thứ tự, lúc thêm, người thêm), `SourceGroupFile` (group, file: tệp riêng), `SourceGroupShare` (group, team) | tổ hợp | Việc thuộc tổ hợp: cột `Task.groupId` (kèm lúc, người chọn tổ hợp); dòng `TaskSource` của việc luôn là các nguồn của tổ hợp (sửa nguồn của tổ hợp thì đổi theo) |

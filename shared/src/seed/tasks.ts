@@ -12,7 +12,7 @@
    Việc AI đề xuất không có nội dung riêng: nội dung là nguyên văn các đoạn trích nối lại (taskContent của bản mẫu). */
 import type { TaskRepeat } from '../api-contract/tasks';
 import type { CitePlace } from '../aux-schema/cites';
-import type { RichTextDoc, RichTextNode } from '../aux-schema/rich-text';
+import { EMPTY_RICH_TEXT_DOC, type RichTextDoc, type RichTextNode } from '../aux-schema/rich-text';
 import type { TaskAcceptRole, TaskStoredStatus } from '../aux-schema/tasks--status';
 import { vietnamNow } from '../business-rules/vietnam-time';
 
@@ -89,6 +89,8 @@ export interface SeedTaskReport {
   by: string;
   at: SeedMoment;
   content: RichTextDoc;
+  /** tệp đính kèm: id (cũng là tên tệp trong api/prisma/seed-files), tên (như bản mẫu) */
+  files?: readonly { id: string; name: string }[];
 }
 
 /**
@@ -253,7 +255,12 @@ export const SEED_TASKS: readonly SeedTask[] = [
     ],
     reports: [
       { by: 'u5', at: at(-1, '10:20'), content: doc(paragraph('Đã rà soát ', ['42/65', 'bold'], ' đơn tồn. Còn 23 đơn chờ khoa xác nhận bảng điểm.')) },
-      { by: 'u4', at: at(-1, '16:35'), content: doc(paragraph('Phần của tôi xong: đã ra quyết định 18 đơn, gửi kèm danh sách.')) },
+      {
+        by: 'u4',
+        at: at(-1, '16:35'),
+        content: doc(paragraph('Phần của tôi xong: đã ra quyết định 18 đơn, gửi kèm danh sách.')),
+        files: [{ id: 'rf1', name: 'danh-sach-don-da-xu-li.xlsx' }],
+      },
     ],
   },
   {
@@ -283,6 +290,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
           type: 'bulletList',
           content: [{ type: 'listItem', content: [paragraph('Còn thiếu: Khoa Luật Dân sự, Khoa Luật Quốc tế')] }],
         }),
+        files: [{ id: 'rf2', name: 'du-thao-ke-hoach-thi-hk1.docx' }],
       },
     ],
   },
@@ -303,6 +311,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
       ['u1', at(-4, '14:00'), null],
       ['u4', at(-3, '08:20'), null],
     ],
+    reports: [{ by: 'u1', at: at(-2, '09:40'), content: EMPTY_RICH_TEXT_DOC, files: [{ id: 'rf3', name: 'so-do-quy-trinh-don-su-vu.pdf' }] }],
   },
   {
     id: 8,
@@ -349,7 +358,12 @@ export const SEED_TASKS: readonly SeedTask[] = [
     doneAt: at(-1, '14:25'),
     reports: [
       { by: 'u5', at: at(-5, '14:00'), content: doc(paragraph('Đã tổng hợp minh chứng tiêu chuẩn 1–4.')) },
-      { by: 'u6', at: at(-2, '11:15'), content: doc(paragraph('Đã hoàn thiện báo cáo tự đánh giá, gửi kèm bản cuối.')) },
+      {
+        by: 'u6',
+        at: at(-2, '11:15'),
+        content: doc(paragraph('Đã hoàn thiện báo cáo tự đánh giá, gửi kèm bản cuối.')),
+        files: [{ id: 'rf4', name: 'bao-cao-tu-danh-gia.pdf' }],
+      },
     ],
   },
   {

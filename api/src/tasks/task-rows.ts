@@ -1,6 +1,7 @@
 /* Đọc việc từ database và đổi sang dạng hợp đồng API (TaskSummary, TaskDetail). Dùng chung cho đọc danh sách, trang việc, sau khi thêm / đổi việc. */
 import type { RichTextDoc, TaskDetail, TaskSignupMark, TaskSignupPeople, TaskSummary, TeamAccess } from '@qlcv/shared';
-import { TaskRepeatSchema, canApproveTask, canSources, canViewMembers } from '@qlcv/shared';
+import { TaskRepeatSchema, canApproveTask, canSeeTask, canSources, canViewMembers } from '@qlcv/shared';
+import type { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { sourceFileOf } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
@@ -44,7 +45,7 @@ export const TASK_DETAIL_INCLUDE = {
   ...TASK_INCLUDE,
   team: { select: { id: true, name: true, personal: true, members: { select: { user: PERSON_SELECT }, orderBy: [{ joinedAt: 'asc' }, { userId: 'asc' }] } } },
   events: { include: { by: PERSON_SELECT, regive: { select: { gone: GONE_SELECT } } }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
-  reports: { include: { by: PERSON_SELECT }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
+  reports: { include: { by: PERSON_SELECT, files: { orderBy: { position: 'asc' }, select: { file: true } } }, orderBy: [{ at: 'asc' }, { id: 'asc' }] },
   sources: {
     select: { source: { select: { id: true, title: true, type: true, issuer: true, date: true, file: true } } },
     orderBy: [...TASK_SOURCE_ORDER],
@@ -68,6 +69,22 @@ export interface MemberWithRole {
  */
 export function teamAccessOfMember(member: MemberWithRole, userId: string): TeamAccess {
   return { isOwner: member.team.ownerId === userId, personal: member.team.personal, permissions: member.role.permissions };
+}
+
+/**
+ * Đọc một việc người xem thấy được (kèm lịch sử, báo cáo, nguồn), kèm quyền của người đó ở nhóm của việc.
+ * Dùng ở trang việc, các thao tác trên việc (TasksService.findVisibleTask) và quyền xem tệp đính kèm báo cáo (FilesController).
+ * @param prisma  đọc việc, thành viên
+ * @param taskId  id việc
+ * @param userId  người xem
+ * @returns       dòng việc, quyền ở nhóm; việc không có, không ở nhóm của việc, không thấy được: null
+ */
+export async function visibleTaskOf(prisma: PrismaService, taskId: number, userId: string): Promise<{ row: TaskDetailRow; access: TeamAccess } | null> {
+  const row = await prisma.task.findUnique({ where: { id: taskId }, include: TASK_DETAIL_INCLUDE });
+  const member = row && (await prisma.member.findUnique({ where: { teamId_userId: { teamId: row.teamId, userId } }, include: { team: true, role: true } }));
+  if (!row || !member) return null;
+  const access = teamAccessOfMember(member, userId);
+  return canSeeTask(access, toTaskSummary(row, access, userId), userId) ? { row, access } : null;
 }
 
 /**
@@ -180,7 +197,13 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: str
     assignedAt: vietnamTimeOrNull(row.assignedAt),
     history: row.events.map((event) => ({ kind: event.kind, by: event.by, at: toVietnamTime(event.at), gone: event.regive?.gone ?? [] })),
     // Nội dung báo cáo đã kiểm bằng RichTextDocSchema lúc lưu
-    reports: row.reports.map((report) => ({ id: report.id, by: report.by, at: toVietnamTime(report.at), content: report.content as unknown as RichTextDoc })),
+    reports: row.reports.map((report) => ({
+      id: report.id,
+      by: report.by,
+      at: toVietnamTime(report.at),
+      content: report.content as unknown as RichTextDoc,
+      files: report.files.map(({ file }) => sourceFileOf(file)),
+    })),
     signupPeople: signupPeopleOf(row, access),
     // Nguồn của việc luôn dùng được ở nhóm của việc (của nhóm, hoặc chia sẻ cho nhóm): mở được trang nguồn khi có quyền xem nguồn ở nhóm đó
     sources: row.sources.map(({ source }) => ({

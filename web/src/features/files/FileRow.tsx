@@ -1,5 +1,5 @@
 /* Dòng tệp (fileRow của bản mẫu): nhãn đuôi tệp, tên (bấm để mở trình xem tệp), cỡ, nhãn nơi lưu Drive / Bản sao từ Drive, nhãn Mất tệp / Tệp đã sửa,
-   nút ↗ Mở trên Drive, nút gỡ (form). Dùng ở trang nguồn (mục Tệp gốc) và form Thêm / sửa nguồn, tổ hợp. */
+   nút ↗ Mở trên Drive, nút gỡ (form). Dùng ở trang nguồn (mục Tệp gốc), form Thêm / sửa nguồn, tổ hợp, hộp và mục Báo cáo tiến độ. */
 import type { ReactNode } from 'react';
 import { DRIVE_MESSAGES, fileExtLabel, formatDateTime, formatFileSize, type SourceFileCopied, type SourceFileDrive } from '@qlcv/shared';
 import { CloseIcon } from '../../components/CloseIcon';

@@ -51,6 +51,11 @@ import {
   taskRegistrationPath,
   taskReportsPath,
   teamTasksPath,
+  fileContentPath,
+  SOURCE_MESSAGES,
+  TASK_REPORT_FILES_MAX,
+  TASK_REPORT_FORM_PARTS,
+  TASK_REPORT_MESSAGES,
   type CreateTaskRequest,
   type EditTaskRequest,
   type ListQuery,
@@ -137,6 +142,17 @@ describe('tasks', () => {
    * @returns  request Supertest
    */
   const accept = (cookie: string, taskId: number, role: string) => call(cookie, 'post', acceptTaskPath(taskId)).send({ role });
+
+  /**
+   * Gửi POST báo cáo tiến độ (multipart): nội dung, tệp đính kèm.
+   * @param files  tệp đính kèm [tên, nội dung]
+   * @returns      request Supertest
+   */
+  const sendReport = (cookie: string, taskId: number, text: string, files: readonly (readonly [string, string])[] = []) =>
+    files.reduce(
+      (sending, [name, body]) => sending.attach(TASK_REPORT_FORM_PARTS.files, Buffer.from(body), name),
+      call(cookie, 'post', taskReportsPath(taskId)).field(TASK_REPORT_FORM_PARTS.report, JSON.stringify({ content: plainTextToRichText(text) })),
+    );
 
   /**
    * Nhóm mới: chủ nhóm theo dõi (tự tiếp nhận lúc giao), hai thành viên thực hiện.
@@ -555,7 +571,7 @@ describe('tasks', () => {
   it('báo cáo tiến độ: người theo dõi, người thực hiện gửi khi Đã giao / Đang làm; trang việc trả cũ nhất trước', async () => {
     const { owner, first, second, giveTask } = await teamWithTwoDoers();
     const task = await giveTask();
-    const report = (cookie: string, text: string) => call(cookie, 'post', taskReportsPath(task.id)).send({ content: plainTextToRichText(text) });
+    const report = (cookie: string, text: string) => sendReport(cookie, task.id, text);
 
     // Đã giao: người thực hiện, người theo dõi gửi được; cũ nhất trước
     await report(first.cookie, 'Đã gọi 10 sinh viên').expect(200);
@@ -566,8 +582,9 @@ describe('tasks', () => {
     ]);
 
     // Nội dung trống, body sai, người ngoài
-    expect((await report(second.cookie, '').expect(422)).body.message).toBe(TASK_MESSAGES.reportRequired);
-    await call(second.cookie, 'post', taskReportsPath(task.id)).send({ content: 'chữ thường' }).expect(422);
+    expect((await report(second.cookie, '').expect(422)).body.message).toBe(TASK_REPORT_MESSAGES.required);
+    const wrongBody = await call(second.cookie, 'post', taskReportsPath(task.id)).field(TASK_REPORT_FORM_PARTS.report, JSON.stringify({ content: 'chữ thường' })).expect(422);
+    expect(wrongBody.body.message).toBe(TASK_REPORT_MESSAGES[422]);
     await report(await loginAs(app, 'u1'), 'Ghé ngang').expect(404);
 
     // Hoàn thành rồi: không gửi nữa, báo cáo cũ vẫn còn, không vào Lịch sử
@@ -584,6 +601,46 @@ describe('tasks', () => {
     // Việc mẫu có báo cáo như bản mẫu
     const seeded = TaskDetailSchema.parse((await call(await loginAs(app, 'u3'), 'get', taskPath(5)).expect(200)).body);
     expect(seeded.reports.map((seededReport) => seededReport.by?.id)).toEqual(['u5', 'u4']);
+  });
+
+  it('báo cáo tiến độ: tệp đính kèm (chỉ tệp, hoặc kèm nội dung); ai xem được việc thì xem được tệp; tệp sai không lưu; xóa việc thì xóa tệp', async () => {
+    const { owner, first, second, giveTask } = await teamWithTwoDoers();
+    const task = await giveTask();
+    const prisma = app.get(PrismaService);
+    const fileCount = () => prisma.fileObject.count();
+
+    // Chỉ tệp: nội dung trống, tệp theo thứ tự chọn, tên có dấu giữ nguyên
+    const sent = TaskDetailSchema.parse(
+      (await sendReport(first.cookie, task.id, '', [['Danh sách đã gọi.pdf', '%PDF-1.4 a'], ['tong-hop.xlsx', 'xlsx']]).expect(200)).body,
+    );
+    const [onlyFiles] = sent.reports;
+    expect(onlyFiles!.files.map((file) => [file.name, file.size, file.missing])).toEqual([
+      ['Danh sách đã gọi.pdf', 10, false],
+      ['tong-hop.xlsx', 4, false],
+    ]);
+
+    // Người xem được việc đọc được tệp; người ngoài nhóm: 404
+    for (const cookie of [owner.cookie, first.cookie, second.cookie]) {
+      expect((await call(cookie, 'get', fileContentPath(onlyFiles!.files[0]!.id)).buffer(true).expect(200)).body.toString()).toBe('%PDF-1.4 a');
+    }
+    await call(await loginAs(app, 'u1'), 'get', fileContentPath(onlyFiles!.files[0]!.id)).expect(404);
+
+    // Tệp sai định dạng, quá số tệp: 422, không lưu tệp nào
+    const before = await fileCount();
+    expect((await sendReport(second.cookie, task.id, 'Kèm tệp', [['chay-thu.exe', 'x']]).expect(422)).body.message).toBe(SOURCE_MESSAGES.fileType('chay-thu.exe'));
+    const tooMany = Array.from({ length: TASK_REPORT_FILES_MAX + 1 }, (_, index) => [`tep-${index}.pdf`, 'x'] as const);
+    expect((await sendReport(second.cookie, task.id, 'Kèm tệp', tooMany).expect(422)).body.message).toBe(TASK_REPORT_MESSAGES.tooManyFiles);
+    // Không gửi được (người ngoài): tệp vừa lưu bị xóa
+    await sendReport(await loginAs(app, 'u1'), task.id, '', [['ghe-ngang.pdf', 'x']]).expect(404);
+    expect(await fileCount()).toBe(before);
+
+    // Xóa việc: xóa tệp đính kèm
+    await call(owner.cookie, 'delete', taskPath(task.id)).expect(204);
+    expect(await prisma.fileObject.count({ where: { id: { in: onlyFiles!.files.map((file) => file.id) } } })).toBe(0);
+
+    // Việc mẫu có báo cáo chỉ có tệp như bản mẫu
+    const seeded = TaskDetailSchema.parse((await call(await loginAs(app, 'u2'), 'get', taskPath(7)).expect(200)).body);
+    expect(seeded.reports.map((seededReport) => seededReport.files.map((file) => file.name))).toEqual([['so-do-quy-trinh-don-su-vu.pdf']]);
   });
 
   it('sửa việc: người thêm, người duyệt; sửa tên, nội dung, thời gian; kèm người thì đổi người', async () => {

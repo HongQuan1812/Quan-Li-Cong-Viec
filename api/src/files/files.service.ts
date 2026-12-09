@@ -115,12 +115,13 @@ const DRIVE_COLUMNS_CLEARED = {
 /** Tệp tải lên cho trường kiểu Tệp mà chưa lưu vào đâu: giữ chừng này rồi xóa. */
 const PENDING_UPLOAD_MS = 60 * 60 * 1000;
 
-/** Tệp không thuộc nguồn, tổ hợp, giá trị trong hồ sơ, câu tự điền nào. Thêm chỗ chứa tệp mới (tệp đính kèm báo cáo, tin) thì thêm vào đây. */
+/** Tệp không thuộc nguồn, tổ hợp, giá trị trong hồ sơ, câu tự điền, báo cáo tiến độ nào. Thêm chỗ chứa tệp mới (tệp của tin) thì thêm vào đây. */
 const UNUSED_FILE = {
   source: { is: null },
   groupFile: { is: null },
   profileValue: { is: null },
   memberInfo: { is: null },
+  reportFile: { is: null },
 } satisfies Prisma.FileObjectWhereInput;
 
 @Injectable()

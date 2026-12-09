@@ -1,7 +1,10 @@
-/* Mục Báo cáo tiến độ ở trang việc (reportSec của bản mẫu; docs 04, mục Báo cáo tiến độ): mỗi báo cáo một mốc (ai, lúc nào, nội dung), cũ nhất ở trên;
-   nút Thêm báo cáo cho người theo dõi, người thực hiện khi việc Đã giao / Đang làm. Tệp đính kèm thêm ở bước 7. */
-import type { TaskDetail } from '@qlcv/shared';
+/* Mục Báo cáo tiến độ ở trang việc (reportSec của bản mẫu; docs 04, mục Báo cáo tiến độ): mỗi báo cáo một mốc (ai, lúc nào, nội dung, tệp đính kèm), cũ nhất ở trên;
+   bấm tên tệp mở trình xem tệp. Nút Thêm báo cáo cho người theo dõi, người thực hiện khi việc Đã giao / Đang làm. */
+import { useState } from 'react';
+import { isRichTextEmpty, type SourceFile, type TaskDetail } from '@qlcv/shared';
 import { RichTextView } from '../../components/rich-text/RichTextView';
+import { FilePreview } from '../../features/file-preview/FilePreview';
+import { FileList, FileRow } from '../../features/files/FileRow';
 import { Timeline } from '../../components/Timeline';
 import styles from './TaskPage.module.css';
 
@@ -20,6 +23,7 @@ interface TaskReportsSectionProps {
  * @returns      <section>
  */
 export function TaskReportsSection({ task, canReport, pending, onAdd }: TaskReportsSectionProps) {
+  const [previewing, setPreviewing] = useState<SourceFile | null>(null);
   return (
     <section className={styles.section}>
       <div className={styles.sectionHeadRow}>
@@ -38,7 +42,18 @@ export function TaskReportsSection({ task, canReport, pending, onAdd }: TaskRepo
             at: report.at,
             body: (
               <div className={styles.reportBody}>
-                <RichTextView value={report.content} />
+                {!isRichTextEmpty(report.content) && (
+                  <div className={styles.reportText}>
+                    <RichTextView value={report.content} />
+                  </div>
+                )}
+                {report.files.length > 0 && (
+                  <FileList label="Tệp đính kèm">
+                    {report.files.map((file) => (
+                      <FileRow key={file.id} file={file} onOpen={() => setPreviewing(file)} />
+                    ))}
+                  </FileList>
+                )}
               </div>
             ),
           }))}
@@ -46,6 +61,7 @@ export function TaskReportsSection({ task, canReport, pending, onAdd }: TaskRepo
       ) : (
         <p className={styles.muted}>Chưa có báo cáo.</p>
       )}
+      <FilePreview file={previewing} onClose={() => setPreviewing(null)} />
     </section>
   );
 }

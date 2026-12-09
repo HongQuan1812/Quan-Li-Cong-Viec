@@ -85,7 +85,7 @@ Nhánh `google-drive`. Làm từng phần như bước 6. Từ 7b: xong phần n
 | 7b | Tệp Drive của nguồn | Cột Drive của `FileObject` · Google Picker chọn tệp (`GOOGLE_PICKER_API_KEY`), Picker giả · form nguồn Từ máy / Google Drive · máy chủ kiểm tệp bằng token của người gửi, đọc / export (Docs, Sheets, Slides) chuyển tiếp không lưu · Mất tệp / Tệp đã sửa của Drive · nhãn Drive, Mở trên Drive · cột Tệp gốc, lọc Google Drive, thẻ Dung lượng phần Google Drive · seed sd1, sd2 | ✓ chưa duyệt |
 | 7c | Tệp Drive của tổ hợp | Tệp riêng từ Drive (chọn thì thêm vào danh sách) · seed dg5 | ✓ chưa duyệt |
 | 7d | Trang Tôi, rời nhóm | Đếm nguồn, tổ hợp theo nhóm ở mục Google Drive · Ngừng chia sẻ với nhóm · ngắt kết nối thì Mất tệp · rời / bị bỏ khỏi nhóm: chép tệp lên máy chủ (Bản sao từ Drive), hộp Rời nhóm báo trước | ✓ chưa duyệt |
-| 7e | Tệp đính kèm báo cáo tiến độ | Tệp đính kèm ở hộp Thêm báo cáo tiến độ, mục Báo cáo tiến độ (docs 04) | |
+| 7e | Tệp đính kèm báo cáo tiến độ | Tệp đính kèm ở hộp Thêm báo cáo tiến độ, mục Báo cáo tiến độ (docs 04) | ✓ chưa duyệt |
 | 7f | Bảo mật | Rà 8 điểm Bảo mật của docs 10, test e2e cho từng điểm | |
 
 ## Giai đoạn 2: Triển khai

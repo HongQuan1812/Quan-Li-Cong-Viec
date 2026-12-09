@@ -145,9 +145,9 @@ export function useTaskActions() {
       }),
     /** Đổi người của việc đã giao (hộp Đổi người). */
     scheduleReassign: (task: TaskSummary, people: TaskPeople) => schedule(task, TASK_MESSAGES.reassigned, () => reassignTask.mutateAsync({ taskId: task.id, people })),
-    /** Gửi báo cáo tiến độ (hộp Thêm báo cáo tiến độ). */
-    scheduleReport: (task: TaskSummary, reportInput: AddTaskReportRequest) =>
-      schedule(task, TASK_MESSAGES.reported, () => addTaskReport.mutateAsync({ taskId: task.id, reportInput })),
+    /** Gửi báo cáo tiến độ (hộp Thêm báo cáo tiến độ): nội dung, tệp đính kèm. */
+    scheduleReport: (task: TaskSummary, reportInput: AddTaskReportRequest, files: readonly File[]) =>
+      schedule(task, TASK_MESSAGES.reported, () => addTaskReport.mutateAsync({ taskId: task.id, reportInput, files })),
     /**
      * Xóa việc; xóa xong mà còn ở trang của việc đó thì sang trang khác.
      * @param leaveTo  đường dẫn sang khi đang ở trang việc, vd trang Phân công của nhóm

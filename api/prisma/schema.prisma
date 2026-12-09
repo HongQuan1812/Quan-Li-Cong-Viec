@@ -489,7 +489,7 @@ enum TaskGoneRole {
   do
 }
 
-// Báo cáo tiến độ (docs 04, mục Báo cáo tiến độ): người theo dõi, người thực hiện gửi khi việc Đã giao / Đang làm; không sửa, không xóa. Tệp đính kèm thêm ở bước 7
+// Báo cáo tiến độ (docs 04, mục Báo cáo tiến độ): người theo dõi, người thực hiện gửi khi việc Đã giao / Đang làm; không sửa, không xóa
 model TaskReport {
   id      Int      @id @default(autoincrement())
   taskId  Int
@@ -500,8 +500,21 @@ model TaskReport {
   at      DateTime @db.Timestamptz(3)
   // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
   content Json
+  // Tệp đính kèm (tải lên từ máy), theo thứ tự chọn
+  files   TaskReportFile[]
 
   @@index([taskId])
+}
+
+// Tệp đính kèm của báo cáo tiến độ. Xóa việc thì xóa báo cáo, dòng này; dòng tệp không còn thuộc chỗ nào thì FilesService.removeUnused xóa
+model TaskReportFile {
+  fileId   String     @id
+  file     FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  reportId Int
+  report   TaskReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@index([reportId])
 }
 
 // Nhóm công việc (docs 04, mục Nhóm công việc): gom các việc cùng một mảng để lọc. Danh sách của từng nhóm; của nhóm cá nhân là nhóm công việc của tôi
@@ -666,12 +679,13 @@ model FileObject {
   copiedFromDriveByName String?
   copiedFromDriveAt     DateTime? @db.Timestamptz(3)
 
-  // Tệp gốc của một nguồn, tệp riêng của một tổ hợp, giá trị kiểu Tệp ở trang Tôi, hoặc câu tự điền kiểu Tệp cho nhóm.
+  // Tệp gốc của một nguồn, tệp riêng của một tổ hợp, giá trị kiểu Tệp ở trang Tôi, câu tự điền kiểu Tệp cho nhóm, hoặc tệp đính kèm báo cáo tiến độ.
   // Không thuộc chỗ nào (tải lên chưa lưu quá 1 giờ, hoặc đã thay / xóa) thì máy chủ xóa (FilesService.removeUnused)
   source       Source?
   groupFile    SourceGroupFile?
   profileValue ProfileValue?
   memberInfo   MemberInfo?
+  reportFile   TaskReportFile?
 }
 
 // Tổ hợp nguồn (docs 06, mục Tổ hợp): gom nhiều nguồn (một nguồn nằm được trong nhiều tổ hợp) và tệp riêng. Nhóm sở hữu không đổi sau khi thêm

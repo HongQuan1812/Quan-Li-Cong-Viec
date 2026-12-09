@@ -31,6 +31,7 @@ export * from './memberships';
 export * from './profile';
 export * from './source-groups';
 export * from './sources';
+export * from './task-reports';
 export * from './tasks';
 export * from './team-settings';
 export * from './teams';
