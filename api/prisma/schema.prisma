@@ -63,6 +63,8 @@ model User {
   taskCites           TaskCite[]
   // Cấu hình thông báo của mình (chưa đổi gì: không có dòng)
   notifySetting       NotifySetting?
+  calendarAccount     CalendarAccount?
+  calendarEvents      CalendarEvent[]
   pushSubscriptions   PushSubscription[]
   notifications       Notification[]
 }
@@ -890,6 +892,47 @@ model NotifySetting {
   // Gom tin trong 10 phút
   batch        Boolean
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+}
+
+// Tài khoản Google Calendar đã kết nối của một người (docs 12, mục Kênh Google Calendar): mỗi người một tài khoản, máy chủ ghi vào lịch Công việc riêng
+model CalendarAccount {
+  userId                String    @id
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Mã tài khoản Google (claim sub); bản giả dev-google-calendar: 'demo:<email>'
+  googleSub             String
+  // Email tài khoản Google, viết thường (để hiện)
+  email                 String
+  // Refresh token mã hóa AES-256-GCM như DriveAccount; bản giả: null
+  encryptedRefreshToken String?
+  // Lịch Công việc máy chủ tạo trong Google Calendar; chưa tạo (hoặc người dùng đã xóa lịch): null
+  calendarId            String?
+  connectedAt           DateTime  @default(now()) @db.Timestamptz(3)
+  // Lần ghi lịch xong gần nhất; chưa ghi: null
+  syncedAt              DateTime? @db.Timestamptz(3)
+  // Máy chủ không ghi được lịch (CALENDAR_PROBLEMS của shared: revoked); ổn: null
+  problem               String?
+}
+
+// Sự kiện máy chủ đã ghi lên lịch Công việc (calendarEventsOf của shared): mỗi người, mỗi khóa một dòng. Nội dung đã ghi giữ lại để biết khi nào phải sửa
+model CalendarEvent {
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Khóa theo việc: 'task:45' (khung thời gian / hạn chót) · 'close:45' (hạn đăng kí)
+  key           String
+  // id sự kiện trên Google; bản giả: 'demo-…'
+  googleEventId String
+  // Loại tin (dueSoon, timeWindow, signupClose)
+  type          String
+  // Nội dung đã ghi: tên, lần đầu (giờ Việt Nam 'YYYY-MM-DDTHH:mm'), Cả ngày, dòng RRULE, Nhắc trước (phút), mô tả
+  summary       String
+  start         String
+  end           String
+  allDay        Boolean
+  recurrence    String[]
+  remind        Int[]
+  description   String
+
+  @@id([userId, key])
 }
 
 // Thiết bị nhận thông báo đẩy (Web Push, docs 12): mỗi trình duyệt bật thông báo một dòng

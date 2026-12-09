@@ -48,10 +48,29 @@ Hai mục thu gọn (chỉ mở một mục một lúc):
 
 Việc có hạn chót, khung thời gian, buổi đã đăng kí được ghi thành sự kiện trong Google Calendar; app Calendar trên điện thoại nhắc đúng giờ.
 
-| Tình trạng | Khung hiện |
+| Tình trạng (nhãn) | Khung hiện |
 |---|---|
-| **Chưa kết nối** | Nút **Kết nối Google Calendar** |
-| **Đã kết nối** | Tài khoản · Ghi vào lịch **Công việc** (lịch riêng, tắt hoặc đổi màu được trong Google Calendar, không lẫn vào lịch chính) · nút **Ngắt kết nối**. Sự kiện nhắc theo mức **Nhắc trước** của khung Nhắc hạn chót |
+| **Chưa kết nối** | Nút **Kết nối Google Calendar**: cửa sổ Google (chọn tài khoản, Cho phép); tài khoản nào cũng được, không cần trùng email đăng nhập |
+| **Đã kết nối** | **Tài khoản** (email) · **Ghi vào lịch** Công việc ("Lịch riêng, không lẫn vào lịch chính. Tắt hoặc đổi màu được trong Google Calendar.") · **Đã ghi** N sự kiện, "Cập nhật lúc …. Đổi việc thì lịch đổi theo trong vài phút." · nút **Mở Google Calendar**, **Ngắt kết nối** |
+| **Mất quyền** | Như Đã kết nối, thêm dòng đỏ "Google đã thu hồi quyền ghi lịch hoặc quyền đã hết hạn. Ngắt kết nối rồi kết nối lại." Máy chủ ngừng ghi |
+
+- **Ngắt kết nối**: hộp hỏi lại "Lịch Công việc cùng các sự kiện ứng dụng đã ghi sẽ bị xóa khỏi Google Calendar <email>. Lịch khác của bạn giữ nguyên." → xóa lịch Công việc, thu hồi quyền ở Google. Lưu ngay, không hoàn tác.
+- Mỗi người **một** tài khoản Calendar; muốn đổi tài khoản thì ngắt kết nối rồi kết nối lại. Bảng Nhận tin gì: đầu cột Google Calendar ghi "chưa kết nối" khi chưa kết nối.
+
+### Ghi lịch
+
+Máy chủ giữ cho lịch Công việc đúng với việc: thiếu thì thêm, khác thì sửa, thừa thì xóa. Ghi ngay khi kết nối, khi đổi cấu hình thông báo, và **mỗi 2 phút** (đổi việc thì lịch đổi theo trong vài phút).
+
+| Sự kiện | Việc | Ghi | Loại tin (cột Google Calendar) |
+|---|---|---|---|
+| **<Tên việc>** | Việc Đã giao, Đang làm có khung thời gian mà mình làm (chưa báo xong) hoặc theo dõi; buổi mình đã đăng kí (việc đang mở đăng kí) | Đúng giờ bắt đầu, kết thúc; Cả ngày: sự kiện cả ngày; lặp lại: sự kiện lặp của Google (lặp tuần, tháng, năm như ô Lặp lại) | Việc có khung thời gian, buổi đã đăng kí |
+| **Hạn chót: <tên việc>** | Việc Đã giao, Đang làm có hạn chót mà mình làm (chưa báo xong) hoặc theo dõi | Bắt đầu đúng hạn chót, dài 30 phút; hạn chót Cả ngày: sự kiện cả ngày | Sắp tới hạn chót |
+| **Hạn đăng kí: <tên việc>** | Việc đang mở đăng kí trong nhóm mình, mình chưa đăng kí, chưa tới hạn đăng kí. Các buổi cùng đầu việc, cùng hạn đăng kí gộp một sự kiện "Hạn đăng kí: <đầu việc> (N buổi)" | Bắt đầu đúng hạn đăng kí, dài 30 phút | Hạn đăng kí sắp đóng |
+
+- Mọi sự kiện nhắc theo **Nhắc trước** (khung Nhắc hạn chót), tính từ giờ bắt đầu; sự kiện cả ngày: Google tính từ 00:00 của ngày đó.
+- Mô tả sự kiện: nhóm ("Nhóm <tên>" / "Việc cá nhân") và đường dẫn mở việc trong app.
+- Bỏ tích loại tin ở cột Google Calendar: xóa các sự kiện loại đó. Việc hoàn thành, bị xóa, đổi người, mình rời nhóm, đã đăng kí (hạn đăng kí), đã qua hạn đăng kí: xóa sự kiện.
+- Người dùng tự xóa lịch Công việc trong Google Calendar: lần ghi sau tạo lại lịch, ghi lại từ đầu. Tự xóa một sự kiện: lần ghi sau (khi việc đổi) thêm lại.
 
 ## Nhận tin gì, qua kênh nào
 
@@ -129,7 +148,7 @@ Máy chủ tự kiểm **mỗi 10 phút** (như thư nhắc hạn của Cổng x
 |---|---|
 | Chưa có máy chủ nên chưa gửi tin thật | Máy chủ gửi khi có sự việc, theo cấu hình của từng người |
 | Quyền thông báo, **Gửi thử** chạy thật trên trình duyệt đang dùng | Thông báo đẩy (Web Push, service worker) tới mọi thiết bị đã bật, cả khi đóng tab |
-| Kết nối Google Calendar là giả, chưa ghi vào lịch | OAuth Google (quyền lịch), tạo lịch **Công việc** riêng, ghi / sửa / xóa sự kiện theo việc; token giữ ở máy chủ như Drive ([10](10-ban-mau-va-ban-that.md), mục Bảo mật) |
+| Kết nối Google Calendar là giả, chưa ghi vào lịch | OAuth Google (quyền `calendar.app.created`: chỉ tạo lịch riêng và ghi trên lịch đó, không đọc lịch khác), tạo lịch **Công việc** riêng, ghi / sửa / xóa sự kiện theo việc; token giữ ở máy chủ, mã hóa như Drive ([10](10-ban-mau-va-ban-that.md), mục Bảo mật). Bản giả `dev-google-calendar`: kết nối bằng gõ email, không ghi lên Google |
 | Cấu hình lưu trong dữ liệu app (`db.notify`, [02](02-mo-hinh-du-lieu.md)); Khôi phục dữ liệu mẫu thì về mặc định | Lưu theo người dùng ở database |
 
 **Quyền**: không thêm quyền. Mỗi người chỉ cấu hình cho mình; tin chỉ gửi về việc, nhóm mà người đó thấy được.

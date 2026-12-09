@@ -9,6 +9,7 @@
 .sub{margin-top:2px;color:var(--muted);font-size:13px}
 .icon{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
 .iconCalendar{background:#fff;border:1px solid var(--line)}
+.headEnd{flex:none;display:flex;align-items:center;gap:4px}
 .badge{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
 .badgeOn{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
 .badgeOff{background:var(--danger-soft);color:var(--danger)}
@@ -56,7 +57,16 @@
 /* Google Calendar đã kết nối: tài khoản, lịch, nhắc trước */
 .details{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;align-items:center}
 .details dt{color:var(--muted);font-size:13px}
-.details dd{margin:0}
+.details dd{margin:0;min-width:0}
+.email{overflow-wrap:anywhere}
+.ddNote{display:block;margin-top:2px;color:var(--muted);font-size:12.5px;line-height:1.45}
+@media(max-width:560px){.details{grid-template-columns:minmax(0,1fr);gap:2px}.details dd+dt{margin-top:8px}}
+.problem{padding:10px 12px;border-radius:10px;background:var(--danger-soft);color:var(--danger);font-size:13px}
+/* hộp Ngắt kết nối */
+.dialogNote{margin:0;font-size:14px;line-height:1.55}
+.dialogNote b{font-weight:600;overflow-wrap:anywhere}
+.dialogActions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:16px}
+/* JUST FOR DEMO: sự kiện của lịch giả */
 
 /* tên khung bảng loại tin, khung Không làm phiền */
 .cardTitle{font-size:17px;font-weight:600;margin-bottom:12px}

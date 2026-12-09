@@ -1,0 +1,3 @@
+/* JUST FOR DEMO: form gõ email của bản giả kết nối Google */
+.form{display:grid;gap:16px}
+.actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}

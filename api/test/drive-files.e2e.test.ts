@@ -36,7 +36,7 @@ import {
   type DriveFileChoice,
 } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
-import { encryptToken } from '../src/drive/drive-token';
+import { encryptToken } from '../src/google/google-token';
 import { personalTeamId } from '../src/teams/personal-team';
 import { FilesService } from '../src/files/files.service';
 import { createTestApp } from './create-test-app';

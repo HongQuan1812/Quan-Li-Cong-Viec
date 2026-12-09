@@ -15,6 +15,7 @@ const GOOGLE = {
   clientSecret: 'secret',
   redirectUri: 'https://localhost:5174/api/auth/google/callback',
   driveRedirectUri: 'https://localhost:5174/api/drive/callback',
+  calendarRedirectUri: 'https://localhost:5174/api/calendar/callback',
   pickerApiKey: '',
 };
 const NOW = new Date('2026-11-14T00:00:00Z');

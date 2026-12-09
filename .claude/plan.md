@@ -109,7 +109,7 @@ Nhánh `thong-bao`. Làm từng phần như bước 6: mỗi phần đủ `share
 | 10b | Web Push | Khóa VAPID, service worker, bảng `PushSubscription` (mỗi thiết bị một dòng) · Bật thông báo thì đăng kí với máy chủ, Gửi thử gửi từ máy chủ · bấm thông báo mở đúng trang · test e2e | ✓ |
 | 10c | Gửi tin theo sự việc | Bảng `Notification` (tin chờ gửi, đã gửi) · Được giao việc, Có việc chờ bạn duyệt, Việc bị đổi người hoặc trả lại, Người thực hiện báo xong, Tin mới trong nhóm · chỉ gửi người thấy được · giờ yên lặng, gom tin 10 phút · test e2e | ✓ |
 | 10d | Nhắc định kì | Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng: kiểm mỗi 10 phút như thư nhắc hạn của Cổng, mỗi hạn nhắc một lần (restart không gửi trùng) · Nhắc trước tự đặt (khung Nhắc hạn chót, Thử xem) · test e2e | ✓ |
-| 10e | Google Calendar | Kết nối (OAuth quyền lịch, token mã hóa như Drive), lịch **Công việc** riêng, Nhắc trước, ghi / sửa / xóa sự kiện theo việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí), Ngắt kết nối · `dev-google-calendar` · test e2e | |
+| 10e | Google Calendar | Kết nối (OAuth quyền lịch, token mã hóa như Drive), lịch **Công việc** riêng, Nhắc trước, ghi / sửa / xóa sự kiện theo việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí), Ngắt kết nối · `dev-google-calendar` · test e2e | ✓ |
 
 ## Giai đoạn 2: Triển khai
 

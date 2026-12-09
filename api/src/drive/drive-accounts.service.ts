@@ -3,7 +3,7 @@
    Trang Tôi: số nguồn, tổ hợp, tin đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu; Ngừng chia sẻ với một nhóm. */
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
-import { DRIVE_MESSAGES, type DriveAccount, type DriveAccountUses, type DriveConnectMode, type DriveTeamUse } from '@qlcv/shared';
+import { DRIVE_MESSAGES, type DriveAccount, type DriveAccountUses, type DriveTeamUse, type GoogleConnectMode } from '@qlcv/shared';
 import { GoogleOAuthService } from '../auth/google-oauth.service';
 import { ApiException } from '../common/api-exception';
 import { isUniqueViolation } from '../common/prisma-errors';
@@ -11,13 +11,8 @@ import { PrismaService } from '../common/prisma.service';
 import { AppConfig } from '../config/app-config';
 import { FilesService } from '../files/files.service';
 import type { DriveAccount as DriveAccountRow, Prisma } from '../generated/prisma/client';
-import { buildDriveAuthorizeUrl, createDriveConnectState, type DriveConnectState } from './drive-oauth';
-import { decryptToken, encryptToken } from './drive-token';
-
-/** Nơi thu hồi token của Google. */
-const GOOGLE_REVOKE_URL = 'https://oauth2.googleapis.com/revoke';
-/** Chờ Google trả lời tối đa, mili giây. */
-const GOOGLE_TIMEOUT_MS = 10_000;
+import { buildConnectAuthorizeUrl, createConnectState, DRIVE_CONNECT, type GoogleConnectState } from '../google/google-connect';
+import { encryptToken, revokeRefreshToken } from '../google/google-token';
 
 /**
  * Tài khoản theo DriveAccountSchema (giao diện chỉ thấy email, không thấy token).
@@ -46,7 +41,7 @@ export class DriveAccountsService {
   ) {}
 
   /** Cách kết nối tài khoản của máy chủ: bản giả (gõ email), cửa sổ Google, hoặc chưa cấu hình Google. */
-  get connectMode(): DriveConnectMode {
+  get connectMode(): GoogleConnectMode {
     if (this.appConfig.usesDemoApi('dev-google-drive')) return 'demo';
     return this.appConfig.google ? 'google' : 'unavailable';
   }
@@ -131,11 +126,11 @@ export class DriveAccountsService {
    * @returns       state cần đặt vào cookie, đường dẫn mở trong popup
    * @throws        503 chưa cấu hình OAuth client Google
    */
-  startConnect(userId: string): { connectState: DriveConnectState; url: string } {
+  startConnect(userId: string): { connectState: GoogleConnectState; url: string } {
     const google = this.appConfig.google;
     if (!google) throw new ApiException(503, DRIVE_MESSAGES.notConfigured);
-    const connectState = createDriveConnectState(userId);
-    return { connectState, url: buildDriveAuthorizeUrl(google, connectState) };
+    const connectState = createConnectState(userId);
+    return { connectState, url: buildConnectAuthorizeUrl(google, DRIVE_CONNECT, connectState) };
   }
 
   /**
@@ -144,7 +139,7 @@ export class DriveAccountsService {
    * @param code          mã Google gửi kèm
    * @returns             tài khoản vừa kết nối; Google từ chối, không có refresh token hoặc email chưa xác minh thì null
    */
-  async finishConnect(connectState: DriveConnectState, code: string): Promise<DriveAccount | null> {
+  async finishConnect(connectState: GoogleConnectState, code: string): Promise<DriveAccount | null> {
     const google = this.appConfig.google;
     if (!google) return null;
     const exchanged = await this.googleOAuthService.exchangeCode(google, code, connectState.codeVerifier, google.driveRedirectUri);
@@ -181,19 +176,7 @@ export class DriveAccountsService {
    * @param account  dòng tài khoản
    */
   private async revoke(account: DriveAccountRow): Promise<void> {
-    const google = this.appConfig.google;
-    const refreshToken = google && account.encryptedRefreshToken ? decryptToken(account.encryptedRefreshToken, google.clientSecret) : null;
-    if (!refreshToken) return;
-    try {
-      const response = await fetch(GOOGLE_REVOKE_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ token: refreshToken }),
-        signal: AbortSignal.timeout(GOOGLE_TIMEOUT_MS),
-      });
-      if (!response.ok) this.logger.warn(`Google không thu hồi được token Drive của ${account.email} (${response.status}): ${await response.text()}`);
-    } catch (error) {
-      this.logger.warn(`Không gọi được Google để thu hồi token Drive của ${account.email}: ${String(error)}`);
-    }
+    const problem = await revokeRefreshToken(this.appConfig.google, account.encryptedRefreshToken);
+    if (problem) this.logger.warn(`Không thu hồi được token Drive của ${account.email}: ${problem}`);
   }
 }

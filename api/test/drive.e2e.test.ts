@@ -6,8 +6,8 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DRIVE_MESSAGES, DriveAccountsResponseSchema, DriveConnectMessageSchema, type DriveConnectMessage } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
-import { DRIVE_CONNECT_RESULT_ID } from '../src/drive/drive-connect-page';
-import { decryptToken } from '../src/drive/drive-token';
+import { CONNECT_RESULT_ID } from '../src/google/google-connect-page';
+import { decryptToken } from '../src/google/google-token';
 import { createTestApp } from './create-test-app';
 import { TEST_GOOGLE_CLIENT_ID, TEST_GOOGLE_CLIENT_SECRET, cookiesOf, fakeIdToken, useRealGoogle } from './google-test-helpers';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
@@ -130,7 +130,7 @@ describe('Google Drive, bản thật', () => {
   async function callback(cookies: string, query: Record<string, string>): Promise<DriveConnectMessage> {
     const response = await request(app.getHttpServer()).get('/api/drive/callback').query(query).set('Cookie', cookies).expect(200);
     expect(response.headers['content-security-policy']).toContain("default-src 'none'");
-    const json = new RegExp(`id="${DRIVE_CONNECT_RESULT_ID}">(.*?)</script>`).exec(response.text)?.[1];
+    const json = new RegExp(`id="${CONNECT_RESULT_ID}">(.*?)</script>`).exec(response.text)?.[1];
     return DriveConnectMessageSchema.parse(JSON.parse(json ?? 'null'));
   }
 

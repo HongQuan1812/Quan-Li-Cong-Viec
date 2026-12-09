@@ -6,6 +6,7 @@
    Trang Tôi: mỗi tài khoản kèm số nguồn, tổ hợp đang đọc tệp theo nhóm sở hữu; Ngừng chia sẻ với một nhóm. Rời nhóm: máy chủ chép tệp lên (teams). */
 import { z } from 'zod';
 import { DRIVE_EXPORT_MAX_MB } from '../business-rules/drive';
+import { GOOGLE_CONNECT_MESSAGES, GOOGLE_CONNECT_MODES, GoogleConnectRequestSchema, googleConnectMessageSchema, googleConnectResponseSchema, type GoogleConnectError } from './google-connect';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -94,55 +95,24 @@ export type DriveTeamUse = z.infer<typeof DriveTeamUseSchema>;
 export const DriveAccountUsesSchema = DriveAccountSchema.extend({ teams: z.array(DriveTeamUseSchema) });
 export type DriveAccountUses = z.infer<typeof DriveAccountUsesSchema>;
 
-/** Cách máy chủ kết nối tài khoản: google = cửa sổ đăng nhập Google (popup) · demo = gõ email (bản giả dev-google-drive) · unavailable = chưa cấu hình Google. */
-export const DRIVE_CONNECT_MODES = ['google', 'demo', 'unavailable'] as const;
-export type DriveConnectMode = (typeof DRIVE_CONNECT_MODES)[number];
-
-/** Trả về từ GET /drive/accounts. */
+/** Trả về từ GET /drive/accounts. connectMode: cách kết nối của máy chủ (GOOGLE_CONNECT_MODES). */
 export const DriveAccountsResponseSchema = z.object({
   accounts: z.array(DriveAccountUsesSchema),
-  connectMode: z.enum(DRIVE_CONNECT_MODES),
+  connectMode: z.enum(GOOGLE_CONNECT_MODES),
 });
 export type DriveAccountsResponse = z.infer<typeof DriveAccountsResponseSchema>;
 
-/** Email hợp lệ (như bản mẫu). */
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** Body của POST /drive/connect. */
-export const ConnectDriveRequestSchema = z.object({
-  /* JUST FOR DEMO: START · chỉ bản giả dev-google-drive dùng (gõ email thay cho cửa sổ đăng nhập Google); bản thật bỏ qua */
-  /** email tài khoản Google muốn kết nối */
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .regex(EMAIL_PATTERN, { error: () => DRIVE_MESSAGES.invalidEmail })
-    .optional(),
-  /* JUST FOR DEMO: END */
-});
+/** Body của POST /drive/connect (bản giả dev-google-drive: email; bản thật bỏ qua). */
+export const ConnectDriveRequestSchema = GoogleConnectRequestSchema;
 export type ConnectDriveRequest = z.infer<typeof ConnectDriveRequestSchema>;
 
 /** Trả về từ POST /drive/connect: đã kết nối (bản giả), hoặc đường dẫn sang Google để mở trong popup (bản thật). */
-export const ConnectDriveResponseSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('connected'), account: DriveAccountSchema }),
-  z.object({ kind: z.literal('redirect'), url: z.string() }),
-]);
+export const ConnectDriveResponseSchema = googleConnectResponseSchema(DriveAccountSchema);
 export type ConnectDriveResponse = z.infer<typeof ConnectDriveResponseSchema>;
 
-/** Lỗi khi kết nối Drive: denied = bấm Hủy ở Google, failed = hết hạn, sai state, Google từ chối, không có refresh token. */
-export const DRIVE_CONNECT_ERRORS = ['denied', 'failed'] as const;
-export type DriveConnectError = (typeof DRIVE_CONNECT_ERRORS)[number];
-
-/** Kết nối Drive xong hoặc lỗi (bản thật): trang callback trong popup gửi tin cho cửa sổ mở nó rồi tự đóng.
-    Gửi hai đường: postMessage cho window.opener, và BroadcastChannel DRIVE_CONNECT_CHANNEL (phòng khi trình duyệt cắt opener sau khi qua trang Google). */
+/** Kết nối Drive xong hoặc lỗi (bản thật): trang callback trong popup gửi tin này cho cửa sổ mở nó (và BroadcastChannel cùng tên) rồi tự đóng. */
 export const DRIVE_CONNECT_MESSAGE_TYPE = 'qlcv-drive-connect';
-export const DRIVE_CONNECT_CHANNEL = 'qlcv-drive-connect';
-
-/** Tin trang callback gửi về: kết nối được (tài khoản) hoặc lỗi. */
-export const DriveConnectMessageSchema = z.discriminatedUnion('ok', [
-  z.object({ type: z.literal(DRIVE_CONNECT_MESSAGE_TYPE), ok: z.literal(true), account: DriveAccountSchema }),
-  z.object({ type: z.literal(DRIVE_CONNECT_MESSAGE_TYPE), ok: z.literal(false), error: z.enum(DRIVE_CONNECT_ERRORS) }),
-]);
+export const DriveConnectMessageSchema = googleConnectMessageSchema(DRIVE_CONNECT_MESSAGE_TYPE, DriveAccountSchema);
 export type DriveConnectMessage = z.infer<typeof DriveConnectMessageSchema>;
 
 /** Tệp chọn trên Drive, gửi kèm nguồn / tổ hợp: tài khoản của chính người gửi, id tệp. Tên, cỡ, lần sửa, đường dẫn máy chủ lấy từ Google. */
@@ -208,17 +178,13 @@ export const DRIVE_MESSAGES = {
   /** Ngắt kết nối xong (toast) */
   disconnected: (email: string) => `Đã ngắt kết nối Google Drive ${email}`,
   /** Bản giả: email sai dạng (422, lỗi dưới ô) */
-  invalidEmail: 'Email không hợp lệ.',
+  invalidEmail: GOOGLE_CONNECT_MESSAGES.invalidEmail,
   /** Bản giả: tài khoản này đã kết nối (409, lỗi dưới ô) */
   alreadyConnected: 'Đã kết nối tài khoản này.',
   /** Máy chủ chưa cấu hình GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (503) */
   notConfigured: 'Ứng dụng chưa bật Google Drive. Hãy báo quản trị viên.',
   /** Ngắt kết nối tài khoản không có, không phải của mình (404) */
   accountNotFound: 'Không có tài khoản Drive này.',
-  /** Trình duyệt chặn cửa sổ popup */
-  popupBlocked: 'Trình duyệt đã chặn cửa sổ đăng nhập Google. Cho phép cửa sổ bật lên rồi thử lại.',
-  /** Đóng popup trước khi xong */
-  popupClosed: 'Chưa kết nối: cửa sổ Google đã đóng.',
   /** Mở Picker khi máy chủ chưa có GOOGLE_PICKER_API_KEY (503) */
   pickerUnavailable: 'Ứng dụng chưa bật chọn tệp trên Google Drive. Hãy báo quản trị viên.',
   /** Mở Picker khi Google từ chối cấp token (409): tài khoản đã thu hồi quyền / hết hạn */
@@ -260,5 +226,5 @@ export const DRIVE_MESSAGES = {
   connectError: {
     denied: 'Bạn chưa cho phép ứng dụng đọc Google Drive.',
     failed: 'Không kết nối được Google Drive, thử lại.',
-  } satisfies Record<DriveConnectError, string>,
+  } satisfies Record<GoogleConnectError, string>,
 } as const;

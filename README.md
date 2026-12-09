@@ -128,14 +128,16 @@ Không dùng `pnpm prod:wipe` (xóa volume) trên máy chủ thật.
 ## Đăng nhập Google
 
 1. Google Cloud Console (tài khoản **cá nhân**, không dùng project của trường) → Credentials → OAuth client ID, loại **Web application**.
-2. Redirect URI (khai cả hai): `https://localhost:5174/api/auth/google/callback` (đăng nhập), `https://localhost:5174/api/drive/callback` (kết nối Google Drive); bản thật thay `https://localhost:5174` bằng `https://<tên miền>`.
-3. OAuth consent screen: để **Production** (chế độ Testing chỉ cho tài khoản trong danh sách thử, token Drive hết hạn sau 7 ngày). Thêm scope `drive.file`.
-4. Bật **Google Drive API**, **Google Picker API** cho project; tạo API key (giới hạn cho Picker API, tên miền của app).
+2. Redirect URI (khai cả ba): `https://localhost:5174/api/auth/google/callback` (đăng nhập), `https://localhost:5174/api/drive/callback` (kết nối Google Drive), `https://localhost:5174/api/calendar/callback` (kết nối Google Calendar); bản thật thay `https://localhost:5174` bằng `https://<tên miền>`.
+3. OAuth consent screen: để **Production** (chế độ Testing chỉ cho tài khoản trong danh sách thử, token Drive hết hạn sau 7 ngày). Thêm scope `drive.file`, `calendar.app.created`.
+4. Bật **Google Drive API**, **Google Picker API**, **Google Calendar API** cho project; tạo API key (giới hạn cho Picker API, tên miền của app).
 5. Điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_PICKER_API_KEY` vào `.env.dev` / `.env.prod`.
 
 Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản Người dùng, họ tên theo tên tài khoản Google (docs 10).
 
 Google Drive dùng cùng OAuth client, quyền `drive.file` (ứng dụng chỉ đọc tệp người dùng chọn bằng Picker). Refresh token mã hóa bằng khóa băm từ `GOOGLE_CLIENT_SECRET`: đổi bí mật thì mọi người phải kết nối lại Drive. Dev muốn thử Drive thật: thêm `dev-google-drive` vào `ALWAYS_REAL_APIS`.
+
+Google Calendar cũng dùng OAuth client này, quyền `calendar.app.created` (ứng dụng chỉ tạo lịch **Công việc** riêng và ghi sự kiện trên lịch đó, không đọc lịch khác). Dev muốn thử Calendar thật: thêm `dev-google-calendar` vào `ALWAYS_REAL_APIS`.
 
 ## CI/CD
 

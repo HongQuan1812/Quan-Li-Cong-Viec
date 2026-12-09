@@ -13,14 +13,12 @@ import {
   DrivePickerResponseSchema,
   type ConnectDriveRequest,
   type ConnectDriveResponse,
+  type DriveAccount,
   type DriveAccountsResponse,
-  type DriveConnectError,
-  type DriveConnectMessage,
   type DrivePickerResponse,
 } from '@qlcv/shared';
 import type { Request, Response } from 'express';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
-import { readCookie } from '../auth/session-cookie';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { AppConfig } from '../config/app-config';
@@ -28,8 +26,8 @@ import type { User } from '../generated/prisma/client';
 import { sendFile } from '../files/files.controller';
 import { DriveAccountsService } from './drive-accounts.service';
 import { DriveFilesService } from './drive-files.service';
-import { driveConnectPage } from './drive-connect-page';
-import { DRIVE_STATE_COOKIE_NAME, decodeDriveState, driveStateCookieOptions, encodeDriveState } from './drive-oauth';
+import { connectStateCookieOptions, DRIVE_CONNECT, encodeConnectState } from '../google/google-connect';
+import { answerConnectCallback } from '../google/google-connect-page';
 
 @ApiTags('drive')
 @Controller()
@@ -78,7 +76,7 @@ export class DriveController {
     /* JUST FOR DEMO: END */
 
     const started = this.driveAccounts.startConnect(user.id);
-    response.cookie(DRIVE_STATE_COOKIE_NAME, encodeDriveState(started.connectState), driveStateCookieOptions(this.appConfig.isDev));
+    response.cookie(DRIVE_CONNECT.cookieName, encodeConnectState(started.connectState), connectStateCookieOptions(this.appConfig.isDev, DRIVE_CONNECT));
     return { kind: 'redirect', url: started.url };
   }
 
@@ -103,26 +101,15 @@ export class DriveController {
     @Req() request: Request,
     @Res() response: Response,
   ): Promise<void> {
-    // Cookie state chỉ dùng một lần
-    const connectState = decodeDriveState(readCookie(request.headers.cookie, DRIVE_STATE_COOKIE_NAME));
-    const { maxAge: _maxAge, ...clearOptions } = driveStateCookieOptions(this.appConfig.isDev);
-    response.clearCookie(DRIVE_STATE_COOKIE_NAME, clearOptions);
-
-    // Bấm Hủy; state không khớp, hết 10 phút hoặc người khác; Google từ chối
-    const failed = (connectError: DriveConnectError): DriveConnectMessage => ({ type: DRIVE_CONNECT_MESSAGE_TYPE, ok: false, error: connectError });
-    const message = await (async (): Promise<DriveConnectMessage> => {
-      if (error === 'access_denied') return failed('denied');
-      if (!connectState || typeof code !== 'string' || !code || state !== connectState.state || connectState.userId !== user.id) return failed('failed');
-      const account = await this.driveAccounts.finishConnect(connectState, code);
-      return account ? { type: DRIVE_CONNECT_MESSAGE_TYPE, ok: true, account } : failed('failed');
-    })();
-
-    // Trang gửi kết quả; không lưu cache, chỉ chạy đúng script của trang
-    const page = driveConnectPage(message, new URL(this.appConfig.webBaseUrl).origin);
-    response.setHeader('Content-Type', 'text/html; charset=utf-8');
-    response.setHeader('Cache-Control', 'no-store');
-    response.setHeader('Content-Security-Policy', page.contentSecurityPolicy);
-    response.status(200).send(page.html);
+    await answerConnectCallback<typeof DRIVE_CONNECT_MESSAGE_TYPE, DriveAccount>(user.id, { code, state, error }, request, response, {
+      target: DRIVE_CONNECT,
+      messageType: DRIVE_CONNECT_MESSAGE_TYPE,
+      title: 'Kết nối Google Drive',
+      textOf: (message) => (message.ok ? `${DRIVE_MESSAGES.connected(message.account.email)}.` : DRIVE_MESSAGES.connectError[message.error]),
+      finish: (connectState, connectCode) => this.driveAccounts.finishConnect(connectState, connectCode),
+      isDev: this.appConfig.isDev,
+      webBaseUrl: this.appConfig.webBaseUrl,
+    });
   }
 
   /**

@@ -1,6 +1,7 @@
 /* HỢP ĐỒNG API: mỗi nhóm API một file, gom lại ở đây. */
 import { ACCOUNT_ENDPOINTS } from './accounts';
 import { AUTH_ENDPOINTS } from './auth';
+import { CALENDAR_ENDPOINTS } from './calendar';
 import { CITE_ENDPOINTS } from './cites';
 import { DRIVE_ENDPOINTS } from './drive';
 import { FILE_ENDPOINTS } from './files';
@@ -21,10 +22,12 @@ import { WORK_GROUP_ENDPOINTS } from './work-groups';
 
 export * from './accounts';
 export * from './auth';
+export * from './calendar';
 export * from './cites';
 export * from './common';
 export * from './drive';
 export * from './files';
+export * from './google-connect';
 export * from './health';
 export * from './member-info';
 export * from './member-work';
@@ -45,6 +48,7 @@ export * from './work-groups';
 export const ENDPOINTS = {
   accounts: ACCOUNT_ENDPOINTS,
   auth: AUTH_ENDPOINTS,
+  calendar: CALENDAR_ENDPOINTS,
   cites: CITE_ENDPOINTS,
   drive: DRIVE_ENDPOINTS,
   files: FILE_ENDPOINTS,

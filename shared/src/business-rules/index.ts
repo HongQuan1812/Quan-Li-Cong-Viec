@@ -25,3 +25,4 @@ export * from './drive';
 export * from './notify';
 export * from './notify--delivery';
 export * from './notify--reminders';
+export * from './notify--calendar';

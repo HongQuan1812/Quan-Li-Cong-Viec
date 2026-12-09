@@ -2,6 +2,7 @@
    Đổi gì lưu ngay, không có nút Lưu. */
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { PageHead } from '../../components/PageHead';
+import { useCalendarStatus } from '../../api/calendar';
 import { useNotifySettings, useSaveNotifySettings } from '../../api/notify';
 import { usePushPermission } from '../../features/notify/browserPush';
 import { CalendarChannelCard } from '../../features/notify/CalendarChannelCard';
@@ -21,6 +22,7 @@ export function NotifyPage() {
   const settingsQuery = useNotifySettings();
   const saveSettings = useSaveNotifySettings();
   const [pushState, recheckPush] = usePushPermission();
+  const calendarConnected = !!useCalendarStatus().data?.account;
   const settings = settingsQuery.data;
   const loadError = loadErrorMessage(settingsQuery);
 
@@ -35,7 +37,7 @@ export function NotifyPage() {
       {loadError && <LoadError message={loadError} />}
       {settings && (
         <>
-          <NotifyTypeTable settings={settings} onChange={saveSettings} calendarConnected={false} pushOn={pushState === 'granted'} />
+          <NotifyTypeTable settings={settings} onChange={saveSettings} calendarConnected={calendarConnected} pushOn={pushState === 'granted'} />
           <div className={styles.grid}>
             <RemindCard settings={settings} onChange={saveSettings} />
             <QuietCard settings={settings} onChange={saveSettings} />

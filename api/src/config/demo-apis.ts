@@ -13,6 +13,9 @@ export const DEMO_APIS = [
   /** Google Drive: kết nối tài khoản bằng gõ email (không qua Google, không có refresh token) · bản thật: cửa sổ đăng nhập Google, quyền drive.file,
       refresh token mã hóa (cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) */
   'dev-google-drive',
+  /** Google Calendar: kết nối bằng gõ email, không gọi Google; sự kiện chỉ ghi ở database, khung Google Calendar liệt kê để xem ·
+      bản thật: cửa sổ đăng nhập Google, quyền calendar.app.created, ghi vào lịch Công việc riêng (cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) */
+  'dev-google-calendar',
 ] as const satisfies readonly `dev-${string}`[];
 export type DemoApi = (typeof DEMO_APIS)[number];
 

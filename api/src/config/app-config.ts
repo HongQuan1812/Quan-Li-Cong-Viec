@@ -59,6 +59,8 @@ export interface GoogleOAuthConfig {
   redirectUri: string;
   /** Địa chỉ Google chuyển về sau khi kết nối Google Drive (popup); cũng phải khai báo trong OAuth client */
   driveRedirectUri: string;
+  /** Địa chỉ Google chuyển về sau khi kết nối Google Calendar (popup); cũng phải khai báo trong OAuth client */
+  calendarRedirectUri: string;
   /** API key của Google Picker; chưa có: '' */
   pickerApiKey: string;
 }
@@ -77,6 +79,8 @@ export interface VapidEnv {
 const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
 /** Đường dẫn Google chuyển về sau khi kết nối Google Drive. */
 const DRIVE_CALLBACK_PATH = '/api/drive/callback';
+/** Đường dẫn Google chuyển về sau khi kết nối Google Calendar. */
+const CALENDAR_CALLBACK_PATH = '/api/calendar/callback';
 
 /** Cấu hình của backend, tiêm vào nơi cần dùng. */
 @Injectable()
@@ -95,7 +99,7 @@ export class AppConfig {
   readonly uploadDir: string;
   /** Địa chỉ gốc của app theo môi trường. */
   readonly webBaseUrl: string;
-  /** Đăng nhập Google, kết nối Google Drive; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
+  /** Đăng nhập Google, kết nối Google Drive, Google Calendar; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
   readonly google: GoogleOAuthConfig | null;
   /** Khóa VAPID của Web Push (chưa đặt thì dev tự tạo, xem notify/vapid-keys.ts). */
   readonly vapid: VapidEnv;
@@ -124,6 +128,7 @@ export class AppConfig {
             clientSecret: parsed.data.GOOGLE_CLIENT_SECRET,
             redirectUri: new URL(GOOGLE_CALLBACK_PATH, this.webBaseUrl).toString(),
             driveRedirectUri: new URL(DRIVE_CALLBACK_PATH, this.webBaseUrl).toString(),
+            calendarRedirectUri: new URL(CALENDAR_CALLBACK_PATH, this.webBaseUrl).toString(),
             pickerApiKey: parsed.data.GOOGLE_PICKER_API_KEY,
           }
         : null;

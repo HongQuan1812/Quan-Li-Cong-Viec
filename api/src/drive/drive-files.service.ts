@@ -19,10 +19,9 @@ import { AppConfig } from '../config/app-config';
 import { FileStorageService } from '../files/file-storage.service';
 import type { DriveAccount } from '../generated/prisma/client';
 import { demoDriveContent, demoDriveFiles, demoDriveMeta } from './demo-drive';
-import { decryptToken } from './drive-token';
+import { refreshAccessToken } from '../google/google-token';
 
-/** Nơi đổi refresh token lấy access token, nơi hỏi tệp của Drive API. */
-const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
+/** Nơi hỏi tệp của Drive API. */
 const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 /** Chờ Google trả lời tối đa, mili giây (đọc nội dung: chỉ chờ lúc bắt đầu trả). */
 const GOOGLE_TIMEOUT_MS = 15_000;
@@ -147,19 +146,11 @@ export class DriveFilesService {
     const cached = this.accessTokens.get(account.id);
     if (cached && cached.expiresAt > Date.now() + TOKEN_MARGIN_MS) return cached.token;
 
-    const google = this.appConfig.google;
-    const refreshToken = google && account.encryptedRefreshToken ? decryptToken(account.encryptedRefreshToken, google.clientSecret) : null;
-    if (!google || !refreshToken) throw new DriveLostError('revoked');
-    const response = await this.callGoogle(GOOGLE_TOKEN_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ client_id: google.clientId, client_secret: google.clientSecret, refresh_token: refreshToken, grant_type: 'refresh_token' }),
-    });
-    if (response.status === 400 || response.status === 401) throw new DriveLostError('revoked');
-    if (!response.ok) throw new ApiException(502, DRIVE_MESSAGES.googleFailed);
-    const tokens = (await response.json()) as { access_token: string; expires_in?: number };
-    this.accessTokens.set(account.id, { token: tokens.access_token, expiresAt: Date.now() + (tokens.expires_in ?? 3600) * 1000 });
-    return tokens.access_token;
+    const refreshed = await refreshAccessToken(this.appConfig.google, account.encryptedRefreshToken);
+    if (refreshed === 'revoked') throw new DriveLostError('revoked');
+    if (refreshed === 'failed') throw new ApiException(502, DRIVE_MESSAGES.googleFailed);
+    this.accessTokens.set(account.id, refreshed);
+    return refreshed.token;
   }
 
   /**

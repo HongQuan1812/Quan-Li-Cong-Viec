@@ -79,7 +79,7 @@ Kẻ xấu (tài khoản app hợp lệ) gửi: "Thêm nguồn, Drive = hanh@gma
 | 3 | **Tệp chứa mã độc** (HTML, SVG có script) | Trả tệp kèm `Content-Disposition: attachment` hoặc xem trong khung `sandbox`; bật CSP; tốt nhất phục vụ tệp từ tên miền riêng |
 | 4 | **Link giả** ở nút Mở trên Drive | `webViewLink` lấy từ Google; chỉ nhận `drive.google.com`, `docs.google.com` |
 | 5 | **Lừa nối nhầm tài khoản** (CSRF lúc kết nối Google) | OAuth có `state` + PKCE, redirect URI khớp chính xác, kiểm ID token (như Cổng xử lí đơn) |
-| 6 | **Lộ database** | Refresh token mã hóa, khóa giải mã để ngoài database. Nhờ `drive.file`, lộ token cũng chỉ thấy các tệp đã chọn |
+| 6 | **Lộ database** | Refresh token mã hóa, khóa giải mã để ngoài database. Nhờ `drive.file`, lộ token cũng chỉ thấy các tệp đã chọn. Google Calendar cũng vậy: token mã hóa, quyền `calendar.app.created` chỉ đụng tới lịch Công việc do app tạo, không đọc lịch khác |
 | 7 | **Lấy phiên đăng nhập** | Cookie httpOnly, `Secure`, `SameSite` (như cổng) |
 | 8 | **Dò nhóm riêng tư** (gọi thẳng API tìm nhóm, đoán mã nhóm) | API tìm nhóm chỉ trả nhóm **công khai**. Mọi API trả nhóm (chi tiết, danh sách chia sẻ, tên nhóm trên tin / nguồn) chỉ trả nhóm riêng tư cho thành viên hoặc người được mời. Người ngoài mở nhóm riêng tư thì trả **404** (như không có), không trả 403, để không lộ là nhóm có tồn tại. Mã nhóm ngẫu nhiên dài, không đánh số tăng dần |
 | 9 | **Lộ CCCD** | API danh sách tài khoản trả CCCD dạng che; chỉ trả số đủ khi Admin bấm Hiện CCCD (như cổng) |
@@ -91,7 +91,7 @@ App không chặn được:
 
 ## Chưa có, nên làm ở bản thật
 
-- **Gửi thông báo** thật: bản mẫu đã có trang cài đặt ([12](12-thong-bao.md), mục Bản thật); còn máy chủ gửi thông báo đẩy (Web Push), ghi sự kiện Google Calendar, giờ yên lặng, gom tin. Có thể thêm email.
+- **Gửi thông báo** thật: đã làm ở bước 10 ([12](12-thong-bao.md)): thông báo đẩy (Web Push), ghi sự kiện Google Calendar, giờ yên lặng, gom tin. Có thể thêm email.
 - **Nhắc hạn** tự động (như thư nhắc hạn của cổng).
 - Ngày nghỉ khi tính hạn (cổng đã có trang Ngày nghỉ).
 - **Tin tức**: tải thêm khi cuộn, số tin chưa đọc trên thẻ, thông báo khi có tin mới.
