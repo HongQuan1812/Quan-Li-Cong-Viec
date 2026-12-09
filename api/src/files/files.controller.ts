@@ -15,9 +15,13 @@ import { memberInfoAccessOf } from '../teams/member-info-access';
 import { contentTypeOf } from './file-content-type';
 import { FilesService, type FileContent } from './files.service';
 
+/** Tệp do người dùng gửi có thể chứa mã độc (HTML, SVG có script): trình duyệt không chạy, không đoán kiểu (docs 10, Bảo mật điểm 3). */
+const FILE_CONTENT_SECURITY_POLICY = "default-src 'none'; sandbox";
+
 /**
  * Trả nội dung tệp cho trình duyệt (không phải JSON): Content-Type theo đuôi tệp, tên tệp trong Content-Disposition.
- * Dùng cho tệp đã lưu và tệp vừa chọn trên Drive (xem trước ở form).
+ * Dùng cho tệp đã lưu và tệp vừa chọn trên Drive (xem trước ở form). Giao diện đọc tệp bằng fetch rồi tự vẽ,
+ * nên tệp luôn trả dạng tải về (attachment), kèm CSP sandbox, nosniff: mở thẳng đường dẫn cũng không chạy được mã trong tệp.
  * @param response  để đặt header
  * @param fileName  tên tệp
  * @param content   nội dung
@@ -25,7 +29,9 @@ import { FilesService, type FileContent } from './files.service';
  */
 export function sendFile(response: Response, fileName: string, content: FileContent): StreamableFile {
   response.setHeader('Content-Type', contentTypeOf(fileName));
-  response.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`);
+  response.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`);
+  response.setHeader('X-Content-Type-Options', 'nosniff');
+  response.setHeader('Content-Security-Policy', FILE_CONTENT_SECURITY_POLICY);
   if (content.size !== null) response.setHeader('Content-Length', String(content.size));
   return Buffer.isBuffer(content.body) ? new StreamableFile(content.body) : new StreamableFile(content.body);
 }
