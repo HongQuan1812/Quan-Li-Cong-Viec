@@ -10,6 +10,8 @@ export const AUTH_ENDPOINTS = {
   /** POST LoginRequest → LoginResponse: nút "Đăng nhập bằng Google", ô đổi người dùng (thử nghiệm) trong menu.
    *  Máy chủ quyết định đăng nhập cách nào: đăng nhập thử luôn (trả Session), hoặc trả đường dẫn sang Google */
   login: '/auth/login',
+  /** GET: Google chuyển về đây sau khi chọn tài khoản → tạo phiên rồi chuyển về giao diện (lỗi thì về trang Đăng nhập kèm GOOGLE_LOGIN_ERROR_PARAM) */
+  googleCallback: '/auth/google/callback',
   /* JUST FOR DEMO: START · bản thật không có danh sách này (đăng nhập Google) */
   /** GET → DemoUsersResponse: các tài khoản chọn được khi đăng nhập thử; máy chủ không đăng nhập thử thì danh sách trống */
   demoUsers: '/auth/demo-users',
@@ -56,6 +58,15 @@ export const LoginResponseSchema = z.discriminatedUnion('kind', [
 ]);
 export type LoginResponse = z.infer<typeof LoginResponseSchema>;
 
+/* ---------- Đăng nhập Google: lỗi báo về trang Đăng nhập qua tham số trên đường dẫn ---------- */
+
+/** Tên tham số mang mã lỗi, vd #/dang-nhap?loginError=failed */
+export const GOOGLE_LOGIN_ERROR_PARAM = 'loginError';
+
+/** Mã lỗi đăng nhập Google: notConfigured: máy chủ chưa có GOOGLE_CLIENT_ID / SECRET · failed: bấm Hủy, hết thời gian, hoặc Google trả lỗi */
+export const GOOGLE_LOGIN_ERRORS = ['notConfigured', 'failed'] as const;
+export type GoogleLoginError = (typeof GOOGLE_LOGIN_ERRORS)[number];
+
 /* JUST FOR DEMO: START · danh sách tài khoản để đăng nhập thử */
 /** Một tài khoản chọn được khi đăng nhập thử. */
 export const DemoUserSchema = SessionUserSchema.extend({ role: z.enum(APP_ROLE_IDS) });
@@ -75,6 +86,10 @@ export const AUTH_MESSAGES = {
   422: LOGIN_INVALID_MESSAGE,
   /** POST /auth/login khi đăng nhập thử (JUST FOR DEMO) mà không có tài khoản này (404) */
   noDemoAccount: 'Không có tài khoản này để đăng nhập thử.',
+  /** Đăng nhập Google khi máy chủ chưa cấu hình GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET (POST /auth/login trả 503) */
+  googleNotConfigured: 'Ứng dụng chưa bật đăng nhập bằng Google. Hãy báo quản trị viên.',
+  /** Đăng nhập Google không thành công (bấm Hủy, quá lâu mới chọn tài khoản, Google báo lỗi) */
+  googleFailed: 'Chưa đăng nhập được bằng Google. Hãy thử lại.',
   /** Bấm Đăng xuất mà không gửi được yêu cầu (mất mạng) */
   logoutFailed: 'Chưa đăng xuất được. Kiểm tra kết nối mạng rồi thử lại.',
   /** Đổi người dùng thử nghiệm mà không gửi được yêu cầu (mất mạng) */

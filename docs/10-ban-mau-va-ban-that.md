@@ -6,7 +6,7 @@
 |---|---|
 | Dữ liệu ở `localStorage`, mỗi trình duyệt một bản riêng | Database (PostgreSQL), mọi người dùng chung |
 | Ô **đổi người dùng** trong menu (`js/core/demo-user-switch.js`) | Đăng nhập Google (như Cổng xử lí đơn) |
-| 16 người dùng cố định (`USERS`), email ghép từ họ tên | Tài khoản tạo khi đăng nhập lần đầu, email Google |
+| 16 người dùng cố định (`USERS`), email ghép từ họ tên | Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản: email Google, họ tên theo tên tài khoản Google (không có thì phần trước @; sửa ở trang Tôi), vai trò Người dùng, kèm nhóm cá nhân. Email đã có tài khoản (Admin tạo sẵn) thì vào đúng tài khoản đó |
 | Mời theo Gmail: chỉ người đã có trong danh sách | Mời được cả người chưa đăng nhập lần nào (lời mời chờ theo email) |
 | Nút **Khôi phục dữ liệu mẫu** (menu tài khoản, trang Phân công) | Bỏ |
 | Chuyển dữ liệu cũ khi mở (`load()` trong `js/core/storage.js`) | Migration của database |

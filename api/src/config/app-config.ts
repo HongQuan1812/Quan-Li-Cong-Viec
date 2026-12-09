@@ -1,5 +1,5 @@
 /* Biến môi trường của backend: đọc một lần lúc khởi động, kiểm tra bằng Zod. Thiếu hoặc sai thì dừng ngay.
-   Thêm biến mới (Google, SMTP…) ở bước cần tới, như Cổng xử lí đơn. */
+   Thêm biến mới ở bước cần tới, như Cổng xử lí đơn. */
 import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { DEMO_APIS, usesDemoApi, type DemoApi } from './demo-apis';
@@ -38,7 +38,21 @@ const AppEnvSchema = z.object({
   // Địa chỉ gốc của app (giao diện): APP_ENV=dev dùng bản dev, còn lại dùng bản production
   WEB_BASE_URL_DEV: urlOrDefault('https://localhost:5174'),
   WEB_BASE_URL_PRODUCTION: urlOrDefault('https://localhost'),
+  // OAuth client (loại Web application) tạo ở Google Cloud Console cá nhân; bỏ trống: chưa bật đăng nhập Google (ENABLE_DEMO_APIS=true vẫn đăng nhập thử được)
+  GOOGLE_CLIENT_ID: z.string().trim().default(''),
+  GOOGLE_CLIENT_SECRET: z.string().trim().default(''),
 });
+
+/** OAuth client của Google. */
+export interface GoogleOAuthConfig {
+  clientId: string;
+  clientSecret: string;
+  /** Địa chỉ Google chuyển về sau khi chọn tài khoản; phải khai báo y hệt ở mục Authorized redirect URIs của OAuth client */
+  redirectUri: string;
+}
+
+/** Đường dẫn (sau địa chỉ gốc của app) Google chuyển về; nginx / Vite chuyển /api sang backend. */
+const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
 
 /** Cấu hình của backend, tiêm vào nơi cần dùng. */
 @Injectable()
@@ -57,6 +71,8 @@ export class AppConfig {
   readonly uploadDir: string;
   /** Địa chỉ gốc của app theo môi trường. */
   readonly webBaseUrl: string;
+  /** Đăng nhập Google; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
+  readonly google: GoogleOAuthConfig | null;
 
   /**
    * Đọc và kiểm tra biến môi trường.
@@ -75,6 +91,14 @@ export class AppConfig {
     this.databaseUrl = parsed.data.DATABASE_URL;
     this.uploadDir = parsed.data.UPLOAD_DIR;
     this.webBaseUrl = this.isDev ? parsed.data.WEB_BASE_URL_DEV : parsed.data.WEB_BASE_URL_PRODUCTION;
+    this.google =
+      parsed.data.GOOGLE_CLIENT_ID && parsed.data.GOOGLE_CLIENT_SECRET
+        ? {
+            clientId: parsed.data.GOOGLE_CLIENT_ID,
+            clientSecret: parsed.data.GOOGLE_CLIENT_SECRET,
+            redirectUri: new URL(GOOGLE_CALLBACK_PATH, this.webBaseUrl).toString(),
+          }
+        : null;
   }
 
   /**

@@ -22,7 +22,7 @@ import { findListPage, sortByIds, sqlCase, type ListSource } from '../common/lis
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
 import { Prisma, type User } from '../generated/prisma/client';
-import { createPersonalTeam } from '../teams/personal-team';
+import { createUser } from '../users/create-user';
 import { fixedProfileFieldsInput } from '../users/fixed-profile-fields';
 
 /** Đọc người dùng kèm giá trị chính của hai trường cố định. */
@@ -135,21 +135,10 @@ export class AccountsService {
     }
 
     // Ghi; hai người tạo cùng lúc thì ràng buộc duy nhất của database chặn người đến sau
-    const userId = `tk-${randomUUID()}`;
     try {
       const user = await this.prisma.$transaction(async (transaction) => {
-        const createdUser = await transaction.user.create({
-          data: {
-            id: userId,
-            email: accountInput.email,
-            name: accountInput.name,
-            role: accountInput.role,
-            profileFields: { create: fixedProfileFieldsInput(userId, { phone: accountInput.phone, cccd: accountInput.cccd }) },
-          },
-          include: WITH_FIXED_VALUES,
-        });
-        await createPersonalTeam(transaction, userId);
-        return createdUser;
+        const userId = await createUser(transaction, accountInput);
+        return transaction.user.findUniqueOrThrow({ where: { id: userId }, include: WITH_FIXED_VALUES });
       });
       return this.toAccount(user);
     } catch (error) {

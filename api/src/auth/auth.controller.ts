@@ -1,15 +1,17 @@
-/* Nhóm API auth: phiên hiện tại, đăng nhập (bản giả: đăng nhập thử; bản thật: Google, chưa làm), đăng xuất. */
-import { Body, Controller, Get, HttpCode, Post, Req, Res } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+/* Nhóm API auth: phiên hiện tại, đăng nhập (Google; bản giả: đăng nhập thử), đăng xuất. */
+import { Body, Controller, Get, HttpCode, Post, Query, Req, Res } from '@nestjs/common';
+import { ApiFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AUTH_ENDPOINTS,
   AUTH_MESSAGES,
   DEFAULT_DEMO_USER_ID,
   DemoUsersResponseSchema,
+  GOOGLE_LOGIN_ERROR_PARAM,
   LoginRequestSchema,
   LoginResponseSchema,
   SessionSchema,
   type DemoUsersResponse,
+  type GoogleLoginError,
   type LoginRequest,
   type LoginResponse,
   type Session,
@@ -19,21 +21,35 @@ import { ApiException } from '../common/api-exception';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import { AppConfig } from '../config/app-config';
-import { realApiNotBuilt } from '../config/demo-apis';
 import type { User } from '../generated/prisma/client';
 import { AuthService } from './auth.service';
+import {
+  GOOGLE_STATE_COOKIE_NAME,
+  buildGoogleAuthorizeUrl,
+  createGoogleLoginState,
+  decodeGoogleLoginState,
+  encodeGoogleLoginState,
+  googleStateCookieOptions,
+  toSafeReturnPath,
+} from './google-oauth';
+import { GoogleOAuthService } from './google-oauth.service';
 import { CurrentUser, RequireLogin } from './require-permission.decorator';
-import { SESSION_COOKIE_NAME, readSessionToken, sessionCookieOptions } from './session-cookie';
+import { SESSION_COOKIE_NAME, readCookie, readSessionToken, sessionCookieOptions } from './session-cookie';
+
+/** Trang Đăng nhập của giao diện (hash router: #/dang-nhap), nơi báo lỗi đăng nhập Google. */
+const WEB_LOGIN_HASH_PATH = '/dang-nhap';
 
 @ApiTags('auth')
 @Controller()
 export class AuthController {
   /**
-   * @param authService  tạo, tìm, xóa phiên
-   * @param appConfig    cấu hình (chế độ dev, API bản giả / thật)
+   * @param authService         tạo, tìm, xóa phiên; tìm / tạo tài khoản theo email Google
+   * @param googleOAuthService  đổi code Google trả về lấy email, tên tài khoản
+   * @param appConfig           cấu hình (chế độ dev, API bản giả / thật, OAuth client, địa chỉ giao diện)
    */
   constructor(
     private readonly authService: AuthService,
+    private readonly googleOAuthService: GoogleOAuthService,
     private readonly appConfig: AppConfig,
   ) {}
 
@@ -52,12 +68,12 @@ export class AuthController {
   /**
    * Nút "Đăng nhập bằng Google". Máy chủ quyết định đăng nhập cách nào:
    * bản giả dev-login (ENABLE_DEMO_APIS=true, không nằm trong ALWAYS_REAL_APIS) thì đăng nhập thử luôn vào tài khoản được chọn;
-   * bản thật (đăng nhập Google) chưa làm thì báo 501.
+   * bản thật thì ghi state vào cookie và trả đường dẫn sang trang chọn tài khoản Google.
    * @param loginRequest  trang cần mở sau khi đăng nhập; tài khoản thử (chỉ dùng ở bản giả)
    * @param request       request, để biết phiên cũ (đăng nhập thử)
    * @param response      response, để đặt cookie
-   * @returns             { kind: 'session' } đã đăng nhập
-   * @throws              422 body sai · 404 không có tài khoản thử · 501 bản thật chưa làm
+   * @returns             { kind: 'session' } đã đăng nhập · { kind: 'redirect', url } sang Google
+   * @throws              422 body sai · 503 chưa cấu hình OAuth client · (đăng nhập thử) 404 không có tài khoản thử
    */
   @Post(AUTH_ENDPOINTS.login)
   @HttpCode(200)
@@ -74,8 +90,57 @@ export class AuthController {
     }
     /* JUST FOR DEMO: END */
 
-    // Đăng nhập Google: chép auth/ của Cổng xử lí đơn khi có OAuth client (Google Cloud cá nhân)
-    throw realApiNotBuilt('dev-login');
+    // Chưa có OAuth client
+    const google = this.appConfig.google;
+    if (!google) throw new ApiException(503, AUTH_MESSAGES.googleNotConfigured);
+
+    // Nhớ state, mã PKCE, trang cần mở; trả đường dẫn sang Google
+    const loginState = createGoogleLoginState(toSafeReturnPath(loginRequest.from));
+    response.cookie(GOOGLE_STATE_COOKIE_NAME, encodeGoogleLoginState(loginState), googleStateCookieOptions(this.appConfig.isDev));
+    return { kind: 'redirect', url: buildGoogleAuthorizeUrl(google, loginState) };
+  }
+
+  /**
+   * Google chuyển về sau khi người dùng chọn tài khoản: kiểm tra state, đổi code lấy email và tên tài khoản,
+   * tìm hoặc tạo tài khoản, tạo phiên, rồi chuyển về giao diện. Lỗi thì về trang Đăng nhập kèm mã lỗi.
+   * @param code      mã Google gửi kèm (không có khi người dùng bấm Hủy)
+   * @param state     state Google trả lại, phải trùng state trong cookie
+   * @param request   request, để đọc cookie state và phiên cũ
+   * @param response  response, để đặt cookie phiên và chuyển trang
+   */
+  @Get(AUTH_ENDPOINTS.googleCallback)
+  @ApiFoundResponse({ description: 'Đăng nhập xong thì về trang cần mở; lỗi thì về trang Đăng nhập kèm loginError' })
+  async finishGoogleLogin(
+    @Query('code') code: unknown,
+    @Query('state') state: unknown,
+    @Req() request: Request,
+    @Res() response: Response,
+  ): Promise<void> {
+    // Cookie state chỉ dùng một lần
+    const loginState = decodeGoogleLoginState(readCookie(request.headers.cookie, GOOGLE_STATE_COOKIE_NAME));
+    const { maxAge: _stateMaxAge, ...clearStateOptions } = googleStateCookieOptions(this.appConfig.isDev);
+    response.clearCookie(GOOGLE_STATE_COOKIE_NAME, clearStateOptions);
+
+    // Chưa cấu hình; bấm Hủy, hết 10 phút, hoặc state không khớp (có thể là trang khác giả mạo)
+    const google = this.appConfig.google;
+    if (!google) return response.redirect(302, this.webLoginErrorUrl('notConfigured'));
+    if (!loginState || typeof code !== 'string' || !code || state !== loginState.state) {
+      return response.redirect(302, this.webLoginErrorUrl('failed'));
+    }
+
+    // Đổi code lấy email, tên tài khoản
+    const identity = await this.googleOAuthService.exchangeCode(google, code, loginState.codeVerifier);
+    if (!identity) return response.redirect(302, this.webLoginErrorUrl('failed'));
+
+    // Tìm hoặc tạo tài khoản; xóa phiên cũ (nếu có), tạo phiên mới, đặt cookie
+    const user = await this.authService.findOrCreateGoogleUser(identity);
+    const previousToken = readSessionToken(request.headers.cookie);
+    if (previousToken) await this.authService.destroySession(previousToken);
+    const token = await this.authService.createSession(user.id);
+    response.cookie(SESSION_COOKIE_NAME, token, sessionCookieOptions(this.appConfig.isDev));
+
+    // Về trang cần mở trong giao diện (hash router)
+    response.redirect(302, this.webUrl(loginState.returnPath));
   }
 
   /* JUST FOR DEMO: START · danh sách tài khoản để đăng nhập thử; bản thật không có */
@@ -124,5 +189,23 @@ export class AuthController {
     if (token) await this.authService.destroySession(token);
     const { maxAge: _maxAge, ...clearOptions } = sessionCookieOptions(this.appConfig.isDev);
     response.clearCookie(SESSION_COOKIE_NAME, clearOptions);
+  }
+
+  /**
+   * Địa chỉ đầy đủ của một trang trong giao diện (hash router).
+   * @param hashPath  đường dẫn trong giao diện, vd '/viec-cua-toi' hoặc '/dang-nhap?loginError=failed'
+   * @returns         vd 'https://localhost:5174/#/viec-cua-toi'
+   */
+  private webUrl(hashPath: string): string {
+    return new URL(`/#${hashPath}`, this.appConfig.webBaseUrl).toString();
+  }
+
+  /**
+   * Địa chỉ trang Đăng nhập kèm mã lỗi đăng nhập Google, để giao diện hiện câu báo.
+   * @param error  mã lỗi
+   * @returns      vd 'https://localhost:5174/#/dang-nhap?loginError=failed'
+   */
+  private webLoginErrorUrl(error: GoogleLoginError): string {
+    return this.webUrl(`${WEB_LOGIN_HASH_PATH}?${new URLSearchParams({ [GOOGLE_LOGIN_ERROR_PARAM]: error }).toString()}`);
   }
 }

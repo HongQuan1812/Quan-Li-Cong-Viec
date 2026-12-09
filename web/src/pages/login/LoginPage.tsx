@@ -1,12 +1,22 @@
 /* Trang Đăng nhập (chép từ Cổng xử lí đơn: một khung ở giữa, nút Google; không có logo, tên trường). */
-import { useState } from 'react';
-import { Navigate, useLocation } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Navigate, useLocation, useSearchParams } from 'react-router';
+import { AUTH_MESSAGES, GOOGLE_LOGIN_ERRORS, GOOGLE_LOGIN_ERROR_PARAM, type GoogleLoginError } from '@qlcv/shared';
 import { useDemoUsers, useLogin, useSession } from '../../api/auth';
 import { HOME_PATH } from '../../app/paths';
 import { AppMark } from '../../components/AppMark';
 import { useToast } from '../../components/Toast';
 import { SHOW_DEMO } from '../../lib/env';
 import styles from './LoginPage.module.css';
+
+/**
+ * Câu báo cho một lần đăng nhập Google không thành công (máy chủ chuyển về trang này kèm mã lỗi).
+ * @param error  mã lỗi trên đường dẫn
+ * @returns      câu báo hiện trong toast đỏ
+ */
+function googleLoginErrorMessage(error: GoogleLoginError): string {
+  return error === 'notConfigured' ? AUTH_MESSAGES.googleNotConfigured : AUTH_MESSAGES.googleFailed;
+}
 
 const POINTS = ['Giao việc, theo dõi việc trong các nhóm', 'Mỗi việc truy được về nguồn đã sinh ra nó', 'Lịch, tin tức của mọi nhóm ở một chỗ'];
 
@@ -21,6 +31,8 @@ export function LoginPage() {
   const login = useLogin();
   const location = useLocation();
   const toast = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const googleErrorShown = useRef(false);
   /* JUST FOR DEMO: START · người dùng mẫu muốn đăng nhập thử; '' = mặc định của máy chủ */
   const demoUsers = useDemoUsers();
   const [demoUserId, setDemoUserId] = useState('');
@@ -30,7 +42,17 @@ export function LoginPage() {
   // Trang cần mở sau khi đăng nhập (AppLayout gửi kèm khi chuyển về đây)
   const from = (location.state as { from?: string } | null)?.from;
 
-  /** Bấm đăng nhập; không đăng nhập được (vd bản thật chưa làm, máy chủ lỗi) thì báo bằng toast đỏ. */
+  // Máy chủ chuyển về kèm mã lỗi đăng nhập Google: báo một lần rồi xóa khỏi đường dẫn
+  useEffect(() => {
+    const error = searchParams.get(GOOGLE_LOGIN_ERROR_PARAM);
+    if (!error || googleErrorShown.current) return;
+    googleErrorShown.current = true;
+    const knownError = (GOOGLE_LOGIN_ERRORS as readonly string[]).includes(error) ? (error as GoogleLoginError) : 'failed';
+    toast(googleLoginErrorMessage(knownError), 'error');
+    setSearchParams({}, { replace: true, state: location.state });
+  }, [searchParams, setSearchParams, toast, location.state]);
+
+  /** Bấm đăng nhập; không đăng nhập được (vd chưa bật đăng nhập Google, máy chủ lỗi) thì báo bằng toast đỏ. */
   const logIn = () =>
     login.mutate(
       {

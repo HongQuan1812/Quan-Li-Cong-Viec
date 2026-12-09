@@ -8,7 +8,7 @@ import { ApiException } from '../common/api-exception';
 
 /** Mọi API giả. Thêm API giả mới thì thêm tên vào đây. */
 export const DEMO_APIS = [
-  /** đăng nhập thử theo người dùng mẫu (và danh sách tài khoản để chọn) · bản thật: đăng nhập Google (chưa làm, cần OAuth client cá nhân) */
+  /** đăng nhập thử theo người dùng mẫu (và danh sách tài khoản để chọn) · bản thật: đăng nhập Google (cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) */
   'dev-login',
   /** đoạn trích (Trình Preview): đoạn trích mẫu của seed, thêm / sửa / xóa ghi tạm trong bộ nhớ (restart api là về seed) · bản thật: bảng TaskCite (bước 9) */
   'dev-cites',

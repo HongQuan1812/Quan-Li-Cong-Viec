@@ -5,7 +5,6 @@ import request from 'supertest';
 import {
   ApiErrorBodySchema,
   AUTH_MESSAGES,
-  COMMON_MESSAGES,
   DEFAULT_DEMO_USER_ID,
   DemoUsersResponseSchema,
   LoginResponseSchema,
@@ -137,13 +136,13 @@ describe('auth', () => {
     expect(names).toEqual([...names].sort((first, second) => first.localeCompare(second, 'vi')));
   });
 
-  it('bản thật (dev-login trong ALWAYS_REAL_APIS): đăng nhập 501, danh sách tài khoản thử trống', async () => {
+  it('bản thật (dev-login trong ALWAYS_REAL_APIS): chưa cấu hình Google thì đăng nhập 503, danh sách tài khoản thử trống', async () => {
     const appConfig = app.get(AppConfig);
     const originalAlwaysReal = appConfig.alwaysRealApis;
     (appConfig as { alwaysRealApis: ReadonlySet<string> }).alwaysRealApis = new Set(['dev-login']);
     try {
-      const login = await request(app.getHttpServer()).post('/api/auth/login').send({ userId: USER_ID }).expect(501);
-      expect(login.body.message).toBe(COMMON_MESSAGES.realApiNotBuilt('dev-login'));
+      const login = await request(app.getHttpServer()).post('/api/auth/login').send({ userId: USER_ID }).expect(503);
+      expect(login.body.message).toBe(AUTH_MESSAGES.googleNotConfigured);
       const demoUsers = await request(app.getHttpServer()).get('/api/auth/demo-users').expect(200);
       expect(demoUsers.body).toEqual({ users: [] });
     } finally {

@@ -100,6 +100,7 @@ Không có backend giả ở giao diện: giao diện luôn gọi backend thật
 
 - `ENABLE_DEMO_APIS=true`: API nào có bản giả thì dùng bản giả, trừ các API trong `ALWAYS_REAL_APIS`.
 - `ENABLE_DEMO_APIS=false`: mọi API dùng bản thật. Bản thật chưa làm thì trả 501, backend vẫn chạy.
+- Dev muốn thử đăng nhập Google thật: điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (mục Đăng nhập Google), thêm `dev-login` vào `ALWAYS_REAL_APIS` rồi `pnpm dev:up`.
 - Code của bản giả bọc trong `JUST FOR DEMO: START … JUST FOR DEMO: END`.
 
 ## Chạy bản thật
@@ -124,6 +125,15 @@ Mở `https://localhost`. Mỗi lần bật / restart, container `api` tự ch�
 
 Không dùng `pnpm prod:wipe` (xóa volume) trên máy chủ thật.
 
+## Đăng nhập Google
+
+1. Google Cloud Console (tài khoản **cá nhân**, không dùng project của trường) → Credentials → OAuth client ID, loại **Web application**.
+2. Redirect URI: `https://localhost:5174/api/auth/google/callback` (dev) hoặc `https://<tên miền>/api/auth/google/callback` (bản thật).
+3. OAuth consent screen: để **Production** (chế độ Testing chỉ cho tài khoản trong danh sách thử).
+4. Điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env.dev` / `.env.prod`.
+
+Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản Người dùng, họ tên theo tên tài khoản Google (docs 10).
+
 ## CI/CD
 
 GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR vào `main` thì kiểm thử; push `main` thì kiểm thử → build image đẩy lên GHCR → deploy lên máy dev đang bật; **Run workflow** chọn máy (`dev-machine`, `prod-machine`…). Máy đích cài self-hosted runner, tệp `.env` của runner có `DEPLOY_DIR`. Cách cài: README của Cổng xử lí đơn, mục CI/CD. Image: `ghcr.io/<chủ repo>/quan-li-cong-viec-api:<commit>`, `…-web:<commit>`.
@@ -142,6 +152,7 @@ GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR v
 | `API_PORT` | cổng backend (dev) |
 | `UPLOAD_DIR` | thư mục lưu tệp tải lên (dev). Bản thật compose đặt `/app/api/uploads` (volume `uploads`) |
 | `WEB_BASE_URL_DEV`, `WEB_BASE_URL_PRODUCTION` | địa chỉ app, dùng cho redirect URI của Google, đường dẫn trong thông báo · trống: `https://localhost:5174`, `https://localhost` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client của Google (mục Đăng nhập Google) · trống: chưa bật đăng nhập Google, bản thật bấm đăng nhập báo chưa bật |
 | `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | Admin đầu tiên (bản thật): seed bản thật tạo tài khoản Admin với email Google này khi chưa có, đã có thì đổi thành Admin; họ tên trống thì lấy phần trước @ |
 | `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
 | `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |

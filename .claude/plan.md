@@ -22,7 +22,7 @@ Chi tiết những gì đã làm của từng bước: xem git log và code.
 |---|---|---|---|---|---|
 | 0 | Nền móng | `setup` | Khung chép từ Cổng xử lí đơn: monorepo, Docker dev / prod, CI/CD; cổng dev 5433 / 3001 / 5174 | — | ✓ |
 | 1 | Giao diện chung | `giao-dien-chung` | Component chung chép từ Cổng, hoàn tác 10 giây, khung trang, menu, giao diện sáng / tối | 01, 09 | ✓ |
-| 2 | Đăng nhập, tài khoản | `dang-nhap` | `dev-login`, Quản lí tài khoản, trang Tôi · đăng nhập Google làm khi có OAuth client (bản thật hiện trả 501) | 08, 03, 10 | ✓ |
+| 2 | Đăng nhập, tài khoản | `dang-nhap` | `dev-login`, Quản lí tài khoản, trang Tôi · đăng nhập Google bản thật (làm ở nhánh `google-drive`; thử thật khi có OAuth client) | 08, 03, 10 | ✓ |
 | 3 | Nhóm, vai trò, quyền | `nhom` | Nhóm, vào / ra nhóm, thẻ Thành viên, Thiết lập, điền thông tin cho nhóm | 03, 08 | ✓ |
 | 4 | Công việc | `cong-viec` | Việc, lịch sử, tiếp nhận, báo xong, sửa / đổi người / xóa, báo cáo tiến độ, nhóm công việc, thống kê, người rời nhóm, việc theo thành viên | 04, 03 | ✓ |
 | 5 | Đăng kí ca, Lịch | `lich` | Đăng kí ca, Lịch (nút Danh sách / Lịch ở danh sách việc, khác bản mẫu), Chốt người, cột Lượt đăng kí · khác bản mẫu: docs 05 | 05 | ✓ |
