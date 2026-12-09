@@ -1,11 +1,14 @@
 /* Hồ sơ Tôi của chính người đang đăng nhập: đọc, đổi họ tên, thêm / sửa / xóa trường và giá trị, đặt giá trị chính.
    Chỉ làm việc với database và luật của shared/; trường / giá trị không thuộc người gọi thì coi như không có (404).
-   Mỗi giá trị kèm các nhóm đang dùng (thông tin thành viên Từ trang Tôi); xóa giá trị / trường thì câu trả lời của nhóm xóa theo (nhóm thành thiếu). */
+   Mỗi giá trị kèm các nhóm đang dùng (thông tin thành viên Từ trang Tôi); xóa giá trị / trường thì câu trả lời của nhóm xóa theo (nhóm thành thiếu).
+   Trường Tệp: giá trị là tệp đã tải lên (POST /files/info), value là tên tệp; thay / xóa thì tệp cũ bị xóa (FilesService.removeUnused). */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   PROFILE_FIELD_MESSAGES,
+  PROFILE_FILE_RULE,
   PROFILE_MESSAGES,
+  infoFileError,
   isSameProfileFieldName,
   maskCccd,
   normalizeProfileValue,
@@ -19,6 +22,7 @@ import {
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
+import { FilesService, sourceFileOf } from '../files/files.service';
 import type { Prisma, ProfileField, User } from '../generated/prisma/client';
 
 /** Đọc trường kèm giá trị theo thứ tự. */
@@ -34,6 +38,7 @@ const withValuesAndUses = (userId: string) =>
     values: {
       orderBy: { position: 'asc' },
       include: {
+        file: true,
         memberInfos: {
           where: { team: { members: { some: { userId } } } },
           select: { team: { select: { id: true, name: true } }, field: { select: { label: true } } },
@@ -45,8 +50,14 @@ const withValuesAndUses = (userId: string) =>
 
 @Injectable()
 export class ProfileService {
-  /** @param prisma  kết nối database */
-  constructor(private readonly prisma: PrismaService) {}
+  /**
+   * @param prisma        kết nối database
+   * @param filesService  nhận tệp tải lên, xóa tệp không còn dùng
+   */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly filesService: FilesService,
+  ) {}
 
   /**
    * Hồ sơ của một người: các trường theo thứ tự, CCCD che.
@@ -68,6 +79,7 @@ export class ProfileService {
             value: masked ? maskCccd(value.value)! : value.value,
             note: value.note,
             masked,
+            file: value.file ? sourceFileOf(value.file) : null,
             usedBy: value.memberInfos.map((use) => ({ teamId: use.team.id, teamName: use.team.name, fieldLabel: use.field.label })),
           };
         }),
@@ -106,20 +118,25 @@ export class ProfileService {
     // Tên không trùng; giá trị đầu tiên (nếu có) đúng theo kiểu
     const fields = await this.prisma.profileField.findMany({ where: { userId } });
     this.assertLabelFree(fields, fieldInput.label);
-    const firstValue = normalizeProfileValue(fieldInput.kind, fieldInput.firstValue ?? '');
+    const isFile = fieldInput.kind === 'file';
+    const firstValue = isFile ? '' : normalizeProfileValue(fieldInput.kind, fieldInput.firstValue ?? '');
     if (firstValue) this.assertValueValid({ kind: fieldInput.kind, fixedKey: null }, firstValue);
 
-    // Ghi ở cuối hồ sơ
+    // Ghi ở cuối hồ sơ; trường Tệp: giá trị đầu tiên là tệp vừa tải lên (nếu có)
     const position = Math.max(-1, ...fields.map((field) => field.position)) + 1;
-    await this.prisma.profileField.create({
-      data: {
-        id: `f-${randomUUID()}`,
-        userId,
-        label: fieldInput.label,
-        kind: fieldInput.kind,
-        position,
-        values: firstValue ? { create: [{ id: `v-${randomUUID()}`, value: firstValue, position: 0 }] } : undefined,
-      },
+    await this.prisma.$transaction(async (transaction) => {
+      const file = isFile && fieldInput.firstFileId ? await this.claimFile(transaction, userId, fieldInput.firstFileId, null) : null;
+      const first = file ? { value: file.name, fileId: file.id } : firstValue ? { value: firstValue } : null;
+      await transaction.profileField.create({
+        data: {
+          id: `f-${randomUUID()}`,
+          userId,
+          label: fieldInput.label,
+          kind: fieldInput.kind,
+          position,
+          values: first ? { create: [{ id: `v-${randomUUID()}`, ...first, position: 0 }] } : undefined,
+        },
+      });
     });
     return this.findProfile(userId);
   }
@@ -156,6 +173,7 @@ export class ProfileService {
     const field = await this.findOwnedField(userId, fieldId);
     if (field.fixedKey) throw new ApiException(422, PROFILE_FIELD_MESSAGES.fixedField);
     await this.prisma.profileField.delete({ where: { id: fieldId } });
+    await this.filesService.removeUnused();
     return this.findProfile(userId);
   }
 
@@ -169,10 +187,11 @@ export class ProfileService {
    */
   async addValue(userId: string, fieldId: string, valueInput: ProfileValueRequest): Promise<MyProfile> {
     const field = await this.findOwnedField(userId, fieldId);
-    const value = normalizeProfileValue(field.kind, valueInput.value);
-    this.assertValueValid(field, value);
-    await this.prisma.profileValue.create({
-      data: { id: `v-${randomUUID()}`, fieldId, value, note: valueInput.note ?? '', position: field.values.length },
+    await this.prisma.$transaction(async (transaction) => {
+      const content = await this.valueContentOf(transaction, userId, field, valueInput, null);
+      await transaction.profileValue.create({
+        data: { id: `v-${randomUUID()}`, fieldId, ...content, note: valueInput.note ?? '', position: field.values.length },
+      });
     });
     return this.findProfile(userId);
   }
@@ -186,10 +205,12 @@ export class ProfileService {
    * @throws            404 không có giá trị · 422 giá trị sai theo kiểu
    */
   async updateValue(userId: string, valueId: string, valueInput: ProfileValueRequest): Promise<MyProfile> {
-    const { field } = await this.findOwnedValue(userId, valueId);
-    const value = normalizeProfileValue(field.kind, valueInput.value);
-    this.assertValueValid(field, value);
-    await this.prisma.profileValue.update({ where: { id: valueId }, data: { value, note: valueInput.note ?? '' } });
+    const { field, value: current } = await this.findOwnedValue(userId, valueId);
+    await this.prisma.$transaction(async (transaction) => {
+      const content = await this.valueContentOf(transaction, userId, field, { ...valueInput, fileId: valueInput.fileId ?? current.fileId ?? undefined }, current.fileId);
+      await transaction.profileValue.update({ where: { id: valueId }, data: { ...content, note: valueInput.note ?? '' } });
+    });
+    await this.filesService.removeUnused();
     return this.findProfile(userId);
   }
 
@@ -206,6 +227,7 @@ export class ProfileService {
       this.prisma.profileValue.delete({ where: { id: valueId } }),
       this.prisma.profileValue.updateMany({ where: { fieldId: field.id, position: { gt: value.position } }, data: { position: { decrement: 1 } } }),
     ]);
+    await this.filesService.removeUnused();
     return this.findProfile(userId);
   }
 
@@ -249,6 +271,49 @@ export class ProfileService {
     const value = await this.prisma.profileValue.findFirst({ where: { id: valueId, field: { userId } }, include: { field: { include: WITH_VALUES } } });
     if (!value) throw new ApiException(404, PROFILE_MESSAGES[404]);
     return { value, field: value.field };
+  }
+
+  /**
+   * Nội dung một giá trị sắp ghi: kiểu gõ chữ thì giá trị đã chuẩn hóa, đã kiểm theo kiểu; trường Tệp thì tệp (nhận tệp, value là tên tệp).
+   * @param transaction    transaction đang ghi
+   * @param userId         id người dùng
+   * @param field          kiểu, trường cố định
+   * @param valueInput     giá trị, id tệp
+   * @param currentFileId  tệp đang có của giá trị (sửa); thêm: null
+   * @returns              value, fileId để ghi
+   * @throws               422 giá trị sai theo kiểu, chưa chọn tệp, tệp không dùng được
+   */
+  private async valueContentOf(
+    transaction: Prisma.TransactionClient,
+    userId: string,
+    field: Pick<ProfileField, 'kind' | 'fixedKey'>,
+    valueInput: ProfileValueRequest,
+    currentFileId: string | null,
+  ): Promise<{ value: string; fileId: string | null }> {
+    if (field.kind !== 'file') {
+      const value = normalizeProfileValue(field.kind, valueInput.value);
+      this.assertValueValid(field, value);
+      return { value, fileId: null };
+    }
+    if (!valueInput.fileId) throw new ApiException(422, PROFILE_FIELD_MESSAGES.fileRequired);
+    const file = await this.claimFile(transaction, userId, valueInput.fileId, currentFileId);
+    return { value: file.name, fileId: file.id };
+  }
+
+  /**
+   * Nhận tệp cho giá trị kiểu Tệp (FilesService.claimInfoFile), tệp mới thì kiểm theo luật trang Tôi (mọi định dạng của nguồn, tối đa 50 MB).
+   * @param transaction    transaction đang ghi
+   * @param userId         id người dùng
+   * @param fileId         id tệp gửi lên
+   * @param currentFileId  tệp đang có của giá trị; chưa có: null
+   * @returns              dòng tệp
+   * @throws               422 tệp không dùng được, sai định dạng, quá cỡ
+   */
+  private async claimFile(transaction: Prisma.TransactionClient, userId: string, fileId: string, currentFileId: string | null) {
+    const { file, isNew } = await this.filesService.claimInfoFile(transaction, fileId, userId, currentFileId);
+    const error = isNew && infoFileError(PROFILE_FILE_RULE, { name: file.name, size: file.sizeBytes });
+    if (error) throw new ApiException(422, error);
+    return file;
   }
 
   /**

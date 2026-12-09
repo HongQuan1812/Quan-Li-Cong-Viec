@@ -2,7 +2,15 @@
    Mọi thành viên xem được (đọc qua GET /teams/:teamId: roles, infoFields); thêm, sửa, xóa cần quyền Sửa thiết lập.
    Thêm / sửa / xóa vai trò, bỏ trường: giao diện chờ 10 giây hoàn tác rồi mới gọi (như bản mẫu). Thêm / sửa trường: lưu ngay. */
 import { z } from 'zod';
-import { TEAM_INFO_FIELD_KINDS, PLACEHOLDER_INFO_FIELD_KINDS, isChoiceInfoKind } from '../aux-schema/teams--info-fields';
+import {
+  DEFAULT_INFO_FILE_ACCEPT,
+  DEFAULT_INFO_FILE_MAX_MB,
+  INFO_FILE_FORMAT_KEYS,
+  INFO_FILE_MAX_MB_LIMIT,
+  PLACEHOLDER_INFO_FIELD_KINDS,
+  TEAM_INFO_FIELD_KINDS,
+  isChoiceInfoKind,
+} from '../aux-schema/teams--info-fields';
 import { TEAM_PERMISSION_IDS } from '../aux-schema/teams--permissions';
 import { INFO_FIELD_RULE_MESSAGES, ROLE_RULE_MESSAGES, cleanInfoFieldOptions } from '../business-rules/teams--settings';
 
@@ -61,12 +69,16 @@ export const TeamInfoFieldSchema = z.object({
   placeholder: z.string(),
   /** các lựa chọn (Chọn một / Chọn nhiều); kiểu khác: [] */
   options: z.array(z.string()),
+  /** Tệp: các định dạng nhận; kiểu khác: [] */
+  accept: z.array(z.enum(INFO_FILE_FORMAT_KEYS)),
+  /** Tệp: dung lượng tối đa mỗi tệp (MB); kiểu khác: mặc định 10 */
+  maxMB: z.number().int(),
   /** số người đã điền trường này (thành viên, người đang xin vào); có người điền thì không đổi kiểu được */
   answerCount: z.number().int().min(0),
 });
 export type TeamInfoField = z.infer<typeof TeamInfoFieldSchema>;
 
-/** Body của POST / PUT trường (form Thêm / Sửa trường). Máy chủ chỉ giữ cài đặt hợp với kiểu (chữ gợi ý, các lựa chọn). */
+/** Body của POST / PUT trường (form Thêm / Sửa trường). Máy chủ chỉ giữ cài đặt hợp với kiểu (chữ gợi ý, các lựa chọn, định dạng và dung lượng tệp). */
 export const TeamInfoFieldRequestSchema = z
   .object({
     label: z.string().trim().min(1, INFO_FIELD_RULE_MESSAGES.labelRequired),
@@ -75,10 +87,17 @@ export const TeamInfoFieldRequestSchema = z
     help: z.string().trim(),
     placeholder: z.string().trim(),
     options: z.array(z.string()),
+    accept: z.array(z.enum(INFO_FILE_FORMAT_KEYS)).default([...DEFAULT_INFO_FILE_ACCEPT]),
+    maxMB: z.number().default(DEFAULT_INFO_FILE_MAX_MB),
   })
   .superRefine((fieldInput, context) => {
-    // Tệp: chưa có chỗ lưu tệp tải lên
-    if (fieldInput.kind === 'file') context.addIssue({ code: 'custom', path: ['kind'], message: INFO_FIELD_RULE_MESSAGES.kindUnavailable });
+    // Tệp: ít nhất một định dạng, dung lượng từ 1 đến 50 MB
+    if (fieldInput.kind === 'file') {
+      if (!fieldInput.accept.length) context.addIssue({ code: 'custom', path: ['accept'], message: INFO_FIELD_RULE_MESSAGES.acceptMin });
+      if (!Number.isInteger(fieldInput.maxMB) || fieldInput.maxMB < 1 || fieldInput.maxMB > INFO_FILE_MAX_MB_LIMIT) {
+        context.addIssue({ code: 'custom', path: ['maxMB'], message: INFO_FIELD_RULE_MESSAGES.maxMbRange });
+      }
+    }
 
     // Chọn một / Chọn nhiều: ít nhất 2 lựa chọn, không có dấu phẩy (Chọn nhiều lưu nối bằng dấu phẩy)
     if (!isChoiceInfoKind(fieldInput.kind)) return;
@@ -90,6 +109,9 @@ export const TeamInfoFieldRequestSchema = z
     ...fieldInput,
     placeholder: PLACEHOLDER_INFO_FIELD_KINDS.includes(fieldInput.kind) ? fieldInput.placeholder : '',
     options: isChoiceInfoKind(fieldInput.kind) ? cleanInfoFieldOptions(fieldInput.options) : [],
+    // Tệp: định dạng theo thứ tự cố định, bỏ trùng
+    accept: fieldInput.kind === 'file' ? INFO_FILE_FORMAT_KEYS.filter((format) => fieldInput.accept.includes(format)) : [],
+    maxMB: fieldInput.kind === 'file' ? fieldInput.maxMB : DEFAULT_INFO_FILE_MAX_MB,
   }));
 export type TeamInfoFieldRequest = z.input<typeof TeamInfoFieldRequestSchema>;
 

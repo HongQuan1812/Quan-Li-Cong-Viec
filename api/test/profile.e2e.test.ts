@@ -67,7 +67,7 @@ describe('profile', () => {
     expect(invalid.body.message).toBe(VALIDATION_MESSAGES.fullName);
   });
 
-  it('thêm trường: kèm giá trị đầu tiên; tên trùng (cùng ý) 422; giá trị sai kiểu 422; kiểu Tệp chưa dùng được', async () => {
+  it('thêm trường: kèm giá trị đầu tiên; tên trùng (cùng ý) 422; giá trị sai kiểu 422; trường Tệp chưa có tệp thì chưa có giá trị', async () => {
     const { cookie } = await newUser();
     const added = profileOf((await call(cookie, 'post', '/fields').send({ label: 'Số tài khoản', kind: 'number', firstValue: '0071 000.123' }).expect(200)).body);
     expect(added.fields.at(-1)).toMatchObject({ label: 'Số tài khoản', kind: 'number', fixedKey: null, values: [{ value: '0071000123', note: '' }] });
@@ -76,8 +76,8 @@ describe('profile', () => {
     expect(duplicate.body.message).toBe(PROFILE_FIELD_MESSAGES.duplicateLabel);
     const wrongValue = await call(cookie, 'post', '/fields').send({ label: 'Email công việc', kind: 'email', firstValue: 'khong-phai-email' }).expect(422);
     expect(wrongValue.body.message).toBe(VALIDATION_MESSAGES.email);
-    const fileKind = await call(cookie, 'post', '/fields').send({ label: 'Ảnh', kind: 'file' }).expect(422);
-    expect(fileKind.body.message).toBe(PROFILE_FIELD_MESSAGES.kindUnavailable);
+    const fileKind = profileOf((await call(cookie, 'post', '/fields').send({ label: 'Ảnh', kind: 'file' }).expect(200)).body);
+    expect(fileKind.fields.at(-1)).toMatchObject({ label: 'Ảnh', kind: 'file', values: [] });
   });
 
   it('sửa trường: đổi tên được; đã có giá trị thì không đổi kiểu; trường cố định không đổi tên, không xóa', async () => {

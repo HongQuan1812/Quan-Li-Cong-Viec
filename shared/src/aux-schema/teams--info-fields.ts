@@ -33,6 +33,22 @@ export const isChoiceInfoKind = (kind: TeamInfoFieldKind): kind is (typeof TEAM_
  */
 export const profileKindOfInfoField = (kind: TeamInfoFieldKind): ProfileFieldKind => (isChoiceInfoKind(kind) ? 'text' : kind);
 
+/** Các nhóm định dạng một trường Tệp của nhóm cho chọn (FILE_FORMAT_GROUPS của bản mẫu): mã, tên hiện, các đuôi tệp. */
+export const INFO_FILE_FORMATS = [
+  { key: 'pdf', label: 'PDF', extensions: ['pdf'] },
+  { key: 'image', label: 'Ảnh PNG, JPG', extensions: ['png', 'jpg', 'jpeg'] },
+  { key: 'word', label: 'Word', extensions: ['doc', 'docx'] },
+  { key: 'excel', label: 'Excel', extensions: ['xls', 'xlsx'] },
+  { key: 'audio', label: 'Ghi âm', extensions: ['mp3', 'm4a', 'wav'] },
+] as const;
+export const INFO_FILE_FORMAT_KEYS = ['pdf', 'image', 'word', 'excel', 'audio'] as const;
+export type InfoFileFormat = (typeof INFO_FILE_FORMAT_KEYS)[number];
+
+/** Trường Tệp: định dạng mặc định, dung lượng mỗi tệp (MB) mặc định và tối đa. */
+export const DEFAULT_INFO_FILE_ACCEPT: readonly InfoFileFormat[] = ['pdf', 'image'];
+export const DEFAULT_INFO_FILE_MAX_MB = 10;
+export const INFO_FILE_MAX_MB_LIMIT = 50;
+
 /** Nguồn giá trị khi điền thông tin cho nhóm: Tự điền (chỉ cho nhóm này) · Từ trang Tôi (nối tới một giá trị trong hồ sơ). */
 export const MEMBER_INFO_SOURCES = ['own', 'profile'] as const;
 export type MemberInfoSource = (typeof MEMBER_INFO_SOURCES)[number];

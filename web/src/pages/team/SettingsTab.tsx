@@ -1,13 +1,14 @@
 /* Thẻ Thiết lập của nhóm (theo roles.js của bản mẫu, docs 08): mọi thành viên xem được; thêm, sửa, xóa cần quyền Sửa thiết lập.
    Khung Danh sách vai trò: bảng Vai trò · Quyền · Số người (tìm, Sắp xếp, Lọc, phân trang trong trình duyệt), Sửa / Xóa (vai trò còn người,
    vai trò cuối cùng: Xóa khóa kèm lí do). Thêm, sửa, xóa vai trò chờ 10 giây hoàn tác.
-   Khung Thông tin thành viên phải cung cấp: Họ tên, Email luôn có; các trường của nhóm (kiểu, mô tả, các lựa chọn, Bắt buộc), sửa / bỏ.
+   Khung Thông tin thành viên phải cung cấp: Họ tên, Email luôn có; các trường của nhóm (kiểu, định dạng và dung lượng tệp, mô tả, các lựa chọn, Bắt buộc), sửa / bỏ.
    Thêm, sửa trường lưu ngay, xong thì báo số thành viên đang thiếu thông tin; bỏ trường chờ 10 giây hoàn tác. */
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   TEAM_INFO_FIELD_KIND_LABEL,
   TEAM_PERMISSION_LABEL,
   canEditTeamSettings,
+  infoFileHint,
   roleRemoveBlock,
   type Team,
   type TeamInfoField,
@@ -332,6 +333,7 @@ function InfoFieldRow({ teamId, field, canEdit, onEdit, onRemove }: { teamId: st
       sub={
         <>
           <span>{TEAM_INFO_FIELD_KIND_LABEL[field.kind]}</span>
+          {field.kind === 'file' && <span>{infoFileHint({ accept: field.accept, maxMB: field.maxMB })}</span>}
           {field.help && <span>{field.help}</span>}
           {field.options.length > 0 && (
             <span className={styles.chips}>

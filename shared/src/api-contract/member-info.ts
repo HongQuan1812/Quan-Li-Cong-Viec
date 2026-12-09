@@ -3,6 +3,7 @@
    Lưu ngay (docs 09: điền thông tin không chờ 10 giây). Thông tin người khác không ai sửa được. Điền để vào nhóm: gửi kèm POST /teams/:teamId/join. */
 import { z } from 'zod';
 import { MEMBER_INFO_SOURCES } from '../aux-schema/teams--info-fields';
+import { SourceFileSchema } from './files';
 import { TeamInfoFieldSchema } from './team-settings';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -36,6 +37,8 @@ export const MemberInfoAnswerSchema = z.object({
   note: z.string(),
   /** true: value là CCCD đã che */
   masked: z.boolean(),
+  /** trường Tệp: tệp (value là tên tệp); kiểu khác: null */
+  file: SourceFileSchema.nullable(),
   /** nguồn giá trị; thông tin người khác: null (chỉ chính chủ biết lấy từ đâu) */
   source: z.enum(MEMBER_INFO_SOURCES).nullable(),
   /** Từ trang Tôi (thông tin của mình): trường, giá trị trong hồ sơ; còn lại null */
@@ -61,9 +64,10 @@ export const MemberInfoSheetSchema = z.object({
 });
 export type MemberInfoSheet = z.infer<typeof MemberInfoSheetSchema>;
 
-/** Câu trả lời gửi lên cho một trường: tự điền (máy chủ kiểm theo kiểu) · từ trang Tôi (id giá trị trong hồ sơ của mình). */
+/** Câu trả lời gửi lên cho một trường: tự điền (máy chủ kiểm theo kiểu) · từ trang Tôi (id giá trị trong hồ sơ của mình).
+    Tự điền trường Tệp: fileId là tệp vừa tải lên (POST /files/info) hoặc tệp đang nộp cho trường này; value bỏ qua. */
 export const MemberInfoAnswerInputSchema = z.discriminatedUnion('source', [
-  z.object({ source: z.literal('own'), value: z.string() }),
+  z.object({ source: z.literal('own'), value: z.string(), fileId: z.string().min(1).optional() }),
   z.object({ source: z.literal('profile'), profileValueId: z.string().min(1) }),
 ]);
 export type MemberInfoAnswerInput = z.infer<typeof MemberInfoAnswerInputSchema>;

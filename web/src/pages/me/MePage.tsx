@@ -33,6 +33,7 @@ import { ProfileValueDialog } from '../../features/profile/ProfileValueDialog';
 import { useUndoable } from '../../features/undo/UndoProvider';
 import { FLASH_CLASS, flash, useFlashing } from '../../lib/flash';
 import { formatInfoValue } from '../../lib/format';
+import { InfoFileName } from '../../features/profile/InfoFileView';
 import pageStyles from '../../styles/page.module.css';
 import styles from './MePage.module.css';
 import { MyTeamsSection } from './MyTeamsSection';
@@ -372,7 +373,9 @@ function ValueRow({
         </button>
       )}
       <div className={styles.valueMain}>
-        <span className={styles.valueText}>{formatInfoValue(field.kind, revealedValue ?? value.value, value.masked && !revealedValue)}</span>
+        <span className={styles.valueText}>
+          {value.file ? <InfoFileName file={value.file} /> : formatInfoValue(field.kind, revealedValue ?? value.value, value.masked && !revealedValue)}
+        </span>
         {value.note && <span className={styles.chip}>{value.note}</span>}
         {pendingDelete && <span className={styles.pendingLabel}>Đang chờ xóa</span>}
       </div>

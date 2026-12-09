@@ -1,7 +1,7 @@
-/* Hook gọi API tệp (files.ts của Cổng xử lí đơn): nội dung tệp đã lưu ở máy chủ, để xem trong trình xem, tải về. */
-import { useQuery } from '@tanstack/react-query';
-import { fileContentPath } from '@qlcv/shared';
-import { fetchFile } from './client';
+/* Hook gọi API tệp (files.ts của Cổng xử lí đơn): nội dung tệp đã lưu ở máy chủ, để xem trong trình xem, tải về; tải lên tệp của trường kiểu Tệp. */
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ENDPOINTS, fileContentPath, type SourceFile } from '@qlcv/shared';
+import { apiFetch, fetchFile } from './client';
 
 /**
  * Nội dung một tệp đã lưu ở máy chủ. Chỉ tải khi trình xem đang mở.
@@ -17,3 +17,13 @@ export function useFileContent(fileId: string, enabled: boolean) {
     gcTime: 0, // không giữ nội dung tệp (có thể lớn) sau khi đóng trình xem
   });
 }
+
+/** Tải lên một tệp cho trường kiểu Tệp (trang Tôi, điền thông tin cho nhóm); lưu giá trị / câu trả lời thì gửi id tệp. */
+export const useUploadInfoFile = () =>
+  useMutation({
+    mutationFn: (file: File) => {
+      const body = new FormData();
+      body.append('file', file);
+      return apiFetch<SourceFile>(ENDPOINTS.files.infoUpload, { method: 'POST', body });
+    },
+  });

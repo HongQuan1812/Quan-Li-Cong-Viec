@@ -27,6 +27,7 @@ import {
 import { ApiException } from '../common/api-exception';
 import { findListPage, sortByIds, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
+import { FilesService } from '../files/files.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { sendBackToPending } from '../tasks/workflow.service';
@@ -56,6 +57,7 @@ export class MembershipsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly memberInfoService: MemberInfoService,
+    private readonly filesService: FilesService,
   ) {}
 
   /* ---------- Phía người dùng: Nhóm của tôi ---------- */
@@ -96,7 +98,7 @@ export class MembershipsService {
    * @throws           404 nhóm không có, nhóm cá nhân, nhóm riêng tư mà không được mời · 409 đã ở nhóm, đã xin vào · 422 thông tin sai, thiếu trường bắt buộc
    */
   async join(teamId: string, userId: string, infoInput: SaveMemberInfoRequest): Promise<JoinTeamResponse> {
-    return this.prisma.$transaction(async (transaction) => {
+    return this.writeThenCleanFiles(async (transaction) => {
       // Nhóm, việc chờ của mình ở nhóm đó
       const team = await transaction.team.findUnique({ where: { id: teamId }, include: { roles: { orderBy: { position: 'asc' } } } });
       if (!team || team.personal) throw new ApiException(404, MEMBERSHIP_MESSAGES.cannotJoin);
@@ -130,7 +132,7 @@ export class MembershipsService {
    * @throws        404 không có việc chờ nào
    */
   async withdrawMyRequest(teamId: string, userId: string): Promise<void> {
-    await this.prisma.$transaction(async (transaction) => {
+    await this.writeThenCleanFiles(async (transaction) => {
       const request = await transaction.membershipRequest.findUnique({ where: { teamId_userId: { teamId, userId } } });
       if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
       await transaction.membershipRequest.delete({ where: { id: request.id } });
@@ -148,7 +150,7 @@ export class MembershipsService {
    * @throws        422 chủ nhóm, người quản lí cuối cùng · 409 đã gửi yêu cầu rời
    */
   async leave(teamId: string, userId: string, access: TeamAccess): Promise<LeaveTeamResponse> {
-    return this.prisma.$transaction(async (transaction) => {
+    return this.writeThenCleanFiles(async (transaction) => {
       const block = memberBlock({ isOwner: access.isOwner, isManager: canManageTeam(access) }, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.leave[block]);
       const team = await transaction.team.findUniqueOrThrow({ where: { id: teamId } });
@@ -226,7 +228,7 @@ export class MembershipsService {
    * @throws           404 yêu cầu không còn (hoặc là lời mời) · 422 người xin rời là chủ nhóm / người quản lí cuối cùng
    */
   async approve(teamId: string, requestId: string): Promise<void> {
-    await this.prisma.$transaction(async (transaction) => {
+    await this.writeThenCleanFiles(async (transaction) => {
       const request = await transaction.membershipRequest.findFirst({ where: { id: requestId, teamId, kind: { in: ['join', 'leave'] } }, include: REQUEST_INCLUDE });
       if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
       await transaction.membershipRequest.delete({ where: { id: request.id } });
@@ -256,7 +258,7 @@ export class MembershipsService {
     const request = await this.prisma.membershipRequest.findFirst({ where: { id: requestId, teamId } });
     if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
     if (!canApproveMembers(access) && !(request.kind === 'invite' && request.invitedById === userId)) throw new ApiException(403, MEMBERSHIP_MESSAGES.onlyOwnInvites);
-    await this.prisma.$transaction(async (transaction) => {
+    await this.writeThenCleanFiles(async (transaction) => {
       await transaction.membershipRequest.delete({ where: { id: request.id } });
       // Từ chối yêu cầu vào: bỏ thông tin người đó đã gửi kèm
       if (request.kind === 'join') await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
@@ -270,7 +272,7 @@ export class MembershipsService {
    * @throws        404 người đó không ở nhóm · 422 chủ nhóm, người quản lí cuối cùng
    */
   async removeMember(teamId: string, userId: string): Promise<void> {
-    await this.prisma.$transaction(async (transaction) => {
+    await this.writeThenCleanFiles(async (transaction) => {
       if (!(await transaction.member.findUnique({ where: { teamId_userId: { teamId, userId } } }))) throw new ApiException(404, MEMBERSHIP_MESSAGES.notMember);
       const block = await this.blockOf(transaction, teamId, userId, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.remove[block]);
@@ -282,6 +284,17 @@ export class MembershipsService {
   }
 
   /* ---------- Phần dùng chung ---------- */
+
+  /**
+   * Ghi trong một transaction rồi xóa tệp không còn dùng (tệp tự điền của thông tin vừa bị xóa / thay: rời nhóm, bị bỏ, yêu cầu vào bị từ chối…).
+   * @param write  phần ghi
+   * @returns      giá trị write trả về
+   */
+  private async writeThenCleanFiles<Result>(write: (transaction: Database) => Promise<Result>): Promise<Result> {
+    const result = await this.prisma.$transaction(write);
+    await this.filesService.removeUnused();
+    return result;
+  }
 
   /**
    * Việc chờ theo hợp đồng.

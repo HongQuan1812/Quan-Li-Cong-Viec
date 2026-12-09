@@ -1,13 +1,18 @@
-/* HỢP ĐỒNG nhóm API tệp (files.ts của Cổng xử lí đơn): lấy nội dung một tệp đã lưu ở máy chủ, để xem, tải về.
-   Tải tệp lên đi chung với nguồn (sources.ts), không có API riêng. Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
+/* HỢP ĐỒNG nhóm API tệp (files.ts của Cổng xử lí đơn): lấy nội dung một tệp đã lưu ở máy chủ, để xem, tải về; tải lên tệp của trường kiểu Tệp.
+   Tệp của nguồn, tổ hợp tải lên đi chung với nguồn (sources.ts), tổ hợp (source-groups.ts). Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
 import { z } from 'zod';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
 export const FILE_ENDPOINTS = {
   /** GET → nội dung tệp (không phải JSON): Content-Type theo đuôi tệp, tên tệp trong Content-Disposition.
-      Xem được khi xem được nguồn chứa tệp gốc, tổ hợp chứa tệp riêng (xem được tổ hợp thì xem được tệp gốc của nguồn trong tổ hợp). Không có tệp, không được xem, hoặc mất tệp trên máy chủ: 404 */
+      Xem được khi xem được nguồn chứa tệp gốc, tổ hợp chứa tệp riêng (xem được tổ hợp thì xem được tệp gốc của nguồn trong tổ hợp);
+      tệp của trường kiểu Tệp: chính chủ, người xem được thông tin của người đó ở nhóm đang dùng tệp; tệp vừa tải lên chưa lưu vào đâu: người tải lên.
+      Không có tệp, không được xem, hoặc mất tệp trên máy chủ: 404 */
   content: '/files/:fileId',
+  /** POST multipart (phần 'file') → SourceFile (201): tải lên tệp cho trường kiểu Tệp (trang Tôi, điền thông tin cho nhóm), mọi định dạng của nguồn, tối đa 50 MB.
+      Gửi id tệp khi lưu giá trị / câu trả lời; tệp chưa lưu vào đâu sau 1 giờ thì máy chủ xóa */
+  infoUpload: '/files/info',
 } as const;
 
 /**
@@ -26,6 +31,10 @@ export const FILE_MESSAGES = {
   notFound: 'Không có tệp này, hoặc bạn không có quyền xem.',
   /** GET /files/:fileId khi tệp đã mất trên máy chủ (404) */
   missing: 'Không còn tệp trên máy chủ.',
+  /** POST /files/info không có tệp (422) */
+  uploadMissing: 'Chọn tệp.',
+  /** Lưu giá trị / câu trả lời với id tệp không phải tệp mình vừa tải lên, hoặc tệp đã bị xóa vì quá 1 giờ (422) */
+  uploadGone: 'Tệp đã chọn không còn, chọn lại tệp.',
 } as const;
 
 /** Tệp gốc của nguồn. Mất tệp, Tệp đã sửa máy chủ biết khi đọc tệp (docs 06, mục Mất tệp, tệp đã sửa). */

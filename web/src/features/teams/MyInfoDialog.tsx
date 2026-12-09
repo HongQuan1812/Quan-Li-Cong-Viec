@@ -3,14 +3,17 @@
    - gate: trang nhóm bị chặn vì còn thiếu trường bắt buộc: "Nhóm cần thông tin của bạn", Để sau (ra khỏi trang nhóm) · Lưu thông tin;
    - join: nhận lời mời / tham gia nhóm có yêu cầu thông tin: Tham gia / Gửi yêu cầu (gửi kèm, đóng hộp là không vào).
    Mỗi trường chọn nguồn giá trị: Tự điền (ô nhập theo kiểu, chỉ lưu cho nhóm này) · Từ trang Tôi (chọn một giá trị cùng kiểu trong hồ sơ;
-   + Thêm giá trị mới / + Tạo trường mới mở hộp của trang Tôi chồng lên, lưu xong chọn sẵn). Lần đầu điền thì gợi ý giá trị từ trang Tôi. Lưu ngay. */
+   + Thêm giá trị mới / + Tạo trường mới mở hộp của trang Tôi chồng lên, lưu xong chọn sẵn). Lần đầu điền thì gợi ý giá trị từ trang Tôi. Lưu ngay.
+   Trường Tệp: tự điền là chọn tệp (tải lên ngay, theo định dạng, dung lượng của trường); từ trang Tôi chỉ hiện tệp hợp. */
 import { useState, type FormEvent } from 'react';
 import {
   MEMBER_INFO_MESSAGES,
   MEMBER_INFO_RULE_MESSAGES,
+  PROFILE_FIELD_MESSAGES,
   TEAM_INFO_FIELD_KIND_LABEL,
   fitsInfoField,
   infoAnswerError,
+  infoFileError,
   isChoiceInfoKind,
   isSimilarFieldName,
   normalizeInfoAnswer,
@@ -21,6 +24,7 @@ import {
   type MyProfile,
   type ProfileField,
   type SaveMemberInfoRequest,
+  type SourceFile,
   type TeamInfoField,
 } from '@qlcv/shared';
 import { useMyMemberInfo, useSaveMyMemberInfo } from '../../api/memberInfo';
@@ -58,6 +62,8 @@ interface DraftAnswer {
   source: MemberInfoSource;
   /** Tự điền: giá trị đang gõ / chọn */
   ownValue: string;
+  /** Tự điền trường Tệp: tệp đang chọn (đã tải lên); chưa có: null */
+  ownFile: SourceFile | null;
   /** Từ trang Tôi: id giá trị đang chọn; '' = chưa chọn */
   profileValueId: string;
   /** đang là gợi ý từ trang Tôi (chưa điền lần nào) */
@@ -116,10 +122,16 @@ function initialDrafts(sheet: MemberInfoSheet): Record<string, DraftAnswer> {
       const answer = sheet.answers[field.id];
       const suggestion = sheet.suggestions[field.id];
       const draft: DraftAnswer = answer
-        ? { source: answer.source ?? 'own', ownValue: answer.source === 'own' ? answer.value : '', profileValueId: answer.profileValueId ?? '', suggested: false }
+        ? {
+            source: answer.source ?? 'own',
+            ownValue: answer.source === 'own' ? answer.value : '',
+            ownFile: answer.source === 'own' ? answer.file : null,
+            profileValueId: answer.profileValueId ?? '',
+            suggested: false,
+          }
         : suggestion
-          ? { source: 'profile', ownValue: '', profileValueId: suggestion.profileValueId, suggested: true }
-          : { source: 'own', ownValue: '', profileValueId: '', suggested: false };
+          ? { source: 'profile', ownValue: '', ownFile: null, profileValueId: suggestion.profileValueId, suggested: true }
+          : { source: 'own', ownValue: '', ownFile: null, profileValueId: '', suggested: false };
       return [field.id, draft];
     }),
   );
@@ -209,6 +221,12 @@ function InfoForm({
         else if (field.required) found[field.id] = MEMBER_INFO_RULE_MESSAGES.pickValue;
         continue;
       }
+      // Tự điền trường Tệp: gửi id tệp (đã kiểm lúc chọn); bỏ trống thì bỏ, trừ trường bắt buộc
+      if (field.kind === 'file') {
+        if (draft.ownFile) answers[field.id] = { source: 'own', value: '', fileId: draft.ownFile.id };
+        else if (field.required) found[field.id] = PROFILE_FIELD_MESSAGES.fileRequired;
+        continue;
+      }
       // Tự điền: bỏ trống thì bỏ (trừ trường bắt buộc); có thì kiểm theo kiểu
       const value = normalizeInfoAnswer(field, draft.ownValue);
       const error = value || field.required ? infoAnswerError(field, value) : null;
@@ -285,6 +303,7 @@ function InfoForm({
                 profile={profile}
                 disabled={busy}
                 onDraftChange={(changes) => updateDraft(field.id, changes)}
+                onError={(message) => setErrors((current) => ({ ...current, [field.id]: message ?? '' }))}
                 onPick={(picked) => pickProfileValue(field, picked)}
               />
             ))}
@@ -330,6 +349,7 @@ function InfoForm({
  * @param profile        hồ sơ của mình
  * @param disabled       đang lưu
  * @param onDraftChange  đổi câu đang soạn
+ * @param onError        báo lỗi của trường (chọn tệp sai định dạng, quá cỡ, tải lên lỗi); null = bỏ lỗi
  * @param onPick         chọn ở ô giá trị từ trang Tôi
  * @returns              khối câu hỏi
  */
@@ -340,6 +360,7 @@ function EditQuestion({
   profile,
   disabled,
   onDraftChange,
+  onError,
   onPick,
 }: {
   field: TeamInfoField;
@@ -348,14 +369,17 @@ function EditQuestion({
   profile: MyProfile;
   disabled: boolean;
   onDraftChange: (changes: Partial<DraftAnswer>) => void;
+  onError: (message: string | null) => void;
   onPick: (picked: string) => void;
 }) {
-  // Trường cùng kiểu trong hồ sơ: các giá trị dùng được (câu chọn: chữ trùng lựa chọn); thêm giá trị được vào trường cùng kiểu (câu chọn: chỉ trường cùng tên)
+  // Trường cùng kiểu trong hồ sơ: các giá trị dùng được (câu chọn: chữ trùng lựa chọn; tệp: hợp định dạng, dung lượng); thêm giá trị được vào trường cùng kiểu (câu chọn: chỉ trường cùng tên)
   const sameKind = profile.fields.filter((profileField) => profileField.kind === profileKindOfInfoField(field.kind));
+  const usable = (value: MyProfile['fields'][number]['values'][number]) =>
+    field.kind === 'file' ? !!value.file && !infoFileError({ accept: field.accept, maxMB: field.maxMB }, value.file) : fitsInfoField(field, value.value);
   const groups = sameKind
     .map((profileField) => ({
       profileField,
-      values: profileField.values.filter((value) => fitsInfoField(field, value.value)),
+      values: profileField.values.filter(usable),
       addable: !isChoiceInfoKind(field.kind) || isSimilarFieldName(profileField.label, field.label),
     }))
     .filter((group) => group.values.length > 0 || group.addable);
@@ -403,7 +427,14 @@ function EditQuestion({
           ]}
         />
       ) : (
-        <InfoAnswerInput field={field} name={`answer-${field.id}`} value={draft.ownValue} onChange={(ownValue) => onDraftChange({ ownValue })} invalid={!!error} />
+        <InfoAnswerInput
+          field={field}
+          name={`answer-${field.id}`}
+          value={draft.ownValue}
+          onChange={(ownValue) => onDraftChange({ ownValue })}
+          invalid={!!error}
+          fileInput={{ file: draft.ownFile, onFileChange: (ownFile) => onDraftChange({ ownFile }), onFileError: onError }}
+        />
       )}
 
       {error && (

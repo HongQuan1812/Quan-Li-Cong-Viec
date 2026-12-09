@@ -254,6 +254,8 @@ export class TeamsService {
       return removedFiles;
     });
     await Promise.all(files.map((file) => this.filesService.removeStored(file)));
+    // Tệp tự điền của thông tin thành viên (xóa theo nhóm)
+    await this.filesService.removeUnused();
   }
 
   /**

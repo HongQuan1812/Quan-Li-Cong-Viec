@@ -1,11 +1,13 @@
 /* Hộp "Thêm giá trị" / "Sửa giá trị" của một trường ở trang Tôi (như openInfoValueForm của bản mẫu):
    giá trị (bắt buộc, kiểm theo kiểu), nhãn ngắn (vd Cá nhân, Công việc; không bắt buộc); sửa giá trị nhóm đang dùng thì ghi các nhóm đó. Lưu ngay.
-   Sửa giá trị CCCD: tải số đầy đủ trước để điền sẵn (hồ sơ chỉ có số đã che).
+   Sửa giá trị CCCD: tải số đầy đủ trước để điền sẵn (hồ sơ chỉ có số đã che). Trường Tệp: chọn tệp (tải lên ngay), sửa thì thay tệp.
    Mở từ hộp điền thông tin cho nhóm (+ Thêm giá trị mới): nhập như câu hỏi của nhóm (câu chọn hiện các lựa chọn), lưu xong báo hồ sơ mới. */
 import { useState, type FormEvent } from 'react';
 import {
+  PROFILE_FIELD_MESSAGES,
   PROFILE_MESSAGES,
   infoAnswerError,
+  infoFileError,
   isChoiceInfoKind,
   normalizeInfoAnswer,
   normalizeProfileValue,
@@ -13,6 +15,7 @@ import {
   type MyProfile,
   type ProfileField,
   type ProfileValue,
+  type SourceFile,
   type TeamInfoField,
 } from '@qlcv/shared';
 import { useAddProfileValue, useMyCccds, useUpdateProfileValue } from '../../api/profile';
@@ -87,6 +90,8 @@ function ValueForm({
   const addValue = useAddProfileValue();
   const updateValue = useUpdateProfileValue();
   const [text, setText] = useState(initialValue);
+  const [file, setFile] = useState<SourceFile | null>(value?.file ?? null);
+  const isFile = field.kind === 'file';
   const [note, setNote] = useState(value?.note ?? '');
   const [error, setError] = useState<string | null>(null);
   const saving = addValue.isPending || updateValue.isPending;
@@ -97,13 +102,17 @@ function ValueForm({
    */
   async function submit(event: FormEvent) {
     event.preventDefault();
-    // Thêm từ hộp điền cho nhóm: kiểm như câu hỏi của nhóm trước (câu chọn: phải trùng lựa chọn), rồi theo kiểu của trường
+    // Thêm từ hộp điền cho nhóm: kiểm như câu hỏi của nhóm trước (câu chọn: phải trùng lựa chọn; tệp: định dạng, dung lượng của trường), rồi theo kiểu của trường
     const valueText = teamField ? normalizeInfoAnswer(teamField, text) : text;
-    const found = (teamField && infoAnswerError(teamField, valueText)) || profileValueError(field, normalizeProfileValue(field.kind, valueText));
-    setError(found);
+    const found = isFile
+      ? file
+        ? teamField && infoFileError({ accept: teamField.accept, maxMB: teamField.maxMB }, file)
+        : PROFILE_FIELD_MESSAGES.fileRequired
+      : (teamField && infoAnswerError(teamField, valueText)) || profileValueError(field, normalizeProfileValue(field.kind, valueText));
+    setError(found || null);
     if (found) return;
     try {
-      const valueInput = { value: valueText, note };
+      const valueInput = isFile ? { value: '', note, fileId: file!.id } : { value: valueText, note };
       let profile: MyProfile;
       if (value) {
         profile = await updateValue.mutateAsync({ valueId: value.id, valueInput });
@@ -119,13 +128,23 @@ function ValueForm({
     }
   }
 
+  // Ô kiểu Tệp: chọn tệp thì bỏ lỗi
+  const fileInput = {
+    file,
+    onFileChange: (nextFile: SourceFile | null) => {
+      setFile(nextFile);
+      setError(null);
+    },
+    onFileError: setError,
+  };
+
   return (
     <Form className={styles.form} onSubmit={submit}>
-      <Field label={field.label} required error={error ?? undefined} tag={teamField && isChoiceInfoKind(teamField.kind) ? 'div' : 'label'}>
+      <Field label={field.label} required error={error ?? undefined} tag={isFile || (teamField && isChoiceInfoKind(teamField.kind)) ? 'div' : 'label'}>
         {teamField ? (
-          <InfoAnswerInput field={teamField} name="profile-value" value={text} onChange={setText} invalid={!!error} autoFocus />
+          <InfoAnswerInput field={teamField} name="profile-value" value={text} onChange={setText} invalid={!!error} autoFocus fileInput={fileInput} />
         ) : (
-          <ProfileValueInput kind={field.kind} value={text} onChange={setText} invalid={!!error} autoFocus />
+          <ProfileValueInput kind={field.kind} value={text} onChange={setText} invalid={!!error} autoFocus fileInput={fileInput} />
         )}
       </Field>
       <Field label="Nhãn" hint="Không bắt buộc. Phân biệt khi trường có nhiều giá trị.">

@@ -1,7 +1,17 @@
 /* Ô nhập một giá trị của hồ sơ, theo kiểu trường (như infoInput của bản mẫu):
-   Trả lời dài: ô nhiều dòng · Ngày: ô dd/mm/yyyy · Số điện thoại, Chuỗi số: bàn phím số · Số: bàn phím số thập phân · Email: ô email. */
-import type { ProfileFieldKind } from '@qlcv/shared';
+   Trả lời dài: ô nhiều dòng · Ngày: ô dd/mm/yyyy · Số điện thoại, Chuỗi số: bàn phím số · Số: bàn phím số thập phân · Email: ô email ·
+   Tệp: khung chọn tệp, tải lên ngay (InfoFilePicker). */
+import { PROFILE_FILE_RULE, type InfoFileRule, type ProfileFieldKind, type SourceFile } from '@qlcv/shared';
 import { DateInput } from '../../components/DateInput';
+import { InfoFilePicker } from './InfoFilePicker';
+
+/** Ô kiểu Tệp: tệp đang chọn, đổi tệp, báo lỗi, định dạng / dung lượng nhận (không có: luật của trang Tôi). */
+export interface InfoFileInputProps {
+  file: SourceFile | null;
+  onFileChange: (file: SourceFile | null) => void;
+  onFileError: (message: string | null) => void;
+  fileRule?: InfoFileRule;
+}
 
 /** Chữ gợi ý trong ô, theo kiểu. */
 const PLACEHOLDER: Partial<Record<ProfileFieldKind, string>> = {
@@ -19,6 +29,7 @@ const PLACEHOLDER: Partial<Record<ProfileFieldKind, string>> = {
  * @param invalid    đang báo lỗi (viền đỏ)
  * @param autoFocus  đưa con trỏ vào ô khi mở hộp
  * @param placeholder  chữ gợi ý riêng (vd của trường nhóm); bỏ trống thì theo kiểu
+ * @param fileInput  kiểu Tệp: xem InfoFileInputProps
  * @returns          ô nhập
  */
 export function ProfileValueInput({
@@ -28,6 +39,7 @@ export function ProfileValueInput({
   invalid,
   autoFocus = false,
   placeholder,
+  fileInput,
 }: {
   kind: ProfileFieldKind;
   value: string;
@@ -35,7 +47,19 @@ export function ProfileValueInput({
   invalid: boolean;
   autoFocus?: boolean;
   placeholder?: string;
+  fileInput?: InfoFileInputProps;
 }) {
+  if (kind === 'file' && fileInput) {
+    return (
+      <InfoFilePicker
+        rule={fileInput.fileRule ?? PROFILE_FILE_RULE}
+        file={fileInput.file}
+        onChange={fileInput.onFileChange}
+        onError={fileInput.onFileError}
+        invalid={invalid}
+      />
+    );
+  }
   if (kind === 'long') {
     return <textarea rows={4} value={value} placeholder={placeholder} aria-invalid={invalid} autoFocus={autoFocus} onChange={(event) => onChange(event.target.value)} />;
   }

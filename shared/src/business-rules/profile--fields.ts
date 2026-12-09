@@ -1,11 +1,7 @@
 /* Luật của hồ sơ Tôi (docs 08): kiểu nào dùng được, kiểm tra giá trị theo kiểu, tên trường không trùng, sửa / xóa trường cố định. */
 import type { FixedProfileFieldKey, ProfileFieldKind } from '../aux-schema/profile--fields';
-import { PROFILE_FIELD_KINDS } from '../aux-schema/profile--fields';
 import { CCCD_PATTERN, PHONE_PATTERN, VALIDATION_MESSAGES, normalizePhone } from '../validators/profile';
 import { normalizeText } from './lists--display-text';
-
-/** Kiểu chọn được khi thêm / sửa trường. Tệp mở ở bước Nguồn (khi có chỗ lưu tệp tải lên). */
-export const AVAILABLE_PROFILE_FIELD_KINDS: readonly ProfileFieldKind[] = PROFILE_FIELD_KINDS.filter((kind) => kind !== 'file');
 
 /** Câu báo lỗi của hồ sơ (hiện dưới ô nhập, và là câu báo lỗi của API). */
 export const PROFILE_FIELD_MESSAGES = {
@@ -16,7 +12,7 @@ export const PROFILE_FIELD_MESSAGES = {
   emptyLabel: 'Nhập tên trường.',
   duplicateLabel: 'Trang Tôi đã có trường này. Thêm giá trị vào trường đó.',
   kindLocked: 'Trường đã có giá trị, không đổi kiểu được.',
-  kindUnavailable: 'Kiểu này chưa dùng được.',
+  fileRequired: 'Chọn tệp.',
   fixedField: 'Không đổi tên, kiểu hay xóa được trường Số điện thoại, CCCD.',
 } as const;
 

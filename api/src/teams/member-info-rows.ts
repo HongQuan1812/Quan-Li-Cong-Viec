@@ -3,9 +3,10 @@
 import { fitsInfoField, type InfoFieldShape } from '@qlcv/shared';
 import { Prisma } from '../generated/prisma/client';
 
-/** Đọc câu trả lời kèm giá trị trong hồ sơ và trường của giá trị đó (Từ trang Tôi). */
+/** Đọc câu trả lời kèm giá trị trong hồ sơ và trường của giá trị đó (Từ trang Tôi), tệp (trường Tệp: tự điền hoặc của giá trị trong hồ sơ). */
 export const MEMBER_INFO_INCLUDE = {
-  profileValue: { include: { field: { select: { id: true, label: true, fixedKey: true } } } },
+  ownFile: true,
+  profileValue: { include: { field: { select: { id: true, label: true, fixedKey: true } }, file: true } },
 } satisfies Prisma.MemberInfoInclude;
 
 export type MemberInfoRow = Prisma.MemberInfoGetPayload<{ include: typeof MEMBER_INFO_INCLUDE }>;

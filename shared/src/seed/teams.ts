@@ -1,9 +1,9 @@
 /* Dữ liệu mẫu: các nhóm (theo bản mẫu artifact, SEED_TEAMS). Seed dev nạp lại mỗi lần bật / restart api.
    Có nhóm, vai trò, thành viên, việc chờ xử lí (lời mời, xin vào, xin rời), thông tin thành viên phải cung cấp.
-   Trường kiểu Tệp (Ảnh CCCD của Cộng tác viên ở bản mẫu) thêm ở bước Nguồn, khi có chỗ lưu tệp.
+   Cộng tác viên có trường kiểu Tệp Ảnh CCCD (như bản mẫu); Nguyễn Văn Khoa đã nộp, lấy từ trang Tôi.
    Thông tin thành viên đã điền (theo seed-member-info.js của bản mẫu): đều lấy từ trang Tôi, trỏ tới mã giá trị trong SEED_PROFILES.
    Nhóm cá nhân của từng người không nằm ở đây: tạo cùng tài khoản (api/src/teams/personal-team.ts). */
-import type { TeamInfoFieldKind } from '../aux-schema/teams--info-fields';
+import type { InfoFileFormat, TeamInfoFieldKind } from '../aux-schema/teams--info-fields';
 import type { TeamPermission, TeamVisibility } from '../aux-schema/teams--permissions';
 import type { MembershipRequestKind } from '../aux-schema/teams--requests';
 import { ALL_TEAM_PERMISSIONS } from '../business-rules/teams--permissions';
@@ -34,6 +34,9 @@ export interface SeedTeamInfoField {
   required: boolean;
   /** các lựa chọn (Chọn một / Chọn nhiều) */
   options?: readonly string[];
+  /** Tệp: các định dạng nhận, dung lượng tối đa (MB); không có thì mặc định */
+  accept?: readonly InfoFileFormat[];
+  maxMB?: number;
 }
 
 /** Một câu trả lời thành viên đã điền: nối tới một giá trị trong hồ sơ (SEED_PROFILES). */
@@ -171,12 +174,14 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       { key: 'tf4', label: 'Số tài khoản nhận thù lao', kind: 'number', required: true },
       { key: 'tf5', label: 'Cỡ áo đồng phục', kind: 'choice', required: false, options: ['S', 'M', 'L', 'XL'] },
       { key: 'tf6', label: 'Buổi có thể làm', kind: 'multi', required: false, options: ['Sáng', 'Chiều', 'Tối'] },
+      { key: 'tf7', label: 'Ảnh CCCD', kind: 'file', required: false },
     ],
     // Lê Minh Anh thiếu số tài khoản · Nguyễn Văn Khoa đủ · Bùi Gia Bảo chỉ có SĐT · Hồ Thanh Tâm chưa điền gì
     memberInfo: [
       ...collaboratorBasics('u1'),
       ...collaboratorBasics('u3'),
       { userId: 'u3', fieldKey: 'tf4', profileValueId: 'v-u3-b' },
+      { userId: 'u3', fieldKey: 'tf7', profileValueId: 'v-u3-i' },
       { userId: 'u7', fieldKey: 'tf1', profileValueId: 'v-u7-p1' },
     ],
   },

@@ -1,15 +1,16 @@
 /* Hộp "Thêm trường" / "Sửa trường" của trang Tôi (như openInfoFieldForm của bản mẫu):
-   Tên trường (bắt buộc, không trùng trường đã có), Kiểu (trường đã có giá trị thì không đổi kiểu), Giá trị đầu tiên (chỉ khi thêm, không bắt buộc).
+   Tên trường (bắt buộc, không trùng trường đã có), Kiểu (trường đã có giá trị thì không đổi kiểu), Giá trị đầu tiên (chỉ khi thêm, không bắt buộc; Tệp: chọn tệp).
    Mở từ hộp điền thông tin cho nhóm (+ Tạo trường mới): kiểu theo trường của nhóm, tên điền sẵn, giá trị bắt buộc và nhập như câu hỏi của nhóm;
    lưu xong báo hồ sơ mới để hộp điền chọn sẵn giá trị vừa thêm.
    Lưu ngay (docs 09: sửa hồ sơ Tôi không chờ 10 giây). */
 import { useState, type FormEvent } from 'react';
 import {
-  AVAILABLE_PROFILE_FIELD_KINDS,
+  PROFILE_FIELD_KINDS,
   PROFILE_FIELD_KIND_LABEL,
   PROFILE_FIELD_MESSAGES,
   PROFILE_MESSAGES,
   infoAnswerError,
+  infoFileError,
   isChoiceInfoKind,
   isSameProfileFieldName,
   normalizeInfoAnswer,
@@ -19,6 +20,7 @@ import {
   type MyProfile,
   type ProfileField,
   type ProfileFieldKind,
+  type SourceFile,
   type TeamInfoField,
 } from '@qlcv/shared';
 import { useCreateProfileField, useUpdateProfileField } from '../../api/profile';
@@ -79,6 +81,8 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
   const [label, setLabel] = useState(field?.label ?? teamField?.label ?? '');
   const [kind, setKind] = useState<ProfileFieldKind>(fixedKind ?? field?.kind ?? 'text');
   const [firstValue, setFirstValue] = useState('');
+  const [firstFile, setFirstFile] = useState<SourceFile | null>(null);
+  const isFile = kind === 'file';
   const [errors, setErrors] = useState<FieldFormErrors>({});
   const kindLocked = (field?.values.length ?? 0) > 0;
   const kindHint = kindLocked ? PROFILE_FIELD_MESSAGES.kindLocked : fixedKind ? 'Theo kiểu trường của nhóm.' : undefined;
@@ -95,8 +99,12 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
     else if (allFields.some((other) => other.id !== field?.id && isSameProfileFieldName(other.label, trimmedLabel))) {
       found.label = PROFILE_FIELD_MESSAGES.duplicateLabel;
     }
-    // Giá trị đầu tiên: thêm từ hộp điền cho nhóm thì bắt buộc, kiểm như câu hỏi của nhóm; không thì có mới kiểm
+    // Giá trị đầu tiên: thêm từ hộp điền cho nhóm thì bắt buộc, kiểm như câu hỏi của nhóm; không thì có mới kiểm. Tệp: đã kiểm lúc chọn, nhóm thì theo trường
     if (field) return found;
+    if (isFile) {
+      if (teamField) found.firstValue = (firstFile ? infoFileError({ accept: teamField.accept, maxMB: teamField.maxMB }, firstFile) : PROFILE_FIELD_MESSAGES.fileRequired) ?? undefined;
+      return found;
+    }
     if (teamField) found.firstValue = infoAnswerError(teamField, normalizeInfoAnswer(teamField, firstValue)) ?? undefined;
     else if (normalizeProfileValue(kind, firstValue)) found.firstValue = profileValueError({ kind, fixedKey: null }, normalizeProfileValue(kind, firstValue)) ?? undefined;
     return found;
@@ -117,7 +125,11 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
         profile = await updateField.mutateAsync({ fieldId: field.id, fieldInput: { label: label.trim(), kind } });
         toast(PROFILE_MESSAGES.fieldSaved, 'success');
       } else {
-        profile = await createField.mutateAsync({ label: label.trim(), kind, firstValue: teamField ? normalizeInfoAnswer(teamField, firstValue) : firstValue });
+        profile = await createField.mutateAsync(
+          isFile
+            ? { label: label.trim(), kind, firstFileId: firstFile?.id }
+            : { label: label.trim(), kind, firstValue: teamField ? normalizeInfoAnswer(teamField, firstValue) : firstValue },
+        );
         toast(PROFILE_MESSAGES.fieldAdded(label.trim()), 'success');
       }
       onClose();
@@ -128,6 +140,16 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
       else toast(message, 'error');
     }
   }
+
+  // Ô kiểu Tệp: chọn tệp thì bỏ lỗi
+  const fileInput = {
+    file: firstFile,
+    onFileChange: (nextFile: SourceFile | null) => {
+      setFirstFile(nextFile);
+      setErrors((current) => ({ ...current, firstValue: undefined }));
+    },
+    onFileError: (message: string | null) => setErrors((current) => ({ ...current, firstValue: message ?? undefined })),
+  };
 
   return (
     <Form className={styles.form} onSubmit={submit}>
@@ -150,22 +172,23 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
             onChange={(nextKind) => {
               setKind(nextKind as ProfileFieldKind);
               setFirstValue('');
+              setFirstFile(null);
               setErrors((current) => ({ ...current, firstValue: undefined }));
             }}
-            groups={[{ key: 'kinds', label: '', options: AVAILABLE_PROFILE_FIELD_KINDS.map((kindOption) => ({ value: kindOption, text: PROFILE_FIELD_KIND_LABEL[kindOption] })) }]}
+            groups={[{ key: 'kinds', label: '', options: PROFILE_FIELD_KINDS.map((kindOption) => ({ value: kindOption, text: PROFILE_FIELD_KIND_LABEL[kindOption] })) }]}
           />
         </Field>
       </div>
 
       {/* Thêm trường: giá trị đầu tiên, ô nhập theo kiểu đang chọn; thêm từ hộp điền cho nhóm thì nhập như câu hỏi của nhóm, bắt buộc */}
       {!field && !teamField && (
-        <Field label="Giá trị đầu tiên" hint="Không bắt buộc." error={errors.firstValue}>
-          <ProfileValueInput kind={kind} value={firstValue} onChange={setFirstValue} invalid={!!errors.firstValue} />
+        <Field label="Giá trị đầu tiên" hint="Không bắt buộc." error={errors.firstValue} tag={isFile ? 'div' : 'label'}>
+          <ProfileValueInput kind={kind} value={firstValue} onChange={setFirstValue} invalid={!!errors.firstValue} fileInput={fileInput} />
         </Field>
       )}
       {!field && teamField && (
-        <Field label="Giá trị" required error={errors.firstValue} tag={isChoiceInfoKind(teamField.kind) ? 'div' : 'label'}>
-          <InfoAnswerInput field={teamField} name="profile-first-value" value={firstValue} onChange={setFirstValue} invalid={!!errors.firstValue} />
+        <Field label="Giá trị" required error={errors.firstValue} tag={isFile || isChoiceInfoKind(teamField.kind) ? 'div' : 'label'}>
+          <InfoAnswerInput field={teamField} name="profile-first-value" value={firstValue} onChange={setFirstValue} invalid={!!errors.firstValue} fileInput={fileInput} />
         </Field>
       )}
 

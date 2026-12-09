@@ -130,12 +130,13 @@ describe('team-settings', () => {
     ).field;
     expect(shirt).toMatchObject({ label: 'Cỡ áo', kind: 'choice', required: false, help: 'Áo đồng phục', placeholder: '', options: ['S', 'M'] });
 
-    // Lỗi: ít lựa chọn, lựa chọn có dấu phẩy, tên trống, kiểu Tệp
+    // Lỗi: ít lựa chọn, lựa chọn có dấu phẩy, tên trống, trường Tệp không có định dạng, quá 50 MB
     const reject = async (fieldInput: object) => (await call(owner.cookie, 'post', fieldsPath).send({ ...blank, label: 'X', kind: 'text', required: true, ...fieldInput }).expect(422)).body.message;
     expect(await reject({ kind: 'multi', options: ['Sáng', ' '] })).toBe(INFO_FIELD_RULE_MESSAGES.optionsMin);
     expect(await reject({ kind: 'multi', options: ['Sáng, Chiều', 'Tối'] })).toBe(INFO_FIELD_RULE_MESSAGES.optionComma);
     expect(await reject({ label: ' ' })).toBe(INFO_FIELD_RULE_MESSAGES.labelRequired);
-    expect(await reject({ kind: 'file' })).toBe(INFO_FIELD_RULE_MESSAGES.kindUnavailable);
+    expect(await reject({ kind: 'file', accept: [] })).toBe(INFO_FIELD_RULE_MESSAGES.acceptMin);
+    expect(await reject({ kind: 'file', maxMB: 80 })).toBe(INFO_FIELD_RULE_MESSAGES.maxMbRange);
 
     // Sửa sang kiểu gõ chữ: bỏ các lựa chọn, giữ chữ gợi ý; trường lạ 404
     const edited = SaveInfoFieldResponseSchema.parse(

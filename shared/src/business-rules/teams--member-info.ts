@@ -1,14 +1,82 @@
 /* Luật điền thông tin cho nhóm (docs 08, mục Hồ sơ Tôi và điền thông tin cho nhóm):
    giá trị có hợp với trường của nhóm không, kiểm giá trị tự điền, gợi ý giá trị lần đầu điền (suggestInfo của bản mẫu), trường bắt buộc còn thiếu. */
 import type { ProfileFieldKind } from '../aux-schema/profile--fields';
-import { isChoiceInfoKind, profileKindOfInfoField, type TeamInfoFieldKind } from '../aux-schema/teams--info-fields';
+import {
+  INFO_FILE_FORMATS,
+  INFO_FILE_FORMAT_KEYS,
+  INFO_FILE_MAX_MB_LIMIT,
+  isChoiceInfoKind,
+  profileKindOfInfoField,
+  type InfoFileFormat,
+  type TeamInfoFieldKind,
+} from '../aux-schema/teams--info-fields';
 import { PROFILE_FIELD_MESSAGES, isSimilarFieldName, normalizeProfileValue, profileValueError } from './profile--fields';
+import { fileExtension } from './sources';
 
 /** Câu báo khi điền thông tin cho nhóm (hiện dưới ô, câu lỗi của API). */
 export const MEMBER_INFO_RULE_MESSAGES = {
   chooseOption: 'Chọn một lựa chọn.',
   pickValue: 'Chọn một giá trị, hoặc thêm mới.',
+  fileType: (acceptText: string) => `Chỉ nhận ${acceptText}.`,
+  fileTooBig: (maxMB: number) => `Tệp lớn hơn ${maxMB} MB.`,
 } as const;
+
+/** Định dạng, dung lượng một trường Tệp nhận. */
+export interface InfoFileRule {
+  accept: readonly InfoFileFormat[];
+  maxMB: number;
+}
+
+/** Trường Tệp ở trang Tôi: mọi định dạng của nguồn, tối đa 50 MB. Cũng là luật của tệp tải lên (trước khi lưu vào đâu). */
+export const PROFILE_FILE_RULE: InfoFileRule = { accept: INFO_FILE_FORMAT_KEYS, maxMB: INFO_FILE_MAX_MB_LIMIT };
+
+/** Các nhóm định dạng một trường nhận, theo thứ tự cố định. */
+const formatsOf = (accept: readonly InfoFileFormat[]) => INFO_FILE_FORMATS.filter((format) => accept.includes(format.key));
+
+/**
+ * Tên các định dạng một trường Tệp nhận (acceptText của bản mẫu).
+ * @param accept  các mã định dạng
+ * @returns       vd "PDF, Ảnh PNG, JPG"
+ */
+export function infoFileAcceptText(accept: readonly InfoFileFormat[]): string {
+  return formatsOf(accept)
+    .map((format) => format.label)
+    .join(', ');
+}
+
+/**
+ * Câu gợi ý dưới khung chọn tệp, dòng phụ của trường Tệp ở thẻ Thiết lập.
+ * @param rule  định dạng, dung lượng
+ * @returns     vd "PDF, Ảnh PNG, JPG · tối đa 10 MB"
+ */
+export function infoFileHint(rule: InfoFileRule): string {
+  return `${infoFileAcceptText(rule.accept)} · tối đa ${rule.maxMB} MB`;
+}
+
+/**
+ * Thuộc tính accept của hộp chọn tệp.
+ * @param accept  các mã định dạng
+ * @returns       vd ".pdf,.png,.jpg,.jpeg"
+ */
+export function infoFileAcceptAttribute(accept: readonly InfoFileFormat[]): string {
+  return formatsOf(accept)
+    .flatMap((format) => format.extensions.map((extension) => `.${extension}`))
+    .join(',');
+}
+
+/**
+ * Kiểm một tệp theo định dạng, dung lượng của trường.
+ * @param rule  định dạng, dung lượng
+ * @param file  tên, cỡ (byte)
+ * @returns     câu lỗi; hợp thì null
+ */
+export function infoFileError(rule: InfoFileRule, file: { name: string; size: number }): string | null {
+  const extension = fileExtension(file.name);
+  if (!formatsOf(rule.accept).some((format) => (format.extensions as readonly string[]).includes(extension))) {
+    return MEMBER_INFO_RULE_MESSAGES.fileType(infoFileAcceptText(rule.accept));
+  }
+  return file.size > rule.maxMB * 1048576 ? MEMBER_INFO_RULE_MESSAGES.fileTooBig(rule.maxMB) : null;
+}
 
 /** Phần của trường nhóm cần để xét giá trị: kiểu, các lựa chọn. */
 export interface InfoFieldShape {

@@ -1,6 +1,6 @@
 /* Luật của thẻ Thiết lập (docs 08, 03): vai trò (tên không trùng, xóa, giữ người quản lí), thông tin thành viên phải cung cấp (kiểu, các lựa chọn). */
 import type { TeamPermission } from '../aux-schema/teams--permissions';
-import { TEAM_INFO_FIELD_KINDS, type TeamInfoFieldKind } from '../aux-schema/teams--info-fields';
+import { INFO_FILE_MAX_MB_LIMIT } from '../aux-schema/teams--info-fields';
 
 /** Câu báo của vai trò (hiện dưới ô, lí do ở nút Xóa bị khóa, câu lỗi của API). */
 export const ROLE_RULE_MESSAGES = {
@@ -16,13 +16,11 @@ export const INFO_FIELD_RULE_MESSAGES = {
   labelRequired: 'Nhập tên trường.',
   optionsMin: 'Ít nhất 2 lựa chọn.',
   optionComma: 'Lựa chọn không được có dấu phẩy.',
-  kindUnavailable: 'Kiểu Tệp dùng được từ khi có chỗ lưu tệp (bước Nguồn).',
+  acceptMin: 'Chọn ít nhất một định dạng.',
+  maxMbRange: `Từ 1 đến ${INFO_FILE_MAX_MB_LIMIT} MB.`,
   /** Trường đã có thành viên điền thì không đổi kiểu được (ghi chú dưới ô Kiểu, câu lỗi của API) */
   kindLocked: (answerCount: number) => `${answerCount} thành viên đã điền, không đổi kiểu được.`,
 } as const;
-
-/** Kiểu chọn được khi thêm / sửa trường của nhóm. Tệp mở ở bước Nguồn (như hồ sơ Tôi). */
-export const AVAILABLE_TEAM_INFO_FIELD_KINDS: readonly TeamInfoFieldKind[] = TEAM_INFO_FIELD_KINDS.filter((kind) => kind !== 'file');
 
 /** Một vai trò kèm số người giữ (đủ để xét luật). */
 export interface RoleWithCount {

@@ -160,8 +160,8 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `User`, `AppAdmin` | người dùng, `db.admins` | |
 | `Team`, `Role` (perms: mảng mã quyền), `Member` (user, team, role) | nhóm | Nhóm cá nhân: một dòng `Team` có `personal = true` |
 | `MembershipRequest` (team, user, kind invite / join / leave, invitedBy, role; mỗi người một việc chờ ở một nhóm) | `requests` | Không đặt tên `TeamRequest` vì trùng tên body form nhóm |
-| `TeamInfoField`, `MemberInfo` (member, field, profileValue \| ownValue, ownFile) | | |
-| `ProfileField`, `ProfileValue` (thứ tự để biết giá trị chính) | `profiles` | |
+| `TeamInfoField` (kiểu Tệp: accept, maxMB), `MemberInfo` (member, field, profileValue \| ownValue, ownFile) | | Tự điền kiểu Tệp: `ownFile` trỏ tới `FileObject` |
+| `ProfileField`, `ProfileValue` (thứ tự để biết giá trị chính) | `profiles` | Kiểu Tệp: `ProfileValue.file` trỏ tới `FileObject`, `value` là tên tệp |
 | `Task` | việc | `doers`, `acc`, `fin` → bảng `TaskDoer` (task, user, acceptedAt, finishedAt) |
 | `TaskCite` (task, file, vị trí JSONB, text, by, at) | `cites` | Xóa việc thì xóa đoạn trích. Thêm đoạn trích vào việc chưa gắn nguồn: thêm dòng `TaskSource` |
 | `TaskReport`, `TaskRegistration`, `TaskRead`, `TaskRegive` | | |

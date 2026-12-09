@@ -2,7 +2,8 @@
    Hồ sơ gồm các trường, mỗi trường nhiều giá trị (giá trị đầu là giá trị chính ★). Họ tên, Email lấy từ tài khoản (phiên đăng nhập). */
 import { z } from 'zod';
 import { FIXED_PROFILE_FIELD_KEYS, PROFILE_FIELD_KINDS } from '../aux-schema/profile--fields';
-import { AVAILABLE_PROFILE_FIELD_KINDS, PROFILE_FIELD_MESSAGES } from '../business-rules/profile--fields';
+import { PROFILE_FIELD_MESSAGES } from '../business-rules/profile--fields';
+import { SourceFileSchema } from './files';
 import { VALIDATION_MESSAGES, isFullName } from '../validators/profile';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -73,6 +74,8 @@ export const ProfileValueSchema = z.object({
   note: z.string(),
   /** true: value là CCCD đã che (xem số đầy đủ qua PROFILE_ENDPOINTS.cccds) */
   masked: z.boolean(),
+  /** trường Tệp: tệp (value là tên tệp); kiểu khác: null */
+  file: SourceFileSchema.nullable(),
   /** các nhóm mình đang ở đang dùng giá trị này, cho trường nào (xóa thì nhóm đó thiếu trường này) */
   usedBy: z.array(z.object({ teamId: z.string(), teamName: z.string(), fieldLabel: z.string() })),
 });
@@ -109,17 +112,20 @@ export type UpdateNameRequest = z.input<typeof UpdateNameRequestSchema>;
 
 /** Tên trường: bắt buộc, cắt khoảng trắng. */
 const fieldLabel = z.string().trim().min(1, PROFILE_FIELD_MESSAGES.emptyLabel);
-/** Kiểu trường: chỉ các kiểu đang dùng được (Tệp mở ở bước Nguồn). */
-const fieldKind = z.enum(PROFILE_FIELD_KINDS).refine((kind) => AVAILABLE_PROFILE_FIELD_KINDS.includes(kind), PROFILE_FIELD_MESSAGES.kindUnavailable);
+/** Kiểu trường. */
+const fieldKind = z.enum(PROFILE_FIELD_KINDS);
+/** Trường Tệp: id tệp vừa tải lên (POST /files/info), hoặc tệp đang có của giá trị khi sửa; kiểu khác: bỏ trống. */
+const valueFileId = z.string().min(1).optional();
 /** Nhãn của giá trị: không bắt buộc. */
 const valueNote = z.string().trim().default('');
 
-/** Body của POST /profile/me/values, PUT /profile/me/values/:valueId: giá trị (máy chủ kiểm theo kiểu của trường), nhãn. */
-export const ProfileValueRequestSchema = z.object({ value: z.string(), note: valueNote });
+/** Body của POST /profile/me/values, PUT /profile/me/values/:valueId: giá trị (máy chủ kiểm theo kiểu của trường), nhãn.
+    Trường Tệp: value bỏ qua (máy chủ lấy tên tệp), fileId bắt buộc khi thêm; sửa mà không gửi fileId thì giữ tệp cũ. */
+export const ProfileValueRequestSchema = z.object({ value: z.string(), note: valueNote, fileId: valueFileId });
 export type ProfileValueRequest = z.input<typeof ProfileValueRequestSchema>;
 
-/** Body của POST /profile/me/fields: tên, kiểu, giá trị đầu tiên ('' = chưa có; có thì kiểm theo kiểu). */
-export const CreateProfileFieldRequestSchema = z.object({ label: fieldLabel, kind: fieldKind, firstValue: z.string().default('') });
+/** Body của POST /profile/me/fields: tên, kiểu, giá trị đầu tiên ('' = chưa có; có thì kiểm theo kiểu). Trường Tệp: giá trị đầu tiên là firstFileId (không có: chưa có). */
+export const CreateProfileFieldRequestSchema = z.object({ label: fieldLabel, kind: fieldKind, firstValue: z.string().default(''), firstFileId: valueFileId });
 export type CreateProfileFieldRequest = z.input<typeof CreateProfileFieldRequestSchema>;
 
 /** Body của PUT /profile/me/fields/:fieldId: tên, kiểu. */

@@ -1,15 +1,33 @@
-/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp để xem, tải về (chép từ Cổng xử lí đơn; quyền theo nguồn / tổ hợp chứa tệp). */
-import { Controller, Get, Param, Res, StreamableFile } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { FILE_ENDPOINTS, FILE_MESSAGES } from '@qlcv/shared';
+/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp, tệp của trường kiểu Tệp để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
+   tải lên tệp cho trường kiểu Tệp. */
+import { Controller, Get, HttpCode, Param, Post, Res, StreamableFile, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { FILE_ENDPOINTS, FILE_MESSAGES, INFO_FILE_MAX_MB_LIMIT, SourceFileSchema, type SourceFile } from '@qlcv/shared';
 import type { Response } from 'express';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
-import type { User } from '../generated/prisma/client';
-import { groupViewById, sourceViewById } from '../sources/source-access';
+import type { Prisma, User } from '../generated/prisma/client';
+import { openApiSchemaOf } from '../common/swagger';
+import { accessByTeamOf, groupViewById, sourceViewById } from '../sources/source-access';
+import { memberInfoAccessOf } from '../teams/member-info-access';
 import { contentTypeOf } from './file-content-type';
 import { FilesService } from './files.service';
+
+/** Tệp multer đưa vào bộ nhớ (chỉ các trường dùng tới), như sources.controller. */
+interface MulterFile {
+  originalname: string;
+  buffer: Buffer;
+}
+
+/** Đọc tệp kèm chỗ chứa tệp, đủ để xét quyền xem. */
+const FILE_OWNERS_INCLUDE = {
+  source: { select: { id: true } },
+  groupFile: { select: { groupId: true } },
+  profileValue: { select: { field: { select: { userId: true } }, memberInfos: { select: { teamId: true } } } },
+  memberInfo: { select: { teamId: true, userId: true } },
+} as const;
 
 @ApiTags('files')
 @Controller()
@@ -35,16 +53,55 @@ export class FilesController {
   @RequireLogin()
   @ApiOkResponse({ description: 'Nội dung tệp', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } })
   async content(@CurrentUser() viewer: User, @Param('fileId') fileId: string, @Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
-    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: { source: { select: { id: true } }, groupFile: { select: { groupId: true } } } });
-    const view = file?.source
-      ? await sourceViewById(this.prisma, file.source.id, viewer.id)
-      : file?.groupFile && (await groupViewById(this.prisma, file.groupFile.groupId, viewer.id));
-    if (!file || !view) throw new ApiException(404, FILE_MESSAGES.notFound);
+    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: FILE_OWNERS_INCLUDE });
+    if (!file || !(await this.canView(file, viewer.id))) throw new ApiException(404, FILE_MESSAGES.notFound);
 
     const { content } = await this.filesService.read(file);
     if (!content) throw new ApiException(404, FILE_MESSAGES.missing);
     response.setHeader('Content-Type', contentTypeOf(file.name));
     response.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`);
     return new StreamableFile(content);
+  }
+
+  /**
+   * Tải lên tệp cho trường kiểu Tệp (trang Tôi, điền thông tin cho nhóm). Gửi id tệp khi lưu giá trị / câu trả lời.
+   * @param viewer  người đang đăng nhập
+   * @param part    tệp (phần 'file' của multipart)
+   * @returns       tệp vừa lưu (201)
+   * @throws        422 không có tệp, sai định dạng, quá 50 MB
+   */
+  @Post(FILE_ENDPOINTS.infoUpload)
+  @HttpCode(201)
+  @RequireLogin()
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: (INFO_FILE_MAX_MB_LIMIT + 1) * 1048576 } }))
+  @ApiCreatedResponse({ schema: openApiSchemaOf(SourceFileSchema) })
+  upload(@CurrentUser() viewer: User, @UploadedPart() part: MulterFile | undefined): Promise<SourceFile> {
+    if (!part) throw new ApiException(422, FILE_MESSAGES.uploadMissing);
+    // Multer đọc tên tệp theo latin1; trình duyệt gửi UTF-8
+    return this.filesService.createInfoUpload(viewer.id, { name: Buffer.from(part.originalname, 'latin1').toString('utf8'), content: part.buffer });
+  }
+
+  /**
+   * Người xem có xem được tệp không, theo chỗ chứa tệp: nguồn, tổ hợp (xem được nguồn, tổ hợp) · giá trị kiểu Tệp ở trang Tôi, câu tự điền
+   * (chính chủ, hoặc xem được thông tin của người đó ở nhóm đang dùng tệp) · tệp vừa tải lên chưa lưu (người tải lên).
+   * @param file      tệp kèm chỗ chứa
+   * @param viewerId  người xem
+   * @returns         true = xem được
+   */
+  private async canView(file: Prisma.FileObjectGetPayload<{ include: typeof FILE_OWNERS_INCLUDE }>, viewerId: string): Promise<boolean> {
+    if (file.source) return !!(await sourceViewById(this.prisma, file.source.id, viewerId));
+    if (file.groupFile) return !!(await groupViewById(this.prisma, file.groupFile.groupId, viewerId));
+
+    // Tệp kiểu Tệp: chủ, các nhóm đang dùng tệp
+    const owner = file.profileValue?.field.userId ?? file.memberInfo?.userId ?? file.uploadedById;
+    if (!owner) return false;
+    if (owner === viewerId) return true;
+    const teamIds = file.profileValue ? file.profileValue.memberInfos.map((use) => use.teamId) : file.memberInfo ? [file.memberInfo.teamId] : [];
+    const accessByTeam = await accessByTeamOf(this.prisma, viewerId);
+    for (const teamId of teamIds) {
+      const access = accessByTeam.get(teamId);
+      if (access && (await memberInfoAccessOf(this.prisma, teamId, access, viewerId, owner)) === 'ok') return true;
+    }
+    return false;
   }
 }

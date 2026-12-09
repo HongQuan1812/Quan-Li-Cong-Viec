@@ -26,7 +26,7 @@ Chi tiết những gì đã làm của từng bước: xem git log và code.
 | 3 | Nhóm, vai trò, quyền | `nhom` | Nhóm, vào / ra nhóm, thẻ Thành viên, Thiết lập, điền thông tin cho nhóm | 03, 08 | ✓ |
 | 4 | Công việc | `cong-viec` | Việc, lịch sử, tiếp nhận, báo xong, sửa / đổi người / xóa, báo cáo tiến độ, nhóm công việc, thống kê, người rời nhóm, việc theo thành viên | 04, 03 | ✓ |
 | 5 | Đăng kí ca, Lịch | `lich` | Đăng kí ca, Lịch (nút Danh sách / Lịch ở danh sách việc, khác bản mẫu), Chốt người, cột Lượt đăng kí · khác bản mẫu: docs 05 | 05 | ✓ |
-| 6 | Nguồn, tổ hợp | `nguon` | Xem bảng bước 6 dưới | 06, 04 | |
+| 6 | Nguồn, tổ hợp | `nguon` | Xem bảng bước 6 dưới | 06, 04 | ✓ |
 | 7 | Google Drive | `google-drive` | Kết nối nhiều tài khoản Drive mỗi người (chép kết nối + mã hóa token của Sao lưu ở Cổng), Google Picker, đọc tệp qua máy chủ (export Docs / Sheets / Slides), Mở trên Drive, ngừng chia sẻ với nhóm, rời nhóm thì chép tệp lên máy chủ · tệp đính kèm của báo cáo tiến độ · **8 điểm Bảo mật** của docs 10 | 06, 10 | |
 | 8 | Tin tức | `tin-tuc` | Bảng Post, PostFile, PostReaction · thẻ Tin tức, **Tin của tôi** · hộp Đăng tin (Thuộc nhóm gồm Cá nhân, Chia sẻ cho) · tệp hiện ngay trên tin (màu theo loại tệp) · cảm xúc · Gỡ khỏi nhóm này | 11 | |
 | 9 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), việc AI đề xuất · **đoạn trích thật** (6f chỉ làm giao diện): bảng `TaskCite` + migration, lưu / sửa / xóa đoạn trích, kiểm `canEditCites`, chỉ trả việc mình xem được, thêm vào việc chưa gắn nguồn thì gắn luôn; chọn trên tệp thật và lấy chữ trong vùng chọn (ảnh: AI đọc chữ); bỏ API demo `dev-cites` · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07, 06 | |
@@ -50,7 +50,7 @@ Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Du
 | 6f | Đoạn trích (Trình Preview), chỉ giao diện | Bản mẫu: `artifact/js/features/citations/citation-picker.js` (`openPreview`), `css/features/file-viewer.css` (`pv*`). Dữ liệu giả từ API demo, phần thật làm ở bước 9. Làm theo 6f1 → 6f5 dưới đây | ✓ |
 | 6g | Tổ hợp | Bản mẫu: `js/pages/groups.js`, `group-detail.js`, `js/forms/group-form.js`, `css/pages/groups.css`. Làm theo 6g1 → 6g4 dưới đây | ✓ |
 | 6h | Xóa | Xóa nguồn (chặn khi còn việc gắn, bỏ khỏi tổ hợp) · xóa tổ hợp (chặn khi còn việc thuộc, xóa tệp riêng) · xóa nhóm: Chuyển về cá nhân / Xóa cùng nhóm, bỏ nhóm khỏi danh sách chia sẻ | ✓ |
-| 6i | Trường kiểu Tệp | Kiểu Tệp ở thông tin thành viên phải cung cấp (khóa từ 3d) và trang Tôi · seed Ảnh CCCD | |
+| 6i | Trường kiểu Tệp | Kiểu Tệp ở thông tin thành viên phải cung cấp (khóa từ 3d) và trang Tôi · seed Ảnh CCCD | ✓ |
 
 #### 6f: Đoạn trích, Trình Preview
 

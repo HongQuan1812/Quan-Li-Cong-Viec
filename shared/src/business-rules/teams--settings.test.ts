@@ -38,6 +38,9 @@ describe('thẻ Thiết lập', () => {
     const issue = (fieldInput: object) => TeamInfoFieldRequestSchema.safeParse({ ...base, ...fieldInput }).error?.issues[0]?.message;
     expect(issue({ kind: 'multi', options: ['A'] })).toBe(INFO_FIELD_RULE_MESSAGES.optionsMin);
     expect(issue({ kind: 'multi', options: ['A, B', 'C'] })).toBe(INFO_FIELD_RULE_MESSAGES.optionComma);
-    expect(issue({ kind: 'file' })).toBe(INFO_FIELD_RULE_MESSAGES.kindUnavailable);
+    expect(issue({ kind: 'file', accept: [] })).toBe(INFO_FIELD_RULE_MESSAGES.acceptMin);
+    expect(issue({ kind: 'file', maxMB: 51 })).toBe(INFO_FIELD_RULE_MESSAGES.maxMbRange);
+    expect(TeamInfoFieldRequestSchema.parse({ ...base, kind: 'file', accept: ['word', 'pdf', 'pdf'] })).toMatchObject({ placeholder: '', options: [], accept: ['pdf', 'word'], maxMB: 10 });
+    expect(TeamInfoFieldRequestSchema.parse({ ...base, kind: 'text', accept: ['word'], maxMB: 3 })).toMatchObject({ accept: [], maxMB: 10 });
   });
 });

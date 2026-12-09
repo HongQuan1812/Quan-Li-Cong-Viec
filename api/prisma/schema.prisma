@@ -25,35 +25,35 @@ model User {
   role      AppRole  @default(user)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  authSessions       AuthSession[]
-  profileFields      ProfileField[]
-  createdTeams       Team[]              @relation("TeamCreatedBy")
-  ownedTeams         Team[]              @relation("TeamOwner")
-  memberships        Member[]
+  authSessions        AuthSession[]
+  profileFields       ProfileField[]
+  createdTeams        Team[]              @relation("TeamCreatedBy")
+  ownedTeams          Team[]              @relation("TeamOwner")
+  memberships         Member[]
   // Việc chờ xử lí của mình ở các nhóm; lời mời mình đã gửi
-  membershipRequests MembershipRequest[] @relation("MembershipRequestUser")
-  sentInvites        MembershipRequest[] @relation("MembershipRequestInviter")
-  memberInfos        MemberInfo[]
+  membershipRequests  MembershipRequest[] @relation("MembershipRequestUser")
+  sentInvites         MembershipRequest[] @relation("MembershipRequestInviter")
+  memberInfos         MemberInfo[]
   // Việc mình thêm, duyệt, theo dõi, thực hiện
-  createdTasks       Task[]              @relation("TaskCreatedBy")
-  approvedTasks      Task[]              @relation("TaskApprovedBy")
-  followedTasks      Task[]              @relation("TaskFollower")
-  taskDoers          TaskDoer[]
-  taskEvents         TaskEvent[]
-  taskReports        TaskReport[]
-  taskRegivesGone    TaskRegiveGone[]
-  taskRegistrations  TaskRegistration[]
-  taskReads          TaskRead[]
+  createdTasks        Task[]              @relation("TaskCreatedBy")
+  approvedTasks       Task[]              @relation("TaskApprovedBy")
+  followedTasks       Task[]              @relation("TaskFollower")
+  taskDoers           TaskDoer[]
+  taskEvents          TaskEvent[]
+  taskReports         TaskReport[]
+  taskRegivesGone     TaskRegiveGone[]
+  taskRegistrations   TaskRegistration[]
+  taskReads           TaskRead[]
   // Nhóm công việc của tôi mình gắn cho việc của nhóm
-  taskMyWorkGroups   TaskMyWorkGroup[]
+  taskMyWorkGroups    TaskMyWorkGroup[]
   // Nguồn mình thêm; nguồn mình gắn vào việc
-  createdSources     Source[]            @relation("SourceCreatedBy")
-  taskSources        TaskSource[]
+  createdSources      Source[]            @relation("SourceCreatedBy")
+  taskSources         TaskSource[]
   // Tổ hợp mình thêm; nguồn, tệp riêng mình đưa vào tổ hợp; việc mình chọn tổ hợp cho
-  createdSourceGroups SourceGroup[]     @relation("SourceGroupCreatedBy")
+  createdSourceGroups SourceGroup[]       @relation("SourceGroupCreatedBy")
   sourceGroupItems    SourceGroupItem[]
   sourceGroupFiles    SourceGroupFile[]
-  taskGroupLinks      Task[]            @relation("TaskGroupLinkedBy")
+  taskGroupLinks      Task[]              @relation("TaskGroupLinkedBy")
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -106,8 +106,9 @@ model ProfileValue {
   field    ProfileField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
   // Giá trị dạng chữ (số điện thoại chỉ chữ số, ngày 'YYYY-MM-DD'); trường Tệp: tên tệp
   value    String
-  // Thông tin tệp (kiểu Tệp); null với các kiểu khác
-  file     Json?
+  // Kiểu Tệp: tệp (value là tên tệp); kiểu khác null
+  fileId   String?      @unique
+  file     FileObject?  @relation(fields: [fileId], references: [id])
   // Nhãn, vd 'Cá nhân'; '' = không có
   note     String       @default("")
   position Int
@@ -162,17 +163,17 @@ model Team {
   owner       User           @relation("TeamOwner", fields: [ownerId], references: [id])
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
 
-  roles         Role[]
-  members       Member[]
-  requests      MembershipRequest[]
-  infoFields    TeamInfoField[]
-  memberInfos   MemberInfo[]
-  tasks         Task[]
+  roles              Role[]
+  members            Member[]
+  requests           MembershipRequest[]
+  infoFields         TeamInfoField[]
+  memberInfos        MemberInfo[]
+  tasks              Task[]
   // Nhóm công việc của nhóm (nhóm cá nhân: nhóm công việc của tôi)
-  workGroups    WorkGroup[]
+  workGroups         WorkGroup[]
   // Nguồn nhóm sở hữu (Thuộc nhóm)
-  sources       Source[]
-  sharedSources SourceShare[]
+  sources            Source[]
+  sharedSources      SourceShare[]
   // Tổ hợp nhóm sở hữu; tổ hợp nhóm khác chia sẻ cho
   sourceGroups       SourceGroup[]
   sharedSourceGroups SourceGroupShare[]
@@ -224,6 +225,9 @@ model TeamInfoField {
   placeholder String            @default("")
   // Các lựa chọn (Chọn một / Chọn nhiều); kiểu khác: rỗng
   options     String[]
+  // Kiểu Tệp: các định dạng nhận (INFO_FILE_FORMAT_KEYS của shared), dung lượng tối đa mỗi tệp (MB); kiểu khác: rỗng, 10
+  accept      String[]          @default([])
+  maxMb       Int               @default(10)
   // Thứ tự hiện ở thẻ Thiết lập
   position    Int
 
@@ -247,8 +251,9 @@ model MemberInfo {
   profileValue   ProfileValue? @relation(fields: [profileValueId], references: [id], onDelete: Cascade)
   // Tự điền: giá trị đã chuẩn hóa (ngày 'YYYY-MM-DD', Chọn nhiều nối ", "); Từ trang Tôi: null
   ownValue       String?
-  // Tự điền kiểu Tệp: thông tin tệp (bước Nguồn); còn lại null
-  ownFile        Json?
+  // Tự điền kiểu Tệp: tệp đã nộp (ownValue là tên tệp); còn lại null
+  ownFileId      String?       @unique
+  ownFile        FileObject?   @relation(fields: [ownFileId], references: [id])
   updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
 
   @@id([fieldId, userId])
@@ -314,54 +319,54 @@ enum TaskStatus {
 // Công việc (docs 04). Mỗi việc thuộc một nhóm (nhóm cá nhân: việc cá nhân). Đổi trạng thái chỉ qua tasks/workflow.service.ts.
 model Task {
   // Số tăng dần, hiện là "Công việc #5"
-  id                 Int        @id @default(autoincrement())
+  id                 Int          @id @default(autoincrement())
   teamId             String
-  team               Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team               Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
   title              String
   // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
   content            Json
   status             TaskStatus
   // Hạn chót (khung thời gian: lúc kết thúc); null = chưa có (việc Chờ duyệt AI đề xuất)
-  due                DateTime?  @db.Timestamptz(3)
+  due                DateTime?    @db.Timestamptz(3)
   // Khung thời gian: lúc bắt đầu, lúc kết thúc, Cả ngày; việc theo hạn chót: null
-  start              DateTime?  @db.Timestamptz(3)
-  end                DateTime?  @db.Timestamptz(3)
-  allDay             Boolean    @default(false)
+  start              DateTime?    @db.Timestamptz(3)
+  end                DateTime?    @db.Timestamptz(3)
+  allDay             Boolean      @default(false)
   // Khung thời gian lặp lại (TaskRepeatSchema của shared: các thứ / hằng tháng / hằng năm); không lặp: null
   repeat             Json?
   // Đầu việc: tên chung của các buổi (mỗi buổi một việc, việc cho tự đăng kí), để Chốt người đếm số buổi trong tháng; không có: null
   series             String?
   // Cho thành viên tự đăng kí: số người cần, hạn đăng kí; giao cho người: null (việc Chờ duyệt: cách đã chọn, duyệt xong mới mở đăng kí)
   need               Int?
-  closeAt            DateTime?  @db.Timestamptz(3)
+  closeAt            DateTime?    @db.Timestamptz(3)
   // AI đề xuất từ nguồn: không có người thêm
-  ai                 Boolean    @default(false)
+  ai                 Boolean      @default(false)
   // Người thêm; việc AI đề xuất hoặc tài khoản đã xóa: null
   createdById        String?
-  createdBy          User?      @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt          DateTime   @default(now()) @db.Timestamptz(3)
+  createdBy          User?        @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt          DateTime     @default(now()) @db.Timestamptz(3)
   // Người bấm Duyệt và giao (việc Chờ duyệt); thêm và giao ngay: null
   approvedById       String?
-  approvedBy         User?      @relation("TaskApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  approvedAt         DateTime?  @db.Timestamptz(3)
+  approvedBy         User?        @relation("TaskApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt         DateTime?    @db.Timestamptz(3)
   // Lúc giao việc; chưa giao: null
-  assignedAt         DateTime?  @db.Timestamptz(3)
+  assignedAt         DateTime?    @db.Timestamptz(3)
   // Người theo dõi (một người); chưa giao: null
   followerId         String?
-  follower           User?      @relation("TaskFollower", fields: [followerId], references: [id], onDelete: SetNull)
-  followerAcceptedAt DateTime?  @db.Timestamptz(3)
+  follower           User?        @relation("TaskFollower", fields: [followerId], references: [id], onDelete: SetNull)
+  followerAcceptedAt DateTime?    @db.Timestamptz(3)
   // Lúc người theo dõi Xác nhận hoàn thành
-  doneAt             DateTime?  @db.Timestamptz(3)
+  doneAt             DateTime?    @db.Timestamptz(3)
   // Nhóm công việc (của nhóm của việc; việc cá nhân: nhóm công việc của tôi); xóa nhóm công việc thì về null
   workGroupId        String?
-  workGroup          WorkGroup? @relation(fields: [workGroupId], references: [id], onDelete: SetNull)
+  workGroup          WorkGroup?   @relation(fields: [workGroupId], references: [id], onDelete: SetNull)
   // Việc thuộc tổ hợp (docs 06): nguồn của việc (TaskSource) luôn là các nguồn của tổ hợp; không thuộc: null.
   // NoAction: còn việc thuộc tổ hợp thì không xóa được tổ hợp (6h). Lúc, người chọn tổ hợp cho Lịch sử của tổ hợp (Gắn vào việc)
   groupId            String?
   group              SourceGroup? @relation(fields: [groupId], references: [id], onDelete: NoAction)
-  groupLinkedAt      DateTime?  @db.Timestamptz(3)
+  groupLinkedAt      DateTime?    @db.Timestamptz(3)
   groupLinkedById    String?
-  groupLinkedBy      User?      @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
+  groupLinkedBy      User?        @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
 
   doers         TaskDoer[]
   events        TaskEvent[]
@@ -544,24 +549,24 @@ enum SourceType {
 
 // Nguồn (docs 06): mỗi nguồn một tệp gốc. Nhóm sở hữu không đổi sau khi thêm
 model Source {
-  id          String        @id
+  id          String            @id
   teamId      String
-  team        Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team        Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
   title       String
   type        SourceType
   // Chủ thể ban hành, ngày ban hành
   issuer      String
-  date        DateTime      @db.Timestamptz(3)
+  date        DateTime          @db.Timestamptz(3)
   // Nội dung tóm tắt: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared); không bắt buộc
   summary     Json
   // Transcript của ghi âm (docs 06, 07): mỗi dòng một câu có mốc giờ [HH:mm:ss]; chưa có hoặc không phải ghi âm: null
   transcript  String?
-  fileId      String        @unique
-  file        FileObject    @relation(fields: [fileId], references: [id])
+  fileId      String            @unique
+  file        FileObject        @relation(fields: [fileId], references: [id])
   // Người thêm; tài khoản đã xóa: null
   createdById String?
-  createdBy   User?         @relation("SourceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+  createdBy   User?             @relation("SourceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
   // Các nhóm được chia sẻ (docs 06, mục Chia sẻ): xem, gắn vào việc, trích; xóa nhóm thì bỏ khỏi danh sách
   shares      SourceShare[]
   // Các việc gắn nguồn này (còn việc gắn thì không xóa được nguồn: 6h)
@@ -602,22 +607,27 @@ model SourceShare {
 
 // Tệp lưu ở ổ đĩa máy chủ (như Cổng xử lí đơn). Mất tệp không lưu: máy chủ biết khi đọc tệp
 model FileObject {
-  id          String    @id
-  name        String
-  sizeBytes   Int
+  id           String    @id
+  name         String
+  sizeBytes    Int
   // Đường dẫn tương đối trong thư mục UPLOAD_DIR
-  storagePath String
+  storagePath  String
   // Mã băm SHA-256 lúc tải lên, để biết tệp trên máy chủ đã bị sửa (Tệp đã sửa)
-  sha256      String
+  sha256       String
   // Lúc máy chủ thấy tệp khác mã băm lúc tải lên; chưa thấy: null
-  changedAt   DateTime? @db.Timestamptz(3)
+  changedAt    DateTime? @db.Timestamptz(3)
   // Lúc máy chủ thấy không còn tệp trên ổ đĩa (Mất tệp); thấy lại tệp: null. Kiểm lúc mở danh sách, trang nguồn, đọc tệp
-  missingAt   DateTime? @db.Timestamptz(3)
-  uploadedAt  DateTime  @default(now()) @db.Timestamptz(3)
+  missingAt    DateTime? @db.Timestamptz(3)
+  uploadedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  // Người tải lên tệp của trường kiểu Tệp (POST /files/info); tệp của nguồn, tổ hợp: null
+  uploadedById String?
 
-  // Tệp gốc của một nguồn, hoặc tệp riêng của một tổ hợp
-  source    Source?
-  groupFile SourceGroupFile?
+  // Tệp gốc của một nguồn, tệp riêng của một tổ hợp, giá trị kiểu Tệp ở trang Tôi, hoặc câu tự điền kiểu Tệp cho nhóm.
+  // Không thuộc chỗ nào (tải lên chưa lưu quá 1 giờ, hoặc đã thay / xóa) thì máy chủ xóa (FilesService.removeUnused)
+  source       Source?
+  groupFile    SourceGroupFile?
+  profileValue ProfileValue?
+  memberInfo   MemberInfo?
 }
 
 // Tổ hợp nguồn (docs 06, mục Tổ hợp): gom nhiều nguồn (một nguồn nằm được trong nhiều tổ hợp) và tệp riêng. Nhóm sở hữu không đổi sau khi thêm

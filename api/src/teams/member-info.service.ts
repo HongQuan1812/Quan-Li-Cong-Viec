@@ -1,14 +1,14 @@
 /* Thông tin thành viên (docs 08): điền thông tin của mình cho nhóm, xem thông tin một thành viên, kiểm và ghi câu trả lời (dùng lại khi tham gia nhóm).
-   Luật (giá trị hợp với trường, kiểm theo kiểu, gợi ý, trường bắt buộc) gọi hàm của shared, không viết lại. */
+   Luật (giá trị hợp với trường, kiểm theo kiểu, gợi ý, trường bắt buộc) gọi hàm của shared, không viết lại.
+   Trường Tệp: tự điền là tệp đã tải lên (POST /files/info); từ trang Tôi chỉ nhận tệp hợp định dạng, dung lượng của trường. */
 import { Injectable } from '@nestjs/common';
 import {
   FIXED_PROFILE_FIELDS,
   MEMBER_INFO_MESSAGES,
   MEMBER_INFO_RULE_MESSAGES,
-  canApproveMembers,
-  canViewInfo,
   fitsInfoField,
   infoAnswerError,
+  infoFileError,
   isSameProfileFieldName,
   maskCccd,
   missingRequiredInfoFields,
@@ -16,6 +16,7 @@ import {
   profileKindOfInfoField,
   suggestInfoValue,
   type FixedProfileFieldKey,
+  type InfoFileRule,
   type MemberInfoAnswer,
   type MemberInfoSheet,
   type SaveMemberInfoRequest,
@@ -24,7 +25,9 @@ import {
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
+import { FilesService, sourceFileOf } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
+import { memberInfoAccessOf } from './member-info-access';
 import { MEMBER_INFO_INCLUDE, answerTextOf, usableAnswers, type MemberInfoRow } from './member-info-rows';
 import { TEAM_INFO_FIELD_SELECT, toTeamInfoField } from './team-settings.service';
 
@@ -34,6 +37,16 @@ type Database = Prisma.TransactionClient;
 /** Một người, đủ để ghi đầu thông tin: id, họ tên, email. */
 type Person = { id: string; name: string; email: string };
 
+/**
+ * Định dạng, dung lượng một trường Tệp của nhóm nhận.
+ * @param field  trường (cột accept, maxMb của bảng, hoặc accept, maxMB của hợp đồng)
+ * @returns      luật kiểm tệp
+ */
+const fileRuleOf = (field: { accept: readonly string[] } & ({ maxMb: number } | { maxMB: number })): InfoFileRule => ({
+  accept: field.accept as InfoFileRule['accept'],
+  maxMB: 'maxMb' in field ? field.maxMb : field.maxMB,
+});
+
 /** Cách dựng thông tin: của mình (ghi nguồn, gợi ý) hay người khác; có hiện CCCD đủ không. */
 interface SheetMode {
   own: boolean;
@@ -42,8 +55,14 @@ interface SheetMode {
 
 @Injectable()
 export class MemberInfoService {
-  /** @param prisma  kết nối database */
-  constructor(private readonly prisma: PrismaService) {}
+  /**
+   * @param prisma        kết nối database
+   * @param filesService  nhận tệp tự điền, xóa tệp không còn dùng
+   */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly filesService: FilesService,
+  ) {}
 
   /**
    * Thông tin của mình cho một nhóm, kèm gợi ý. Xem được khi: là thành viên, được mời, đang xin vào, hoặc nhóm công khai (điền trước khi tham gia).
@@ -73,6 +92,7 @@ export class MemberInfoService {
    */
   async saveMine(teamId: string, me: Person, infoInput: SaveMemberInfoRequest): Promise<MemberInfoSheet> {
     await this.prisma.$transaction((transaction) => this.writeAnswers(transaction, teamId, me.id, infoInput));
+    await this.filesService.removeUnused();
     const team = await this.prisma.team.findUniqueOrThrow({ where: { id: teamId } });
     return this.buildSheet(team, me, { own: true, showCccd: false });
   }
@@ -88,20 +108,17 @@ export class MemberInfoService {
    * @throws          404 người đó không ở nhóm, không xin vào · 403 thiếu quyền
    */
   async findMemberSheet(team: { id: string; name: string }, access: TeamAccess, viewerId: string, userId: string, showCccd: boolean): Promise<MemberInfoSheet> {
-    const target = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true } });
-    const membership = target && (await this.prisma.member.findUnique({ where: { teamId_userId: { teamId: team.id, userId } } }));
-    const joinRequest = target && !membership && (await this.prisma.membershipRequest.findFirst({ where: { teamId: team.id, userId, kind: 'join' } }));
-    if (!target || (!membership && !joinRequest)) throw new ApiException(404, MEMBER_INFO_MESSAGES.memberNotFound);
-
     // Quyền: thành viên cần Xem thông tin thành viên (trừ chính mình), người xin vào cần Duyệt thành viên
-    const own = userId === viewerId;
-    if (membership && !own && !canViewInfo(access)) throw new ApiException(403, MEMBER_INFO_MESSAGES.forbidden);
-    if (joinRequest && !canApproveMembers(access)) throw new ApiException(403, MEMBER_INFO_MESSAGES.forbidden);
-    return this.buildSheet(team, target, { own, showCccd });
+    const target = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true } });
+    const infoAccess = target ? await memberInfoAccessOf(this.prisma, team.id, access, viewerId, userId) : 'notFound';
+    if (infoAccess === 'notFound') throw new ApiException(404, MEMBER_INFO_MESSAGES.memberNotFound);
+    if (infoAccess === 'forbidden') throw new ApiException(403, MEMBER_INFO_MESSAGES.forbidden);
+    return this.buildSheet(team, target!, { own: userId === viewerId, showCccd });
   }
 
   /**
    * Kiểm rồi ghi câu trả lời của một người cho một nhóm (thay toàn bộ câu cũ). Dùng khi lưu thông tin và khi tham gia nhóm.
+   * Tệp tự điền bị thay / bỏ không xóa ở đây: nơi gọi gọi FilesService.removeUnused sau khi ghi xong.
    * @param database   transaction đang chạy
    * @param teamId     id nhóm
    * @param userId     người điền
@@ -109,13 +126,26 @@ export class MemberInfoService {
    * @throws           422 trường không có, giá trị sai, giá trị không có trong hồ sơ của người đó, thiếu trường bắt buộc
    */
   async writeAnswers(database: Database, teamId: string, userId: string, infoInput: SaveMemberInfoRequest): Promise<void> {
-    const fields = await database.teamInfoField.findMany({ where: { teamId }, orderBy: { position: 'asc' } });
+    const [fields, oldRows] = await Promise.all([
+      database.teamInfoField.findMany({ where: { teamId }, orderBy: { position: 'asc' } }),
+      database.memberInfo.findMany({ where: { teamId, userId } }),
+    ]);
     const answerRows: Prisma.MemberInfoCreateManyInput[] = [];
 
     // Từng câu: tự điền thì chuẩn hóa, kiểm theo kiểu (bỏ trống thì bỏ); từ trang Tôi thì giá trị phải của mình, cùng kiểu, hợp với trường
     for (const [fieldId, answer] of Object.entries(infoInput.answers)) {
       const field = fields.find((candidate) => candidate.id === fieldId);
       if (!field) throw new ApiException(422, MEMBER_INFO_MESSAGES[422]);
+      // Tự điền trường Tệp: tệp mới tải lên (kiểm định dạng, dung lượng của trường) hoặc tệp đang nộp (giữ nguyên); không có tệp thì bỏ trống
+      if (answer.source === 'own' && field.kind === 'file') {
+        if (!answer.fileId) continue;
+        const currentFileId = oldRows.find((row) => row.fieldId === fieldId)?.ownFileId ?? null;
+        const { file, isNew } = await this.filesService.claimInfoFile(database, answer.fileId, userId, currentFileId);
+        const error = isNew && infoFileError(fileRuleOf(field), { name: file.name, size: file.sizeBytes });
+        if (error) throw new ApiException(422, MEMBER_INFO_MESSAGES.fieldInvalid(field.label, error));
+        answerRows.push({ fieldId, userId, teamId, ownValue: file.name, ownFileId: file.id, profileValueId: null });
+        continue;
+      }
       if (answer.source === 'own') {
         const value = normalizeInfoAnswer(field, answer.value);
         if (!value) continue;
@@ -124,11 +154,14 @@ export class MemberInfoService {
         answerRows.push({ fieldId, userId, teamId, ownValue: value, profileValueId: null });
         continue;
       }
-      const profileValue = await database.profileValue.findFirst({ where: { id: answer.profileValueId, field: { userId } }, include: { field: true } });
+      const profileValue = await database.profileValue.findFirst({ where: { id: answer.profileValueId, field: { userId } }, include: { field: true, file: true } });
       if (!profileValue) throw new ApiException(422, MEMBER_INFO_MESSAGES.valueNotFound);
       if (profileValue.field.kind !== profileKindOfInfoField(field.kind) || !fitsInfoField(field, profileValue.value)) {
         throw new ApiException(422, MEMBER_INFO_MESSAGES.fieldInvalid(field.label, MEMBER_INFO_RULE_MESSAGES.pickValue));
       }
+      // Tệp trong hồ sơ: hợp định dạng, dung lượng của trường
+      const fileError = field.kind === 'file' && profileValue.file && infoFileError(fileRuleOf(field), { name: profileValue.file.name, size: profileValue.file.sizeBytes });
+      if (fileError) throw new ApiException(422, MEMBER_INFO_MESSAGES.fieldInvalid(field.label, fileError));
       answerRows.push({ fieldId, userId, teamId, ownValue: null, profileValueId: profileValue.id });
     }
 
@@ -190,6 +223,7 @@ export class MemberInfoService {
       value: masked ? maskCccd(value)! : value,
       note: row.profileValue?.note ?? '',
       masked,
+      file: row.ownFile || row.profileValue?.file ? sourceFileOf((row.ownFile ?? row.profileValue?.file)!) : null,
       source: mode.own ? (row.profileValue ? 'profile' : 'own') : null,
       profileFieldId: mode.own ? (row.profileValue?.field.id ?? null) : null,
       profileValueId: mode.own ? (row.profileValue?.id ?? null) : null,
@@ -207,7 +241,7 @@ export class MemberInfoService {
   private async suggestionsFor(teamId: string, userId: string, fields: readonly TeamInfoField[]): Promise<MemberInfoSheet['suggestions']> {
     if (!fields.length) return {};
     const [profileFields, otherAnswers] = await Promise.all([
-      this.prisma.profileField.findMany({ where: { userId }, orderBy: { position: 'asc' }, include: { values: { orderBy: { position: 'asc' } } } }),
+      this.prisma.profileField.findMany({ where: { userId }, orderBy: { position: 'asc' }, include: { values: { orderBy: { position: 'asc' }, include: { file: true } } } }),
       // Chỗ mình đã nối giá trị trong hồ sơ ở các nhóm khác đang ở, nhóm cũ trước
       this.prisma.memberInfo.findMany({
         where: { userId, teamId: { not: teamId }, profileValueId: { not: null }, team: { members: { some: { userId } } } },
@@ -224,7 +258,15 @@ export class MemberInfoService {
 
     const suggestions: MemberInfoSheet['suggestions'] = {};
     for (const field of fields) {
-      const suggestion = suggestInfoValue(field, profileFields, otherLinks);
+      // Trường Tệp: chỉ gợi ý tệp hợp định dạng, dung lượng
+      const usableFields =
+        field.kind === 'file'
+          ? profileFields.map((profileField) => ({
+              ...profileField,
+              values: profileField.values.filter((value) => value.file && !infoFileError(fileRuleOf(field), { name: value.file.name, size: value.file.sizeBytes })),
+            }))
+          : profileFields;
+      const suggestion = suggestInfoValue(field, usableFields, otherLinks);
       if (suggestion) suggestions[field.id] = suggestion;
     }
     return suggestions;

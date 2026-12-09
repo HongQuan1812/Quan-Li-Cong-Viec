@@ -1,5 +1,5 @@
 /* Hộp xem thông tin một thành viên (openMemberFillForm của bản mẫu, chế độ xem; docs 08): như xem lá đơn.
-   Họ tên, Email, rồi từng trường: câu trả lời trong khung xám, câu chọn hiện các lựa chọn (khóa), trường bắt buộc chưa điền ghi "Thiếu".
+   Họ tên, Email, rồi từng trường: câu trả lời trong khung xám, câu chọn hiện các lựa chọn (khóa), tệp là dòng tệp (bấm để xem), trường bắt buộc chưa điền ghi "Thiếu".
    Thông tin người khác không ai sửa được. CCCD che, bấm Hiện để xem đủ. Mở từ bảng thành viên (Xem thông tin) và khung Chờ xử lí (người xin vào). */
 import { useState } from 'react';
 import { isChoiceInfoKind, type MemberInfoAnswer, type TeamInfoField } from '@qlcv/shared';
@@ -8,6 +8,7 @@ import { InfoRowList } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { Modal } from '../../components/Modal';
 import { formatInfoValue } from '../../lib/format';
+import { InfoFileRow } from '../profile/InfoFileView';
 import { InfoAnswerInput } from './InfoAnswerInput';
 import styles from './MemberInfoDialog.module.css';
 import { QuestionLabel } from './MyInfoDialog';
@@ -89,6 +90,8 @@ function ViewQuestion({ field, answer }: { field: TeamInfoField; answer: MemberI
       {field.help && <small className={styles.help}>{field.help}</small>}
       {isChoiceInfoKind(field.kind) ? (
         <InfoAnswerInput field={field} name={`view-${field.id}`} value={answer?.value ?? ''} onChange={() => undefined} invalid={false} readOnly />
+      ) : answer?.file ? (
+        <InfoFileRow file={answer.file} />
       ) : answer ? (
         <p className={styles.readBox}>
           {formatInfoValue(field.kind, answer.value, answer.masked)}

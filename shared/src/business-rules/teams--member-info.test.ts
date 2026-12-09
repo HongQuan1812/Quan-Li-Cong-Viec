@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { PROFILE_FIELD_MESSAGES } from './profile--fields';
 import {
   MEMBER_INFO_RULE_MESSAGES,
+  PROFILE_FILE_RULE,
+  infoFileAcceptAttribute,
+  infoFileError,
+  infoFileHint,
   fitsInfoField,
   infoAnswerError,
   missingRequiredInfoFields,
@@ -72,6 +76,22 @@ describe('điền thông tin cho nhóm', () => {
     it('câu chọn: chỉ giá trị trùng lựa chọn', () => {
       expect(suggestInfoValue({ label: 'Cỡ áo', kind: 'choice', options: ['S', 'M'] }, profile, [])).toEqual({ profileFieldId: 'size', profileValueId: 's2' });
       expect(suggestInfoValue({ label: 'Cỡ áo', kind: 'choice', options: ['XL'] }, profile, [])).toBeNull();
+    });
+  });
+
+  describe('trường Tệp', () => {
+    const rule = { accept: ['pdf', 'image'] as const, maxMB: 10 };
+
+    it('ghi định dạng, dung lượng; thuộc tính accept', () => {
+      expect(infoFileHint(rule)).toBe('PDF, Ảnh PNG, JPG · tối đa 10 MB');
+      expect(infoFileAcceptAttribute(['image', 'pdf'])).toBe('.pdf,.png,.jpg,.jpeg');
+    });
+
+    it('kiểm đuôi tệp, cỡ tệp', () => {
+      expect(infoFileError(rule, { name: 'Ảnh.JPG', size: 1024 })).toBeNull();
+      expect(infoFileError(rule, { name: 'bang.xlsx', size: 1024 })).toBe(MEMBER_INFO_RULE_MESSAGES.fileType('PDF, Ảnh PNG, JPG'));
+      expect(infoFileError(rule, { name: 'scan.pdf', size: 10 * 1048576 + 1 })).toBe(MEMBER_INFO_RULE_MESSAGES.fileTooBig(10));
+      expect(infoFileError(PROFILE_FILE_RULE, { name: 'ghi-am.m4a', size: 49 * 1048576 })).toBeNull();
     });
   });
 });

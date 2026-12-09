@@ -16,6 +16,7 @@ import {
 import type { z } from 'zod';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
+import { FilesService } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
 import { MEMBER_INFO_INCLUDE, groupAnswersByUser, missingRequiredCount } from './member-info-rows';
 
@@ -28,6 +29,8 @@ export const TEAM_INFO_FIELD_SELECT = {
   help: true,
   placeholder: true,
   options: true,
+  accept: true,
+  maxMb: true,
   _count: { select: { answers: true } },
 } satisfies Prisma.TeamInfoFieldSelect;
 
@@ -38,7 +41,19 @@ type InfoFieldRow = Prisma.TeamInfoFieldGetPayload<{ select: typeof TEAM_INFO_FI
  * @param field  dòng trường kèm số người đã điền
  * @returns      trường
  */
-export const toTeamInfoField = ({ _count, ...field }: InfoFieldRow): TeamInfoField => ({ ...field, answerCount: _count.answers });
+export const toTeamInfoField = ({ _count, accept, maxMb, ...field }: InfoFieldRow): TeamInfoField => ({
+  ...field,
+  accept: accept as TeamInfoField['accept'],
+  maxMB: maxMb,
+  answerCount: _count.answers,
+});
+
+/**
+ * Cột để ghi một trường từ body đã kiểm (maxMB → maxMb).
+ * @param fieldInput  body đã kiểm
+ * @returns           dữ liệu ghi
+ */
+const infoFieldData = ({ maxMB, ...fieldInput }: InfoFieldInput) => ({ ...fieldInput, maxMb: maxMB });
 
 /** Đọc vai trò kèm số người giữ. */
 const ROLE_SELECT = { id: true, name: true, permissions: true, position: true, _count: { select: { members: true } } } satisfies Prisma.RoleSelect;
@@ -61,7 +76,14 @@ const toTeamRole = ({ id, name, permissions, _count }: RoleRow): TeamRole => ({ 
 @Injectable()
 export class TeamSettingsService {
   /** @param prisma  kết nối database */
-  constructor(private readonly prisma: PrismaService) {}
+  /**
+   * @param prisma        kết nối database
+   * @param filesService  xóa tệp tự điền của trường bị bỏ
+   */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly filesService: FilesService,
+  ) {}
 
   /**
    * Các vai trò của nhóm, kèm số người.
@@ -139,7 +161,7 @@ export class TeamSettingsService {
     return this.prisma.$transaction(async (transaction) => {
       const last = await transaction.teamInfoField.findFirst({ where: { teamId }, orderBy: { position: 'desc' }, select: { position: true } });
       const field = await transaction.teamInfoField.create({
-        data: { id: `tf-${randomUUID()}`, teamId, ...fieldInput, position: (last?.position ?? -1) + 1 },
+        data: { id: `tf-${randomUUID()}`, teamId, ...infoFieldData(fieldInput), position: (last?.position ?? -1) + 1 },
         select: TEAM_INFO_FIELD_SELECT,
       });
       return { field: toTeamInfoField(field), missingMemberCount: await this.missingMemberCount(transaction, teamId) };
@@ -159,7 +181,7 @@ export class TeamSettingsService {
       const current = await transaction.teamInfoField.findFirst({ where: { id: fieldId, teamId }, select: TEAM_INFO_FIELD_SELECT });
       if (!current) throw new ApiException(404, TEAM_SETTINGS_MESSAGES.fieldNotFound);
       if (current.kind !== fieldInput.kind && current._count.answers > 0) throw new ApiException(422, TEAM_SETTINGS_MESSAGES.kindLocked(current._count.answers));
-      const field = await transaction.teamInfoField.update({ where: { id: fieldId }, data: fieldInput, select: TEAM_INFO_FIELD_SELECT });
+      const field = await transaction.teamInfoField.update({ where: { id: fieldId }, data: infoFieldData(fieldInput), select: TEAM_INFO_FIELD_SELECT });
       return { field: toTeamInfoField(field), missingMemberCount: await this.missingMemberCount(transaction, teamId) };
     });
   }
@@ -189,5 +211,6 @@ export class TeamSettingsService {
   async deleteInfoField(teamId: string, fieldId: string): Promise<void> {
     const { count } = await this.prisma.teamInfoField.deleteMany({ where: { id: fieldId, teamId } });
     if (!count) throw new ApiException(404, TEAM_SETTINGS_MESSAGES.fieldNotFound);
+    await this.filesService.removeUnused();
   }
 }

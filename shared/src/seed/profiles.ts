@@ -1,6 +1,6 @@
 /* Dữ liệu mẫu: hồ sơ Tôi của mọi người (theo seed-member-info.js của bản mẫu).
    Mỗi người: Số điện thoại (cá nhân), CCCD (trừ Võ Quốc Huy, Hồ Thanh Tâm), Ngày sinh.
-   Lê Minh Anh thêm SĐT cơ quan, Địa chỉ thường trú; Nguyễn Văn Khoa thêm Số tài khoản ngân hàng.
+   Lê Minh Anh thêm SĐT cơ quan, Địa chỉ thường trú; Nguyễn Văn Khoa thêm Số tài khoản ngân hàng, Ảnh CCCD (tệp ở api/prisma/seed-files).
    Mã giá trị giữ như bản mẫu (vd v-u1-p2) để dữ liệu mẫu của nhóm (bước Nhóm) trỏ tới đúng giá trị. */
 import type { FixedProfileFieldKey, ProfileFieldKind } from '../aux-schema/profile--fields';
 import { FIXED_PROFILE_FIELDS } from '../aux-schema/profile--fields';
@@ -11,6 +11,8 @@ export interface SeedProfileValue {
   value: string;
   /** nhãn, vd 'Cá nhân'; '' = không có */
   note: string;
+  /** trường Tệp: tệp ở api/prisma/seed-files/<id>.<đuôi> (value là tên tệp) */
+  file?: { id: string; name: string };
 }
 
 export interface SeedProfileField {
@@ -73,6 +75,13 @@ function seedProfileOf(userId: string, order: number): SeedProfileField[] {
       label: 'Số tài khoản ngân hàng',
       kind: 'number',
       values: [{ id: 'v-u3-b', value: '0071000123456', note: 'Vietcombank' }],
+    });
+    fields.push({
+      id: 'f-u3-idimg',
+      fixedKey: null,
+      label: 'Ảnh CCCD',
+      kind: 'file',
+      values: [{ id: 'v-u3-i', value: 'anh-cccd-mat-truoc.png', note: 'Mặt trước', file: { id: 'dp1', name: 'anh-cccd-mat-truoc.png' } }],
     });
   }
   return fields;

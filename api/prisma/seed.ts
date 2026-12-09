@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
+  DEFAULT_INFO_FILE_ACCEPT,
+  DEFAULT_INFO_FILE_MAX_MB,
   SEED_PROFILES,
   SEED_SOURCE_GROUPS,
   SEED_SOURCES,
@@ -36,6 +38,21 @@ const uploadDir = resolve(process.env.UPLOAD_DIR || DEFAULT_UPLOAD_DIR);
 const SEED_FILES_DIR = join(import.meta.dirname, 'seed-files');
 
 const prisma = new PrismaClient({ adapter: createDatabaseAdapter(process.env.DATABASE_URL) });
+
+/**
+ * Chép một tệp mẫu từ prisma/seed-files lên thư mục tệp của máy chủ.
+ * @param id    id tệp, cũng là tên tệp trong seed-files
+ * @param name  tên tệp (lấy đuôi)
+ * @returns     đường dẫn tương đối trong thư mục tệp, nội dung
+ */
+async function storeSeedFile(id: string, name: string): Promise<{ storagePath: string; content: Buffer }> {
+  const storagePath = `seed/${id}.${fileExtension(name)}`;
+  const content = await readFile(join(SEED_FILES_DIR, `${id}.${fileExtension(name)}`));
+  await mkdir(join(uploadDir, 'seed'), { recursive: true });
+  await writeFile(join(uploadDir, storagePath), content);
+  return { storagePath, content };
+}
+
 try {
   // Xóa sạch: nhóm trước (nhóm giữ người tạo, chủ nhóm), rồi người dùng (phiên đăng nhập, hồ sơ xóa theo)
   await prisma.taskSource.deleteMany();
@@ -45,8 +62,12 @@ try {
   await prisma.fileObject.deleteMany();
   await rm(uploadDir, { recursive: true, force: true });
 
-  // Người dùng mẫu, kèm hồ sơ Tôi (trường, giá trị theo thứ tự)
+  // Người dùng mẫu, kèm hồ sơ Tôi (trường, giá trị theo thứ tự; giá trị kiểu Tệp kèm tệp chép từ prisma/seed-files)
   for (const seedUser of SEED_USERS) {
+    const profileFiles = new Map<string, { storagePath: string; content: Buffer }>();
+    for (const value of SEED_PROFILES[seedUser.id]!.flatMap((field) => field.values)) {
+      if (value.file) profileFiles.set(value.id, await storeSeedFile(value.file.id, value.file.name));
+    }
     await prisma.user.create({
       data: {
         ...seedUser,
@@ -57,7 +78,19 @@ try {
             label: field.label,
             kind: field.kind,
             position: fieldPosition,
-            values: { create: field.values.map((value, valuePosition) => ({ ...value, position: valuePosition })) },
+            values: {
+              create: field.values.map(({ file, ...value }, valuePosition) => {
+                const stored = profileFiles.get(value.id);
+                return {
+                  ...value,
+                  position: valuePosition,
+                  file:
+                    file && stored
+                      ? { create: { id: file.id, name: file.name, sizeBytes: stored.content.byteLength, storagePath: stored.storagePath, sha256: createHash('sha256').update(stored.content).digest('hex') } }
+                      : undefined,
+                };
+              }),
+            },
           })),
         },
       },
@@ -91,6 +124,8 @@ try {
             kind: field.kind,
             required: field.required,
             options: [...(field.options ?? [])],
+            accept: field.kind === 'file' ? [...(field.accept ?? DEFAULT_INFO_FILE_ACCEPT)] : [],
+            maxMb: field.maxMB ?? DEFAULT_INFO_FILE_MAX_MB,
             position,
           })),
         },
@@ -201,12 +236,9 @@ try {
   }
   // Nguồn mẫu: tệp gốc chép từ prisma/seed-files (tệp thật theo nội dung mô phỏng của bản mẫu); s10 mất tệp (không có tệp, không ghi lên ổ đĩa), s11 tệp đã sửa (mã băm khác lúc tải lên)
   for (const seedSource of SEED_SOURCES) {
-    const storagePath = `seed/${seedSource.file.id}.${fileExtension(seedSource.file.name)}`;
-    const content = seedSource.file.missing ? Buffer.alloc(0) : await readFile(join(SEED_FILES_DIR, `${seedSource.file.id}.${fileExtension(seedSource.file.name)}`));
-    if (!seedSource.file.missing) {
-      await mkdir(join(uploadDir, 'seed'), { recursive: true });
-      await writeFile(join(uploadDir, storagePath), content);
-    }
+    const { storagePath, content } = seedSource.file.missing
+      ? { storagePath: `seed/${seedSource.file.id}.${fileExtension(seedSource.file.name)}`, content: Buffer.alloc(0) }
+      : await storeSeedFile(seedSource.file.id, seedSource.file.name);
     await prisma.source.create({
       data: {
         id: seedSource.id,

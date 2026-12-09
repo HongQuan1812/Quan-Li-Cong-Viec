@@ -112,10 +112,11 @@ Thêm, sửa, xóa vai trò chờ 10 giây hoàn tác.
 | Mô tả ngắn | Không bắt buộc |
 | Chữ gợi ý | Kiểu gõ chữ |
 | Các lựa chọn | Chọn một / Chọn nhiều: ít nhất 2. Enter thêm dòng, dán nhiều dòng = nhiều lựa chọn |
-| Tệp | Định dạng cho phép, dung lượng tối đa (MB) |
+| Tệp | Định dạng cho phép (PDF · Ảnh PNG, JPG · Word · Excel · Ghi âm; ít nhất một, mặc định PDF và Ảnh), tối đa mỗi tệp (MB, từ 1 đến 50, mặc định 10) |
 | Bắt buộc | Công tắc |
 
-Kiểu Tệp chưa chọn được, mở ở bước Nguồn (như hồ sơ Tôi). Máy chủ chỉ giữ cài đặt hợp với kiểu: chữ gợi ý chỉ ở kiểu gõ chữ, các lựa chọn chỉ ở Chọn một / Chọn nhiều (cắt khoảng trắng, bỏ ô trống, bỏ trùng; không có dấu phẩy).
+Máy chủ chỉ giữ cài đặt hợp với kiểu: chữ gợi ý chỉ ở kiểu gõ chữ, các lựa chọn chỉ ở Chọn một / Chọn nhiều (cắt khoảng trắng, bỏ ô trống, bỏ trùng; không có dấu phẩy), định dạng và dung lượng chỉ ở Tệp.
+Dòng trường kiểu Tệp ghi thêm định dạng, dung lượng, vd "PDF, Ảnh PNG, JPG · tối đa 10 MB". Nhóm đổi định dạng / dung lượng sau khi đã có người nộp: tệp đã nộp giữ nguyên.
 Mỗi trường một dòng: ô kiểu, tên, kiểu, mô tả ngắn, các lựa chọn; nhãn Bắt buộc / Không bắt buộc; sửa, bỏ. Thêm, sửa trường lưu ngay; bỏ trường chờ 10 giây hoàn tác.
 
 Bỏ trường: giá trị trong hồ sơ của thành viên giữ nguyên, chỉ bỏ liên kết với nhóm.
@@ -163,6 +164,13 @@ Câu Chọn một / Chọn nhiều: giá trị trong hồ sơ chỉ dùng đư�
 1. Trường cùng tên, cùng kiểu ở nhóm khác đã liên kết giá trị nào thì lấy giá trị đó.
 2. Trường cùng kiểu, tên gần giống trong hồ sơ (bỏ dấu; SĐT ~ Số điện thoại, Căn cước ~ CCCD, Năm sinh ~ Ngày sinh) → giá trị đầu tiên dùng được.
 3. Hồ sơ chỉ có một trường cùng kiểu, và kiểu đó là Số điện thoại / Email → lấy giá trị đầu tiên dùng được. Kiểu khác phải trùng tên (tránh gợi ý CCCD cho Số tài khoản).
+
+**Trường kiểu Tệp** (trang Tôi và điền cho nhóm): giá trị là **một tệp**.
+- Chọn bằng khung kéo thả như form nguồn; chọn xong hiện dòng tệp (bấm tên để mở trình xem tệp, nút gỡ). Chọn tệp khác thì thay tệp cũ.
+- Trang Tôi nhận mọi định dạng của nguồn (PDF, Word, Excel, ghi âm, ảnh), tối đa 50 MB. Điền cho nhóm: theo định dạng, dung lượng của trường; **Từ trang Tôi** chỉ hiện các tệp hợp định dạng, dung lượng.
+- Trang Tôi, hộp xem thông tin: giá trị hiện là dòng tệp, bấm để xem. Xuất Excel danh sách thành viên ghi tên tệp.
+- Chọn tệp là tải lên máy chủ ngay; tệp chưa được lưu vào đâu sau 1 giờ thì máy chủ xóa. Tệp không còn dùng ở đâu (thay tệp, xóa giá trị, rời nhóm, bỏ trường…) thì máy chủ cũng xóa.
+- **Ai xem được tệp**: chính chủ; người xem được thông tin của người đó ở nhóm đang dùng tệp (xem dưới). Người khác: 404 như tệp không có.
 
 **Xem thông tin một thành viên**: như xem lá đơn. Câu trả lời trong khung xám; câu chọn hiện các lựa chọn (khóa). Thông tin của mình ghi nguồn giá trị và có nút Sửa. Thông tin người khác **không ai sửa được**. CCCD che mặc định (chỉ 4 số cuối), bấm **Hiện CCCD** để xem đủ ([10](10-ban-mau-va-ban-that.md)). Người duyệt xem được thông tin người xin vào (link Xem thông tin ở khung Chờ xử lí).
 
