@@ -280,6 +280,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
             ]}
             value={fileFrom}
             onChange={setFileFrom}
+            fill
           />
           {fileFrom === 'device' ? (
             <FileDropZone

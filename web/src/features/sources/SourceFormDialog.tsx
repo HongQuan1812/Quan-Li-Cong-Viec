@@ -190,6 +190,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             ]}
             value={fileFrom}
             onChange={setFileFrom}
+            fill
           />
           {fileFrom === 'device' ? (
             <FileDropZone
