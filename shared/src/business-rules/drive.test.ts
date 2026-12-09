@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRIVE_PICKER_MIME_TYPES, driveFileNameOf, isDriveLink } from './drive';
+import { DRIVE_PICKER_MIME_TYPES, driveFileNameOf, driveUsesSummary, driveUsesText, isDriveLink } from './drive';
 
 describe('driveFileNameOf', () => {
   it('Docs, Slides thêm .pdf, Sheets thêm .xlsx; tệp thường giữ nguyên', () => {
@@ -25,5 +25,14 @@ describe('isDriveLink', () => {
     expect(isDriveLink('https://drive.google.com.evil.com/x')).toBe(false);
     expect(isDriveLink('javascript:alert(1)')).toBe(false);
     expect(isDriveLink('không phải link')).toBe(false);
+  });
+});
+
+describe('driveUsesText, driveUsesSummary', () => {
+  it('đếm nguồn, tổ hợp, bỏ phần bằng 0; kèm số nhóm', () => {
+    expect(driveUsesText({ sources: 2, groups: 1 })).toBe('2 nguồn, 1 tổ hợp');
+    expect(driveUsesText({ sources: 0, groups: 1 })).toBe('1 tổ hợp');
+    expect(driveUsesSummary([{ sources: 2, groups: 0 }, { sources: 1, groups: 1 }])).toBe('3 nguồn, 1 tổ hợp · 2 nhóm');
+    expect(driveUsesSummary([])).toBe('');
   });
 });

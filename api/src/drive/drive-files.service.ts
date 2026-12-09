@@ -48,6 +48,10 @@ export interface StoredDriveFile {
   driveUserId: string | null;
   driveGoogleSub: string | null;
   driveMimeType: string | null;
+  /** ngừng chia sẻ với nhóm / rời nhóm mà không chép được: không đọc nữa */
+  driveStopped: boolean;
+  /** lí do mất tệp đã ghi (driveStopped: giữ lí do này) */
+  driveLostReason: DriveLostReason | null;
 }
 
 /** Không đọc được tệp Drive (Mất tệp), kèm lí do. */
@@ -109,9 +113,10 @@ export class DriveFilesService {
    * Tài khoản đã chọn một tệp Drive (người chọn tệp + mã tài khoản Google).
    * @param file  tệp Drive đã lưu
    * @returns     tài khoản
-   * @throws      DriveLostError 'disconnected' khi người đó đã ngắt kết nối
+   * @throws      DriveLostError 'disconnected' khi người đó đã ngắt kết nối · tệp đã ngừng đọc (driveStopped): lí do đã ghi, không dùng token
    */
   private async accountOf(file: StoredDriveFile): Promise<DriveAccount> {
+    if (file.driveStopped) throw new DriveLostError(file.driveLostReason ?? 'stopped');
     const account =
       file.driveUserId && file.driveGoogleSub
         ? await this.prisma.driveAccount.findUnique({ where: { userId_googleSub: { userId: file.driveUserId, googleSub: file.driveGoogleSub } } })

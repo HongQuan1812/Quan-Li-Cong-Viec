@@ -1,4 +1,4 @@
-/* Test tệp gốc của nguồn (7b), tệp riêng của tổ hợp (7c) từ Google Drive: Picker (bản giả: tệp Drive mẫu; bản thật: token cho Google Picker), thêm / sửa nguồn với tệp Drive,
+/* Test tệp gốc của nguồn (7b), tệp riêng của tổ hợp (7c) từ Google Drive, trang Tôi và rời nhóm (7d: đếm theo nhóm, Ngừng chia sẻ, chép tệp lên máy chủ): Picker (bản giả: tệp Drive mẫu; bản thật: token cho Google Picker), thêm / sửa nguồn với tệp Drive,
    đọc tệp qua máy chủ (export Google Docs), Mất tệp / Tệp đã sửa của Drive, cột Tệp gốc, thẻ Dung lượng, Bảo mật (docs 10, điểm 1, 4).
    Cần database đã migrate và seed (sd1: tệp đã sửa trên Drive, sd2: tệp đã xóa khỏi Drive, g4: tệp riêng dg5 trên Drive). Tài khoản, nguồn tạo trong test xóa khi xong. */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -6,7 +6,10 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import {
   DRIVE_MESSAGES,
+  DriveAccountsResponseSchema,
   DrivePickerResponseSchema,
+  TeamSchema,
+  driveTeamSharePath,
   EMPTY_RICH_TEXT_DOC,
   SOURCE_FORM_PARTS,
   SOURCE_GROUP_FORM_PARTS,
@@ -177,6 +180,104 @@ describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
     const back = SourcePageResponseSchema.parse((await mine(owner.cookie).expect(200)).body).sources.find((source) => source.id === created.id)!;
     expect(back.file).toMatchObject({ missing: false, drive: { lostReason: null } });
   });
+  /**
+   * Nhóm mới (chủ nhóm là người khác) có một người đã kết nối Drive, được đặt vai trò Trưởng nhóm (sửa được nguồn) để thêm nguồn, tổ hợp.
+   * @returns  nhóm, chủ nhóm, người có Drive
+   */
+  async function teamWithDriveMember() {
+    const owner = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const member = await userWithDrive(app);
+    const team = TeamSchema.parse(
+      (
+        await request(app.getHttpServer())
+          .post('/api/teams')
+          .set('Cookie', owner.cookie)
+          .send({ name: 'Nhóm thử Drive', tag: `D${Math.random().toString(36).slice(2, 8)}`, visibility: 'public', approveIn: false, approveOut: false })
+          .expect(201)
+      ).body,
+    );
+    await request(app.getHttpServer()).post(`/api/teams/${team.id}/join`).set('Cookie', member.cookie).expect(200);
+    const prisma = app.get(PrismaService);
+    const leaderRole = await prisma.role.findFirstOrThrow({ where: { teamId: team.id, permissions: { has: 'editSources' } } });
+    await prisma.member.update({ where: { teamId_userId: { teamId: team.id, userId: member.userId } }, data: { roleId: leaderRole.id } });
+    return { team, owner, member };
+  }
+  const accountsOf = async (cookie: string) => DriveAccountsResponseSchema.parse((await call(cookie, '/drive/accounts').expect(200)).body).accounts;
+  const sourceOf = async (cookie: string, sourceId: string) => SourceDetailSchema.parse((await call(cookie, sourcePath(sourceId)).expect(200)).body);
+
+  it('trang Tôi: số nguồn, tổ hợp theo nhóm sở hữu; Ngừng chia sẻ: tệp của nhóm đó Mất tệp, không đọc nữa; nhóm cá nhân: 422; tài khoản người khác: 404', async () => {
+    const { team, owner, member } = await teamWithDriveMember();
+    const choice = (fileId: string) => ({ accountId: member.accountId, fileId });
+    const inTeam = SourceDetailSchema.parse((await sendSource(app, member.cookie, 'post', '/sources', { ...sourceInputOf(choice('gd1')), teamId: team.id }).expect(201)).body);
+    const personal = SourceDetailSchema.parse((await sendSource(app, member.cookie, 'post', '/sources', sourceInputOf(choice('gd2'))).expect(201)).body);
+    await request(app.getHttpServer())
+      .post('/api/source-groups')
+      .set('Cookie', member.cookie)
+      .field(SOURCE_GROUP_FORM_PARTS.group, JSON.stringify({ teamId: team.id, sharedTeamIds: [], title: 'Tổ hợp thử Drive', description: EMPTY_RICH_TEXT_DOC, sourceIds: [], driveFiles: [choice('gd5')] }))
+      .expect(201);
+
+    // Cá nhân trước, rồi nhóm theo tên
+    const [account] = await accountsOf(member.cookie);
+    expect(account!.teams).toEqual([
+      { teamId: personalTeamId(member.userId), name: expect.any(String), personal: true, sources: 1, groups: 0 },
+      { teamId: team.id, name: 'Nhóm thử Drive', personal: false, sources: 1, groups: 1 },
+    ]);
+
+    // Không phải tài khoản của mình, nhóm cá nhân
+    expect((await request(app.getHttpServer()).delete(`/api${driveTeamSharePath(member.accountId, team.id)}`).set('Cookie', owner.cookie).expect(404)).body.message).toBe(
+      DRIVE_MESSAGES.accountNotFound,
+    );
+    const stop = (teamId: string) => request(app.getHttpServer()).delete(`/api${driveTeamSharePath(member.accountId, teamId)}`).set('Cookie', member.cookie);
+    expect((await stop(personalTeamId(member.userId)).expect(422)).body.message).toBe(DRIVE_MESSAGES.stopPersonal);
+
+    // Ngừng chia sẻ với nhóm: nguồn, tổ hợp của nhóm Mất tệp; nhóm cá nhân không đổi
+    await stop(team.id).expect(204);
+    expect((await sourceOf(owner.cookie, inTeam.id)).file).toMatchObject({ missing: true, drive: { lostReason: 'stopped' } });
+    expect((await call(owner.cookie, fileContentPath(inTeam.file.id)).expect(404)).body.message).toBe(DRIVE_MESSAGES.lost.stopped);
+    expect((await sourceOf(member.cookie, personal.id)).file).toMatchObject({ missing: false, drive: { lostReason: null } });
+    expect((await accountsOf(member.cookie))[0]!.teams.map((use) => use.teamId)).toEqual([personalTeamId(member.userId)]);
+  });
+
+  it('rời nhóm: tệp Drive của người rời ở nguồn, tổ hợp của nhóm chép lên máy chủ (Bản sao từ Drive); tệp đã sửa giữ cảnh báo; không chép được: Mất tệp', async () => {
+    const { team, owner, member } = await teamWithDriveMember();
+    const prisma = app.get(PrismaService);
+    const choice = (fileId: string) => ({ accountId: member.accountId, fileId });
+    const addSource = async (fileId: string) =>
+      SourceDetailSchema.parse((await sendSource(app, member.cookie, 'post', '/sources', { ...sourceInputOf(choice(fileId)), teamId: team.id }).expect(201)).body);
+    const edited = await addSource('gd1');
+    const gone = await addSource('gd3');
+    const personal = SourceDetailSchema.parse((await sendSource(app, member.cookie, 'post', '/sources', sourceInputOf(choice('gd2'))).expect(201)).body);
+    const group = SourceGroupDetailSchema.parse(
+      (
+        await request(app.getHttpServer())
+          .post('/api/source-groups')
+          .set('Cookie', member.cookie)
+          .field(SOURCE_GROUP_FORM_PARTS.group, JSON.stringify({ teamId: team.id, sharedTeamIds: [], title: 'Tổ hợp thử Drive', description: EMPTY_RICH_TEXT_DOC, sourceIds: [], driveFiles: [choice('gd5')] }))
+          .expect(201)
+      ).body,
+    );
+
+    // gd1: sửa trên Drive sau lúc chọn · gd3: tệp đã bị xóa khỏi Drive (trỏ sang gd8)
+    await prisma.fileObject.update({ where: { id: edited.file.id }, data: { driveModifiedAt: new Date('2020-01-01T00:00:00Z') } });
+    await prisma.fileObject.update({ where: { id: gone.file.id }, data: { driveFileId: 'gd8' } });
+
+    await request(app.getHttpServer()).post(`/api/teams/${team.id}/leave`).set('Cookie', member.cookie).expect(200);
+
+    // Chép lên máy chủ: không còn Drive, có Bản sao từ Drive; tệp đã sửa giữ cảnh báo; đọc được từ máy chủ
+    const copied = (await sourceOf(owner.cookie, edited.id)).file;
+    expect(copied).toMatchObject({ missing: false, drive: null, copiedFromDrive: { email: 'thu.drive@gmail.com', byName: expect.any(String), at: expect.any(String) } });
+    expect(copied.changedAt).not.toBeNull();
+    expect((await call(owner.cookie, fileContentPath(copied.id)).expect(200)).headers['content-type']).toBe('application/pdf');
+    expect(await prisma.fileObject.findUniqueOrThrow({ where: { id: copied.id } })).toMatchObject({ driveFileId: null, storagePath: expect.any(String), sha256: expect.any(String) });
+    const groupFile = SourceGroupDetailSchema.parse((await call(owner.cookie, sourceGroupPath(group.id)).expect(200)).body).files[0]!;
+    expect(groupFile).toMatchObject({ missing: false, drive: null, changedAt: null, copiedFromDrive: { email: 'thu.drive@gmail.com' } });
+
+    // Không chép được: Mất tệp, không đọc Drive của người đã rời nữa; nguồn cá nhân không đổi
+    expect((await sourceOf(owner.cookie, gone.id)).file).toMatchObject({ missing: true, copiedFromDrive: null, drive: { lostReason: 'deleted' } });
+    expect(await prisma.fileObject.findUniqueOrThrow({ where: { id: gone.file.id } })).toMatchObject({ driveStopped: true });
+    expect((await sourceOf(member.cookie, personal.id)).file).toMatchObject({ drive: { email: 'thu.drive@gmail.com' }, copiedFromDrive: null });
+  });
+
   it('tổ hợp: tệp riêng mẫu dg5 trên Drive; thêm / sửa tổ hợp với tệp riêng từ Drive (tải lên trước, Drive sau), chỉ tài khoản của mình', async () => {
     const g4 = SourceGroupDetailSchema.parse((await call(await loginAs(app, 'u4'), sourceGroupPath('g4')).expect(200)).body);
     expect(g4.files.map((file) => [file.id, file.missing, file.drive?.email ?? null])).toEqual([

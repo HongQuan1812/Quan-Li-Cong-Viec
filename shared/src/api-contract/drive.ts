@@ -2,14 +2,15 @@
    kết nối thêm tài khoản, ngắt kết nối. Chép từ nơi lưu Google Drive ở trang Sao lưu của Cổng xử lí đơn.
    Mỗi người kết nối được nhiều tài khoản Google, không cần trùng email đăng nhập; máy chủ ghi theo mã tài khoản Google (sub), giữ refresh token đã mã hóa,
    giao diện chỉ thấy email. Chọn tệp: Google Picker (bản giả: danh sách tệp Drive mẫu); tệp đã chọn gửi kèm nguồn (DriveFileChoice),
-   máy chủ kiểm bằng token của chính người gửi, đọc tệp qua máy chủ (files.ts). Chưa có ở đây: đếm nguồn, Ngừng chia sẻ (7d). */
+   máy chủ kiểm bằng token của chính người gửi, đọc tệp qua máy chủ (files.ts).
+   Trang Tôi: mỗi tài khoản kèm số nguồn, tổ hợp đang đọc tệp theo nhóm sở hữu; Ngừng chia sẻ với một nhóm. Rời nhóm: máy chủ chép tệp lên (teams). */
 import { z } from 'zod';
 import { DRIVE_EXPORT_MAX_MB } from '../business-rules/drive';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
 export const DRIVE_ENDPOINTS = {
-  /** GET → DriveAccountsResponse: các tài khoản Drive mình đã kết nối (theo lúc kết nối), kèm cách kết nối của máy chủ */
+  /** GET → DriveAccountsResponse: các tài khoản Drive mình đã kết nối (theo lúc kết nối), kèm số nguồn, tổ hợp đang đọc tệp theo nhóm, cách kết nối của máy chủ */
   accounts: '/drive/accounts',
   /** POST ConnectDriveRequest → ConnectDriveResponse: kết nối thêm một tài khoản, lưu ngay.
       Bản giả (dev-google-drive): trả ngay 'connected' với email gửi kèm. Bản thật: trả 'redirect', giao diện mở đường dẫn trong cửa sổ popup sang Google;
@@ -19,6 +20,9 @@ export const DRIVE_ENDPOINTS = {
   callback: '/drive/callback',
   /** DELETE → 204: ngắt kết nối một tài khoản của mình (bản thật: thu hồi token ở Google rồi xóa); không phải của mình: 404 */
   account: '/drive/accounts/:accountId',
+  /** DELETE → 204: Ngừng chia sẻ một tài khoản của mình với một nhóm: nguồn, tổ hợp của nhóm đó đọc tệp từ tài khoản này thành Mất tệp, lưu ngay;
+      không gọi Google. Tài khoản không phải của mình: 404 · nhóm cá nhân: 422 */
+  teamShare: '/drive/accounts/:accountId/teams/:teamId',
   /** GET → DrivePickerResponse: mở Google Picker cho một tài khoản của mình: access token ngắn hạn (drive.file), API key, appId;
       tài khoản bản giả: danh sách tệp Drive mẫu. Không phải của mình: 404 · chưa có GOOGLE_PICKER_API_KEY: 503 · Google từ chối cấp token: 409 */
   picker: '/drive/accounts/:accountId/picker',
@@ -51,6 +55,16 @@ export function driveAccountPath(accountId: string): string {
   return DRIVE_ENDPOINTS.account.replace(':accountId', encodeURIComponent(accountId));
 }
 
+/**
+ * Đường dẫn API Ngừng chia sẻ một tài khoản Drive với một nhóm.
+ * @param accountId  id tài khoản Drive
+ * @param teamId     id nhóm
+ * @returns          vd '/drive/accounts/da-1/teams/t1'
+ */
+export function driveTeamSharePath(accountId: string, teamId: string): string {
+  return DRIVE_ENDPOINTS.teamShare.replace(':accountId', encodeURIComponent(accountId)).replace(':teamId', encodeURIComponent(teamId));
+}
+
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
 /** Một tài khoản Google Drive đã kết nối. */
@@ -61,13 +75,30 @@ export const DriveAccountSchema = z.object({
 });
 export type DriveAccount = z.infer<typeof DriveAccountSchema>;
 
+/** Một nhóm sở hữu nguồn, tổ hợp đang đọc tệp từ một tài khoản Drive (tính theo nhóm sở hữu; tệp đã mất không đếm). */
+export const DriveTeamUseSchema = z.object({
+  teamId: z.string(),
+  /** tên nhóm; nhóm cá nhân: tên nhóm cá nhân (giao diện ghi "Cá nhân") */
+  name: z.string(),
+  personal: z.boolean(),
+  /** số nguồn có tệp gốc từ tài khoản này */
+  sources: z.number().int().min(0),
+  /** số tổ hợp có tệp riêng từ tài khoản này */
+  groups: z.number().int().min(0),
+});
+export type DriveTeamUse = z.infer<typeof DriveTeamUseSchema>;
+
+/** Một tài khoản Drive ở trang Tôi: kèm các nhóm đang đọc tệp từ tài khoản này, theo tên nhóm (cá nhân trước). */
+export const DriveAccountUsesSchema = DriveAccountSchema.extend({ teams: z.array(DriveTeamUseSchema) });
+export type DriveAccountUses = z.infer<typeof DriveAccountUsesSchema>;
+
 /** Cách máy chủ kết nối tài khoản: google = cửa sổ đăng nhập Google (popup) · demo = gõ email (bản giả dev-google-drive) · unavailable = chưa cấu hình Google. */
 export const DRIVE_CONNECT_MODES = ['google', 'demo', 'unavailable'] as const;
 export type DriveConnectMode = (typeof DRIVE_CONNECT_MODES)[number];
 
 /** Trả về từ GET /drive/accounts. */
 export const DriveAccountsResponseSchema = z.object({
-  accounts: z.array(DriveAccountSchema),
+  accounts: z.array(DriveAccountUsesSchema),
   connectMode: z.enum(DRIVE_CONNECT_MODES),
 });
 export type DriveAccountsResponse = z.infer<typeof DriveAccountsResponseSchema>;
@@ -145,6 +176,17 @@ export type DrivePickerResponse = z.infer<typeof DrivePickerResponseSchema>;
 export const DRIVE_LOST_REASONS = ['deleted', 'disconnected', 'revoked', 'stopped'] as const;
 export type DriveLostReason = (typeof DRIVE_LOST_REASONS)[number];
 
+/** Tệp Drive đã chép lên máy chủ khi người thêm rời / bị bỏ khỏi nhóm (nhãn Bản sao từ Drive). */
+export const SourceFileCopiedSchema = z.object({
+  /** email tài khoản Google đã chép từ đó */
+  email: z.string(),
+  /** tên người rời nhóm (lúc chép) */
+  byName: z.string(),
+  /** lúc chép, giờ Việt Nam */
+  at: z.string(),
+});
+export type SourceFileCopied = z.infer<typeof SourceFileCopiedSchema>;
+
 /** Phần Drive của một tệp (SourceFileSchema): tài khoản, đường dẫn Mở trên Drive (tệp đã xóa trên Drive: null), lí do mất tệp. */
 export const SourceFileDriveSchema = z.object({
   /** email tài khoản Google của người chọn tệp */
@@ -202,6 +244,16 @@ export const DRIVE_MESSAGES = {
   } satisfies Record<DriveLostReason, string>,
   /** Nhãn Tệp đã sửa của tệp Drive: di chuột */
   edited: (at: string) => `Tệp đã sửa trên Google Drive lúc ${at}, sau khi thêm. Đoạn trích có thể lệch.`,
+  /** Nhãn Bản sao từ Drive: di chuột */
+  copiedFrom: (copied: SourceFileCopied) => `Chép từ Google Drive ${copied.email} lúc ${copied.at}, khi ${copied.byName} không còn ở nhóm. Lưu ở máy chủ.`,
+  /** Hộp Ngắt kết nối: câu thêm khi tài khoản đang được dùng (summary = driveUsesSummary) */
+  disconnectUses: (summary: string) => `${summary} đang đọc tệp từ Drive này sẽ thành Mất tệp.`,
+  /** Ngừng chia sẻ xong (toast) */
+  stoppedShare: (email: string, teamName: string) => `Đã ngừng chia sẻ Drive ${email} với nhóm ${teamName}`,
+  /** Ngừng chia sẻ với nhóm cá nhân (422) */
+  stopPersonal: 'Nhóm cá nhân không ngừng chia sẻ được.',
+  /** Hộp Rời nhóm khi nhóm đang đọc tệp Drive của mình (uses = driveUsesText) */
+  leaveNote: (uses: string) => `${uses} của nhóm đang đọc tệp từ Google Drive của bạn. Khi rời nhóm, các tệp này được chép lên máy chủ của nhóm, nhóm không đọc Drive của bạn nữa.`,
   /** Lỗi khi kết nối (tin từ trang callback trong popup) */
   connectError: {
     denied: 'Bạn chưa cho phép ứng dụng đọc Google Drive.',

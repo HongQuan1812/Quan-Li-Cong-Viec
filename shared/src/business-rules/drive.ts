@@ -55,3 +55,36 @@ const DRIVE_LINK_PATTERN = /^https:\/\/(drive|docs)\.google\.com(\/|$)/;
 export function isDriveLink(url: string): boolean {
   return DRIVE_LINK_PATTERN.test(url);
 }
+
+/** Số nguồn, tổ hợp (có tệp riêng) của một nhóm đang đọc tệp từ một tài khoản Drive (docs 06, mục Trang Tôi, rời nhóm). Tin: bước 8. */
+export interface DriveUseCount {
+  sources: number;
+  groups: number;
+}
+
+/**
+ * Câu đếm nguồn, tổ hợp đang đọc tệp Drive.
+ * @param count  số nguồn, tổ hợp
+ * @returns      vd '2 nguồn, 1 tổ hợp'; không có gì: ''
+ */
+export function driveUsesText(count: DriveUseCount): string {
+  return [count.sources ? `${count.sources} nguồn` : '', count.groups ? `${count.groups} tổ hợp` : ''].filter(Boolean).join(', ');
+}
+
+/**
+ * Cộng số nguồn, tổ hợp của nhiều nhóm.
+ * @param counts  số của từng nhóm
+ * @returns       tổng
+ */
+export function sumDriveUses(counts: readonly DriveUseCount[]): DriveUseCount {
+  return counts.reduce((total, count) => ({ sources: total.sources + count.sources, groups: total.groups + count.groups }), { sources: 0, groups: 0 });
+}
+
+/**
+ * Câu đếm nguồn, tổ hợp kèm số nhóm (trang Tôi, hộp Ngắt kết nối).
+ * @param counts  số của từng nhóm (mỗi nhóm một phần tử, chỉ nhóm có dùng)
+ * @returns       vd '3 nguồn, 1 tổ hợp · 2 nhóm'; không nhóm nào: ''
+ */
+export function driveUsesSummary(counts: readonly DriveUseCount[]): string {
+  return counts.length ? `${driveUsesText(sumDriveUses(counts))} · ${counts.length} nhóm` : '';
+}

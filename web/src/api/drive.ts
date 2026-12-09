@@ -1,5 +1,6 @@
 /* Hook gọi API Google Drive: tài khoản Drive đã kết nối của mình, kết nối thêm (bản thật: cửa sổ popup sang Google, chép từ Sao lưu của Cổng xử lí đơn;
-   bản giả dev-google-drive: gõ email), ngắt kết nối, mở Google Picker. Kết nối, ngắt kết nối lưu ngay, không chờ hoàn tác (docs 09). */
+   bản giả dev-google-drive: gõ email), ngắt kết nối, Ngừng chia sẻ với một nhóm, mở Google Picker. Kết nối, ngắt kết nối, Ngừng chia sẻ lưu ngay,
+   không chờ hoàn tác (docs 09). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DRIVE_CONNECT_CHANNEL,
@@ -8,13 +9,18 @@ import {
   ENDPOINTS,
   driveAccountPath,
   drivePickerPath,
+  driveTeamSharePath,
+  sumDriveUses,
   type ConnectDriveRequest,
   type ConnectDriveResponse,
   type DriveAccount,
   type DriveAccountsResponse,
   type DrivePickerResponse,
+  type DriveUseCount,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
+import { SOURCES_KEY } from './sources';
+import { TASKS_KEY } from './tasks';
 
 /** Khóa lưu tạm tài khoản Drive của mình trong TanStack Query. */
 export const DRIVE_ACCOUNTS_KEY = ['drive', 'accounts'] as const;
@@ -25,6 +31,16 @@ export const DRIVE_ACCOUNTS_KEY = ['drive', 'accounts'] as const;
  */
 export function useDriveAccounts() {
   return useQuery({ queryKey: DRIVE_ACCOUNTS_KEY, queryFn: () => apiFetch<DriveAccountsResponse>(ENDPOINTS.drive.accounts) });
+}
+
+/**
+ * Số nguồn, tổ hợp của một nhóm đang đọc tệp từ Drive của mình (mọi tài khoản): hộp Rời nhóm báo trước.
+ * @param teamId  nhóm
+ * @returns       số nguồn, tổ hợp (chưa tải xong: 0)
+ */
+export function useMyDriveUsesIn(teamId: string): DriveUseCount {
+  const accounts = useDriveAccounts().data?.accounts ?? [];
+  return sumDriveUses(accounts.flatMap((account) => account.teams.filter((use) => use.teamId === teamId)));
 }
 
 /** Popup đã đóng thì còn chờ tin muộn bao lâu (trang callback gửi tin rồi mới tự đóng), mili giây. */
@@ -99,14 +115,35 @@ export function useConnectDrive() {
 }
 
 /**
- * Ngắt kết nối một tài khoản Drive của mình. Xong thì tải lại danh sách tài khoản.
+ * Tải lại tài khoản Drive, nguồn, tổ hợp, việc (tệp Drive có thể vừa thành Mất tệp).
+ * @param queryClient  TanStack Query
+ * @returns            Promise xong khi đã đánh dấu cũ
+ */
+const refreshDriveUses = (queryClient: ReturnType<typeof useQueryClient>) =>
+  Promise.all([DRIVE_ACCOUNTS_KEY, SOURCES_KEY, TASKS_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+
+/**
+ * Ngắt kết nối một tài khoản Drive của mình: tệp đọc từ tài khoản đó thành Mất tệp. Xong thì tải lại tài khoản, nguồn, việc.
  * @returns  kết quả useMutation; gọi mutateAsync(tài khoản)
  */
 export function useDisconnectDrive() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (account: DriveAccount) => apiFetch<void>(driveAccountPath(account.id), { method: 'DELETE' }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: DRIVE_ACCOUNTS_KEY }),
+    onSuccess: () => refreshDriveUses(queryClient),
+  });
+}
+
+/**
+ * Ngừng chia sẻ một tài khoản Drive của mình với một nhóm: nguồn, tổ hợp của nhóm đó đọc từ tài khoản này thành Mất tệp.
+ * Xong thì tải lại tài khoản, nguồn, việc.
+ * @returns  kết quả useMutation; gọi mutateAsync({ accountId, teamId })
+ */
+export function useStopDriveShare() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ accountId, teamId }: { accountId: string; teamId: string }) => apiFetch<void>(driveTeamSharePath(accountId, teamId), { method: 'DELETE' }),
+    onSuccess: () => refreshDriveUses(queryClient),
   });
 }
 

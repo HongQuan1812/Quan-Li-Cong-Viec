@@ -1,7 +1,8 @@
 /* Vào, ra nhóm (docs 08): lời mời, xin vào, xin rời, duyệt, rời nhóm, bỏ khỏi nhóm.
    Route trong nhóm đã qua TeamAccessGuard (là thành viên, có quyền); route của người chưa ở nhóm (tham gia, hủy việc chờ của mình) tự kiểm ở đây.
    Thông tin thành viên: tham gia thì ghi kèm (đủ trường bắt buộc); rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
-   Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts).
+   Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts);
+   tệp Drive của người đó ở nguồn, tổ hợp của nhóm được chép lên máy chủ (copyDriveToServer, sau khi đã bỏ khỏi nhóm: rời bị chặn thì không chép).
    Luật lấy từ shared (memberBlock, defaultJoinRoleId, needsJoinReview), không viết lại. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
@@ -53,6 +54,7 @@ export class MembershipsService {
   /**
    * @param prisma             kết nối database
    * @param memberInfoService  ghi, xóa thông tin thành viên
+   * @param filesService       xóa tệp không còn dùng, chép tệp Drive của người rời lên máy chủ
    */
   constructor(
     private readonly prisma: PrismaService,
@@ -150,7 +152,7 @@ export class MembershipsService {
    * @throws        422 chủ nhóm, người quản lí cuối cùng · 409 đã gửi yêu cầu rời
    */
   async leave(teamId: string, userId: string, access: TeamAccess): Promise<LeaveTeamResponse> {
-    return this.writeThenCleanFiles(async (transaction) => {
+    const response = await this.writeThenCleanFiles(async (transaction): Promise<LeaveTeamResponse> => {
       const block = memberBlock({ isOwner: access.isOwner, isManager: canManageTeam(access) }, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.leave[block]);
       const team = await transaction.team.findUniqueOrThrow({ where: { id: teamId } });
@@ -164,6 +166,8 @@ export class MembershipsService {
       await sendBackToPending(transaction, teamId, userId);
       return { status: 'left' };
     });
+    if (response.status === 'left') await this.filesService.copyDriveToServer(teamId, userId);
+    return response;
   }
 
   /* ---------- Phía nhóm: khung Chờ xử lí, mời, duyệt, bỏ khỏi nhóm ---------- */
@@ -228,7 +232,7 @@ export class MembershipsService {
    * @throws           404 yêu cầu không còn (hoặc là lời mời) · 422 người xin rời là chủ nhóm / người quản lí cuối cùng
    */
   async approve(teamId: string, requestId: string): Promise<void> {
-    await this.writeThenCleanFiles(async (transaction) => {
+    const leaverId = await this.writeThenCleanFiles(async (transaction): Promise<string | null> => {
       const request = await transaction.membershipRequest.findFirst({ where: { id: requestId, teamId, kind: { in: ['join', 'leave'] } }, include: REQUEST_INCLUDE });
       if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
       await transaction.membershipRequest.delete({ where: { id: request.id } });
@@ -236,14 +240,16 @@ export class MembershipsService {
       if (request.kind === 'join') {
         const roles = await transaction.role.findMany({ where: { teamId }, orderBy: { position: 'asc' } });
         await transaction.member.create({ data: { teamId, userId: request.userId, roleId: request.roleId ?? defaultJoinRoleId(roles) } });
-        return;
+        return null;
       }
       const block = await this.blockOf(transaction, teamId, request.userId, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.approveLeave[block](request.user.name));
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId: request.userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
       await sendBackToPending(transaction, teamId, request.userId);
+      return request.userId;
     });
+    if (leaverId) await this.filesService.copyDriveToServer(teamId, leaverId);
   }
 
   /**
@@ -281,6 +287,7 @@ export class MembershipsService {
       await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
       await sendBackToPending(transaction, teamId, userId);
     });
+    await this.filesService.copyDriveToServer(teamId, userId);
   }
 
   /* ---------- Phần dùng chung ---------- */

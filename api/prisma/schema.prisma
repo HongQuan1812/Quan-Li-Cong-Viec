@@ -656,6 +656,15 @@ model FileObject {
   driveWebViewLink String?
   // Mất tệp Drive: vì sao (cùng lúc với missingAt)
   driveLostReason  DriveLostReason?
+  // Máy chủ không đọc Drive cho tệp này nữa (giữ Mất tệp, lí do ở driveLostReason): người chọn tệp ngừng chia sẻ với nhóm,
+  // hoặc rời nhóm mà không chép được tệp lên máy chủ (docs 06, mục Trang Tôi, rời nhóm)
+  driveStopped     Boolean          @default(false)
+
+  // Tệp Drive đã chép lên máy chủ khi người chọn tệp rời / bị bỏ khỏi nhóm (nhãn Bản sao từ Drive): email tài khoản, tên người rời, lúc chép.
+  // Từ đó là tệp tải lên (storagePath, sha256), các cột drive* null; tệp khác: null
+  copiedFromDriveEmail  String?
+  copiedFromDriveByName String?
+  copiedFromDriveAt     DateTime? @db.Timestamptz(3)
 
   // Tệp gốc của một nguồn, tệp riêng của một tổ hợp, giá trị kiểu Tệp ở trang Tôi, hoặc câu tự điền kiểu Tệp cho nhóm.
   // Không thuộc chỗ nào (tải lên chưa lưu quá 1 giờ, hoặc đã thay / xóa) thì máy chủ xóa (FilesService.removeUnused)

@@ -2,3 +2,17 @@
 .email{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600;font-size:14px}
 .email>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+/* số nguồn · số nhóm: bấm mở / thu danh sách nhóm; chữ canh trái, xuống dòng chỉ ở dấu ·, mũi tên đi liền chữ cuối (.driveToggle của bản mẫu) */
+.toggle{display:inline;border:0;background:none;padding:0;font:inherit;font-size:12.5px;cursor:pointer;text-align:left;min-width:0}
+.toggle>span{white-space:nowrap}
+.toggle svg{vertical-align:middle;margin-left:3px}
+.toggle:hover{color:var(--fg)}
+.toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+/* danh sách nhóm thụt vào, vạch dọc bên trái (.driveTeams) */
+.teams{list-style:none;margin:2px 0 0;padding:0 0 0 12px;display:grid;gap:8px;border-left:2px solid var(--line)}
+.teams li{display:flex;align-items:center;gap:10px}
+.teamName{flex:1;min-width:0;display:grid;gap:1px}
+.teamName>span{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.teamName small{font-size:12px;color:var(--muted)}
+.teams button{font-size:12.5px}
+.danger{color:var(--danger)}

@@ -21,6 +21,7 @@ import {
   type Team,
   type TeamAccess,
 } from '@qlcv/shared';
+import { useMyDriveUsesIn } from '../../api/drive';
 import { useTeam } from '../../api/teams';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { PAGE_LABEL, PAGE_PATH, TEAM_TABS, teamPagePath, type TeamTab } from '../../app/paths';
@@ -124,6 +125,9 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
   const { scheduleUpdate, scheduleDelete } = useTeamActions();
   const { leave, withdraw, busy } = useMembershipActions();
   const leaveBlock = myLeaveBlock(team, user.id);
+  // Nhóm đang đọc tệp Drive của mình: luôn hỏi lại (hộp báo sẽ chép lên máy chủ), kể cả nhóm duyệt khi rời
+  const myDriveUses = useMyDriveUsesIn(team.id);
+  const asksBeforeLeave = !team.approveOut || myDriveUses.sources + myDriveUses.groups > 0;
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const flashing = useFlashing(teamUndoKey(team.id));
   const pending = undoable.isPending(teamUndoKey(team.id));
@@ -157,7 +161,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
           variant="danger"
           disabled={!!leaveBlock || busy}
           title={leaveBlock ? MEMBER_BLOCK_MESSAGES.leave[leaveBlock] : team.approveOut ? 'Cần được duyệt mới rời được' : 'Rời ngay'}
-          onClick={() => (team.approveOut ? leave(team) : setDialog('leave'))}
+          onClick={() => (asksBeforeLeave ? setDialog('leave') : leave(team))}
         >
           {LEAVE_ICON}
           Rời nhóm

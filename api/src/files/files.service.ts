@@ -2,10 +2,11 @@
    Không chặn, chỉ phát hiện và báo; kiểm lúc có người mở / đọc tệp, không quét định kì.
    Tệp của trường kiểu Tệp (docs 08): tải lên trước (uploadedById = người tải), lưu giá trị / câu trả lời thì nhận tệp (uploadedById = null);
    tệp không thuộc chỗ nào thì xóa: đã từng được nhận thì xóa ngay, tải lên mà chưa lưu thì sau 1 giờ.
-   Tệp trên Google Drive (docs 06): không có trên ổ đĩa, đọc qua DriveFilesService bằng token của người chọn tệp; Mất tệp / Tệp đã sửa ghi lại như tệp tải lên. */
+   Tệp trên Google Drive (docs 06): không có trên ổ đĩa, đọc qua DriveFilesService bằng token của người chọn tệp; Mất tệp / Tệp đã sửa ghi lại như tệp tải lên.
+   Ngừng chia sẻ với nhóm: tệp của nhóm đó thành Mất tệp, không đọc nữa. Người chọn tệp rời nhóm: chép tệp lên máy chủ (Bản sao từ Drive). */
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { DRIVE_MESSAGES, FILE_MESSAGES, PROFILE_FILE_RULE, infoFileError, type SourceFile, type SourceFileChoice } from '@qlcv/shared';
 import { DriveFilesService, DriveLostError, type DriveFileMeta } from '../drive/drive-files.service';
 import { ApiException } from '../common/api-exception';
@@ -33,7 +34,21 @@ export function newFileChoice(newFile: NewFile): SourceFileChoice {
 }
 
 /** Các cột của dòng tệp đủ để trả SourceFileSchema. */
-type FileView = Pick<FileObject, 'id' | 'name' | 'sizeBytes' | 'missingAt' | 'changedAt' | 'driveFileId' | 'driveEmail' | 'driveWebViewLink' | 'driveLostReason'>;
+type FileView = Pick<
+  FileObject,
+  | 'id'
+  | 'name'
+  | 'sizeBytes'
+  | 'missingAt'
+  | 'changedAt'
+  | 'driveFileId'
+  | 'driveEmail'
+  | 'driveWebViewLink'
+  | 'driveLostReason'
+  | 'copiedFromDriveEmail'
+  | 'copiedFromDriveByName'
+  | 'copiedFromDriveAt'
+>;
 
 /**
  * Dòng tệp theo SourceFileSchema, theo lần kiểm gần nhất (checkMissing, inspect, open). Mất tệp thì không báo Tệp đã sửa.
@@ -53,7 +68,28 @@ export function sourceFileOf(file: FileView): SourceFile {
     drive: file.driveFileId
       ? { email: file.driveEmail ?? '', url: lostReason === 'deleted' ? null : file.driveWebViewLink, lostReason: lostReason ?? null }
       : null,
+    copiedFromDrive: file.copiedFromDriveAt
+      ? { email: file.copiedFromDriveEmail ?? '', byName: file.copiedFromDriveByName ?? '', at: toVietnamTime(file.copiedFromDriveAt) }
+      : null,
   };
+}
+
+/**
+ * Điều kiện: tệp thuộc nguồn hoặc tổ hợp (tệp riêng) của một nhóm sở hữu. Thêm chỗ chứa tệp Drive mới (tệp đính kèm báo cáo, tin) thì thêm vào đây.
+ * @param teamId  nhóm
+ * @returns       điều kiện Prisma
+ */
+export const fileOfTeam = (teamId: string): Prisma.FileObjectWhereInput => ({ OR: [{ source: { is: { teamId } } }, { groupFile: { is: { group: { teamId } } } }] });
+
+/**
+ * Đọc hết một dòng chảy vào bộ nhớ.
+ * @param body  dòng chảy
+ * @returns     nội dung
+ */
+async function readAll(body: Readable): Promise<Buffer> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of body) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk as Uint8Array));
+  return Buffer.concat(chunks);
 }
 
 /** Nội dung một tệp để trả cho trình duyệt: cả tệp (tải lên) hoặc dòng chảy chuyển tiếp từ Drive. */
@@ -62,6 +98,19 @@ export interface FileContent {
   /** số byte nếu biết trước */
   size: number | null;
 }
+
+/** Bỏ các cột Drive khi tệp đã chép lên máy chủ. */
+const DRIVE_COLUMNS_CLEARED = {
+  driveFileId: null,
+  driveUserId: null,
+  driveGoogleSub: null,
+  driveEmail: null,
+  driveMimeType: null,
+  driveModifiedAt: null,
+  driveWebViewLink: null,
+  driveLostReason: null,
+  driveStopped: false,
+} satisfies Prisma.FileObjectUpdateInput;
 
 /** Tệp tải lên cho trường kiểu Tệp mà chưa lưu vào đâu: giữ chừng này rồi xóa. */
 const PENDING_UPLOAD_MS = 60 * 60 * 1000;
@@ -76,6 +125,8 @@ const UNUSED_FILE = {
 
 @Injectable()
 export class FilesService {
+  private readonly logger = new Logger(FilesService.name);
+
   /**
    * @param prisma      đọc, ghi bảng tệp
    * @param storage     đọc, ghi tệp trên ổ đĩa
@@ -247,7 +298,7 @@ export class FilesService {
     const driveFiles = files.filter((file) => file.driveFileId);
     const connected = await this.driveFiles.connectedKeys(driveFiles);
     const isConnected = (file: FileObject) => connected.has(`${file.driveUserId}:${file.driveGoogleSub}`);
-    const reconnected = driveFiles.filter((file) => file.driveLostReason === 'disconnected' && isConnected(file)).map((file) => file.id);
+    const reconnected = driveFiles.filter((file) => file.driveLostReason === 'disconnected' && !file.driveStopped && isConnected(file)).map((file) => file.id);
     const disconnected = driveFiles.filter((file) => !file.missingAt && !isConnected(file)).map((file) => file.id);
     if (reconnected.length) await this.prisma.fileObject.updateMany({ where: { id: { in: reconnected } }, data: { missingAt: null, driveLostReason: null } });
     if (disconnected.length) {
@@ -351,6 +402,69 @@ export class FilesService {
       if (!(error instanceof DriveLostError)) throw error;
       await this.recordDrive(file, error);
       throw new ApiException(404, DRIVE_MESSAGES.lost[error.reason]);
+    }
+  }
+
+  /**
+   * Ngừng chia sẻ một tài khoản Drive với một nhóm: tệp của nguồn, tổ hợp nhóm đó đọc từ tài khoản này thành Mất tệp, không đọc nữa; không gọi Google.
+   * @param account  tài khoản Drive (của người chọn tệp)
+   * @param teamId   nhóm sở hữu nguồn, tổ hợp
+   */
+  async stopDriveShare(account: Pick<DriveAccount, 'userId' | 'googleSub'>, teamId: string): Promise<void> {
+    await this.prisma.fileObject.updateMany({
+      where: { driveUserId: account.userId, driveGoogleSub: account.googleSub, driveStopped: false, ...fileOfTeam(teamId) },
+      data: { driveStopped: true, missingAt: new Date(), driveLostReason: 'stopped' },
+    });
+  }
+
+  /**
+   * Người chọn tệp rời / bị bỏ khỏi nhóm: chép các tệp Drive của người đó ở nguồn, tổ hợp của nhóm lên máy chủ (Bản sao từ Drive), từ đó là tệp tải lên.
+   * Tệp đã sửa trên Drive: chép bản mới, giữ cảnh báo Tệp đã sửa (giờ sửa trên Drive). Không chép được (mất tệp, token hết hạn, Google lỗi):
+   * Mất tệp, không đọc Drive cho tệp này nữa. Gọi sau khi đã bỏ người đó khỏi nhóm.
+   * @param teamId  nhóm
+   * @param userId  người rời
+   */
+  async copyDriveToServer(teamId: string, userId: string): Promise<void> {
+    const files = await this.prisma.fileObject.findMany({ where: { driveUserId: userId, driveStopped: false, ...fileOfTeam(teamId) } });
+    if (!files.length) return;
+    const leaver = await this.prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    for (const file of files) await this.copyOneDriveFile(file, leaver?.name ?? '');
+  }
+
+  /**
+   * Chép một tệp Drive lên máy chủ (copyDriveToServer).
+   * @param file    dòng tệp Drive
+   * @param byName  tên người rời
+   */
+  private async copyOneDriveFile(file: FileObject, byName: string): Promise<void> {
+    let storagePath: string | null = null;
+    try {
+      // Đọc bằng token của người rời, lưu như tệp tải lên
+      const { meta, content } = await this.driveFiles.open(file);
+      const body = await readAll(content.body);
+      storagePath = await this.storage.save(body, meta.name);
+      const editedAt = file.driveModifiedAt && meta.modifiedAt > file.driveModifiedAt ? meta.modifiedAt : null;
+      await this.prisma.fileObject.update({
+        where: { id: file.id },
+        data: {
+          name: meta.name,
+          sizeBytes: body.byteLength,
+          storagePath,
+          sha256: sha256Of(body),
+          changedAt: editedAt,
+          missingAt: null,
+          ...DRIVE_COLUMNS_CLEARED,
+          copiedFromDriveEmail: file.driveEmail,
+          copiedFromDriveByName: byName,
+          copiedFromDriveAt: new Date(),
+        },
+      });
+    } catch (error) {
+      // Không chép được: Mất tệp (giữ lí do), không đọc Drive của người đã rời nữa
+      if (storagePath) await this.storage.remove(storagePath);
+      if (!(error instanceof DriveLostError)) this.logger.warn(`Không chép được tệp Drive ${file.id} lên máy chủ: ${String(error)}`);
+      const reason = error instanceof DriveLostError ? error.reason : (file.driveLostReason ?? 'stopped');
+      await this.prisma.fileObject.update({ where: { id: file.id }, data: { driveStopped: true, missingAt: file.missingAt ?? new Date(), driveLostReason: reason } });
     }
   }
 

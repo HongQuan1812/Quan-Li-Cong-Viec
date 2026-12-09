@@ -139,6 +139,20 @@ export class DriveController {
   }
 
   /**
+   * Ngừng chia sẻ một tài khoản Drive của mình với một nhóm, lưu ngay.
+   * @param user       người đang đăng nhập
+   * @param accountId  id tài khoản
+   * @param teamId     id nhóm
+   * @throws           404 tài khoản không phải của mình · 422 nhóm cá nhân
+   */
+  @Delete(DRIVE_ENDPOINTS.teamShare)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async stopShare(@CurrentUser() user: User, @Param('accountId') accountId: string, @Param('teamId') teamId: string): Promise<void> {
+    await this.driveAccounts.stopShare(user.id, accountId, teamId);
+  }
+
+  /**
    * Mở Google Picker cho một tài khoản của mình.
    * @param user       người đang đăng nhập
    * @param accountId  id tài khoản

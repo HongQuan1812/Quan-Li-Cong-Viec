@@ -1,7 +1,7 @@
 /* HỢP ĐỒNG nhóm API tệp (files.ts của Cổng xử lí đơn): lấy nội dung một tệp đã lưu ở máy chủ, để xem, tải về; tải lên tệp của trường kiểu Tệp.
    Tệp của nguồn, tổ hợp tải lên đi chung với nguồn (sources.ts), tổ hợp (source-groups.ts). Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
 import { z } from 'zod';
-import { SourceFileDriveSchema } from './drive';
+import { SourceFileCopiedSchema, SourceFileDriveSchema } from './drive';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -79,5 +79,7 @@ export const SourceFileSchema = z.object({
   changedAt: z.string().nullable(),
   /** tệp trên Google Drive (không lưu ở máy chủ): tài khoản, Mở trên Drive, lí do mất tệp; tệp tải lên: null */
   drive: SourceFileDriveSchema.nullable(),
+  /** tệp Drive đã chép lên máy chủ khi người thêm rời nhóm (nhãn Bản sao từ Drive); còn lại null */
+  copiedFromDrive: SourceFileCopiedSchema.nullable(),
 });
 export type SourceFile = z.infer<typeof SourceFileSchema>;

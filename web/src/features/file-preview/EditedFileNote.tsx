@@ -1,7 +1,7 @@
 /* Dải vàng Tệp đã sửa ở Trình Preview (fvEditNote của bản mẫu, docs 06 mục Mất tệp, tệp đã sửa): "Tệp đã sửa trên máy chủ / trên Google Drive lúc …,
    sau khi thêm. Đoạn trích có thể lệch." · nút Đã kiểm tra cho người sửa được nguồn / tổ hợp chứa tệp (máy chủ quyết định): lưu ngay (docs 09),
    bỏ cảnh báo, báo "Đã bỏ cảnh báo tệp đã sửa.". */
-import { FILE_MESSAGES, type SourceFileDrive } from '@qlcv/shared';
+import { FILE_MESSAGES, type SourceFileCopied, type SourceFileDrive } from '@qlcv/shared';
 import { useFileCheckState, useMarkFileChecked } from '../../api/files';
 import { useToast } from '../../components/Toast';
 import { fileStateReason } from '../files/FileRow';
@@ -12,6 +12,7 @@ interface EditedFile {
   id: string;
   changedAt: string;
   drive?: SourceFileDrive | null;
+  copiedFromDrive?: SourceFileCopied | null;
 }
 
 /**
@@ -37,7 +38,7 @@ export function EditedFileNote({ file, onChecked }: { file: EditedFile; onChecke
 
   return (
     <div className={styles.editNote} role="status">
-      <span>{fileStateReason({ missing: false, changedAt: file.changedAt, drive: file.drive ?? null })}</span>
+      <span>{fileStateReason({ ...file, missing: false })}</span>
       {canCheck && (
         <button type="button" className={styles.editNoteButton} title={FILE_MESSAGES.checkHint} disabled={markChecked.isPending} onClick={check}>
           Đã kiểm tra

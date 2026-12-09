@@ -168,7 +168,7 @@ Không hoàn tác được; muốn dùng lại thì người có quyền sửa n
 - Chỉ chép tệp người rời đã thêm, ở nguồn / tổ hợp / tin của nhóm đó; nhóm khác không đổi. Đoạn trích, transcript giữ nguyên (cùng mã tệp).
 - Tệp chép tính vào dung lượng của nhóm như tệp tải lên.
 - Bản mẫu: tệp ghi `fromDrive` (`account`, `fileId`, `by`, `at`), bỏ `drive`. Dữ liệu cũ (tệp Drive của người đã không còn ở nhóm) chép luôn lúc mở.
-- Bản thật: máy chủ tải tệp bằng token của người rời (Google Docs / Sheets / Slides: export) trước khi xóa họ khỏi nhóm, lưu như tệp tải lên, tính mã băm. Tải lỗi (token đã hết hạn…) thì tệp thành Mất tệp, vẫn cho rời.
+- Bản thật: máy chủ tải tệp bằng token của người rời (Google Docs / Sheets / Slides: export) trước khi xóa họ khỏi nhóm, lưu như tệp tải lên, tính mã băm. Tải lỗi (token đã hết hạn…) thì tệp thành Mất tệp (giữ lí do), máy chủ không đọc Drive đó cho tệp này nữa (`driveStopped`), vẫn cho rời. Chép sau khi đã bỏ người đó khỏi nhóm (token là của tài khoản, không phụ thuộc nhóm), để rời bị chặn thì không chép.
 
 **Bản thật, token tự hết hạn** (làm Mất tệp dù không ai ngắt): app OAuth ở chế độ **Testing** thì token hết hạn sau 7 ngày (phải đưa sang Production, hoặc đặt app Internal của Workspace trường); token không dùng 6 tháng; quá 100 token cho một tài khoản (token cũ nhất bị hủy); Admin Workspace chặn app.
 

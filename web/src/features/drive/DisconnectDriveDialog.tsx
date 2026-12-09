@@ -1,6 +1,6 @@
-/* Hộp hỏi lại khi ngắt kết nối một tài khoản Google Drive (trang Tôi, theo bản mẫu). Lưu ngay, không hoàn tác được (docs 06).
-   Bước 7d thêm: số nguồn, tổ hợp, tin sẽ thành Mất tệp. */
-import { DRIVE_MESSAGES, type DriveAccount } from '@qlcv/shared';
+/* Hộp hỏi lại khi ngắt kết nối một tài khoản Google Drive (trang Tôi, theo bản mẫu): kèm số nguồn, tổ hợp, số nhóm sẽ thành Mất tệp.
+   Lưu ngay, không hoàn tác được (docs 06). Tin: bước 8. */
+import { DRIVE_MESSAGES, driveUsesSummary, type DriveAccountUses } from '@qlcv/shared';
 import { useDisconnectDrive } from '../../api/drive';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
@@ -13,7 +13,7 @@ import styles from './Drive.module.css';
  * @param onClose  gọi khi đóng
  * @returns        hộp thoại
  */
-export function DisconnectDriveDialog({ account, onClose }: { account: DriveAccount | null; onClose: () => void }) {
+export function DisconnectDriveDialog({ account, onClose }: { account: DriveAccountUses | null; onClose: () => void }) {
   const toast = useToast();
   const disconnectDrive = useDisconnectDrive();
 
@@ -33,6 +33,7 @@ export function DisconnectDriveDialog({ account, onClose }: { account: DriveAcco
     <Modal open={account !== null} onClose={onClose} title="Ngắt kết nối Google Drive?">
       <p className={styles.note}>
         Ứng dụng sẽ không đọc được Drive <b>{account?.email}</b> nữa.
+        {account?.teams.length ? ` ${DRIVE_MESSAGES.disconnectUses(driveUsesSummary(account.teams))}` : ''}
       </p>
       <div className={styles.actions}>
         <Button variant="ghost" onClick={onClose} disabled={disconnectDrive.isPending}>
