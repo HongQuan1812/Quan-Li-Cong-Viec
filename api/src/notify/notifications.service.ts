@@ -75,11 +75,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
    * Báo các sự việc: dựng người nhận, ghi tin rồi gửi ngay (theo giờ yên lặng, gom tin). Chạy sau, không chờ; lỗi chỉ ghi log.
    * @param label     tên sự việc, cho log
    * @param noticesOf dựng các tin (đọc database để biết người nhận)
+   * @param now       bây giờ (test nhắc định kì truyền giờ khác)
    */
-  notify(label: string, noticesOf: () => Promise<Notice[]>): void {
+  notify(label: string, noticesOf: () => Promise<Notice[]>, now?: Date): void {
     void this.enqueue(`Báo tin ${label}`, async () => {
       const userIds = await this.record(await noticesOf());
-      if (userIds.length) await this.deliver(new Date(), userIds);
+      if (userIds.length) await this.deliver(now ?? new Date(), userIds);
     });
   }
 

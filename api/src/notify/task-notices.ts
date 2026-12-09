@@ -20,6 +20,18 @@ interface TaskPeopleIds {
 const notifyTaskOf = (task: Pick<TaskSummary, 'id' | 'title' | 'due' | 'allDay'>): NotifyTask => ({ id: task.id, title: task.title, due: task.due, allDay: task.allDay });
 
 /**
+ * Việc nhắc trong tin, từ dòng của database.
+ * @param row  việc
+ * @returns    id, tên, hạn (giờ Việt Nam)
+ */
+export const notifyTaskOfRow = (row: { id: number; title: string; due: Date | null; allDay: boolean }): NotifyTask => ({
+  id: row.id,
+  title: row.title,
+  due: row.due ? toVietnamTime(row.due) : null,
+  allDay: row.allDay,
+});
+
+/**
  * Người của việc trả về giao diện.
  * @param task  việc
  * @returns     người theo dõi, người thực hiện
@@ -114,7 +126,7 @@ export class TaskNotices {
         where: { id: { in: [...taskIds] } },
         select: { id: true, title: true, due: true, allDay: true, doers: { select: { userId: true }, orderBy: { position: 'asc' } } },
       });
-      return rows.flatMap((row) => assignedNotices(this.notifyTaskOfRow(row), { followerId: null, doerIds: row.doers.map((doer) => doer.userId) }, 1, new Set([actorId])));
+      return rows.flatMap((row) => assignedNotices(notifyTaskOfRow(row), { followerId: null, doerIds: row.doers.map((doer) => doer.userId) }, 1, new Set([actorId])));
     });
   }
 
@@ -151,7 +163,7 @@ export class TaskNotices {
         select: { id: true, title: true, due: true, allDay: true, followerId: true, doers: { select: { userId: true } } },
       });
       return rows.flatMap((row) => {
-        const task = this.notifyTaskOfRow(row);
+        const task = notifyTaskOfRow(row);
         const remainingIds = [...new Set([...(row.followerId ? [row.followerId] : []), ...row.doers.map((doer) => doer.userId)])].filter(
           (userId) => !skip.has(userId) && !approverIds.includes(userId),
         );
@@ -161,15 +173,6 @@ export class TaskNotices {
         ];
       });
     });
-  }
-
-  /**
-   * Việc nhắc trong tin, từ dòng của database.
-   * @param row  việc
-   * @returns    id, tên, hạn (giờ Việt Nam)
-   */
-  private notifyTaskOfRow(row: { id: number; title: string; due: Date | null; allDay: boolean }): NotifyTask {
-    return { id: row.id, title: row.title, due: row.due ? toVietnamTime(row.due) : null, allDay: row.allDay };
   }
 
   /**

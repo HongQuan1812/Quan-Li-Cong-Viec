@@ -84,7 +84,21 @@ Máy chủ ghi một tin chờ gửi cho mỗi người nhận khi có sự vi�
 | Báo xong phần việc | Người theo dõi | Người thực hiện báo xong | "<Tên> báo xong phần việc" · tên việc (người cuối: "chờ bạn xác nhận hoàn thành") |
 | Đăng tin | Thành viên nhóm sở hữu, các nhóm được chia sẻ | Tin mới trong nhóm | "Tin mới ở <nhóm>" · người đăng: đầu nội dung |
 
-Bấm thông báo mở trang việc (tin mới: Tin của tôi). Sắp tới hạn, Đã quá hạn, Hạn đăng kí sắp đóng: nhắc định kì (10d).
+Bấm thông báo mở trang việc (tin mới: Tin của tôi). Sắp tới hạn, Đã quá hạn, Hạn đăng kí sắp đóng: mục Nhắc định kì dưới.
+
+### Nhắc định kì
+
+Máy chủ tự kiểm **mỗi 10 phút** (như thư nhắc hạn của Cổng xử lí đơn), **chỉ nhắc từ 07:00**: qua hạn lúc đêm thì 07:00 sáng mới nhắc.
+
+| Nhắc | Việc | Ai nhận | Lúc nhắc | Thông báo |
+|---|---|---|---|---|
+| Sắp tới hạn chót | Đã giao, Đang làm, có hạn chót | Người thực hiện chưa báo xong, người theo dõi | Từ 07:00 ngày trước hạn chót | "Việc sắp tới hạn chót" · tên việc · hạn |
+| Đã quá hạn | như trên | như trên | Qua hạn chót mà chưa hoàn thành | "Việc đã quá hạn" · tên việc · hạn |
+| Hạn đăng kí sắp đóng | Đang mở đăng kí | Thành viên nhóm chưa đăng kí (đã bấm Đã đọc vẫn nhận) | Từ 07:00 ngày trước hạn đăng kí, tới khi đóng | "Sắp đóng đăng kí" · tên việc · lúc đóng |
+
+- **Mỗi hạn nhắc một lần**: hạn đã nhắc ghi trên việc, restart máy chủ không nhắc trùng. Đổi hạn chót / hạn đăng kí thì nhắc lại theo hạn mới.
+- Thêm việc khi đã tới lúc nhắc (vd hạn chót ngày mai) thì lần kiểm kế tiếp nhắc luôn.
+- Tin nhắc đi qua cùng đường với tin theo sự việc: kiểm lại người nhận còn thấy việc, giờ yên lặng (tin quá hạn vẫn gửi), gom tin.
 
 **Lúc gửi** máy chủ kiểm lại: người nhận còn thấy việc / tin (tin "Bạn không còn làm việc này": còn ở nhóm) và còn bật loại tin; không thì bỏ tin.
 

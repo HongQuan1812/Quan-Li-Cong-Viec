@@ -400,6 +400,11 @@ model Task {
   groupLinkedAt      DateTime?    @db.Timestamptz(3)
   groupLinkedById    String?
   groupLinkedBy      User?        @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
+  // Nhắc định kì (docs 12): hạn chót / hạn đăng kí đã nhắc (Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng); chưa nhắc: null.
+  // Khác hạn hiện tại (đổi hạn) thì nhắc lại theo hạn mới; restart không nhắc trùng
+  dueSoonRemindedFor     DateTime? @db.Timestamptz(3)
+  overdueRemindedFor     DateTime? @db.Timestamptz(3)
+  signupCloseRemindedFor DateTime? @db.Timestamptz(3)
 
   doers         TaskDoer[]
   events        TaskEvent[]

@@ -27,6 +27,10 @@ export type NotifyEvent =
   | { type: 'returned'; reason: 'removed' | 'sentBack'; task: NotifyTask; byName: string }
   /** người thực hiện báo xong phần việc mình theo dõi; allFinished = mọi người đã báo xong, chờ mình xác nhận */
   | { type: 'reported'; task: NotifyTask; byName: string; allFinished: boolean }
+  /** nhắc định kì: việc mình làm / theo dõi sắp tới hạn chót, đã quá hạn */
+  | { type: 'dueSoon' | 'overdue'; task: NotifyTask }
+  /** nhắc định kì: việc tự đăng kí mình chưa đăng kí sắp đóng đăng kí; closeAt giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
+  | { type: 'signupClose'; task: NotifyTask; closeAt: string }
   /** tin mới ở Tin tức của nhóm mình ở */
   | { type: 'news'; postId: string; teamName: string; byName: string; text: string; fileCount: number };
 
@@ -39,14 +43,27 @@ export interface NotifyContent extends PushMessage {
 const NEWS_TEXT_MAX = 120;
 
 /**
+ * Ngày ngắn, vd "10/12".
+ * @param vietnamTime  'YYYY-MM-DD…'
+ * @returns            'DD/MM'
+ */
+const shortDay = (vietnamTime: string) => vietnamTime.slice(0, 10).split('-').reverse().slice(0, 2).join('/');
+
+/**
+ * Ngày giờ ngắn, vd "10/12 17:00".
+ * @param vietnamTime  'YYYY-MM-DDTHH:mm'
+ * @returns            'DD/MM HH:mm'
+ */
+const shortTime = (vietnamTime: string) => `${shortDay(vietnamTime)} ${vietnamTime.slice(11, 16)}`;
+
+/**
  * Hạn chót ngắn cho thông báo, vd "10/12 17:00" · Cả ngày "10/12".
  * @param task  việc
  * @returns     chữ, chưa có hạn: ''
  */
 function shortDue(task: NotifyTask): string {
   if (!task.due) return '';
-  const day = task.due.slice(0, 10).split('-').reverse().slice(0, 2).join('/');
-  return task.allDay ? day : `${day} ${task.due.slice(11, 16)}`;
+  return task.allDay ? shortDay(task.due) : shortTime(task.due);
 }
 
 /**
@@ -94,6 +111,12 @@ export function notifyContent(event: NotifyEvent): NotifyContent {
         : { title: 'Việc về Chờ duyệt để giao lại', body: taskBody(task, `${event.byName} rời nhóm`), ...about };
     case 'reported':
       return { title: `${event.byName} báo xong phần việc`, body: taskBody(task, event.allFinished ? 'chờ bạn xác nhận hoàn thành' : ''), ...about };
+    case 'dueSoon':
+      return { title: 'Việc sắp tới hạn chót', body: taskBody(task, `hạn ${shortDue(task)}`), ...about };
+    case 'overdue':
+      return { title: 'Việc đã quá hạn', body: taskBody(task, `hạn ${shortDue(task)}`), ...about };
+    case 'signupClose':
+      return { title: 'Sắp đóng đăng kí', body: taskBody(task, `đóng ${shortTime(event.closeAt)}`), ...about };
   }
 }
 
