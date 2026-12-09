@@ -1,10 +1,11 @@
 /* Tệp hiện ngay trên tin (postImages, postFile của bản mẫu; docs 11, mục Tệp hiện ngay trên tin).
-   Ảnh: một ảnh to giữ tỉ lệ, hai ảnh hai cột, ba ảnh trở lên ảnh đầu trọn hàng; bấm để xem toàn màn hình.
+   Ảnh: một ảnh to giữ tỉ lệ, hai ảnh hai cột, ba ảnh trở lên ảnh đầu trọn hàng; quá 3 ảnh chỉ hiện 3, ảnh thứ ba phủ "+N" (số ảnh còn lại);
+   bấm để xem toàn màn hình.
    Tệp khác: thanh tên (nhãn đuôi, tên, cỡ, nhãn Drive / Mất tệp, Phóng to, Tải về) tô màu theo loại tệp, dưới là khung cao cố định:
    PDF, Word hiện các trang cuộn được; Excel sheet đầu; ghi âm trình phát; .doc, .xls cũ, mất tệp: câu báo.
    Nội dung tệp chỉ tải khi khung sắp lọt vào màn hình. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { fileContentPath, fileExtLabel, fileExtension, formatFileSize, previewKindOf, type SourceFile } from '@qlcv/shared';
+import { fileContentPath, fileExtLabel, fileExtension, formatFileSize, PREVIEW_EXTENSIONS, previewKindOf, type SourceFile } from '@qlcv/shared';
 import { fetchFile } from '../../api/client';
 import { useFileContent } from '../../api/files';
 import { Highlight } from '../../components/table/Highlight';
@@ -20,14 +21,18 @@ import { FileStateBadge, fileStateReason } from '../files/FileRow';
 import previewStyles from '../file-preview/FilePreview.module.css';
 import styles from './PostCard.module.css';
 
-/** Màu thanh tên theo đuôi tệp: Word xanh dương, Excel xanh lá, PDF đỏ; loại khác giữ màu thường. */
+/** Màu thanh tên theo đuôi tệp: Word xanh dương, Excel xanh lá, PDF đỏ, ghi âm tím; loại khác giữ màu thường. */
 const FILE_TONE: Record<string, string | undefined> = {
   doc: styles.toneWord,
   docx: styles.toneWord,
   xls: styles.toneExcel,
   xlsx: styles.toneExcel,
   pdf: styles.tonePdf,
+  ...Object.fromEntries(PREVIEW_EXTENSIONS.audio.map((extension) => [extension, styles.toneAudio])),
 };
+
+/** Số ảnh hiện tối đa trên tin; còn lại gộp vào "+N" ở ảnh cuối. */
+const POST_IMAGES_SHOWN = 3;
 
 /** Khoảng trước màn hình bắt đầu tải nội dung tệp. */
 const PRELOAD_MARGIN = '400px';
@@ -52,25 +57,41 @@ function useLazyFileContent(fileId: string) {
 }
 
 /**
- * Ảnh của tin: một ảnh to, nhiều ảnh xếp lưới hai cột; ảnh Drive có nhãn ở góc.
+ * Ảnh của tin: một ảnh to, nhiều ảnh xếp lưới hai cột, tối đa POST_IMAGES_SHOWN ảnh (ảnh cuối phủ "+N"); ảnh Drive có nhãn ở góc.
  * @param files   các ảnh (còn tệp)
  * @param onOpen  bấm một ảnh: xem toàn màn hình
  * @returns       lưới ảnh
  */
 export function PostImages({ files, onOpen }: { files: SourceFile[]; onOpen: (file: SourceFile) => void }) {
+  const shownFiles = files.slice(0, POST_IMAGES_SHOWN);
+  const hiddenCount = files.length - shownFiles.length;
   return (
-    <div className={`${styles.images} ${styles[`images${Math.min(files.length, 3)}`]}`}>
-      {files.map((file) => (
-        <button key={file.id} type="button" className={styles.image} aria-label={`Xem ảnh ${file.name}`} onClick={() => onOpen(file)}>
-          <PostImage file={file} />
-          {(file.drive || file.copiedFromDrive) && (
-            <span className={styles.imageTag}>
-              {file.drive && <DriveFileTag drive={file.drive} />}
-              {file.copiedFromDrive && <CopiedFromDriveTag copied={file.copiedFromDrive} />}
-            </span>
-          )}
-        </button>
-      ))}
+    <div className={`${styles.images} ${styles[`images${shownFiles.length}`]}`}>
+      {shownFiles.map((file, index) => {
+        const showMore = hiddenCount > 0 && index === shownFiles.length - 1;
+        return (
+          <button
+            key={file.id}
+            type="button"
+            className={styles.image}
+            aria-label={`Xem ảnh ${file.name}${showMore ? `, còn ${hiddenCount} ảnh khác` : ''}`}
+            onClick={() => onOpen(file)}
+          >
+            <PostImage file={file} />
+            {showMore && (
+              <span className={styles.imageMore} aria-hidden="true">
+                +{hiddenCount}
+              </span>
+            )}
+            {(file.drive || file.copiedFromDrive) && (
+              <span className={styles.imageTag}>
+                {file.drive && <DriveFileTag drive={file.drive} />}
+                {file.copiedFromDrive && <CopiedFromDriveTag copied={file.copiedFromDrive} />}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -106,14 +127,17 @@ interface PostFileBoxProps {
   query: string;
   /** Phóng to: mở trình xem tệp toàn màn hình */
   onOpen: () => void;
+  /** chỉ thanh tên, không khung xem trước (tin có từ 2 tệp không phải ảnh) */
+  compact?: boolean;
 }
 
 /**
- * Một tệp đính kèm (không phải ảnh): thanh tên và khung xem trước.
+ * Một tệp đính kèm (không phải ảnh): thanh tên và khung xem trước (compact: chỉ thanh tên).
+ * Nội dung chỉ tải khi khung xem trước sắp lọt vào màn hình; compact thì chỉ tải khi bấm Tải về.
  * @param props  xem PostFileBoxProps
  * @returns      khung tệp
  */
-export function PostFileBox({ file, query, onOpen }: PostFileBoxProps) {
+export function PostFileBox({ file, query, onOpen, compact = false }: PostFileBoxProps) {
   const kind = file.missing ? null : previewKindOf(file.name);
   const { boxRef, blob, failed } = useLazyFileContent(file.id);
   const toast = useToast();
@@ -141,7 +165,7 @@ export function PostFileBox({ file, query, onOpen }: PostFileBoxProps) {
   const bodyKind = !kind || file.missing || failed ? styles.fileMessage : kind === 'audio' ? styles.fileAudio : kind === 'excel' ? styles.fileSheet : '';
 
   return (
-    <div className={`${styles.file} ${FILE_TONE[fileExtension(file.name)] ?? ''}`}>
+    <div className={`${styles.file} ${compact ? styles.fileCompact : ''} ${FILE_TONE[fileExtension(file.name)] ?? ''}`}>
       <div className={styles.fileHead}>
         <span className={styles.fileType}>{fileExtLabel(file.name)}</span>
         <span className={styles.fileName} title={file.name}>
@@ -165,9 +189,11 @@ export function PostFileBox({ file, query, onOpen }: PostFileBoxProps) {
           </button>
         )}
       </div>
-      <div ref={boxRef} className={`${previewStyles.body} ${styles.fileBody} ${bodyKind}`}>
-        {body}
-      </div>
+      {!compact && (
+        <div ref={boxRef} className={`${previewStyles.body} ${styles.fileBody} ${bodyKind}`}>
+          {body}
+        </div>
+      )}
     </div>
   );
 }

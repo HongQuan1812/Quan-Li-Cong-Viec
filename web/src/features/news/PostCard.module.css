@@ -22,12 +22,20 @@
 .images1 .image img{object-fit:contain;height:auto}
 .images2 .image img,.images3 .image img,.images2 .imageWait,.images3 .imageWait{aspect-ratio:4/3}
 .imageWait{display:grid;place-items:center;aspect-ratio:16/10;padding:12px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.imageMore{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff;font-size:28px;font-weight:600}
 .imageTag{position:absolute;left:8px;top:8px;display:flex;gap:4px}
 .imageTag>span{background:var(--surface);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+
+/* tin nhiều tệp: số tệp, nút Xem tệp mở trình xem có dải tab tệp */
+.filesHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:-6px;font-size:13px;color:var(--muted)}
+.filesView{flex:none;border:0;background:none;color:var(--accent);font:inherit;font-weight:500;padding:4px 8px;margin-right:-8px;border-radius:8px;cursor:pointer}
+.filesView:hover{background:var(--hover)}
+.filesView:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 
 /* tệp đính kèm: thanh tên + khung xem trước cuộn được, như khung xem tệp */
 .file{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);min-width:0}
 .fileHead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line)}
+.fileCompact .fileHead{border-bottom:0}
 .fileType{display:inline-grid;place-items:center;flex:none;min-width:38px;height:22px;padding:0 7px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.05em}
 .fileName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .fileSize{font-size:12.5px;color:var(--muted);white-space:nowrap}
@@ -38,13 +46,15 @@
 .toneWord{--file-tone:#2B579A}
 .toneExcel{--file-tone:#217346}
 .tonePdf{--file-tone:#D93025}
+.toneAudio{--file-tone:#7E57C2}
 :global([data-theme=dark]) .toneWord{--file-tone:#6C9BE0}
 :global([data-theme=dark]) .toneExcel{--file-tone:#4CAF7D}
 :global([data-theme=dark]) .tonePdf{--file-tone:#F0695F}
-.toneWord .fileHead,.toneExcel .fileHead,.tonePdf .fileHead{background:color-mix(in srgb,var(--file-tone) 12%,var(--surface));border-bottom-color:color-mix(in srgb,var(--file-tone) 30%,var(--line))}
-.toneWord .fileType,.toneExcel .fileType,.tonePdf .fileType{background:var(--file-tone);color:#fff}
-:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf) .fileHead{background:color-mix(in srgb,var(--file-tone) 18%,var(--surface))}
-:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf) .fileType{color:#10151C}
+:global([data-theme=dark]) .toneAudio{--file-tone:#B39DEB}
+:is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileHead{background:color-mix(in srgb,var(--file-tone) 12%,var(--surface));border-bottom-color:color-mix(in srgb,var(--file-tone) 30%,var(--line))}
+:is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileType{background:var(--file-tone);color:#fff}
+:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileHead{background:color-mix(in srgb,var(--file-tone) 18%,var(--surface))}
+:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileType{color:#10151C}
 /* khung xem trước: dùng khung của trình xem tệp, cao cố định, nền xám như bản mẫu */
 .post .fileBody{flex:none;height:400px;padding:14px 16px;background:#E4E6EA;gap:10px}
 .post .fileSheet{padding:0;background:#fff}
@@ -68,4 +78,5 @@
 .post .fileMessage>*{color:var(--muted)}
 .post .fileMessage strong{color:var(--fg)}
 .post .fileAudio{height:auto;padding:12px;background:var(--surface-2)}
+.post .toneAudio .fileAudio{background:color-mix(in srgb,var(--file-tone) 7%,var(--surface))}
 .fileAudio audio{width:100%}

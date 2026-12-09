@@ -75,7 +75,7 @@ Chia sẻ từ hai nhóm trở lên ghi "chia sẻ cho N nhóm" (di chuột th�
 
 | Loại | Cách hiện |
 |---|---|
-| Ảnh | Một ảnh: to, giữ tỉ lệ · Hai ảnh: hai cột · Ba ảnh trở lên: ảnh đầu trọn hàng, còn lại hai cột. Bấm để xem toàn màn hình |
+| Ảnh | Một ảnh: to, giữ tỉ lệ · Hai ảnh: hai cột · Ba ảnh trở lên: ảnh đầu trọn hàng, 2 ảnh dưới hai cột; quá 3 ảnh chỉ hiện 3, ảnh thứ ba phủ **+N** (số ảnh còn lại). Bấm để xem toàn màn hình |
 | PDF, Word | Thanh tên (nhãn đuôi, tên, cỡ, **Phóng to**, **Tải về**) + khung cao cố định hiện các trang, cuộn được |
 | Excel | Như trên, hiện sheet đầu; nhiều sheet thì ghi "còn N sheet khác, bấm Phóng to để xem" |
 | Ghi âm | Thanh tên + trình phát |
@@ -83,9 +83,11 @@ Chia sẻ từ hai nhóm trở lên ghi "chia sẻ cho N nhóm" (di chuột th�
 | Mất tệp | Nhãn Mất tệp, khung báo lí do, không có Tải về ([06](06-nguon.md), mục Mất tệp) |
 | Tệp Drive | Thanh tên thêm nhãn **Drive** và nút ↗ Mở trên Drive; ảnh có nhãn ở góc. Bản sao: nhãn **Bản sao từ Drive** |
 
-**Phóng to** mở trình xem tệp toàn màn hình, như tệp gốc của nguồn.
+**Phóng to** mở trình xem tệp toàn màn hình, như tệp gốc của nguồn (chưa có đoạn trích).
 
-Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ. Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác (ghi âm…) giữ màu thường.
+Tin có từ 2 tệp trở lên (ảnh cũng tính là tệp): trên các tệp ghi "N tệp đính kèm" và nút **Xem tệp** (mở tệp đầu). Trình xem của tin nhiều tệp có dải tab tệp như Trình Preview của tổ hợp, bấm tab để chuyển tệp; Phóng to, bấm ảnh cũng mở kèm dải tab này. Tin có từ 2 tệp không phải ảnh: mỗi tệp chỉ một hàng thanh tên (nhãn đuôi, tên, cỡ, Phóng to, Tải về), không có khung xem trước; ảnh vẫn hiện lưới.
+
+Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ, **ghi âm** tím (khung trình phát cũng nhuốm tím nhạt). Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác giữ màu thường.
 
 ## Cảm xúc
 

@@ -33,7 +33,8 @@ export function NewsFeed({ viewTeamId, tableId, source, actions }: NewsFeedProps
   const { searchText, hasCriteria, isPageLoading, errorMessage } = postsTable;
   const myTeamsQuery = useMyTeams();
   const myTeamIds = useMemo(() => new Set((myTeamsQuery.data ?? []).map((team) => team.id)), [myTeamsQuery.data]);
-  const [previewing, setPreviewing] = useState<SourceFile | null>(null);
+  // Tệp đang xem và các tệp của tin chứa nó (tin nhiều tệp: dải tab tệp)
+  const [previewing, setPreviewing] = useState<{ file: SourceFile; postFiles: SourceFile[] } | null>(null);
 
   // Không có tin: đang tìm / lọc · Tin của tôi khi chưa ở nhóm nào · nhóm chưa có tin
   const emptyNote = hasCriteria ? POST_MESSAGES.noMatch : viewTeamId === null && myTeamsQuery.data?.length === 0 ? POST_MESSAGES.noTeams : POST_MESSAGES.empty;
@@ -66,11 +67,23 @@ export function NewsFeed({ viewTeamId, tableId, source, actions }: NewsFeedProps
         ) : postsTable.rows.length === 0 ? (
           <p className={styles.empty}>{emptyNote}</p>
         ) : (
-          postsTable.rows.map((post) => <PostCard key={post.id} post={post} viewTeamId={viewTeamId} myTeamIds={myTeamIds} query={searchText} onOpenFile={setPreviewing} />)
+          postsTable.rows.map((post) => <PostCard key={post.id} post={post} viewTeamId={viewTeamId} myTeamIds={myTeamIds} query={searchText} onOpenFile={(file) => setPreviewing({ file, postFiles: post.files })} />)
         )}
       </div>
 
-      <FilePreview file={previewing} onClose={() => setPreviewing(null)} />
+      <FilePreview
+        file={previewing?.file ?? null}
+        tabs={
+          previewing
+            ? {
+                label: 'Tệp của tin',
+                files: previewing.postFiles,
+                onSelect: (fileId) => setPreviewing({ ...previewing, file: previewing.postFiles.find((file) => file.id === fileId)! }),
+              }
+            : undefined
+        }
+        onClose={() => setPreviewing(null)}
+      />
     </div>
   );
 }

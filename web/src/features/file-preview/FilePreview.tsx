@@ -7,6 +7,7 @@
    Transcript: lưu ngay, không chờ 10 giây (docs 09); xóa xong có dòng báo kèm Hoàn tác (như bản mẫu).
    Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
    đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn.
+   Nhiều tệp cùng chỗ không kèm đoạn trích (tabs, vd tệp của tin): dải tab tệp như tổ hợp, không có số đoạn trích.
    Chế độ Thêm: bôi đen / kéo vùng / kéo khung trên tệp (trình xem nhận pick), bảng thành 3 bước. */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -98,7 +99,18 @@ interface FilePreviewProps {
   transcript?: PreviewTranscript;
   /** tệp của nguồn: mở thành Trình Preview (bảng Đoạn trích); giới hạn nhóm, đoạn chọn sẵn */
   cites?: CitePreviewOptions;
+  /** tệp cùng một chỗ, không có đoạn trích (vd các tệp của tin): dải tab tệp để chuyển qua lại */
+  tabs?: PreviewTabs;
   onClose: () => void;
+}
+
+/** Dải tab tệp không kèm đoạn trích. */
+export interface PreviewTabs {
+  /** tên dải tab cho trình đọc màn hình, vd "Tệp của tin" */
+  label: string;
+  files: { id: string; name: string }[];
+  /** bấm tab tệp khác */
+  onSelect: (fileId: string) => void;
 }
 
 /**
@@ -106,8 +118,8 @@ interface FilePreviewProps {
  * @param props  xem FilePreviewProps
  * @returns      lớp phủ toàn màn hình, hoặc không gì cả
  */
-export function FilePreview({ file, transcript, cites, onClose }: FilePreviewProps) {
-  return file ? createPortal(<OpenFilePreview key={file.id ?? file.name} file={file} transcript={transcript} cites={cites} onClose={onClose} />, document.body) : null;
+export function FilePreview({ file, transcript, cites, tabs, onClose }: FilePreviewProps) {
+  return file ? createPortal(<OpenFilePreview key={file.id ?? file.name} file={file} transcript={transcript} cites={cites} tabs={tabs} onClose={onClose} />, document.body) : null;
 }
 
 /** Chú thích khi di chuột lên khung tô: việc, vị trí, chỗ hiện (theo khung Trình Preview). */
@@ -122,7 +134,7 @@ interface HitTip {
  * @param props  xem FilePreviewProps (tệp đang mở)
  * @returns      lớp phủ có thanh trên và phần xem tệp
  */
-function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps & { file: PreviewFile }) {
+function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreviewProps & { file: PreviewFile }) {
   const toast = useToast();
   // Cùng chồng với hộp thoại: mở sau thì nằm trên (vd form Thêm việc mở từ Trình Preview nổi lên trên nó); bị đè thì không bấm được
   const { layer, depth } = useModalStackPosition(useId(), true);
@@ -135,6 +147,12 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
   const withCites = !!cites && (!!file.id || !!cites.draft);
   const citePreview = useCitePreview(file.id ?? '', cites ?? {}, withCites);
   const { hits, currentId, shownEntries } = citePreview;
+
+  // Dải tab tệp: tệp của tổ hợp (kèm số đoạn trích) hoặc tệp cùng chỗ truyền vào (tabs)
+  const fileTabs: PreviewTabs =
+    citePreview.files.length > 0
+      ? { label: 'Tệp của tổ hợp', files: citePreview.files, onSelect: (fileId) => cites?.onOpenFile?.(fileId, null) }
+      : (tabs ?? { label: '', files: [], onSelect: () => undefined });
   const citeHits: CiteHits | undefined = useMemo(() => (withCites ? { hits, currentId } : undefined), [withCites, hits, currentId]);
   const [extraMeta, setExtraMeta] = useState('');
   const showExtraMeta = useCallback((metaText: string) => setExtraMeta(metaText), []);
@@ -379,16 +397,16 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
               onChecked={() => setCheckedIds((ids) => new Set(ids).add(file.id!))}
             />
           )}
-          {citePreview.files.length > 0 && (
-            <div className={styles.fileTabs} role="tablist" aria-label="Tệp của tổ hợp">
-              {citePreview.files.map((tabFile) => (
+          {fileTabs.files.length > 1 && (
+            <div className={styles.fileTabs} role="tablist" aria-label={fileTabs.label}>
+              {fileTabs.files.map((tabFile) => (
                 <button
                   key={tabFile.id}
                   type="button"
                   role="tab"
                   className={styles.fileTab}
                   aria-selected={tabFile.id === file.id}
-                  onClick={() => tabFile.id !== file.id && cites?.onOpenFile?.(tabFile.id, null)}
+                  onClick={() => tabFile.id !== file.id && fileTabs.onSelect(tabFile.id)}
                 >
                   <span className={styles.fileTabExt}>{fileExtLabel(tabFile.name)}</span>
                   <span className={styles.fileTabName}>{tabFile.name}</span>
