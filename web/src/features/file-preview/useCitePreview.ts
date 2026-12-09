@@ -55,7 +55,7 @@ export interface CitePreviewOptions extends CiteScope {
   startAdding?: boolean;
   /** mở từ form việc */
   draft?: CiteDraft;
-  /** mở từ trang nguồn: ＋ Việc mới từ đoạn trích này, nhận đoạn vừa chọn (đoạn trích nháp) và hàm gọi khi đã thêm việc */
+  /** mở từ trang nguồn, tệp riêng ở trang tổ hợp: ＋ Việc mới từ đoạn trích này, nhận đoạn vừa chọn (đoạn trích nháp) và hàm gọi khi đã thêm việc */
   onNewTask?: (cite: Cite, onCreated: () => void) => void;
   /** tổ hợp nhiều tệp riêng: chuyển sang tệp khác (dải tab, chọn đoạn trích ở tệp khác), kèm đoạn chọn sẵn */
   onOpenFile?: (fileId: string, citeId: string | null) => void;
@@ -253,7 +253,7 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     }
   };
 
-  /** ＋ Việc mới từ đoạn trích này: đưa chỗ đã chọn (đoạn trích nháp) cho trang nguồn mở form Thêm việc; thêm xong thì bỏ chỗ chọn để trích tiếp. */
+  /** ＋ Việc mới từ đoạn trích này: đưa chỗ đã chọn (đoạn trích nháp) cho trang nguồn / trang tổ hợp mở form Thêm việc; thêm xong thì bỏ chỗ chọn để trích tiếp. */
   const newTaskFromPicked = () => {
     const text = pickText.trim();
     if (!picked || !text || !options.onNewTask) return;
@@ -341,7 +341,7 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     target,
     /** thêm được đoạn trích: có việc nhận, hoặc tạo được việc mới từ đoạn trích */
     canAdd: allTargets.length > 0 || canNewTask,
-    /** có nút ＋ Việc mới từ đoạn trích này (mở từ trang nguồn) */
+    /** có nút ＋ Việc mới từ đoạn trích này (mở từ trang nguồn, tệp riêng ở trang tổ hợp) */
     canNewTask,
     newTaskFromPicked,
     chooseTarget: setChosenTargetId,

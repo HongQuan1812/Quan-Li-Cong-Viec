@@ -56,7 +56,7 @@ export interface TaskFormTarget {
   source?: { id: string; fileId: string };
   /** + Thêm việc ở trang tổ hợp: chọn sẵn tổ hợp đó (id, các nguồn: id, id tệp gốc; id các tệp riêng) */
   group?: { id: string; sources: { id: string; fileId: string }[]; fileIds: string[] };
-  /** ＋ Việc mới từ đoạn trích này (Trình Preview ở trang nguồn): đoạn trích nháp của việc đang soạn */
+  /** ＋ Việc mới từ đoạn trích này (Trình Preview ở trang nguồn, tệp riêng ở trang tổ hợp): đoạn trích nháp của việc đang soạn */
   cites?: readonly Cite[];
   /** gọi khi đã thêm việc (trước khi đóng hộp) */
   onCreated?: () => void;

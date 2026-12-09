@@ -1,5 +1,5 @@
 /* Bảng Đoạn trích ở chế độ Thêm (pvCompose của bản mẫu, docs 06): ‹ Đoạn trích để quay lại, 3 bước
-   (Chọn trên tệp → Kiểm tra nội dung → Cho công việc; mở từ trang nguồn: thêm ＋ Việc mới từ đoạn trích này), dòng báo lỗi, chân bảng Xong / + Thêm đoạn trích (thêm xong: toast). */
+   (Chọn trên tệp → Kiểm tra nội dung → Cho công việc; mở từ trang nguồn, tệp riêng ở trang tổ hợp: thêm ＋ Việc mới từ đoạn trích này), dòng báo lỗi, chân bảng Xong / + Thêm đoạn trích (thêm xong: toast). */
 import type { ReactNode } from 'react';
 import { citePlaceText } from '@qlcv/shared';
 import { GroupSelect } from '../../components/GroupSelect';

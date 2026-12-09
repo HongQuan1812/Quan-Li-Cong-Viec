@@ -1,6 +1,7 @@
 /* Trang tổ hợp (#/to-hop/<id>; groupPage của bản mẫu, docs 06 mục Tổ hợp).
    Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
-   Bên trái: Mô tả · Nguồn trong tổ hợp (bảng như danh sách nguồn: dòng phụ là tên tệp gốc, bấm mở trang nguồn) · Tệp riêng của tổ hợp (bấm mở Trình Preview: đoạn trích của mọi tệp riêng, dải tab tệp) ·
+   Bên trái: Mô tả · Nguồn trong tổ hợp (bảng như danh sách nguồn: dòng phụ là tên tệp gốc, bấm mở trang nguồn) · Tệp riêng của tổ hợp (bấm mở Trình Preview: đoạn trích của mọi tệp riêng, dải tab tệp;
+   ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn tổ hợp, kèm đoạn vừa chọn, như trang nguồn) ·
    Công việc của tổ hợp (như Công việc gắn nguồn này; + Thêm việc luôn hiện: mở form Thêm việc chọn sẵn tổ hợp, Thuộc nhóm chọn sẵn nhóm sở hữu).
    Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
    Lịch sử (tạo tổ hợp, thêm nguồn, tải lên tệp riêng, gắn vào việc).
@@ -98,6 +99,24 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
   const { scheduleSave, scheduleShare } = useSourceGroupActions();
   const counts = groupCountTexts(group);
 
+  /**
+   * Mở form Thêm việc chọn sẵn tổ hợp này, Thuộc nhóm chọn sẵn nhóm của tổ hợp.
+   * @param extra  đoạn trích nháp, hàm gọi khi đã thêm (từ Trình Preview); + Thêm việc: không có
+   */
+  const openTaskForm = (extra: Pick<TaskFormTarget, 'cites' | 'onCreated'> = {}) =>
+    setTaskForm({
+      teamId: group.taskTeamId,
+      group: { id: group.id, sources: group.sources.map((source) => ({ id: source.id, fileId: source.file.id })), fileIds: group.files.map((file) => file.id) },
+      ...extra,
+    });
+
+  /**
+   * Mở Trình Preview tệp riêng; ＋ Việc mới từ đoạn trích này thì mở form Thêm việc nổi trên nó, kèm đoạn vừa chọn.
+   * @param fileId  tệp riêng mở trước
+   */
+  const openPreview = (fileId: string) =>
+    setPreviewing({ files: group.files, fileId, cites: { onNewTask: (cite, onCreated) => openTaskForm({ cites: [cite], onCreated }) } });
+
   const generalRows: [string, ReactNode][] = [
     ['Trích việc', <SourceExtractPill status={group.extract} />],
     ['Số nguồn', counts.sources],
@@ -169,22 +188,14 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
             {group.files.length ? (
               <FileList label="Tệp riêng của tổ hợp">
                 {group.files.map((file) => (
-                  <FileRow key={file.id} file={file} onOpen={() => setPreviewing({ files: group.files, fileId: file.id, cites: {} })} />
+                  <FileRow key={file.id} file={file} onOpen={() => openPreview(file.id)} />
                 ))}
               </FileList>
             ) : (
               <p className={styles.muted}>Chưa có tệp riêng. Bấm Sửa để tải tệp lên.</p>
             )}
           </section>
-          <GroupTasks
-            group={group}
-            onAdd={() =>
-              setTaskForm({
-                teamId: group.taskTeamId,
-                group: { id: group.id, sources: group.sources.map((source) => ({ id: source.id, fileId: source.file.id })), fileIds: group.files.map((file) => file.id) },
-              })
-            }
-          />
+          <GroupTasks group={group} onAdd={() => openTaskForm()} />
         </div>
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
