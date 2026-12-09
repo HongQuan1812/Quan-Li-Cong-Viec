@@ -4,13 +4,14 @@
    (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc. Chữ khớp ô tìm tô vàng (tên, nhóm, nhóm công việc, người, nguồn). */
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { SOURCE_TYPE_LABEL, formatTaskWhen, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
+import { SOURCE_TYPE_LABEL, TASK_ORIGIN_GROUP_LABEL, formatTaskWhen, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
 import { taskPagePath } from '../../app/paths';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { useRowLeave } from '../../lib/rowLeave';
 import { useUndoable } from '../undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
 import { Highlight } from '../../components/table/Highlight';
+import { FolderIcon } from '../source-groups/FolderIcon';
 import { SourceTypeIcon } from '../sources/SourceTypeIcon';
 import { SOURCE_TYPE_CLASS } from '../sources/SourceTypePill';
 import { StatusPill } from './StatusPill';
@@ -135,11 +136,18 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
           </span>
           {task.origin ? (
             <span className={styles.origin}>
-              <span className={`${styles.originIcon} ${SOURCE_TYPE_CLASS[task.origin.type]}`}>
-                <SourceTypeIcon type={task.origin.type} size={14} />
-              </span>
+              {task.origin.kind === 'group' ? (
+                <span className={`${styles.originIcon} ${styles.isGroup}`}>
+                  <FolderIcon size={14} />
+                </span>
+              ) : (
+                <span className={`${styles.originIcon} ${SOURCE_TYPE_CLASS[task.origin.type]}`}>
+                  <SourceTypeIcon type={task.origin.type} size={14} />
+                </span>
+              )}
               <span className={styles.originText}>
-                <Highlight text={task.origin.title} query={search} /> <span className={styles.originType}>· {SOURCE_TYPE_LABEL[task.origin.type]}</span>
+                <Highlight text={task.origin.title} query={search} />{' '}
+                <span className={styles.originType}>· {task.origin.kind === 'group' ? TASK_ORIGIN_GROUP_LABEL : SOURCE_TYPE_LABEL[task.origin.type]}</span>
               </span>
             </span>
           ) : (

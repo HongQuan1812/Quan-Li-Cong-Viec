@@ -6,6 +6,8 @@ import {
   SOON_DAYS,
   SOURCE_TYPES,
   SOURCE_TYPE_LABEL,
+  TASK_ORIGIN_GROUP,
+  TASK_ORIGIN_GROUP_LABEL,
   TASK_AI_CREATOR,
   TASK_LOAD_STATUSES,
   TASK_STATUSES,
@@ -13,6 +15,7 @@ import {
   type ListFilterGroup,
   type TaskCalendarRange,
   type TaskListGroup,
+  type TaskLink,
   type TeamAccess,
   canApproveTask,
   canSeeAllTasks,
@@ -126,9 +129,15 @@ const registrantNamesSql = Prisma.sql`(SELECT string_agg(u.name, ' ') FROM "Task
 /** Các nguồn gắn với việc t, nguồn gắn đầu tiên trước (nguồn hiện ở dòng việc: origin của TaskSummary). */
 const taskSourcesSql = Prisma.sql`"TaskSource" ts JOIN "Source" so ON so.id = ts."sourceId" WHERE ts."taskId" = t.id`;
 const TASK_SOURCE_ORDER = Prisma.sql`ts."linkedAt", ts."sourceId"`;
-/** Tên các nguồn của việc t, nguồn gắn đầu tiên trước (tìm, lọc cột Nguồn; sắp xếp theo nguồn đầu), loại của nguồn gắn đầu tiên (cột Loại nguồn). */
-const sourceTitlesSql = Prisma.sql`(SELECT string_agg(so.title, ' · ' ORDER BY ${TASK_SOURCE_ORDER}) FROM ${taskSourcesSql})`;
-const originTypeSql = Prisma.sql`(SELECT so.type::text FROM ${taskSourcesSql} ORDER BY ${TASK_SOURCE_ORDER} LIMIT 1)`;
+/** Tên tổ hợp của việc t (không thuộc tổ hợp: null). */
+const groupTitleSql = Prisma.sql`(SELECT g.title FROM "SourceGroup" g WHERE g.id = t."groupId")`;
+/** Tên tổ hợp và các nguồn của việc t, tổ hợp rồi nguồn gắn đầu tiên trước (tìm, lọc cột Nguồn; sắp xếp theo tổ hợp / nguồn đầu);
+    loại của nguồn gắn đầu tiên, việc thuộc tổ hợp: TASK_ORIGIN_GROUP (cột Loại nguồn). */
+const sourceTitlesSql = Prisma.sql`nullif(concat_ws(' · ', ${groupTitleSql}, (SELECT string_agg(so.title, ' · ' ORDER BY ${TASK_SOURCE_ORDER}) FROM ${taskSourcesSql})), '')`;
+const originTypeSql = Prisma.sql`(CASE WHEN t."groupId" IS NOT NULL THEN ${TASK_ORIGIN_GROUP} ELSE (SELECT so.type::text FROM ${taskSourcesSql} ORDER BY ${TASK_SOURCE_ORDER} LIMIT 1) END)`;
+/** Tên và thứ tự các lựa chọn của cột Loại nguồn: các loại nguồn, rồi Tổ hợp. */
+const ORIGIN_TYPE_LABEL: Record<string, string> = { ...SOURCE_TYPE_LABEL, [TASK_ORIGIN_GROUP]: TASK_ORIGIN_GROUP_LABEL };
+const ORIGIN_TYPE_ORDER = Object.fromEntries([...SOURCE_TYPES, TASK_ORIGIN_GROUP].map((type, index) => [type, index]));
 
 /**
  * Tên nhóm của việc t: nhóm cá nhân là "Cá nhân" (như dòng việc).
@@ -157,8 +166,8 @@ function taskListSource(where: Prisma.Sql, userId: string, workGroupId: Prisma.S
       key: 'originType',
       type: 'select',
       value: originTypeSql,
-      label: sqlCase(originTypeSql, SOURCE_TYPE_LABEL),
-      order: Prisma.sql`coalesce(${sqlCase(originTypeSql, Object.fromEntries(SOURCE_TYPES.map((type, index) => [type, index])))}, ${SOURCE_TYPES.length})`,
+      label: sqlCase(originTypeSql, ORIGIN_TYPE_LABEL),
+      order: Prisma.sql`coalesce(${sqlCase(originTypeSql, ORIGIN_TYPE_ORDER)}, ${SOURCE_TYPES.length + 1})`,
       searchable: false,
     },
     {
@@ -246,14 +255,18 @@ export function visibleTasksSql(userId: string, accessByTeam: ReadonlyMap<string
 }
 
 /**
- * Công việc gắn nguồn này (trang nguồn): việc gắn nguồn mình thấy được, ở mọi nhóm của mình; cột như Việc của tôi (có cột Nhóm, nhóm công việc của tôi).
- * @param sourceId      id nguồn
+ * Công việc gắn nguồn này (trang nguồn) / Công việc của tổ hợp (trang tổ hợp): việc gắn nguồn / thuộc tổ hợp mình thấy được, ở mọi nhóm của mình;
+ * cột như Việc của tôi (có cột Nhóm, nhóm công việc của tôi).
+ * @param link          nguồn hoặc tổ hợp
  * @param userId        id người đang xem
  * @param accessByTeam  quyền của mình ở mọi nhóm mình ở
  * @returns             nguồn của danh sách
  */
-export function sourceTaskListSource(sourceId: string, userId: string, accessByTeam: ReadonlyMap<string, TeamAccess>): ListSource {
-  const linked = Prisma.sql`EXISTS (SELECT 1 FROM "TaskSource" ls WHERE ls."taskId" = t.id AND ls."sourceId" = ${sourceId})`;
+export function linkedTaskListSource(link: TaskLink, userId: string, accessByTeam: ReadonlyMap<string, TeamAccess>): ListSource {
+  const linked =
+    'groupId' in link
+      ? Prisma.sql`t."groupId" = ${link.groupId}`
+      : Prisma.sql`EXISTS (SELECT 1 FROM "TaskSource" ls WHERE ls."taskId" = t.id AND ls."sourceId" = ${link.sourceId})`;
   return taskListSource(Prisma.sql`${linked} AND ${visibleTasksSql(userId, accessByTeam)}`, userId, myWorkGroupSql(userId), [...accessByTeam.keys()], true);
 }
 

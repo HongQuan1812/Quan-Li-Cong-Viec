@@ -4,6 +4,7 @@
    Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn. Đoạn trích của việc đang soạn ở form việc: ghi ở form, lưu ngay sau khi lưu việc (PUT task).
    Chưa có ở đây: tệp riêng của tổ hợp (6g). */
 import { z } from 'zod';
+import { SourceFileSchema } from './files';
 import { CitePlaceSchema } from '../aux-schema/cites';
 import { TASK_STATUSES } from '../aux-schema/tasks--status';
 import { CITE_TEXT_MAX_LENGTH } from '../business-rules/cites';
@@ -87,9 +88,12 @@ export type CiteTarget = z.infer<typeof CiteTargetSchema>;
 export const FileCitesResponseSchema = z.object({
   /** nhóm đang giới hạn (dòng phụ "Nhóm A" / "Cá nhân"); mọi nhóm: null */
   team: TaskTeamSchema.nullable(),
-  /** gom theo việc: việc đang mở lên đầu, còn lại theo lúc thêm việc; việc không có đoạn trích trong tệp thì không có */
+  /** các tệp của nguồn / tổ hợp chứa tệp (tệp gốc; tệp riêng của tổ hợp: mọi tệp riêng, dải tab của Trình Preview), theo thứ tự */
+  files: z.array(SourceFileSchema),
+  /** gom theo việc: việc đang mở lên đầu, còn lại theo lúc thêm việc; đoạn trích trong mọi tệp của files; việc không có đoạn trích thì không có */
   groups: z.array(FileCiteGroupSchema),
-  /** việc mình sửa được đoạn trích, cùng nhóm: đang gắn nguồn chứa tệp, và việc khác (sẽ gắn thêm nguồn); việc đang mở lên đầu */
+  /** việc mình sửa được đoạn trích, cùng nhóm: đang gắn nguồn chứa tệp (kể cả việc thuộc tổ hợp chứa nguồn), và việc khác (sẽ gắn thêm nguồn; trừ việc thuộc tổ hợp);
+      tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp, không có việc khác; việc đang mở lên đầu */
   targets: z.object({ linked: z.array(CiteTargetSchema), other: z.array(CiteTargetSchema) }),
 });
 export type FileCitesResponse = z.infer<typeof FileCitesResponseSchema>;

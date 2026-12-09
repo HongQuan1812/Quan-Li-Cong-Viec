@@ -1,6 +1,6 @@
 /* Nhóm API Tổ hợp nguồn (docs 06, mục Tổ hợp): Tổ hợp nguồn của Nguồn của tôi, của Kho nguồn, trang tổ hợp, thêm, sửa (multipart: trường 'group' là JSON,
    các trường 'files' là tệp riêng mới), chia sẻ tổ hợp.
-   GET /source-groups/mine khai báo trước GET /source-groups/:groupId để không bị route có tham số bắt mất. */
+   Ô Nguồn của form việc: tổ hợp chọn được (pick). GET /source-groups/mine, /source-groups/pick khai báo trước GET /source-groups/:groupId để không bị route có tham số bắt mất. */
 import { Body, Controller, Get, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -17,11 +17,13 @@ import {
   ShareSourceRequestSchema,
   SourceGroupDetailSchema,
   SourceGroupPageResponseSchema,
+  SourceGroupPickResponseSchema,
   TEAM_PERMISSION_MESSAGES,
   canSources,
   type ShareSourceRequest,
   type SourceGroupDetail,
   type SourceGroupPageResponse,
+  type SourceGroupPickResponse,
 } from '@qlcv/shared';
 import type { ZodType } from 'zod';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
@@ -85,6 +87,17 @@ export class SourceGroupsController {
   @ApiOkResponse({ schema: openApiSchemaOf(SourceGroupPageResponseSchema) })
   listMine(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<SourceGroupPageResponse> {
     return this.sourceGroupsService.listMine(user.id, readListQuery(queryParams, MINE_GROUP_FIELDS));
+  }
+
+  /**
+   * Ô Nguồn của form việc, Tổ hợp nguồn: tổ hợp chọn được ở nhóm của việc.
+   * @returns  có tạo tổ hợp được không, các tổ hợp
+   * @throws   404 không ở nhóm
+   */
+  @Get(SOURCE_GROUP_ENDPOINTS.pick)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceGroupPickResponseSchema) })
+  pick(@CurrentUser() user: User, @Query('teamId') teamId: string | undefined): Promise<SourceGroupPickResponse> {
+    return this.sourceGroupsService.pick(teamId || null, user.id);
   }
 
   /**

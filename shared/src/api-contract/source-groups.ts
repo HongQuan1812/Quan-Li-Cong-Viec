@@ -10,7 +10,8 @@ import { TASK_STATUSES } from '../aux-schema/tasks--status';
 import type { ListSortRule } from '../aux-schema/lists';
 import type { TableField } from '../business-rules/lists--query';
 import { ListPageMetaSchema, PersonSchema } from './common';
-import { SOURCE_OWNER_OPTIONS, SourceFileSchema, SourceSummarySchema, sourceFileError, type SourceFileChoice } from './sources';
+import { SourceFileSchema } from './files';
+import { SOURCE_OWNER_OPTIONS, SourceSummarySchema, sourceFileError, type SourceFileChoice } from './sources';
 import { TaskTeamSchema } from './tasks';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -20,6 +21,9 @@ export const SOURCE_GROUP_ENDPOINTS = {
   create: '/source-groups',
   /** GET ?<một trang> → SourceGroupPageResponse: Tổ hợp nguồn của Nguồn của tôi: tổ hợp ở mọi nhóm mình vào được Kho nguồn và tổ hợp chia sẻ cho các nhóm đó */
   mine: '/source-groups/mine',
+  /** GET ?teamId=<nhóm của việc; việc cá nhân: bỏ trống> → SourceGroupPickResponse: ô Nguồn của form việc, Tổ hợp nguồn: tổ hợp chọn được
+      (tổ hợp của nhóm và tổ hợp chia sẻ cho nhóm; việc cá nhân: tổ hợp ở Nguồn của tôi), mới tạo trước */
+  pick: '/source-groups/pick',
   /** GET → SourceGroupDetail: trang tổ hợp (404 khi không xem được) · PUT multipart (group: EditSourceGroupRequest, files: tệp riêng mới) → SourceGroupDetail: sửa tổ hợp */
   group: '/source-groups/:groupId',
   /** PUT ShareSourceRequest → SourceGroupDetail: lưu danh sách nhóm được chia sẻ, cần Chia sẻ nguồn ở nhóm sở hữu; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ */
@@ -120,6 +124,15 @@ export type SourceGroupDetail = z.infer<typeof SourceGroupDetailSchema>;
 /** Trả về từ GET danh sách tổ hợp: một trang, kèm tổng số và lựa chọn lọc. */
 export const SourceGroupPageResponseSchema = ListPageMetaSchema.extend({ groups: z.array(SourceGroupSummarySchema) });
 export type SourceGroupPageResponse = z.infer<typeof SourceGroupPageResponseSchema>;
+
+/** Trả về từ GET /source-groups/pick: ô Nguồn của form việc, Tổ hợp nguồn. */
+export const SourceGroupPickResponseSchema = z.object({
+  /** có Thêm, sửa nguồn ở nhóm của việc: nút + Tạo tổ hợp */
+  canAdd: z.boolean(),
+  /** tổ hợp chọn được, mới tạo trước; không có quyền xem nguồn: rỗng */
+  groups: z.array(SourceGroupSummarySchema),
+});
+export type SourceGroupPickResponse = z.infer<typeof SourceGroupPickResponseSchema>;
 
 /** Các ô sửa được của tổ hợp (form Thêm / sửa tổ hợp). Kiểm ô bắt buộc bằng sourceGroupFormErrors. */
 const groupFields = {
@@ -255,6 +268,8 @@ export const SOURCE_GROUP_MESSAGES = {
   ownerHint: 'Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy. Đổi nhóm thì danh sách nguồn đổi theo.',
   /** Ô Thuộc nhóm khi tạo tổ hợp từ form việc (như bản mẫu) */
   fromTaskHint: 'Tổ hợp tạo từ form việc thuộc nhóm của việc.',
+  /** Tên tổ hợp mặc định khi tạo từ form việc, ô tìm trống (defName của bản mẫu) */
+  fromTaskTitle: (taskTitle: string) => `Tổ hợp cho việc mới${taskTitle ? ` – ${taskTitle}` : ''}`,
   /** Ô Thuộc nhóm của hộp Thêm nguồn mở từ form tổ hợp */
   newSourceHint: 'Nguồn thêm từ form tổ hợp thuộc nhóm của tổ hợp.',
   /** Ô Tệp riêng của tổ hợp (như bản mẫu) */

@@ -1,4 +1,4 @@
-/* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, Công việc gắn nguồn này (từng nhóm của danh sách, số việc, thống kê), trang việc, người chọn được khi giao, thêm việc,
+/* Hook gọi API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, Công việc gắn nguồn này, Công việc của tổ hợp (từng nhóm của danh sách, số việc, thống kê), trang việc, người chọn được khi giao, thêm việc,
    khung Phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ,
    đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (hộp Chốt người, giao các việc đã chốt).
    Thêm / đổi việc xong thì tải lại mọi dữ liệu việc (danh sách ở mọi trang, trang việc) và dữ liệu nguồn (số việc, trạng thái trích việc, Lịch sử của nguồn); xóa thì không tải lại trang của việc vừa xóa;
@@ -10,7 +10,7 @@ import {
   approveTaskPath,
   completeTaskPath,
   finishTaskPath,
-  sourceTasksPaths,
+  linkedTasksPaths,
   taskAssigneesPath,
   taskPath,
   taskPeoplePath,
@@ -44,6 +44,7 @@ import {
   type TaskPeople,
   type TaskPlan,
   type TaskSummary,
+  type TaskLink,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
@@ -55,8 +56,8 @@ export const TASKS_KEY = ['tasks'] as const;
 /** Nhóm công việc của trang nào: của một nhóm (thẻ Phân công) · của tôi (Việc của tôi). */
 export type WorkGroupScope = { teamId: string } | 'mine';
 
-/** Danh sách việc nào: việc của một nhóm (thẻ Phân công) · Việc của tôi (gom mọi nhóm của mình, kèm việc cá nhân) · Công việc gắn nguồn này (trang nguồn). */
-export type TaskListScope = WorkGroupScope | { sourceId: string };
+/** Danh sách việc nào: việc của một nhóm (thẻ Phân công) · Việc của tôi (gom mọi nhóm của mình, kèm việc cá nhân) · Công việc gắn nguồn này (trang nguồn) · Công việc của tổ hợp (trang tổ hợp). */
+export type TaskListScope = WorkGroupScope | TaskLink;
 
 /**
  * Nhóm của danh sách việc: thẻ Phân công của nhóm nào; Việc của tôi, Công việc gắn nguồn này (gom nhiều nhóm, cột như Việc của tôi): null.
@@ -68,9 +69,10 @@ export const scopeTeamId = (scope: TaskListScope) => (typeof scope === 'object' 
 /**
  * Tên riêng của một danh sách việc (giữ nguồn trang, tên ô chọn cách xem).
  * @param scope  danh sách nào
- * @returns      vd 'mine', 'team:t1', 'source:s1'
+ * @returns      vd 'mine', 'team:t1', 'source:s1', 'group:g1'
  */
-export const scopeKeyOf = (scope: TaskListScope) => (scope === 'mine' ? scope : 'teamId' in scope ? `team:${scope.teamId}` : `source:${scope.sourceId}`);
+export const scopeKeyOf = (scope: TaskListScope) =>
+  scope === 'mine' ? scope : 'teamId' in scope ? `team:${scope.teamId}` : 'groupId' in scope ? `group:${scope.groupId}` : `source:${scope.sourceId}`;
 
 /**
  * Tải lại mọi dữ liệu việc và dữ liệu nguồn (số việc, trạng thái trích việc, Lịch sử của nguồn tính theo việc).
@@ -86,9 +88,9 @@ export const invalidateTaskData = (queryClient: QueryClient) =>
  * @returns      khóa gốc; đường dẫn một trang; đường dẫn số việc từng nhóm; đường dẫn thống kê; đường dẫn cách xem Lịch
  */
 function taskListApi(scope: TaskListScope) {
-  if (typeof scope === 'object' && 'sourceId' in scope) {
-    const paths = sourceTasksPaths(scope.sourceId);
-    return { queryKey: [...TASKS_KEY, 'source', scope.sourceId], listPath: paths.list, countsPath: paths.counts, statsPath: paths.stats, calendarPath: paths.calendar };
+  if (typeof scope === 'object' && !('teamId' in scope)) {
+    const paths = linkedTasksPaths(scope);
+    return { queryKey: [...TASKS_KEY, scopeKeyOf(scope)], listPath: paths.list, countsPath: paths.counts, statsPath: paths.stats, calendarPath: paths.calendar };
   }
   return scope === 'mine'
     ? {

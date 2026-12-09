@@ -7,7 +7,34 @@ import { useCreateSource } from '../../api/sources';
 import { sourceGroupPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { useUndoable } from '../undo/UndoProvider';
+import type { NewSourceDraft } from '../sources/SourceFormDialog';
 import type { SourceGroupFormResult } from './SourceGroupFormDialog';
+
+/**
+ * Lưu tổ hợp mới từ form (form Thêm tổ hợp, + Tạo tổ hợp ở form việc): lưu các nguồn mới trước, xếp vào đúng chỗ đã tích, rồi lưu tổ hợp.
+ * @returns  create: nhận những gì form gửi, trả về tổ hợp vừa thêm · isPending: đang lưu
+ */
+export function useCreateGroupFromForm() {
+  const createSource = useCreateSource();
+  const createGroup = useCreateSourceGroup();
+  const create = async (result: SourceGroupFormResult) => {
+    const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync({ sourceInput: draft.sourceInput, file: draft.file }));
+    return createGroup.mutateAsync({ groupInput: { ...result.groupInput, ...result.placement, sourceIds }, files: result.files });
+  };
+  return { create, isPending: createSource.isPending || createGroup.isPending };
+}
+
+/**
+ * Lưu các nguồn mới thêm trong form, xếp vào đúng chỗ trong danh sách nguồn của tổ hợp.
+ * @param result        những gì form gửi
+ * @param createSource  lưu một nguồn mới, trả về nguồn vừa lưu
+ * @returns             id các nguồn của tổ hợp, theo thứ tự
+ */
+async function withNewSources(result: SourceGroupFormResult, createSource: (draft: NewSourceDraft) => Promise<{ id: string }>): Promise<string[]> {
+  const sourceIds = [...result.groupInput.sourceIds];
+  for (const { draft, position } of result.newSources) sourceIds.splice(position, 0, (await createSource(draft)).id);
+  return sourceIds;
+}
 
 /**
  * Các thao tác ghi tổ hợp.
@@ -18,7 +45,7 @@ export function useSourceGroupActions() {
   const toast = useToast();
   const undoable = useUndoable();
   const createSource = useCreateSource();
-  const createGroup = useCreateSourceGroup();
+  const createFromForm = useCreateGroupFromForm().create;
   const updateGroup = useUpdateSourceGroup();
   const shareGroup = useShareSourceGroup();
 
@@ -40,20 +67,6 @@ export function useSourceGroupActions() {
   }
 
   /**
-   * Lưu các nguồn mới thêm trong form, xếp vào đúng chỗ trong danh sách nguồn của tổ hợp.
-   * @param result  những gì form gửi
-   * @returns       id các nguồn của tổ hợp, theo thứ tự
-   */
-  async function withNewSources(result: SourceGroupFormResult): Promise<string[]> {
-    const sourceIds = [...result.groupInput.sourceIds];
-    for (const { draft, position } of result.newSources) {
-      const created = await createSource.mutateAsync({ sourceInput: draft.sourceInput, file: draft.file });
-      sourceIds.splice(position, 0, created.id);
-    }
-    return sourceIds;
-  }
-
-  /**
    * Thêm tổ hợp; thêm xong thì mở trang tổ hợp (như bản mẫu).
    * @param result  những gì form gửi
    */
@@ -62,10 +75,7 @@ export function useSourceGroupActions() {
       key: `them-to-hop:${Date.now()}`,
       message: `Thêm tổ hợp ${result.groupInput.title.trim()}`,
       perform: async () => {
-        const created = await send(async () => {
-          const sourceIds = await withNewSources(result);
-          return createGroup.mutateAsync({ groupInput: { ...result.groupInput, ...result.placement, sourceIds }, files: result.files });
-        }, SOURCE_GROUP_MESSAGES.created);
+        const created = await send(() => createFromForm(result), SOURCE_GROUP_MESSAGES.created);
         if (created) navigate(sourceGroupPagePath(created.id));
       },
     });
@@ -81,7 +91,7 @@ export function useSourceGroupActions() {
       message: `Lưu tổ hợp ${result.groupInput.title.trim()}`,
       perform: async () => {
         await send(async () => {
-          const sourceIds = await withNewSources(result);
+          const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync({ sourceInput: draft.sourceInput, file: draft.file }));
           return updateGroup.mutateAsync({ groupId, groupInput: { ...result.groupInput, sourceIds }, files: result.files });
         }, SOURCE_GROUP_MESSAGES.saved);
       },

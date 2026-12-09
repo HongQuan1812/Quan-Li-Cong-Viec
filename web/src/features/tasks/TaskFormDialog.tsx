@@ -3,7 +3,8 @@
    chỉ Thêm việc → "Thêm, chờ duyệt": chọn trước phân công, thời gian được (người không bắt buộc), duyệt xong mới giao / mở đăng kí ·
    có Duyệt và giao → giao ngay ("Thêm và giao") hoặc mở đăng kí ngay ("Mở đăng kí") · nhóm cá nhân → mình làm, mình theo dõi, không có ô phân công.
    Đổi nhóm: Nhóm công việc, Phân công về trống, ô Nguồn theo nhóm mới. Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng. Ô Nhóm công việc: danh sách của nhóm (việc cá nhân: của tôi).
-   Ô Nguồn (có quyền xem nguồn ở nhóm): chọn một nguồn, hoặc thêm nguồn mới (lưu nguồn trước, rồi thêm việc); thêm từ trang nguồn thì chọn sẵn nguồn đó. */
+   Ô Nguồn (có quyền xem nguồn ở nhóm): chọn một nguồn hoặc một tổ hợp, hoặc thêm nguồn / tổ hợp mới (lưu trước, rồi thêm việc);
+   thêm từ trang nguồn / trang tổ hợp thì chọn sẵn nguồn / tổ hợp đó. */
 import { useState, type FormEvent } from 'react';
 import {
   CITE_MESSAGES,
@@ -23,6 +24,7 @@ import {
   teamAccessOf,
 } from '@qlcv/shared';
 import { useSaveTaskCites } from '../../api/cites';
+import { useSourceGroupPick } from '../../api/sourceGroups';
 import { useCreateSource, useSourcePick } from '../../api/sources';
 import { useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { useMyTeams } from '../../api/teams';
@@ -33,10 +35,11 @@ import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
 import { useAuth } from '../auth/useAuth';
+import { useCreateGroupFromForm } from '../source-groups/useSourceGroupActions';
 import { OwnerTeamField } from '../teams/OwnerTeamField';
 import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlanFields';
 import { TaskSourceField } from './TaskSourceField';
-import { NEW_SOURCE_ID, saveTaskSources, taskCiteInputsOf, taskSourceDraftAfterSave, taskSourceDraftOf, type TaskSourceDraft } from './taskSourceDraft';
+import { NEW_GROUP_ID, NEW_SOURCE_ID, saveTaskSources, taskCiteInputsOf, taskSourceDraftAfterSave, taskSourceDraftOf, type TaskSourceDraft } from './taskSourceDraft';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
 import { taskKey } from './taskKey';
 import { TaskTextFields } from './TaskTextFields';
@@ -51,6 +54,8 @@ export interface TaskFormTarget {
   time?: { start: string; end: string };
   /** + Thêm việc ở trang nguồn: chọn sẵn nguồn đó (id, id tệp gốc) */
   source?: { id: string; fileId: string };
+  /** + Thêm việc ở trang tổ hợp: chọn sẵn tổ hợp đó (id, các nguồn: id, id tệp gốc; id các tệp riêng) */
+  group?: { id: string; sources: { id: string; fileId: string }[]; fileIds: string[] };
   /** ＋ Việc mới từ đoạn trích này (Trình Preview ở trang nguồn): đoạn trích nháp của việc đang soạn */
   cites?: readonly Cite[];
   /** gọi khi đã thêm việc (trước khi đóng hộp) */
@@ -83,10 +88,22 @@ export function TaskFormDialog({ target, onClose }: TaskFormDialogProps) {
  * @param canCreate    có quyền Thêm việc ở nhóm đã chọn (Cá nhân: có)
  * @param sourceDraft  ô Nguồn
  * @param pick         nguồn chọn được ở nhóm đã chọn; chưa tải: undefined
+ * @param groupPick    tổ hợp chọn được ở nhóm đã chọn; chưa tải: undefined
  * @returns            câu báo; không lỗi, chưa tải: undefined
  */
-function ownerTeamErrorOf(canCreate: boolean, sourceDraft: TaskSourceDraft, pick: ReturnType<typeof useSourcePick>['data']): string | undefined {
+function ownerTeamErrorOf(
+  canCreate: boolean,
+  sourceDraft: TaskSourceDraft,
+  pick: ReturnType<typeof useSourcePick>['data'],
+  groupPick: ReturnType<typeof useSourceGroupPick>['data'],
+): string | undefined {
   if (!canCreate) return TASK_MESSAGES.teamCannotCreate;
+  if (sourceDraft.mode === 'group') {
+    const pickedGroup = sourceDraft.pickedGroup;
+    if (!pickedGroup || !pick || !groupPick) return undefined;
+    const usable = pick.canView && (pickedGroup === NEW_GROUP_ID ? groupPick.canAdd : groupPick.groups.some((group) => group.id === pickedGroup));
+    return usable ? undefined : TASK_MESSAGES.teamCannotUseGroup;
+  }
   const picked = sourceDraft.picked;
   if (!picked || !pick) return undefined;
   const usable = pick.canView && (picked === NEW_SOURCE_ID ? pick.canAdd : pick.sources.some((source) => source.id === picked));
@@ -105,6 +122,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const toast = useToast();
   const createTask = useCreateTask();
   const createSource = useCreateSource();
+  const createGroup = useCreateGroupFromForm();
   const saveTaskCites = useSaveTaskCites();
 
   // Thuộc nhóm: cách thêm theo quyền ở nhóm đã chọn
@@ -117,20 +135,23 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const peopleRequired = mode === 'assign';
   const assignees = useTaskAssignees(teamId ?? '', withPeople);
   const sourcePick = useSourcePick(teamId).data;
+  const groupPick = useSourceGroupPick(teamId, !!sourcePick?.canView).data;
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<RichTextDoc | null>(null);
   const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(null);
-  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(target.source ? [target.source] : [], target.cites ?? []));
+  const [sourceDraft, setSourceDraft] = useState(() =>
+    target.group ? taskSourceDraftOf(target.group.sources, target.cites ?? [], target.group) : taskSourceDraftOf(target.source ? [target.source] : [], target.cites ?? []),
+  );
   // Thêm và giao: người theo dõi chọn sẵn là mình (như bản mẫu); thêm chờ duyệt: để trống
   const [plan, setPlan] = useState(() => {
     const empty = emptyTaskPlanDraft(peopleRequired ? user.id : '');
     return target.time ? { ...empty, timeKind: 'span' as const, start: dateTimeValueOf(target.time.start), end: dateTimeValueOf(target.time.end) } : empty;
   });
   const [errors, setErrors] = useState<TaskFormErrors>({});
-  const ownerTeamError = ownerTeamErrorOf(canCreate, sourceDraft, sourcePick);
+  const ownerTeamError = ownerTeamErrorOf(canCreate, sourceDraft, sourcePick, groupPick);
 
   /**
-   * Đổi Thuộc nhóm: Nhóm công việc, Phân công về trống (giao ngay: người theo dõi chọn sẵn là mình); nguồn mới lưu vào nhóm mới.
+   * Đổi Thuộc nhóm: Nhóm công việc, Phân công về trống (giao ngay: người theo dõi chọn sẵn là mình); nguồn mới, tổ hợp mới lưu vào nhóm mới.
    * @param nextTeamId  nhóm mới; Cá nhân: null
    */
   function changeTeam(nextTeamId: string | null) {
@@ -140,7 +161,11 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
     setTeamId(nextTeamId);
     setWorkGroup(null);
     setPlan((current) => ({ ...current, assignMode, followerId, doerIds, need, closeAt }));
-    setSourceDraft((current) => (current.newSource ? { ...current, newSource: { ...current.newSource, sourceInput: { ...current.newSource.sourceInput, teamId: nextTeamId } } } : current));
+    setSourceDraft((current) => ({
+      ...current,
+      newSource: current.newSource && { ...current.newSource, sourceInput: { ...current.newSource.sourceInput, teamId: nextTeamId } },
+      newGroup: current.newGroup && { ...current.newGroup, placement: { ...current.newGroup.placement, teamId: nextTeamId } },
+    }));
     setErrors((current) => ({ ...current, workGroup: undefined, followerId: undefined, doerIds: undefined, need: undefined, closeAt: undefined }));
   }
 
@@ -164,14 +189,15 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (ownerTeamError) return;
-    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split, sourceIds: [] };
+    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split, sourceIds: [], groupId: null };
     const found = taskCreateErrors(taskInput, peopleRequired, vietnamNow());
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     try {
-      const saved = await saveTaskSources(sourceDraft, (newSource) => createSource.mutateAsync(newSource));
+      const saved = await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(newSource), createGroup: createGroup.create });
       const cites = taskCiteInputsOf(sourceDraft, saved);
       taskInput.sourceIds = saved.sourceIds;
+      taskInput.groupId = saved.groupId;
       setSourceDraft(taskSourceDraftAfterSave(sourceDraft, saved));
       const { tasks } = await createTask.mutateAsync({ teamId, taskInput });
       toast(taskCreatedMessage(tasks[0]!.status as keyof typeof TASK_MESSAGES.created, tasks.length), 'success');
@@ -189,7 +215,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
     }
   }
 
-  const saving = createTask.isPending || createSource.isPending || saveTaskCites.isPending;
+  const saving = createTask.isPending || createSource.isPending || createGroup.isPending || saveTaskCites.isPending;
   // Chữ trên nút Thêm: chờ duyệt · mở đăng kí ngay · giao ngay
   const submitLabel = mode === 'propose' ? 'Thêm, chờ duyệt' : withPeople && plan.assignMode === 'signup' ? 'Mở đăng kí' : 'Thêm và giao';
 

@@ -1,4 +1,4 @@
-/* Hook gọi API Tổ hợp nguồn (docs 06, mục Tổ hợp): Tổ hợp nguồn của Nguồn của tôi, của Kho nguồn, trang tổ hợp, thêm, sửa (multipart, nhiều tệp riêng), chia sẻ.
+/* Hook gọi API Tổ hợp nguồn (docs 06, mục Tổ hợp): Tổ hợp nguồn của Nguồn của tôi, của Kho nguồn, tổ hợp chọn được ở form việc, trang tổ hợp, thêm, sửa (multipart, nhiều tệp riêng), chia sẻ.
    Lưu tạm dưới khóa của nguồn: ghi tổ hợp thì tải lại cả nguồn (thẻ Dung lượng, mục Tổ hợp ở trang nguồn) và ngược lại. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -11,6 +11,7 @@ import {
   type EditSourceGroupRequest,
   type SourceGroupDetail,
   type SourceGroupPageResponse,
+  type SourceGroupPickResponse,
   type SourceGroupSummary,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
@@ -51,6 +52,20 @@ export const teamSourceGroupsSource = (teamId: string) => groupListSource(teamSo
  */
 export function useSourceGroup(groupId: string) {
   return useQuery({ queryKey: [...GROUPS_KEY, 'one', groupId], queryFn: () => apiFetch<SourceGroupDetail>(sourceGroupPath(groupId)) });
+}
+
+/**
+ * Ô Nguồn của form việc, Tổ hợp nguồn: tổ hợp chọn được ở nhóm của việc.
+ * @param teamId   nhóm của việc; việc cá nhân: null
+ * @param enabled  true = tải (có ô Nguồn)
+ * @returns        kết quả useQuery
+ */
+export function useSourceGroupPick(teamId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: [...GROUPS_KEY, 'pick', teamId],
+    queryFn: () => apiFetch<SourceGroupPickResponse>(teamId ? `${ENDPOINTS.sourceGroups.pick}?${new URLSearchParams({ teamId })}` : ENDPOINTS.sourceGroups.pick),
+    enabled,
+  });
 }
 
 /**

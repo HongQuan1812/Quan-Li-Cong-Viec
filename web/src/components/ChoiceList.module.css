@@ -5,6 +5,9 @@
 .choice{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;font-size:14px}
 .choice+.choice{border-top:1px solid var(--line)}
 .choice:hover{background:var(--hover)}
+/* dòng chỉ xem (ChoiceRow): không có ô chọn, không đổi màu khi rê chuột; chữ đậm vừa như .grpSrcRow của bản mẫu */
+.row{cursor:default;font-weight:500}
+.row:hover{background:transparent}
 .choice input{width:18px;height:18px}
 .text{display:grid;gap:2px;min-width:0;flex:1}
 .text b{font-weight:500}

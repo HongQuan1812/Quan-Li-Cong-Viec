@@ -1,6 +1,7 @@
 /* Đoạn trích (docs 06, mục Đoạn trích, Trình Preview): đoạn trích trong một tệp gom theo việc, thêm / sửa chữ / xóa.
    Chỉ việc mình xem được (canSeeTask, như danh sách việc); sửa được đoạn trích: canEditTask (canEditCites của bản mẫu).
-   Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn (dòng TaskSource thật, như ô Nguồn của form việc).
+   Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn (dòng TaskSource thật, như ô Nguồn của form việc); việc thuộc tổ hợp không gắn thêm nguồn ngoài tổ hợp.
+   Tệp riêng của tổ hợp (nguồn ảo gf:<tổ hợp>:<tệp> của bản mẫu): chỉ việc thuộc tổ hợp nhận đoạn trích.
    Đoạn trích lưu ở kho tạm của API demo dev-cites (DemoCiteStore); bản thật ở bước 9 thay kho bằng bảng TaskCite, giữ phần kiểm quyền. */
 import { Injectable } from '@nestjs/common';
 import {
@@ -27,6 +28,7 @@ import {
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
+import { sourceFileOf } from '../files/files.service';
 import { accessByTeamOf, sourceViewFrom } from '../sources/source-access';
 import { TASK_INCLUDE, toTaskSummary, type TaskRow } from '../tasks/task-rows';
 import { checkTaskSources, sourceUsableByTask, taskSourceLinks } from '../tasks/task-sources';
@@ -72,7 +74,7 @@ export class CitesService {
    * @throws        ApiException 404 không xem được tệp, việc, nhóm
    */
   async fileCites(fileId: string, userId: string, taskId: number | null, teamId: string | null): Promise<FileCitesResponse> {
-    const source = await this.sourceOfFile(fileId);
+    const source = await this.ownerOfFile(fileId);
     const accessByTeam = await accessByTeamOf(this.prisma, userId);
     if (!source || !sourceViewFrom(accessByTeam, source.teamId, source.shares)) throw new ApiException(404, SOURCE_MESSAGES[404]);
 
@@ -91,8 +93,8 @@ export class CitesService {
       .map(({ row, access }) => ({ row, access, canEditCites: canEditCitesOf(row, access, userId) }))
       .sort((first, second) => Number(second.row.id === taskId) - Number(first.row.id === taskId));
 
-    // Gom đoạn trích theo việc
-    const citesOfFile = this.citeStore.ofFile(fileId);
+    // Gom đoạn trích theo việc (tệp riêng: đoạn trích trong mọi tệp riêng của tổ hợp)
+    const citesOfFile = source.files.flatMap((file) => this.citeStore.ofFile(file.id));
     const people = await this.peopleOf(citesOfFile);
     const now = toVietnamTime(new Date());
     const groups = seenTasks.flatMap(({ row, canEditCites }) => {
@@ -102,15 +104,20 @@ export class CitesService {
       return [{ task: { id: row.id, title: row.title, status, canEditCites }, cites: cites.map((cite) => this.toCite(cite, row.createdAt, people)) }];
     });
 
-    // Việc nhận được đoạn trích mới: đang gắn nguồn, hoặc gắn thêm được
-    const linkedIds = new Set(
-      (await this.prisma.taskSource.findMany({ where: { sourceId: source.id, taskId: { in: rows.map((row) => row.id) } }, select: { taskId: true } })).map((link) => link.taskId),
-    );
+    // Việc nhận được đoạn trích mới: đang gắn nguồn (việc thuộc tổ hợp chứa nguồn cũng tính), hoặc gắn thêm được (trừ việc thuộc tổ hợp); tệp riêng: chỉ việc thuộc tổ hợp
+    const linkedIds =
+      source.kind === 'group'
+        ? new Set(rows.filter((row) => row.groupId === source.id).map((row) => row.id))
+        : new Set(
+            (await this.prisma.taskSource.findMany({ where: { sourceId: source.id, taskId: { in: rows.map((row) => row.id) } }, select: { taskId: true } })).map((link) => link.taskId),
+          );
     const editable = seenTasks.filter((task) => task.canEditCites);
     const target = ({ row }: SeenTask): CiteTarget => ({ id: row.id, title: row.title });
-    const linkable = ({ row, access }: SeenTask) => canSources(access) && sourceUsableByTask(row.teamId, access.personal ? accessByTeam : null, source);
+    const linkable = ({ row, access }: SeenTask) =>
+      source.kind === 'source' && !row.groupId && canSources(access) && sourceUsableByTask(row.teamId, access.personal ? accessByTeam : null, source);
     return {
       team,
+      files: source.files.map(sourceFileOf),
       groups,
       targets: {
         linked: editable.filter((task) => linkedIds.has(task.row.id)).map(target),
@@ -120,24 +127,26 @@ export class CitesService {
   }
 
   /**
-   * Thêm đoạn trích vào việc; việc chưa gắn nguồn chứa tệp thì gắn luôn.
+   * Thêm đoạn trích vào việc; việc chưa gắn nguồn chứa tệp thì gắn luôn. Tệp riêng của tổ hợp: việc phải thuộc tổ hợp.
    * @param taskId       id việc
    * @param userId       người thêm
    * @param citeRequest  tệp, vị trí, chữ
    * @returns            đoạn trích vừa thêm
    * @throws             ApiException 404 không thấy việc · 403 không sửa được đoạn trích, không có quyền xem nguồn ở nhóm ·
-   *                     422 tệp không thuộc nguồn nào, nhóm của việc không dùng được nguồn, vị trí sai loại tệp
+   *                     422 tệp không thuộc nguồn / tổ hợp nào, việc không thuộc tổ hợp của tệp riêng, việc thuộc tổ hợp mà nguồn ngoài tổ hợp,
+   *                     nhóm của việc không dùng được nguồn, vị trí sai loại tệp
    */
   async addCite(taskId: number, userId: string, citeRequest: CreateCiteRequest): Promise<Cite> {
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (!canEditCitesOf(row, access, userId)) throw new ApiException(403, CITE_MESSAGES.forbidden);
-    const source = await this.sourceOfFile(citeRequest.fileId);
-    if (!source) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
+    const source = await this.ownerOfFile(citeRequest.fileId);
+    if (!source || (source.kind === 'group' && row.groupId !== source.id)) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
     if (!citePlaceFits(previewKindOf(source.fileName), citeRequest.place)) throw new ApiException(422, CITE_MESSAGES.placeNotFit);
 
-    // Chưa gắn nguồn: kiểm như ô Nguồn của form việc rồi gắn
+    // Chưa gắn nguồn: kiểm như ô Nguồn của form việc rồi gắn (việc thuộc tổ hợp: nguồn phải ở trong tổ hợp, đã gắn sẵn)
     const at = new Date();
-    if (!(await this.prisma.taskSource.findUnique({ where: { taskId_sourceId: { taskId: row.id, sourceId: source.id } }, select: { taskId: true } }))) {
+    if (source.kind === 'source' && !(await this.prisma.taskSource.findUnique({ where: { taskId_sourceId: { taskId: row.id, sourceId: source.id } }, select: { taskId: true } }))) {
+      if (row.groupId) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
       await checkTaskSources(this.prisma, row.teamId, access, userId, [source.id]);
       await this.prisma.taskSource.createMany({ data: taskSourceLinks([source.id], userId, at).map((link) => ({ ...link, taskId: row.id })) });
     }
@@ -162,20 +171,21 @@ export class CitesService {
 
   /**
    * Lưu đoạn trích của form việc (sau khi lưu việc): đoạn có id của việc thì giữ, sửa chữ; đoạn mới thì thêm; đoạn không gửi thì xóa.
-   * Tệp phải là tệp gốc của nguồn đang gắn với việc (form đã lưu nguồn trước).
+   * Tệp phải là tệp gốc của nguồn đang gắn với việc, hoặc tệp riêng của tổ hợp của việc (form đã lưu nguồn, tổ hợp trước).
    * @param taskId       id việc
    * @param userId       người lưu
    * @param saveRequest  mọi đoạn trích việc sẽ có
    * @returns            đoạn trích của việc sau khi lưu
-   * @throws             ApiException 404 không thấy việc · 403 không sửa được đoạn trích · 422 tệp không thuộc nguồn của việc, vị trí sai loại tệp
+   * @throws             ApiException 404 không thấy việc · 403 không sửa được đoạn trích · 422 tệp không thuộc nguồn, tổ hợp của việc, vị trí sai loại tệp
    */
   async saveTaskCites(taskId: number, userId: string, saveRequest: SaveTaskCitesRequest): Promise<TaskCitesResponse> {
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (!canEditCitesOf(row, access, userId)) throw new ApiException(403, CITE_MESSAGES.forbidden);
 
-    // Kiểm tệp, vị trí: tệp gốc của nguồn đang gắn, vị trí hợp loại tệp
+    // Kiểm tệp, vị trí: tệp gốc của nguồn đang gắn hoặc tệp riêng của tổ hợp của việc, vị trí hợp loại tệp
     const links = await this.prisma.taskSource.findMany({ where: { taskId: row.id }, select: { source: { select: { file: { select: { id: true, name: true } } } } } });
-    const fileNames = new Map(links.map(({ source }) => [source.file.id, source.file.name]));
+    const groupFiles = row.groupId ? await this.prisma.sourceGroupFile.findMany({ where: { groupId: row.groupId }, select: { file: { select: { id: true, name: true } } } }) : [];
+    const fileNames = new Map([...links.map(({ source }) => source.file), ...groupFiles.map(({ file }) => file)].map((file) => [file.id, file.name]));
     for (const cite of saveRequest.cites) {
       const fileName = fileNames.get(cite.fileId);
       if (fileName === undefined) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
@@ -273,16 +283,20 @@ export class CitesService {
   }
 
   /**
-   * Nguồn chứa một tệp.
+   * Nguồn chứa một tệp (tệp gốc), hoặc tổ hợp chứa nó (tệp riêng).
    * @param fileId  id tệp
-   * @returns       nhóm sở hữu, các nhóm được chia sẻ, tên tệp; tệp không thuộc nguồn nào: null
+   * @returns       nguồn / tổ hợp: id, nhóm sở hữu, các nhóm được chia sẻ, tên tệp, các tệp (tệp gốc / mọi tệp riêng theo thứ tự); tệp không thuộc nguồn, tổ hợp nào: null
    */
-  private async sourceOfFile(fileId: string) {
-    const source = await this.prisma.source.findUnique({
-      where: { fileId },
-      select: { id: true, teamId: true, shares: { select: { teamId: true } }, file: { select: { name: true } } },
+  private async ownerOfFile(fileId: string) {
+    const select = { id: true, teamId: true, shares: { select: { teamId: true } } } as const;
+    const file = await this.prisma.fileObject.findUnique({
+      where: { id: fileId },
+      select: { name: true, source: { select: { ...select, file: true } }, groupFile: { select: { group: { select: { ...select, files: { orderBy: { position: 'asc' }, select: { file: true } } } } } } },
     });
-    return source && { id: source.id, teamId: source.teamId, shares: source.shares.map((share) => share.teamId), fileName: source.file.name };
+    const owner = file?.source ?? file?.groupFile?.group;
+    if (!file || !owner) return null;
+    const files = file.source ? [file.source.file] : file.groupFile!.group.files.map((groupFile) => groupFile.file);
+    return { kind: file.source ? ('source' as const) : ('group' as const), id: owner.id, teamId: owner.teamId, shares: owner.shares.map((share) => share.teamId), fileName: file.name, files };
   }
 
   /**

@@ -68,14 +68,18 @@ Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** (màn hình r
 
 #### 6g: Tổ hợp
 
-**Chưa kiểm 6g (09/12/2026):** commit và push theo lời người dùng, **người dùng chưa duyệt**. Đầu phiên sau nhắc người dùng bấm thử: Kho nguồn `#/nhom/t1/nguon/to-hop`, Nguồn của tôi › Tổ hợp nguồn (tìm, lọc, phân trang), thẻ Dung lượng (phần Tổ hợp), form Thêm / Sửa tổ hợp (tệp riêng, + Thêm nguồn), trang tổ hợp `#/to-hop/g1`, mục Tổ hợp ở trang nguồn, điện thoại 390px. Ưng thì đánh ✓ các dòng 6g và xóa đoạn này.
+**Chưa kiểm 6g (09/12/2026):** 6g1 → 6g4 đã làm, commit và push theo lời người dùng, **người dùng chưa duyệt**. Đầu phiên sau nhắc người dùng bấm thử:
+- 6g1, 6g2: Kho nguồn `#/nhom/t1/nguon/to-hop`, Nguồn của tôi › Tổ hợp nguồn (tìm, lọc, phân trang), thẻ Dung lượng (phần Tổ hợp), form Thêm / Sửa tổ hợp (tệp riêng, + Thêm nguồn), trang tổ hợp `#/to-hop/g1`, mục Tổ hợp ở trang nguồn.
+- 6g3: form Thêm / Sửa việc › Nguồn: Nguồn riêng lẻ / Tổ hợp nguồn, + Tạo tổ hợp (lưu cùng việc); dòng việc "· Tổ hợp", lọc Loại nguồn = Tổ hợp; trang việc 4 mục Nguồn; trang tổ hợp › Công việc của tổ hợp, + Thêm việc.
+- 6g4: tổ hợp có tệp riêng (tự tải lên vì seed chỉ có tệp mất): trang việc / trang tổ hợp / form việc bấm tệp riêng hoặc + Thêm đoạn trích → Trình Preview có dải tab tệp kèm số đoạn trích, bảng gom đoạn trích mọi tệp riêng (vị trí kèm tên tệp); chỉ việc thuộc tổ hợp nhận đoạn trích.
+- Điện thoại 390px. Ưng thì đánh ✓ các dòng 6g và xóa đoạn này.
 
 | # | Phần | Gồm | |
 |---|---|---|---|
 | 6g1 | Docs, shared, API | Bảng `SourceGroup`, `SourceGroupItem`, `SourceGroupFile` (tệp riêng), `SourceGroupShare`, cột `Task.groupId` + migration · seed g1–g4 (tệp Drive dg5: bước 7) · hợp đồng `source-groups.ts`: danh sách (Kho nguồn, Nguồn của tôi), trang tổ hợp, thêm / sửa (multipart nhiều tệp riêng), chia sẻ · xem được tổ hợp thì xem được nguồn, tệp trong tổ hợp · thẻ Dung lượng có phần Tổ hợp · lịch sử nguồn: Đưa vào tổ hợp · test e2e · **chưa duyệt** | |
 | 6g2 | Giao diện tổ hợp | Thẻ Nguồn / Tổ hợp nguồn ở Kho nguồn, Nguồn của tôi · lưới thẻ tổ hợp (tìm, lọc, phân trang) · form Thêm / Sửa tổ hợp (Thuộc nhóm, Chia sẻ cho, chọn nguồn, tệp riêng) · trang tổ hợp (mô tả, nguồn, tệp riêng, Thông tin chung, chia sẻ, lịch sử) · trang nguồn: mục Tổ hợp · 390px · **chưa duyệt** (09/12/2026: commit, push theo lời người dùng; người dùng chưa bấm thử) | |
-| 6g3 | Việc thuộc tổ hợp | Form việc: Nguồn riêng lẻ / Tổ hợp nguồn, + Tạo tổ hợp · dòng việc, trang việc (mục Nguồn: tổ hợp, nguồn, tệp riêng) · Công việc của tổ hợp ở trang tổ hợp, + Thêm việc | |
-| 6g4 | Tệp riêng ở Trình Preview | Trích từ tệp riêng (chỉ việc thuộc tổ hợp), dải tab tệp riêng kèm số đoạn trích · API demo `dev-cites` nhận tệp riêng | |
+| 6g3 | Việc thuộc tổ hợp | Form việc: Nguồn riêng lẻ / Tổ hợp nguồn, + Tạo tổ hợp · dòng việc, trang việc (mục Nguồn: tổ hợp, nguồn, tệp riêng) · Công việc của tổ hợp ở trang tổ hợp, + Thêm việc · **chưa duyệt** | |
+| 6g4 | Tệp riêng ở Trình Preview | Trích từ tệp riêng (chỉ việc thuộc tổ hợp), dải tab tệp riêng kèm số đoạn trích · API demo `dev-cites` nhận tệp riêng · **chưa duyệt** | |
 
 ## Giai đoạn 2: Triển khai
 

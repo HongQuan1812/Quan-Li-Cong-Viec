@@ -233,6 +233,9 @@ Việc thuộc tổ hợp (`grp`) thì nguồn của việc là mọi nguồn c�
 - Tệp riêng: cùng định dạng, cỡ tối đa như tệp gốc; Mất tệp / Tệp đã sửa như tệp gốc. Sửa tổ hợp: bỏ tệp riêng thì xóa tệp đó, thêm tệp mới vào cuối danh sách.
 - **Trích việc**: *Đã trích việc* khi có ít nhất một việc mình xem được thuộc tổ hợp.
 - **Lịch sử** của tổ hợp, cũ nhất trước: Tạo tổ hợp · Thêm nguồn <tên> (lúc, người đưa nguồn vào tổ hợp) · Tải lên N tệp riêng (mỗi lần lưu một dòng) · Gắn vào việc (việc mình xem được thuộc tổ hợp).
+- **Việc thuộc tổ hợp**: ô Nguồn của form việc chọn **Nguồn riêng lẻ** (một nguồn) hoặc **Tổ hợp nguồn** (một tổ hợp: tổ hợp của nhóm của việc hoặc nhóm khác chia sẻ cho; việc cá nhân: tổ hợp ở Nguồn của tôi). Chọn tổ hợp thì danh sách nguồn, tệp riêng của tổ hợp hiện bên dưới (nguồn, tệp riêng đã lưu có + Thêm đoạn trích). Sửa việc: tổ hợp đang có mà nay không còn trong danh sách vẫn giữ được. **+ Tạo tổ hợp** (Thêm, sửa nguồn ở nhóm của việc) mở hộp Thêm tổ hợp khóa Thuộc nhóm theo nhóm của việc, tên lấy từ ô tìm hoặc "Tổ hợp cho <việc>"; tổ hợp mới lưu cùng lúc với việc, hủy form việc thì không thêm (khác bản mẫu: bản mẫu lưu tổ hợp ngay).
+- Dòng việc: biểu tượng tổ hợp, tên tổ hợp · Tổ hợp; cột Nguồn tìm, sắp xếp theo tên tổ hợp, cột Loại nguồn có lựa chọn **Tổ hợp**. Trang việc, mục Nguồn: tổ hợp (tên bấm được, "Tổ hợp · N nguồn · K tệp riêng"), rồi các nguồn, các tệp riêng (bấm mở Trình Preview; đoạn trích, + Thêm đoạn trích như nguồn).
+- Trang tổ hợp: **Công việc của tổ hợp** như Công việc gắn nguồn này (việc mình xem được thuộc tổ hợp; + Thêm việc mở form Thêm việc chọn sẵn tổ hợp).
 - Trang nguồn: mục **Tổ hợp** ở khung bên phải liệt kê các tổ hợp mình xem được chứa nguồn (tên bấm được, số nguồn); Lịch sử thêm dòng **Đưa vào tổ hợp** <tên> (lúc, người đưa vào).
 
 **Thẻ tổ hợp** (Kho nguồn, Nguồn của tôi, thẻ **Tổ hợp nguồn** cạnh thẻ **Nguồn**): biểu tượng, tên, trạng thái trích việc; mô tả (chữ thường); tối đa 3 nguồn (biểu tượng loại, tên), còn lại "và N nguồn khác", chưa có: "Chưa có nguồn nào"; dòng phụ nhóm như dòng nguồn ("Nhóm A chia sẻ" / Nguồn của tôi: nhóm sở hữu, nhóm được chia sẻ); chân thẻ "N nguồn · K tệp riêng · người tạo", ngày tạo; nhãn Mất tệp / Tệp đã sửa (bảng Mất tệp, tệp đã sửa ở trên). Tìm theo tên tổ hợp, mô tả, tên nguồn, người tạo; lọc Trích việc, Tệp riêng (Có tệp riêng · Không có tệp riêng · Mất tệp riêng · Tệp riêng đã sửa), Người tạo, Ngày tạo, Thuộc (Kho nguồn) / Nhóm (Nguồn của tôi); mặc định mới tạo trước; 12 thẻ một trang.
@@ -267,7 +270,7 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
 - Thanh trên: loại tệp, tên, cỡ (Google Drive: tài khoản), Sửa / Xóa transcript (ghi âm), Tải về, nút **Đoạn trích** kèm tổng số đoạn (ẩn / hiện bảng; nhớ lựa chọn trên máy này), ×.
 - **Tệp** và **bảng Đoạn trích**. Màn hình rộng: bảng bên trái tệp, rộng 380 px (≤ 900 px: 330 px). ≤ 720 px: tệp ở trên, bảng thành tấm dưới, cao tối đa 52% màn hình; nút Đoạn trích chỉ còn biểu tượng và số.
 - Bảng mở sẵn theo lựa chọn đã nhớ; mở từ một đoạn trích hoặc từ + Thêm đoạn trích thì luôn mở.
-- Tổ hợp nhiều tệp riêng: dải tab tệp trên tệp, mỗi tab ghi số đoạn trích trong tệp đó (6g).
+- Tệp riêng của tổ hợp: bảng gom đoạn trích của mọi tệp riêng trong tổ hợp, chỉ tô đoạn của tệp đang xem; chọn đoạn ở tệp khác thì chuyển sang tệp đó. Tổ hợp nhiều tệp riêng: dải tab tệp trên tệp, mỗi tab ghi số đoạn trích trong tệp đó.
 
 ### Đoạn trích nào hiện
 

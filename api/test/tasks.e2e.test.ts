@@ -92,6 +92,7 @@ const filledTask = (changes: Partial<CreateTaskRequest> = {}): CreateTaskRequest
   ...assignPlan(),
   split: 'one',
   sourceIds: [],
+  groupId: null,
   ...changes,
 });
 

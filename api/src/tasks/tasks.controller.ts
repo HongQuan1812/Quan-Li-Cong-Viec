@@ -236,28 +236,56 @@ export class TasksController {
   @Get(TASK_ENDPOINTS.sourceTasks)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskPageResponseSchema) })
   listSourceTasks(@Param('sourceId') sourceId: string, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskPageResponse> {
-    return this.tasksService.listSourceTasks(sourceId, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readListGroup(queryParams));
+    return this.tasksService.listLinkedTasks({ sourceId }, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readListGroup(queryParams));
   }
 
   /** @throws  404 không xem được nguồn · 422 tham số lọc, khoảng ngày sai */
   @Get(TASK_ENDPOINTS.sourceTaskCalendar)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskCalendarResponseSchema) })
   sourceTaskCalendar(@Param('sourceId') sourceId: string, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskCalendarResponse> {
-    return this.tasksService.sourceTaskCalendar(sourceId, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readCalendarRange(queryParams));
+    return this.tasksService.linkedTaskCalendar({ sourceId }, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readCalendarRange(queryParams));
   }
 
   /** @throws  404 không xem được nguồn */
   @Get(TASK_ENDPOINTS.sourceTaskStats)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskStatsResponseSchema) })
   sourceTaskStats(@Param('sourceId') sourceId: string, @CurrentUser() user: User): Promise<TaskStatsResponse> {
-    return this.tasksService.sourceTaskStats(sourceId, user.id);
+    return this.tasksService.linkedTaskStats({ sourceId }, user.id);
   }
 
   /** @throws  404 không xem được nguồn · 422 tham số lọc sai */
   @Get(TASK_ENDPOINTS.sourceTaskCounts)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskGroupCountsResponseSchema) })
   countSourceTasks(@Param('sourceId') sourceId: string, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskGroupCountsResponse> {
-    return this.tasksService.countSourceTasks(sourceId, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
+    return this.tasksService.countLinkedTasks({ sourceId }, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
+  }
+
+  /** @throws  404 không xem được tổ hợp · 422 tham số trang sai */
+  @Get(TASK_ENDPOINTS.groupTasks)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskPageResponseSchema) })
+  listGroupTasks(@Param('groupId') groupId: string, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskPageResponse> {
+    return this.tasksService.listLinkedTasks({ groupId }, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readListGroup(queryParams));
+  }
+
+  /** @throws  404 không xem được tổ hợp · 422 tham số lọc, khoảng ngày sai */
+  @Get(TASK_ENDPOINTS.groupTaskCalendar)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskCalendarResponseSchema) })
+  groupTaskCalendar(@Param('groupId') groupId: string, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskCalendarResponse> {
+    return this.tasksService.linkedTaskCalendar({ groupId }, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS), readCalendarRange(queryParams));
+  }
+
+  /** @throws  404 không xem được tổ hợp */
+  @Get(TASK_ENDPOINTS.groupTaskStats)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskStatsResponseSchema) })
+  groupTaskStats(@Param('groupId') groupId: string, @CurrentUser() user: User): Promise<TaskStatsResponse> {
+    return this.tasksService.linkedTaskStats({ groupId }, user.id);
+  }
+
+  /** @throws  404 không xem được tổ hợp · 422 tham số lọc sai */
+  @Get(TASK_ENDPOINTS.groupTaskCounts)
+  @ApiOkResponse({ schema: openApiSchemaOf(TaskGroupCountsResponseSchema) })
+  countGroupTasks(@Param('groupId') groupId: string, @CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<TaskGroupCountsResponse> {
+    return this.tasksService.countLinkedTasks({ groupId }, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
   }
 
   /** @throws  422 ô sai */

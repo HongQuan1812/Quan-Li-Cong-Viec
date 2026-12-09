@@ -26,6 +26,9 @@
 .sourceIcon{grid-column:1!important;grid-row:1/span 2;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
 .sourceName{font-weight:500;color:var(--fg);text-decoration:none;overflow-wrap:anywhere}
 a.sourceName:hover{text-decoration:underline}
+/* tên tệp riêng của tổ hợp: nút mở trình xem tệp, trông như tên nguồn (.linkBtn của bản mẫu) */
+.fileLink{justify-self:start;padding:0;border:0;background:none;font:inherit;font-weight:500;text-align:left;cursor:pointer}
+.fileLink:hover{text-decoration:underline}
 .sourceItem small{font-size:12px;color:var(--muted)}
 /* đoạn trích dưới nguồn trải qua cột nút; + Thêm đoạn trích ở cột phải, giữa tên và dòng phụ (≤ 620px: xuống dưới, thẳng chữ) */
 .sourceCites{grid-column:2/4!important;min-width:0}

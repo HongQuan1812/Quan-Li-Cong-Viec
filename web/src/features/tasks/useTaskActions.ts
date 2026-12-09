@@ -23,6 +23,7 @@ import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
 import { createKeyStore } from '../../lib/keyStore';
 import { ROW_LEAVE_MS, leaveRow, stayRow } from '../../lib/rowLeave';
+import { useCreateGroupFromForm } from '../source-groups/useSourceGroupActions';
 import { useUndoable } from '../undo/UndoProvider';
 import { taskKey } from './taskKey';
 import { saveTaskSources, taskCiteInputsOf, type TaskSourceDraft } from './taskSourceDraft';
@@ -62,6 +63,7 @@ export function useTaskActions() {
   const completeTask = useCompleteTask();
   const editTask = useEditTask();
   const createSource = useCreateSource();
+  const createGroup = useCreateGroupFromForm();
   const saveTaskCites = useSaveTaskCites();
   const reassignTask = useReassignTask();
   const addTaskReport = useAddTaskReport();
@@ -129,13 +131,13 @@ export function useTaskActions() {
     scheduleMarkRead: (task: TaskSummary) => schedule(task, TASK_MESSAGES.markedRead, () => markTaskRead.mutateAsync(task.id)),
     /**
      * Sửa việc (hộp Sửa công việc).
-     * @param sourceDraft  ô Nguồn (form có ô Nguồn): hết giờ mới lưu nguồn mới (nếu có), rồi gửi các nguồn; không có ô Nguồn: null, giữ nguyên nguồn
+     * @param sourceDraft  ô Nguồn (form có ô Nguồn): hết giờ mới lưu nguồn / tổ hợp mới (nếu có), rồi gửi các nguồn, tổ hợp; không có ô Nguồn: null, giữ nguyên
      */
     scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest, sourceDraft: TaskSourceDraft | null) =>
       schedule(task, TASK_MESSAGES.saved, async () => {
         // Nguồn mới lưu trước; sửa việc xong thì lưu đoạn trích nháp (chỉ đoạn của nguồn việc gắn)
-        const saved = sourceDraft && (await saveTaskSources(sourceDraft, (newSource) => createSource.mutateAsync(newSource)));
-        const edited = await editTask.mutateAsync({ taskId: task.id, taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null } });
+        const saved = sourceDraft && (await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(newSource), createGroup: createGroup.create }));
+        const edited = await editTask.mutateAsync({ taskId: task.id, taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null, groupId: saved?.groupId ?? null } });
         const cites = sourceDraft && saved && taskCiteInputsOf(sourceDraft, saved);
         if (cites) await saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } });
         return edited;

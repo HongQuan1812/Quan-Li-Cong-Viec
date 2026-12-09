@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { SourceFile } from '../api-contract/sources';
+import type { SourceFile } from '../api-contract/files';
 import { groupCountTexts, groupFileNotes } from './source-groups';
 
 /** Tệp mẫu: còn, mất, đã sửa. */

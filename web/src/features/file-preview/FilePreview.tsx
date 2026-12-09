@@ -339,19 +339,39 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
       </div>
       <div className={styles.main}>
         {withCites && citePreview.panelOpen && <CitePanel preview={citePreview} onLeave={onClose} pickState={pickState} />}
-        <div
-          ref={bodyRef}
-          className={`${styles.body} ${viewing ? styles.viewing : ''} ${picking ? styles.picking : ''} ${currentId ? styles.hasCurrent : ''}`}
-          onClick={(event) => {
-            const entry = viewing ? entryAt(event.target) : undefined;
-            if (!entry) return;
-            citePreview.setCurrentId(entry.cite.id);
-            citePreview.showPanel(true);
-          }}
-          onPointerMove={viewing ? showHitTip : undefined}
-          onPointerLeave={() => setHitTip(null)}
-        >
-          {renderBody()}
+        <div className={styles.stage}>
+          {citePreview.files.length > 0 && (
+            <div className={styles.fileTabs} role="tablist" aria-label="Tệp riêng của tổ hợp">
+              {citePreview.files.map((tabFile) => (
+                <button
+                  key={tabFile.id}
+                  type="button"
+                  role="tab"
+                  className={styles.fileTab}
+                  aria-selected={tabFile.id === file.id}
+                  onClick={() => tabFile.id !== file.id && cites?.onOpenFile?.(tabFile.id, null)}
+                >
+                  <span className={styles.fileTabExt}>{fileExtLabel(tabFile.name)}</span>
+                  <span className={styles.fileTabName}>{tabFile.name}</span>
+                  {!!citePreview.fileCounts.get(tabFile.id) && <b>{citePreview.fileCounts.get(tabFile.id)}</b>}
+                </button>
+              ))}
+            </div>
+          )}
+          <div
+            ref={bodyRef}
+            className={`${styles.body} ${viewing ? styles.viewing : ''} ${picking ? styles.picking : ''} ${currentId ? styles.hasCurrent : ''}`}
+            onClick={(event) => {
+              const entry = viewing ? entryAt(event.target) : undefined;
+              if (!entry) return;
+              citePreview.setCurrentId(entry.cite.id);
+              citePreview.showPanel(true);
+            }}
+            onPointerMove={viewing ? showHitTip : undefined}
+            onPointerLeave={() => setHitTip(null)}
+          >
+            {renderBody()}
+          </div>
         </div>
       </div>
       {hitTip && (

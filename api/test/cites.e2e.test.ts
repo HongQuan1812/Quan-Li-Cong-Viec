@@ -1,14 +1,32 @@
 /* Test đoạn trích (6f2, 6f5; API demo dev-cites): đoạn trích trong tệp gom theo việc, giới hạn nhóm, việc nhận đoạn trích mới, thêm (gắn nguồn luôn), sửa chữ, xóa,
    đoạn trích của một việc, lưu đoạn trích của form việc, quyền.
    Cần database đã migrate và seed (df1 là tệp của s1, nguồn của Phòng Đào tạo t1; việc 1, 4 trích df1; việc 4 trích thêm df2 của s11; việc 7 chưa gắn nguồn; việc 8 đã xong).
-   Kho đoạn trích là của ứng dụng test, mất khi đóng; dòng gắn s1 vào việc 7 thì xóa khi xong. */
+   Tệp riêng của tổ hợp (6g4): tổ hợp thử của t1 có một tệp riêng PDF, việc 7 tạm vào tổ hợp đó.
+   Kho đoạn trích là của ứng dụng test, mất khi đóng; dòng gắn s1 vào việc 7, tổ hợp thử thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { CITE_MESSAGES, CiteSchema, FileCitesResponseSchema, TASK_MESSAGES, TaskCitesResponseSchema, citePath, fileCitesPath, taskCitesPath } from '@qlcv/shared';
+import {
+  CITE_MESSAGES,
+  CiteSchema,
+  EMPTY_RICH_TEXT_DOC,
+  ENDPOINTS,
+  FileCitesResponseSchema,
+  SOURCE_GROUP_FORM_PARTS,
+  SourceGroupDetailSchema,
+  TASK_MESSAGES,
+  TaskCitesResponseSchema,
+  citePath,
+  fileCitesPath,
+  taskCitesPath,
+} from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
+import { FileStorageService } from '../src/files/file-storage.service';
 import { createTestApp } from './create-test-app';
 import { loginAs } from './test-users';
+
+/** Tên tổ hợp thử (xóa khi xong). */
+const GROUP_TITLE = 'Tổ hợp thử đoạn trích 6g4';
 
 describe('cites (dev-cites)', () => {
   let app: INestApplication;
@@ -27,7 +45,13 @@ describe('cites (dev-cites)', () => {
   });
 
   afterAll(async () => {
-    await app.get(PrismaService).taskSource.deleteMany({ where: { taskId: 7, sourceId: 's1' } });
+    const prisma = app.get(PrismaService);
+    await prisma.taskSource.deleteMany({ where: { taskId: 7, sourceId: 's1' } });
+    await prisma.task.update({ where: { id: 7 }, data: { groupId: null } });
+    const groups = await prisma.sourceGroup.findMany({ where: { title: GROUP_TITLE }, include: { files: { include: { file: true } } } });
+    await Promise.all(groups.flatMap((group) => group.files.map(({ file }) => app.get(FileStorageService).remove(file.storagePath))));
+    await prisma.fileObject.deleteMany({ where: { id: { in: groups.flatMap((group) => group.files.map(({ fileId }) => fileId)) } } });
+    await prisma.sourceGroup.deleteMany({ where: { id: { in: groups.map((group) => group.id) } } });
     await app.close();
   });
 
@@ -35,6 +59,7 @@ describe('cites (dev-cites)', () => {
     const owner = await loginAs(app, 'u2');
     const all = await fileCites(owner);
     expect(all.team).toBeNull();
+    expect(all.files.map((file) => file.id)).toEqual(['df1']);
     expect(all.groups.map((group) => group.task.id)).toEqual([1, 4]);
     expect(all.groups[0]!.cites[0]).toMatchObject({ place: { page: 1 }, ai: true, by: null });
 
@@ -126,5 +151,42 @@ describe('cites (dev-cites)', () => {
     // Việc 16 của Cộng tác viên t2: s1 không chia sẻ cho t2
     const coordinator = await loginAs(app, 'u1');
     expect((await call(coordinator, 'post', taskCitesPath(16)).send({ fileId: 'df1', place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(TASK_MESSAGES.sourceNotAllowed);
+  });
+
+  it('tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp nhận đoạn trích; việc thuộc tổ hợp không gắn thêm nguồn ngoài tổ hợp', async () => {
+    const owner = await loginAs(app, 'u2');
+    const prisma = app.get(PrismaService);
+    const created = SourceGroupDetailSchema.parse(
+      (
+        await call(owner, 'post', ENDPOINTS.sourceGroups.create)
+          .field(SOURCE_GROUP_FORM_PARTS.group, JSON.stringify({ teamId: 't1', sharedTeamIds: [], title: GROUP_TITLE, description: EMPTY_RICH_TEXT_DOC, sourceIds: ['s1'] }))
+          .attach(SOURCE_GROUP_FORM_PARTS.files, Buffer.from('%PDF-1.4 thử'), 'chi-dao.pdf')
+          .expect(201)
+      ).body,
+    );
+    const fileId = created.files[0]!.id;
+
+    // Việc 7 chưa thuộc tổ hợp: không trích được từ tệp riêng, không có ở việc nhận
+    expect((await call(owner, 'post', taskCitesPath(7)).send({ fileId, place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(CITE_MESSAGES.fileNotAllowed);
+    expect(FileCitesResponseSchema.parse((await call(owner, 'get', `${fileCitesPath(fileId)}?taskId=7`).expect(200)).body).targets).toEqual({ linked: [], other: [] });
+
+    // Việc 7 vào tổ hợp: nhận được, không có nhóm Việc khác
+    await prisma.task.update({ where: { id: 7 }, data: { groupId: created.id } });
+    const opened = FileCitesResponseSchema.parse((await call(owner, 'get', `${fileCitesPath(fileId)}?taskId=7`).expect(200)).body);
+    expect(opened.targets.linked.map((target) => target.id)).toEqual([7]);
+    expect(opened.targets.other).toEqual([]);
+    const added = CiteSchema.parse((await call(owner, 'post', taskCitesPath(7)).send({ fileId, place: { page: 1 }, text: 'Trích từ tệp riêng' }).expect(201)).body);
+    const listed = FileCitesResponseSchema.parse((await call(owner, 'get', fileCitesPath(fileId)).expect(200)).body);
+    expect(listed.groups.map((group) => group.task.id)).toEqual([7]);
+    expect(listed.files.map((file) => file.name)).toEqual(['chi-dao.pdf']);
+
+    // Form việc lưu đoạn trích của tệp riêng; việc thuộc tổ hợp không là Việc khác của tệp gốc ngoài tổ hợp
+    const saved = TaskCitesResponseSchema.parse(
+      (await call(owner, 'put', taskCitesPath(7)).send({ cites: [{ id: added.id, fileId, place: { page: 1 }, text: 'Đã sửa' }] }).expect(200)).body,
+    );
+    expect(saved.cites.map((cite) => cite.text)).toEqual(['Đã sửa']);
+    const s3File = (await prisma.source.findUniqueOrThrow({ where: { id: 's3' } })).fileId;
+    expect(FileCitesResponseSchema.parse((await call(owner, 'get', `${fileCitesPath(s3File)}?teamId=t1`).expect(200)).body).targets.other.map((target) => target.id)).not.toContain(7);
+    expect((await call(owner, 'post', taskCitesPath(7)).send({ fileId: s3File, place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(CITE_MESSAGES.fileNotAllowed);
   });
 });

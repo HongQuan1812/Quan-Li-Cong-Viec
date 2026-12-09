@@ -1,6 +1,11 @@
 /* Luật của tổ hợp (docs 06, mục Tổ hợp; mục Mất tệp, tệp đã sửa): nhãn tình trạng tệp của tổ hợp (thẻ tổ hợp, ô chọn tổ hợp ở form việc), số ở khung Thông tin chung. */
-import type { SourceGroupSummary } from '../api-contract/source-groups';
-import type { SourceFile } from '../api-contract/sources';
+import type { SourceFile } from '../api-contract/files';
+
+/** Phần của tổ hợp để đếm tệp: tệp riêng, tệp gốc của các nguồn (tổ hợp ở danh sách, tổ hợp của việc). */
+export interface SourceGroupFiles {
+  files: readonly SourceFile[];
+  sources: readonly { file: SourceFile }[];
+}
 
 /** Tệp mất / đã sửa của tổ hợp: tính cả tệp riêng và tệp gốc của nguồn trong tổ hợp. */
 export interface SourceGroupFileState {
@@ -22,7 +27,7 @@ const isEdited = (file: SourceFile) => !file.missing && !!file.changedAt;
  * @param test   tệp mất hay tệp đã sửa
  * @returns      số tệp riêng, số nguồn, tệp đầu tiên
  */
-function fileStateOf(group: Pick<SourceGroupSummary, 'files' | 'sources'>, test: (file: SourceFile) => boolean): SourceGroupFileState {
+function fileStateOf(group: SourceGroupFiles, test: (file: SourceFile) => boolean): SourceGroupFileState {
   const files = group.files.filter(test);
   const sources = group.sources.filter((source) => test(source.file));
   return { files: files.length, sources: sources.length, first: files[0] ?? sources[0]?.file ?? null };
@@ -33,21 +38,21 @@ function fileStateOf(group: Pick<SourceGroupSummary, 'files' | 'sources'>, test:
  * @param group  tổ hợp
  * @returns      số tệp riêng mất, số nguồn mất tệp, tệp đầu tiên
  */
-export const groupLostFiles = (group: Pick<SourceGroupSummary, 'files' | 'sources'>) => fileStateOf(group, isLost);
+export const groupLostFiles = (group: SourceGroupFiles) => fileStateOf(group, isLost);
 
 /**
  * Tệp đã sửa của tổ hợp (nguồn đã mất tệp không đếm lại).
  * @param group  tổ hợp
  * @returns      số tệp riêng đã sửa, số nguồn đã sửa tệp, tệp đầu tiên
  */
-export const groupEditedFiles = (group: Pick<SourceGroupSummary, 'files' | 'sources'>) => fileStateOf(group, isEdited);
+export const groupEditedFiles = (group: SourceGroupFiles) => fileStateOf(group, isEdited);
 
 /**
  * Chữ nhãn tình trạng tệp của tổ hợp (grpFileNote của bản mẫu).
  * @param group  tổ hợp
  * @returns      lost: "Mất 1 tệp riêng, 2 nguồn mất tệp" · edited: "1 tệp riêng đã sửa, 1 nguồn đã sửa tệp"; không có: null
  */
-export function groupFileNotes(group: Pick<SourceGroupSummary, 'files' | 'sources'>): { lost: string | null; edited: string | null } {
+export function groupFileNotes(group: SourceGroupFiles): { lost: string | null; edited: string | null } {
   const lost = groupLostFiles(group);
   const edited = groupEditedFiles(group);
   const lostParts = [lost.files && `Mất ${lost.files} tệp riêng`, lost.sources && `${lost.sources} nguồn mất tệp`].filter(Boolean);
@@ -60,7 +65,7 @@ export function groupFileNotes(group: Pick<SourceGroupSummary, 'files' | 'source
  * @param group  tổ hợp
  * @returns      sources: "3, 1 mất tệp, 1 đã sửa tệp" · files: "2, mất 1, đã sửa 1"
  */
-export function groupCountTexts(group: Pick<SourceGroupSummary, 'files' | 'sources'>): { sources: string; files: string } {
+export function groupCountTexts(group: SourceGroupFiles): { sources: string; files: string } {
   const lost = groupLostFiles(group);
   const edited = groupEditedFiles(group);
   return {

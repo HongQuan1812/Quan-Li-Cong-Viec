@@ -282,7 +282,7 @@ function CiteItem({ cite, group, preview, editing, setEditing, onToggle }: CiteI
   return (
     <li className={`${styles.item} ${isCurrent ? styles.isCurrent : ''}`} style={{ '--hue': group.line, '--hueFill': group.fill } as CSSProperties}>
       <button type="button" className={styles.itemButton} aria-current={isCurrent} onClick={onToggle}>
-        <span className={styles.where}>{citePlaceText(cite.place)}</span>
+        <span className={styles.where}>{[preview.fileNameOf(cite), citePlaceText(cite.place)].filter(Boolean).join(' · ')}</span>
         <span className={styles.text}>{cite.text}</span>
       </button>
       {isCurrent &&

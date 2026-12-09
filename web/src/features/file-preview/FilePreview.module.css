@@ -33,6 +33,18 @@
 .citeToggleText{position:relative;top:1px}
 .citeToggleCount{min-width:20px;height:20px;box-sizing:border-box;padding:1px 6px 0;line-height:1;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11.5px;font-weight:700;display:grid;place-items:center}
 .main{flex:1;min-height:0;display:flex}
+/* cột tệp: dải tab tệp (tổ hợp nhiều tệp riêng) trên phần xem tệp */
+.stage{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
+.stage>.body{min-height:0}
+/* dải tab tệp riêng (.pvFiles của bản mẫu): mỗi tab đuôi tệp, tên, số đoạn trích trong tệp */
+.fileTabs{flex:none;display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:#1E2227;border-bottom:1px solid rgba(255,255,255,.06)}
+.fileTab{flex:none;display:inline-flex;align-items:center;gap:8px;max-width:260px;min-height:32px;padding:0 12px 0 6px;border-radius:8px;border:1px solid transparent;background:none;color:#C6CFCB;font:inherit;font-size:13px;cursor:pointer}
+.fileTab:hover{background:rgba(255,255,255,.06)}
+.fileTab[aria-selected=true]{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#fff}
+.fileTab:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.fileTabExt{font-size:10px;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.1)}
+.fileTabName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fileTab b{font-size:11px;min-width:18px;height:18px;box-sizing:border-box;border-radius:9px;background:#FFD43B;color:#1b1f1d;display:grid;place-items:center;padding:0 5px}
 .body{flex:1;min-width:0;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
 .body img,.body canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .message{display:grid;justify-items:center;gap:8px;text-align:center;color:#C6CFCB;max-width:420px;margin:auto;padding:24px}

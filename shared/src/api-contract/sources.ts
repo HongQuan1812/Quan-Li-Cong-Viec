@@ -13,6 +13,7 @@ import type { TableField } from '../business-rules/lists--query';
 import { SOURCE_FILE_HINT, SOURCE_FILE_MAX_MB, fileExtension, sourceTypeOf } from '../business-rules/sources';
 import { TRANSCRIPT_MAX_LENGTH } from '../business-rules/sources--transcript';
 import { ListPageMetaSchema, PersonSchema } from './common';
+import { SourceFileSchema } from './files';
 import { TaskTeamSchema, isVietnamTime } from './tasks';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -83,18 +84,6 @@ export const SOURCE_FORM_PARTS = { source: 'source', file: 'file' } as const;
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
-/** Tệp gốc của nguồn. Mất tệp, Tệp đã sửa máy chủ biết khi đọc tệp (docs 06, mục Mất tệp, tệp đã sửa). */
-export const SourceFileSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  /** số byte lúc tải lên */
-  size: z.number().int().min(0),
-  /** không còn tệp trên máy chủ */
-  missing: z.boolean(),
-  /** tệp trên máy chủ đã khác lúc tải lên: lúc thấy khác (giờ Việt Nam); chưa thấy: null */
-  changedAt: z.string().nullable(),
-});
-export type SourceFile = z.infer<typeof SourceFileSchema>;
 
 /** Một nguồn ở danh sách. Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
 export const SourceSummarySchema = z.object({

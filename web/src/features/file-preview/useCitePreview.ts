@@ -4,7 +4,8 @@
    Chế độ Thêm: chỗ chọn trên tệp, chữ (sửa được), việc nhận; thêm lưu ngay, báo bằng toast, vẫn ở chế độ Thêm để trích tiếp; lỗi: dòng đỏ trong bảng.
    Mở từ form việc (draft): việc đang soạn lên đầu, nhãn Đang soạn; thêm / sửa / xóa đoạn của việc đó chỉ ghi vào form, lưu cùng việc.
    Mở từ trang nguồn (onNewTask): thêm được việc mới từ đoạn vừa chọn (đoạn thành đoạn trích nháp của form Thêm việc nổi trên Trình Preview);
-   thêm xong thì bỏ chỗ đã chọn (toast thêm việc của form), đóng form thì giữ chỗ đã chọn. */
+   thêm xong thì bỏ chỗ đã chọn (toast thêm việc của form), đóng form thì giữ chỗ đã chọn.
+   Tệp riêng của tổ hợp: bảng gom đoạn trích của mọi tệp riêng (vị trí kèm tên tệp), chỉ tô đoạn của tệp đang xem; chọn đoạn ở tệp khác thì chuyển sang tệp đó (onOpenFile). */
 import { useMemo, useState } from 'react';
 import { CITE_MESSAGES, citePlaceText, vietnamNow, type Cite, type CitePlace, type CiteTarget, type FileCiteGroup, type FileCitesResponse } from '@qlcv/shared';
 import { useAddCite, useEditCite, useFileCites, type CiteScope } from '../../api/cites';
@@ -56,6 +57,8 @@ export interface CitePreviewOptions extends CiteScope {
   draft?: CiteDraft;
   /** mở từ trang nguồn: ＋ Việc mới từ đoạn trích này, nhận đoạn vừa chọn (đoạn trích nháp) và hàm gọi khi đã thêm việc */
   onNewTask?: (cite: Cite, onCreated: () => void) => void;
+  /** tổ hợp nhiều tệp riêng: chuyển sang tệp khác (dải tab, chọn đoạn trích ở tệp khác), kèm đoạn chọn sẵn */
+  onOpenFile?: (fileId: string, citeId: string | null) => void;
 }
 
 /** Đầu id tạm của đoạn trích nháp (thêm từ form việc, chưa lưu). */
@@ -101,6 +104,8 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
 
   // Việc kèm màu; đoạn đang chờ xóa (thanh Hoàn tác) thì ẩn. Form việc: việc đang soạn lên đầu, thay đoạn đã lưu của việc đang sửa
   const response: FileCitesResponse | undefined = citesQuery.data;
+  const files = response?.files ?? [];
+  const fileIdsText = (files.length ? files.map((file) => file.id) : [fileId]).join('\n');
   const draftCites = draft?.cites;
   const draftTitle = draft?.title;
   const draftTaskId = draft?.taskId;
@@ -109,10 +114,10 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     if (!draftCites) return serverGroups;
     const draftGroup = {
       task: { id: DRAFT_TASK_ID, title: draftTitle ?? '', status: 'proposed' as const, canEditCites: true },
-      cites: draftCites.filter((cite) => cite.fileId === fileId),
+      cites: draftCites.filter((cite) => fileIdsText.split('\n').includes(cite.fileId)),
     };
     return [draftGroup, ...serverGroups];
-  }, [response, draft, draftCites, draftTitle, draftTaskId, fileId]);
+  }, [response, draft, draftCites, draftTitle, draftTaskId, fileIdsText]);
   const removingIds = sourceGroups.flatMap((group) => group.cites.filter((cite) => remover.isRemoving(cite.id)).map((cite) => cite.id));
   const removingText = removingIds.join(',');
   const groups = useMemo(() => citeGroupsWithHues(sourceGroups, new Set(removingText ? removingText.split(',') : [])), [sourceGroups, removingText]);
@@ -132,16 +137,34 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   }, [groups, activeFilter, search]);
   const shownEntries: CiteEntry[] = useMemo(() => shownGroups.flatMap((group) => group.cites.map((cite) => ({ cite, group }))), [shownGroups]);
   const hits: CiteHit[] = useMemo(
-    () => shownEntries.map(({ cite, group }) => ({ id: cite.id, place: cite.place, text: cite.text, fill: group.fill, line: group.line })),
-    [shownEntries],
+    () => shownEntries.filter(({ cite }) => cite.fileId === fileId).map(({ cite, group }) => ({ id: cite.id, place: cite.place, text: cite.text, fill: group.fill, line: group.line })),
+    [shownEntries, fileId],
   );
   const allEntries: CiteEntry[] = groups.flatMap((group) => group.cites.map((cite) => ({ cite, group })));
   const current = allEntries.find((entry) => entry.cite.id === currentId) ?? null;
   // Chế độ Thêm tô mọi đoạn trích (không theo tìm, lọc), không đoạn nào đang chọn
   const addHits: CiteHit[] = useMemo(
-    () => groups.flatMap((group) => group.cites.map((cite) => ({ id: cite.id, place: cite.place, text: cite.text, fill: group.fill, line: group.line }))),
-    [groups],
+    () =>
+      groups.flatMap((group) =>
+        group.cites.filter((cite) => cite.fileId === fileId).map((cite) => ({ id: cite.id, place: cite.place, text: cite.text, fill: group.fill, line: group.line })),
+      ),
+    [groups, fileId],
   );
+
+  // Nhiều tệp (tổ hợp): tên tệp ở vị trí đoạn trích, số đoạn trích từng tệp ở dải tab
+  const manyFiles = files.length > 1;
+  const fileNameOf = (cite: Cite) => (manyFiles ? (files.find((file) => file.id === cite.fileId)?.name ?? null) : null);
+  const fileCounts = new Map(files.map((file) => [file.id, allEntries.filter((entry) => entry.cite.fileId === file.id).length]));
+
+  /**
+   * Chọn một đoạn trích (bỏ chọn: null); đoạn ở tệp khác thì chuyển sang tệp đó, chọn sẵn đoạn.
+   * @param citeId  id đoạn trích
+   */
+  const selectCite = (citeId: string | null) => {
+    const citeFileId = citeId && allEntries.find((entry) => entry.cite.id === citeId)?.cite.fileId;
+    if (citeFileId && citeFileId !== fileId && options.onOpenFile) options.onOpenFile(citeFileId, citeId);
+    else setCurrentId(citeId);
+  };
 
   // Việc nhận đoạn trích: đã chọn, không thì việc đang mở, không nữa thì việc đầu. Form việc: chỉ việc đang soạn
   const targets = draft ? { linked: [{ id: DRAFT_TASK_ID, title: draft.title }], other: [] } : (response?.targets ?? { linked: [], other: [] });
@@ -245,7 +268,7 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     if (!shownEntries.length) return;
     const index = shownEntries.findIndex((entry) => entry.cite.id === currentId);
     const next = index < 0 ? (step > 0 ? 0 : shownEntries.length - 1) : Math.max(0, Math.min(shownEntries.length - 1, index + step));
-    setCurrentId(shownEntries[next]!.cite.id);
+    selectCite(shownEntries[next]!.cite.id);
   };
 
   /**
@@ -290,7 +313,11 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     hits: mode === 'add' ? addHits : hits,
     current,
     currentId: mode === 'add' ? null : currentId,
-    setCurrentId,
+    setCurrentId: selectCite,
+    /** tổ hợp nhiều tệp riêng: các tệp (dải tab), số đoạn trích từng tệp, tên tệp của một đoạn; một tệp: [] / null */
+    files: manyFiles && options.onOpenFile ? files : [],
+    fileCounts,
+    fileNameOf,
     panelOpen,
     showPanel,
     search,

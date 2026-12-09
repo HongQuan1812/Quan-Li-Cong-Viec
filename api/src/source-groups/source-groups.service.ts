@@ -20,6 +20,7 @@ import {
   type SourceGroupDetail,
   type SourceGroupEvent,
   type SourceGroupPageResponse,
+  type SourceGroupPickResponse,
   type SourceGroupSummary,
   type SourceSummary,
 } from '@qlcv/shared';
@@ -161,6 +162,25 @@ export class SourceGroupsService {
   async listMine(userId: string, listQuery: ListQuery): Promise<SourceGroupPageResponse> {
     const viewer = await this.sourcesService.viewerOf(userId);
     return this.page(this.sourcesService.sourceTeams(viewer), null, listQuery, viewer);
+  }
+
+  /**
+   * Ô Nguồn của form việc, Tổ hợp nguồn: tổ hợp của nhóm của việc và tổ hợp chia sẻ cho nhóm (việc cá nhân: tổ hợp ở Nguồn của tôi), mới tạo trước.
+   * @param teamId  nhóm của việc; việc cá nhân: null
+   * @param userId  người xem
+   * @returns       theo SourceGroupPickResponseSchema; không có quyền xem nguồn ở nhóm: rỗng
+   * @throws        ApiException 404 không ở nhóm
+   */
+  async pick(teamId: string | null, userId: string): Promise<SourceGroupPickResponse> {
+    const viewer = await this.sourcesService.viewerOf(userId);
+    const access = viewer.accessByTeam.get(teamId ?? personalTeamId(userId));
+    if (!access) throw new ApiException(404, SOURCE_GROUP_MESSAGES[404]);
+    if (!canSources(access)) return { canAdd: false, groups: [] };
+
+    const teamIds = access.personal ? this.sourcesService.sourceTeams(viewer) : [teamId!];
+    await this.filesService.checkMissing(await this.prisma.fileObject.findMany({ where: { groupFile: { group: groupsOfTeams(teamIds) } } }));
+    const rows = await this.prisma.sourceGroup.findMany({ where: groupsOfTeams(teamIds), include: GROUP_INCLUDE, orderBy: [{ createdAt: 'desc' }, { id: 'asc' }] });
+    return { canAdd: canEditSources(access), groups: await this.summariesOf(rows, viewer) };
   }
 
   /**

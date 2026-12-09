@@ -20,7 +20,7 @@ const TASK_SOURCE_ORDER = [{ linkedAt: 'asc' }, { sourceId: 'asc' }] as const;
 /**
  * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
  * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
- * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước; nguồn gắn đầu tiên (dòng nguồn ở dòng việc).
+ * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước; tổ hợp, nguồn gắn đầu tiên (dòng nguồn ở dòng việc).
  */
 export const TASK_INCLUDE = {
   team: { select: { id: true, name: true, personal: true } },
@@ -34,6 +34,7 @@ export const TASK_INCLUDE = {
   registrations: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
   reads: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
   sources: { select: { source: { select: { title: true, type: true } } }, orderBy: [...TASK_SOURCE_ORDER], take: 1 },
+  group: { select: { title: true } },
 } satisfies Prisma.TaskInclude;
 
 export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
@@ -48,6 +49,7 @@ export const TASK_DETAIL_INCLUDE = {
     select: { source: { select: { id: true, title: true, type: true, issuer: true, date: true, file: true } } },
     orderBy: [...TASK_SOURCE_ORDER],
   },
+  group: { select: { id: true, title: true, _count: { select: { items: true } }, files: { orderBy: { position: 'asc' }, select: { file: true } } } },
 } satisfies Prisma.TaskInclude;
 
 export type TaskDetailRow = Prisma.TaskGetPayload<{ include: typeof TASK_DETAIL_INCLUDE }>;
@@ -127,7 +129,11 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
     regive: pendingRegive ? { at: toVietnamTime(pendingRegive.at), gone: pendingRegive.gone } : null,
     signupCount: row.registrations.length,
     mySignup: signupMarkOf(row, userId),
-    origin: row.sources[0] ? { title: row.sources[0].source.title, type: row.sources[0].source.type } : null,
+    origin: row.group
+      ? { kind: 'group', title: row.group.title }
+      : row.sources[0]
+        ? { kind: 'source', title: row.sources[0].source.title, type: row.sources[0].source.type }
+        : null,
   };
 }
 
@@ -186,5 +192,13 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: str
       file: sourceFileOf(source.file),
       viewable: canSources(access),
     })),
+    // Tổ hợp của việc: dùng được ở nhóm của việc như nguồn
+    group: row.group && {
+      id: row.group.id,
+      title: row.group.title,
+      sourceCount: row.group._count.items,
+      files: row.group.files.map(({ file }) => sourceFileOf(file)),
+      viewable: canSources(access),
+    },
   };
 }

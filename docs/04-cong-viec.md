@@ -79,7 +79,7 @@ Lặp lại:
 
 ### Ô Nguồn
 
-Hiện khi có quyền xem nguồn. Chọn **nguồn riêng lẻ** (nhiều nguồn) hoặc **một tổ hợp** (việc lấy mọi nguồn của tổ hợp). Mỗi nguồn có nút **+ Thêm đoạn trích**. Có quyền Thêm, sửa nguồn thì tạo được nguồn / tổ hợp mới ngay trong form. Chi tiết: [06](06-nguon.md).
+Hiện khi có quyền xem nguồn. Chọn **nguồn riêng lẻ** (một nguồn) hoặc **một tổ hợp** (việc lấy mọi nguồn của tổ hợp). Mỗi nguồn có nút **+ Thêm đoạn trích**. Có quyền Thêm, sửa nguồn thì tạo được nguồn / tổ hợp mới ngay trong form. Chi tiết: [06](06-nguon.md).
 
 ### Duyệt và giao
 

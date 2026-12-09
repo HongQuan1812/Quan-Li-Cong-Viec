@@ -1,5 +1,6 @@
 /* HỢP ĐỒNG nhóm API tệp (files.ts của Cổng xử lí đơn): lấy nội dung một tệp đã lưu ở máy chủ, để xem, tải về.
-   Tải tệp lên đi chung với nguồn (sources.ts), không có API riêng. */
+   Tải tệp lên đi chung với nguồn (sources.ts), không có API riêng. Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
+import { z } from 'zod';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -26,3 +27,16 @@ export const FILE_MESSAGES = {
   /** GET /files/:fileId khi tệp đã mất trên máy chủ (404) */
   missing: 'Không còn tệp trên máy chủ.',
 } as const;
+
+/** Tệp gốc của nguồn. Mất tệp, Tệp đã sửa máy chủ biết khi đọc tệp (docs 06, mục Mất tệp, tệp đã sửa). */
+export const SourceFileSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  /** số byte lúc tải lên */
+  size: z.number().int().min(0),
+  /** không còn tệp trên máy chủ */
+  missing: z.boolean(),
+  /** tệp trên máy chủ đã khác lúc tải lên: lúc thấy khác (giờ Việt Nam); chưa thấy: null */
+  changedAt: z.string().nullable(),
+});
+export type SourceFile = z.infer<typeof SourceFileSchema>;

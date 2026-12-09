@@ -1,9 +1,10 @@
 /* Trang tổ hợp (#/to-hop/<id>; groupPage của bản mẫu, docs 06 mục Tổ hợp).
    Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
-   Bên trái: Mô tả · Nguồn trong tổ hợp (bảng như danh sách nguồn: dòng phụ là tên tệp gốc, bấm mở trang nguồn) · Tệp riêng của tổ hợp (bấm mở trình xem tệp).
+   Bên trái: Mô tả · Nguồn trong tổ hợp (bảng như danh sách nguồn: dòng phụ là tên tệp gốc, bấm mở trang nguồn) · Tệp riêng của tổ hợp (bấm mở Trình Preview: đoạn trích của mọi tệp riêng, dải tab tệp) ·
+   Công việc của tổ hợp (như Công việc gắn nguồn này; + Thêm việc luôn hiện: mở form Thêm việc chọn sẵn tổ hợp, Thuộc nhóm chọn sẵn nhóm sở hữu).
    Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
    Lịch sử (tạo tổ hợp, thêm nguồn, tải lên tệp riêng, gắn vào việc).
-   Chưa có ở đây: Công việc của tổ hợp, + Thêm việc (6g3), trích từ tệp riêng (6g4), Xóa (6h), Trích việc bằng AI (bước 9). */
+   Chưa có ở đây: Xóa (6h), Trích việc bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { formatDateTime, groupCountTexts, isRichTextEmpty, type SourceGroupDetail } from '@qlcv/shared';
@@ -18,9 +19,9 @@ import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
 import { Timeline, type TimelineEvent } from '../../components/Timeline';
 import tableStyles from '../../components/table/table.module.css';
-import { FilePreview, type PreviewFile } from '../../features/file-preview/FilePreview';
 import { FileList, FileRow } from '../../features/files/FileRow';
 import { FolderIcon } from '../../features/source-groups/FolderIcon';
+import { GroupFilePreview, type GroupPreviewTarget } from '../../features/source-groups/GroupFilePreview';
 import { SourceGroupFormDialog } from '../../features/source-groups/SourceGroupFormDialog';
 import { useSourceGroupActions } from '../../features/source-groups/useSourceGroupActions';
 import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
@@ -28,6 +29,10 @@ import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
 import { SourceRow } from '../../features/sources/SourceListCard';
 import type { BackTarget } from '../../features/tasks/taskBack';
+import { TaskFormDialog, type TaskFormTarget } from '../../features/tasks/TaskFormDialog';
+import { TaskListCard } from '../../features/tasks/TaskListCard';
+import { useTaskListFields } from '../../features/tasks/useTaskListFields';
+import { useTaskListView } from '../../features/tasks/useTaskListView';
 import { TASK_STATUS_COLOR } from '../../features/tasks/taskStatusColor';
 import pageStyles from '../../styles/page.module.css';
 import styles from '../source/SourcePage.module.css';
@@ -88,7 +93,8 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [previewing, setPreviewing] = useState<PreviewFile | null>(null);
+  const [previewing, setPreviewing] = useState<GroupPreviewTarget | null>(null);
+  const [taskForm, setTaskForm] = useState<TaskFormTarget | null>(null);
   const { scheduleSave, scheduleShare } = useSourceGroupActions();
   const counts = groupCountTexts(group);
 
@@ -163,13 +169,22 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
             {group.files.length ? (
               <FileList label="Tệp riêng của tổ hợp">
                 {group.files.map((file) => (
-                  <FileRow key={file.id} file={file} onOpen={() => setPreviewing(file)} />
+                  <FileRow key={file.id} file={file} onOpen={() => setPreviewing({ files: group.files, fileId: file.id, cites: {} })} />
                 ))}
               </FileList>
             ) : (
               <p className={styles.muted}>Chưa có tệp riêng. Bấm Sửa để tải tệp lên.</p>
             )}
           </section>
+          <GroupTasks
+            group={group}
+            onAdd={() =>
+              setTaskForm({
+                teamId: group.taskTeamId,
+                group: { id: group.id, sources: group.sources.map((source) => ({ id: source.id, fileId: source.file.id })), fileIds: group.files.map((file) => file.id) },
+              })
+            }
+          />
         </div>
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
@@ -182,9 +197,39 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
       </InfoPanelColumns>
 
       <SourceGroupFormDialog target={editing ? { kind: 'edit', group } : null} onClose={() => setEditing(false)} onSubmit={(result) => scheduleSave(group.id, result)} />
-      <FilePreview file={previewing} onClose={() => setPreviewing(null)} />
+      <GroupFilePreview target={previewing} onClose={() => setPreviewing(null)} />
+      <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />
       <ShareSourceDialog item={sharing ? group : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(group.id, group.title, teamIds)} />
     </div>
+  );
+}
+
+/**
+ * Khung Công việc của tổ hợp (taskListCard của bản mẫu): như Công việc gắn nguồn này (tìm, lọc riêng cho từng tổ hợp); + Thêm việc luôn hiện.
+ * @param group  tổ hợp
+ * @param onAdd  mở hộp Thêm việc mới chọn sẵn tổ hợp này
+ * @returns      khung danh sách
+ */
+function GroupTasks({ group, onAdd }: { group: SourceGroupDetail; onAdd: () => void }) {
+  const scope = { groupId: group.id };
+  const view = useTaskListView(`group.${group.id}.tasks`);
+  const fields = useTaskListFields(scope);
+  return (
+    <TaskListCard
+      key={group.id}
+      scope={scope}
+      title="Công việc của tổ hợp"
+      showTeam
+      view={view}
+      fields={fields}
+      searchPlaceholder="Tìm theo tên, nội dung việc, nhóm, người tạo, người theo dõi, người thực hiện"
+      backTo={{ label: 'Tổ hợp', path: sourceGroupPagePath(group.id) }}
+      actions={
+        <Button variant="primary" onClick={onAdd}>
+          + Thêm việc
+        </Button>
+      }
+    />
   );
 }
 

@@ -58,7 +58,13 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
   const [plan, setPlan] = useState(() => taskPlanDraftOf(task));
   const sourceTeamId = task.team.personal ? null : task.team.id;
   const hasSourceField = useHasSourceField(sourceTeamId);
-  const [sourceDraft, setSourceDraft] = useState(() => taskSourceDraftOf(task.sources.map((source) => ({ id: source.id, fileId: source.file.id })), null));
+  const [sourceDraft, setSourceDraft] = useState(() =>
+    taskSourceDraftOf(
+      task.sources.map((source) => ({ id: source.id, fileId: source.file.id })),
+      null,
+      task.group && { id: task.group.id, fileIds: task.group.files.map((file) => file.id) },
+    ),
+  );
   // Đoạn trích đã lưu của việc: tải xong thì thành đoạn trích nháp của form (chưa tải xong thì không gửi, để không xóa nhầm)
   const savedCites = useTaskCites(task.id, hasSourceField).data;
   if (savedCites && !sourceDraft.cites) setSourceDraft({ ...sourceDraft, cites: savedCites.cites });
@@ -95,6 +101,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
       repeat,
       people: withPeople ? { followerId, doerIds } : null,
       sourceIds: null,
+      groupId: null,
     };
     const found = taskEditErrors(taskInput);
     setErrors(found);
@@ -139,7 +146,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
         <TaskTimeField draft={plan} onChange={changePlan} error={errors.when} hideLabel />
       </FieldGroup>
 
-      <TaskSourceField teamId={sourceTeamId} taskTitle={title} taskId={task.id} current={task.sources} draft={sourceDraft} onChange={setSourceDraft} />
+      <TaskSourceField teamId={sourceTeamId} taskTitle={title} taskId={task.id} current={task.sources} currentGroup={task.group} draft={sourceDraft} onChange={setSourceDraft} />
 
       <div className={styles.actions}>
         <Button variant="ghost" onClick={onClose}>

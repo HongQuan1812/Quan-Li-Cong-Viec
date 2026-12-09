@@ -8,15 +8,17 @@ import {
   CreateTaskResponseSchema,
   ENDPOINTS,
   SourceDetailSchema,
+  SourceGroupPickResponseSchema,
   SourcePickResponseSchema,
   TASK_MESSAGES,
+  TASK_ORIGIN_GROUP,
   TaskDetailSchema,
   TaskGroupCountsResponseSchema,
   TaskPageResponseSchema,
   listQueryParams,
   plainTextToRichText,
   sourcePath,
-  sourceTasksPaths,
+  linkedTasksPaths,
   taskPath,
   teamTasksPath,
   type CreateTaskRequest,
@@ -50,6 +52,7 @@ const filledTask = (userId: string, changes: Partial<CreateTaskRequest> = {}): C
   repeat: null,
   split: 'one',
   sourceIds: [],
+  groupId: null,
   ...changes,
 });
 
@@ -84,7 +87,7 @@ describe('task-sources', () => {
   it('thêm việc gắn nguồn: nguồn của nhóm, nguồn được chia sẻ; nguồn nhóm không dùng được 422; trang việc, dòng việc ghi nguồn', async () => {
     const approver = await loginAs(app, 'u3');
     const task = await addTask(approver, teamTasksPath('t1'), filledTask('u3', { sourceIds: ['s1', 's1'] }));
-    expect(task.origin).toEqual({ title: 'Kết luận họp giao ban phòng tuần 48', type: 'text' });
+    expect(task.origin).toEqual({ kind: 'source', title: 'Kết luận họp giao ban phòng tuần 48', type: 'text' });
     const detail = TaskDetailSchema.parse((await call(approver, 'get', taskPath(task.id)).expect(200)).body);
     expect(detail.sources).toMatchObject([{ id: 's1', type: 'text', file: { name: expect.any(String), missing: false }, viewable: true }]);
 
@@ -95,7 +98,7 @@ describe('task-sources', () => {
 
     // s4 của Phòng Đào tạo chia sẻ cho Cộng tác viên: việc của t2 gắn được
     const coordinator = await loginAs(app, 'u1');
-    expect((await addTask(coordinator, teamTasksPath('t2'), filledTask('u1', { sourceIds: ['s4'] }))).origin?.type).toBe('text');
+    expect((await addTask(coordinator, teamTasksPath('t2'), filledTask('u1', { sourceIds: ['s4'] }))).origin).toMatchObject({ kind: 'source', type: 'text' });
   });
 
   it('sửa việc: đổi nguồn; null giữ nguyên; danh sách việc lọc theo Nguồn, Loại nguồn', async () => {
@@ -126,10 +129,10 @@ describe('task-sources', () => {
     expect(mine).toMatchObject({ extract: 'done', taskTeamId: 't1' });
     expect(mine.history[0]).toMatchObject({ kind: 'create', task: null });
     expect(mine.history.find((event) => event.task?.id === personal.id)).toMatchObject({ kind: 'link', by: { id: 'u3' }, ai: false });
-    const listed = TaskPageResponseSchema.parse((await call(approver, 'get', `${sourceTasksPaths('s1').list}?${new URLSearchParams(listQueryParams(FIRST_PAGE))}`).expect(200)).body);
+    const listed = TaskPageResponseSchema.parse((await call(approver, 'get', `${linkedTasksPaths({ sourceId: 's1' }).list}?${new URLSearchParams(listQueryParams(FIRST_PAGE))}`).expect(200)).body);
     expect(listed.total).toBe(mine.taskCount);
     expect(listed.tasks.map((task) => task.id)).toContain(personal.id);
-    const counts = TaskGroupCountsResponseSchema.parse((await call(approver, 'get', `${sourceTasksPaths('s1').counts}?search=`).expect(200)).body);
+    const counts = TaskGroupCountsResponseSchema.parse((await call(approver, 'get', `${linkedTasksPaths({ sourceId: 's1' }).counts}?search=`).expect(200)).body);
     expect(Object.values(counts.counts).reduce((sum, count) => sum + count, 0)).toBe(mine.taskCount);
 
     // u4 (Chuyên viên, không xem mọi việc) không thấy việc cá nhân của u3
@@ -143,7 +146,7 @@ describe('task-sources', () => {
     expect((await sourceDetail(await loginAs(app, 'u11'), 's9')).taskTeamId).toBe('t1');
 
     // Không xem được nguồn: 404
-    await call(member, 'get', sourceTasksPaths('s20').list).expect(404);
+    await call(member, 'get', linkedTasksPaths({ sourceId: 's20' }).list).expect(404);
   });
 
   it('nguồn chọn được ở form việc: nguồn của nhóm và nguồn chia sẻ cho nhóm; việc cá nhân: Nguồn của tôi; không có quyền nguồn thì không có ô Nguồn', async () => {
@@ -159,5 +162,54 @@ describe('task-sources', () => {
     // Cộng tác viên (u7): không có quyền nguồn ở t2; không ở nhóm: 404
     expect(await pick(await loginAs(app, 'u7'), 't2')).toEqual({ canView: false, canAdd: false, sources: [] });
     await call(await loginAs(app, 'u4'), 'get', '/sources/pick?teamId=t2').expect(404);
+  });
+
+  it('việc thuộc tổ hợp: tổ hợp chọn được, nguồn của việc là nguồn của tổ hợp, dòng việc, trang việc, Công việc của tổ hợp; ra khỏi tổ hợp', async () => {
+    const approver = await loginAs(app, 'u3');
+
+    // Tổ hợp chọn được ở Phòng Đào tạo (t1); Cộng tác viên (t2) không thấy tổ hợp của t1
+    const groupPick = async (cookie: string, teamId: string) =>
+      SourceGroupPickResponseSchema.parse((await call(cookie, 'get', `${ENDPOINTS.sourceGroups.pick}${teamId ? `?teamId=${teamId}` : ''}`).expect(200)).body);
+    const ofTeam = await groupPick(approver, 't1');
+    expect(ofTeam.canAdd).toBe(true);
+    expect(ofTeam.groups.map((group) => group.id)).toEqual(expect.arrayContaining(['g1', 'g2', 'g3', 'g4']));
+    expect((await groupPick(await loginAs(app, 'u1'), 't2')).groups.some((group) => group.id === 'g1')).toBe(false);
+
+    // Thêm việc thuộc g1: nguồn là s1, s11 (theo thứ tự trong tổ hợp), sourceIds gửi kèm bỏ qua
+    const task = await addTask(approver, teamTasksPath('t1'), filledTask('u3', { title: `${TEST_TITLE} tổ hợp`, sourceIds: ['s2'], groupId: 'g1' }));
+    expect(task.origin).toEqual({ kind: 'group', title: expect.any(String) });
+    const detail = TaskDetailSchema.parse((await call(approver, 'get', taskPath(task.id)).expect(200)).body);
+    expect(detail.sources.map((source) => source.id)).toEqual(['s1', 's11']);
+    expect(detail.group).toMatchObject({ id: 'g1', sourceCount: 2, viewable: true });
+
+    // Công việc của tổ hợp; lọc Loại nguồn Tổ hợp
+    const groupTasks = TaskPageResponseSchema.parse(
+      (await call(approver, 'get', `${linkedTasksPaths({ groupId: 'g1' }).list}?${new URLSearchParams(listQueryParams(FIRST_PAGE))}`).expect(200)).body,
+    );
+    expect(groupTasks.tasks.map((row) => row.id)).toContain(task.id);
+    const byGroupType = TaskPageResponseSchema.parse(
+      (
+        await call(
+          approver,
+          'get',
+          `${teamTasksPath('t1')}?${new URLSearchParams(listQueryParams({ ...FIRST_PAGE, filters: { join: 'and', children: [{ fieldKey: 'originType', operator: 'equals', value: TASK_ORIGIN_GROUP, from: '', to: '' }] } }))}`,
+        ).expect(200)
+      ).body,
+    );
+    expect(byGroupType.tasks.map((row) => row.id)).toContain(task.id);
+    expect(byGroupType.tasks.every((row) => row.origin?.kind === 'group')).toBe(true);
+
+    // Sửa: giữ tổ hợp; ra khỏi tổ hợp chọn một nguồn của tổ hợp (giữ được) thì chỉ còn nguồn đó
+    const edit = (sourceIds: string[] | null, groupId: string | null) =>
+      call(approver, 'put', taskPath(task.id)).send({ ...filledTask('u3', { title: `${TEST_TITLE} tổ hợp` }), people: null, sourceIds, groupId });
+    expect(TaskDetailSchema.parse((await edit([], 'g1').expect(200)).body).group?.id).toBe('g1');
+    const left = TaskDetailSchema.parse((await edit(['s11'], null).expect(200)).body);
+    expect(left.group).toBeNull();
+    expect(left.sources.map((source) => source.id)).toEqual(['s11']);
+
+    // Tổ hợp không có: 422
+    const refused = await call(approver, 'post', teamTasksPath('t1')).send(filledTask('u3', { groupId: 'khong-co' })).expect(422);
+    expect(refused.body.message).toBe(TASK_MESSAGES.groupNotAllowed);
+    await call(await loginAs(app, 'u7'), 'get', linkedTasksPaths({ groupId: 'g1' }).list).expect(404);
   });
 });

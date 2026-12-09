@@ -41,6 +41,7 @@ describe('tên nhóm công việc', () => {
       repeat: null,
       people: null,
       sourceIds: null,
+      groupId: null,
     });
     expect(taskEditErrors(edit({ name: '  ' })).workGroup).toBe(WORK_GROUP_MESSAGES.nameRequired);
     expect(taskEditErrors(edit({ name: 'x'.repeat(61) })).workGroup).toBe(WORK_GROUP_MESSAGES.nameTooLong);

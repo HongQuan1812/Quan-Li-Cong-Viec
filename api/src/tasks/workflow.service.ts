@@ -59,7 +59,7 @@ import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
-import { checkTaskSources, taskSourceLinks } from './task-sources';
+import { checkTaskSourceChoice, taskSourceLinks } from './task-sources';
 import { TasksService } from './tasks.service';
 import { WorkGroupsService } from './work-groups.service';
 
@@ -287,7 +287,7 @@ export class WorkflowService {
     if (firstError) throw new ApiException(422, firstError);
     const columns = planColumns(plan);
     await this.assertMembers(teamId, columns);
-    const sourceIds = await checkTaskSources(this.prisma, teamId, access, userId, taskInput.sourceIds);
+    const { sourceIds, groupId } = await checkTaskSourceChoice(this.prisma, teamId, access, userId, taskInput);
     const workGroupId = await this.workGroupsService.resolveForTask(teamId, access, taskInput.workGroup);
 
     // Mốc tiếp nhận của người thêm (chỉ việc giao ngay), trạng thái lúc thêm
@@ -337,6 +337,7 @@ export class WorkflowService {
             doers: { create: doerIds.map((doerId, position) => ({ userId: doerId, acceptedAt: selfAccepts(doerId) ? now : null, position })) },
             events: { create: events },
             sources: { createMany: { data: taskSourceLinks(sourceIds, userId, now) } },
+            ...(groupId ? { groupId, groupLinkedAt: now, groupLinkedById: userId } : {}),
           },
           include: TASK_INCLUDE,
         }),
@@ -479,13 +480,22 @@ export class WorkflowService {
     if (!canEditTask(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
     const workGroupId = await this.workGroupsService.resolveForTask(row.teamId, access, taskInput.workGroup);
 
-    // Nguồn: null là giữ nguyên; nguồn đã gắn giữ lúc gắn, nguồn mới ghi lúc gắn là bây giờ
+    // Nguồn: null là giữ nguyên; nguồn đã gắn giữ lúc gắn, nguồn mới ghi lúc gắn là bây giờ; vào tổ hợp khác thì ghi lúc, người gắn tổ hợp
     const kept = row.sources.map((link) => link.source.id);
-    const sourceIds = taskInput.sourceIds && (await checkTaskSources(this.prisma, row.teamId, access, userId, taskInput.sourceIds, kept));
-    const sources = sourceIds && {
-      deleteMany: { sourceId: { notIn: sourceIds } },
-      createMany: { data: taskSourceLinks(sourceIds.filter((sourceId) => !kept.includes(sourceId)), userId, new Date()) },
+    const now = new Date();
+    const checked =
+      taskInput.sourceIds &&
+      (await checkTaskSourceChoice(this.prisma, row.teamId, access, userId, { sourceIds: taskInput.sourceIds, groupId: taskInput.groupId }, { sourceIds: kept, groupId: row.groupId }));
+    const sources = checked && {
+      deleteMany: { sourceId: { notIn: checked.sourceIds } },
+      createMany: { data: taskSourceLinks(checked.sourceIds.filter((sourceId) => !kept.includes(sourceId)), userId, now) },
     };
+    const group: Prisma.TaskUpdateInput =
+      !checked || checked.groupId === row.groupId
+        ? {}
+        : checked.groupId
+          ? { group: { connect: { id: checked.groupId } }, groupLinkedAt: now, groupLinkedBy: { connect: { id: userId } } }
+          : { group: { disconnect: true }, groupLinkedAt: null, groupLinkedBy: { disconnect: true } };
 
     return this.changeLockedTask(taskId, userId, (task) => {
       if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
@@ -497,6 +507,7 @@ export class WorkflowService {
         ...timeColumns(taskInput),
         ...(people ? reassignData(task, people) : {}),
         ...(sources ? { sources } : {}),
+        ...group,
       };
     });
   }

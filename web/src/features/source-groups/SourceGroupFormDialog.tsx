@@ -2,7 +2,7 @@
    Thông tin tổ hợp: Tên tổ hợp, Thuộc nhóm, Chia sẻ cho (chỉ khi thêm, như form Thêm nguồn), Mô tả ·
    Nguồn: tìm, tích nhiều nguồn; danh sách là nguồn nhóm sở hữu dùng được (Cá nhân: Nguồn của tôi), đổi Thuộc nhóm thì danh sách đổi theo,
    nguồn đang tích còn trong danh sách mới thì giữ; + Thêm nguồn (Thêm, sửa nguồn ở nhóm sở hữu) mở hộp Thêm nguồn khóa Thuộc nhóm, nguồn mới lưu cùng tổ hợp ·
-   Tệp riêng của tổ hợp: từ máy (kéo thả, chọn nhiều tệp), bấm tên tệp để xem, gỡ tệp.
+   + Tạo tổ hợp ở form việc: Thuộc nhóm khóa theo nhóm của việc, tên điền sẵn. Tệp riêng của tổ hợp: từ máy (kéo thả, chọn nhiều tệp), bấm tên tệp để xem, gỡ tệp.
    Bấm Lưu tổ hợp: đóng hộp, trang chờ 10 giây hoàn tác rồi gửi. Chưa có ở đây: tệp riêng từ Google Drive (bước 7). */
 import { useId, useState, type FormEvent } from 'react';
 import {
@@ -41,8 +41,9 @@ import { SearchField } from '../../components/table/SearchField';
 import { useAuth } from '../auth/useAuth';
 import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { FileList, FileRow, FileStateBadge } from '../files/FileRow';
+import { pickTeamNote } from '../sources/pickTeamNote';
 import { ShareTeamChoices } from '../sources/ShareTeamChoices';
-import { SourceFormDialog, type NewSourceDraft } from '../sources/SourceFormDialog';
+import { SourceFormDialog, type NewSourceDraft, type SourceLockedOwner } from '../sources/SourceFormDialog';
 import { OwnerTeamField } from '../teams/OwnerTeamField';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 
@@ -61,8 +62,8 @@ export interface SourceGroupFormResult {
   files: File[];
 }
 
-/** Mở hộp: thêm tổ hợp (chọn sẵn nhóm ở Thuộc nhóm; Cá nhân: null) hoặc sửa một tổ hợp. */
-export type SourceGroupFormTarget = { kind: 'add'; teamId: string | null } | { kind: 'edit'; group: SourceGroupDetail };
+/** Mở hộp: thêm tổ hợp (chọn sẵn nhóm ở Thuộc nhóm; Cá nhân: null; + Tạo tổ hợp ở form việc: locked) hoặc sửa một tổ hợp. */
+export type SourceGroupFormTarget = { kind: 'add'; teamId: string | null; locked?: SourceLockedOwner } | { kind: 'edit'; group: SourceGroupDetail };
 
 interface SourceGroupFormDialogProps {
   /** đang mở; đóng: null */
@@ -101,6 +102,7 @@ interface SourceChoice {
  */
 function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogProps & { target: SourceGroupFormTarget }) {
   const editing = target.kind === 'edit' ? target.group : null;
+  const locked = target.kind === 'add' ? target.locked : undefined;
   const checkboxName = useId();
 
   // Thuộc nhóm: Cá nhân trước, rồi các nhóm mình có Thêm, sửa nguồn (chỉ khi thêm)
@@ -108,7 +110,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
   const myTeams = useMyTeams().data ?? [];
   const ownerTeams = myTeams.filter((team) => canEditSources(teamAccessOf(team, userId)));
   const [teamId, setTeamId] = useState<string | null>(target.kind === 'add' ? target.teamId : editing!.team.personal ? null : editing!.team.id);
-  const ownerName = (teamId && myTeams.find((team) => team.id === teamId)?.name) || editing?.team.name || SOURCE_MESSAGES.personalTeam;
+  const ownerName = locked?.teamName ?? ((teamId && myTeams.find((team) => team.id === teamId)?.name) || editing?.team.name || SOURCE_MESSAGES.personalTeam);
 
   // Chia sẻ cho: như form Thêm nguồn
   const owner = ownerTeams.find((team) => team.id === teamId);
@@ -116,7 +118,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
   const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
   const [sharedTeamIds, setSharedTeamIds] = useState<string[]>([]);
 
-  const [title, setTitle] = useState(editing?.title ?? '');
+  const [title, setTitle] = useState(editing?.title ?? locked?.title ?? '');
   const [description, setDescription] = useState<RichTextDoc | null>(editing?.description ?? null);
   const [errors, setErrors] = useState<SourceGroupFormErrors>({});
 
@@ -138,10 +140,8 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
    * @param source  nguồn
    * @returns       chữ
    */
-  const descriptionOf = (source: Pick<SourceSummary, 'type' | 'date'> & { team?: SourceSummary['team'] }) => {
-    const team = teamId === null && source.team ? ` · ${source.team.personal ? source.team.name : `Nhóm ${source.team.name}`}` : '';
-    return `${SOURCE_TYPE_LABEL[source.type]} · ${formatDateTime(source.date)}${team}`;
-  };
+  const descriptionOf = (source: Pick<SourceSummary, 'type' | 'date'> & { team?: SourceSummary['team'] }) =>
+    `${SOURCE_TYPE_LABEL[source.type]} · ${formatDateTime(source.date)}${pickTeamNote(source.team, teamId === null)}`;
   const current = (editing?.sources ?? []).filter((source) => !pick?.sources.some((one) => one.id === source.id));
   const existing: SourceChoice[] = [...current, ...(pick?.sources ?? [])]
     .sort((first, second) => Number(firstChecked.has(second.id)) - Number(firstChecked.has(first.id)) || second.date.localeCompare(first.date))
@@ -215,7 +215,8 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
             }}
           />
         </Field>
-        {!editing && <OwnerTeamField value={teamId} teams={ownerTeams} hint={SOURCE_GROUP_MESSAGES.ownerHint} onChange={setTeamId} />}
+        {locked && <OwnerTeamField value={teamId} teams={[]} hint={locked.hint} lockedName={locked.teamName} />}
+        {!editing && !locked && <OwnerTeamField value={teamId} teams={ownerTeams} hint={SOURCE_GROUP_MESSAGES.ownerHint} onChange={setTeamId} />}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
         <Field label="Mô tả" tag="div">
           <RichTextEditor label="Mô tả" placeholder="Tổ hợp gom những nguồn nào, để làm gì…" value={description} onChange={setDescription} />
