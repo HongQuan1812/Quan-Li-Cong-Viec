@@ -129,11 +129,11 @@ export class AuthController {
     }
 
     // Đổi code lấy email, tên tài khoản
-    const identity = await this.googleOAuthService.exchangeCode(google, code, loginState.codeVerifier);
-    if (!identity) return response.redirect(302, this.webLoginErrorUrl('failed'));
+    const exchanged = await this.googleOAuthService.exchangeCode(google, code, loginState.codeVerifier);
+    if (!exchanged) return response.redirect(302, this.webLoginErrorUrl('failed'));
 
     // Tìm hoặc tạo tài khoản; xóa phiên cũ (nếu có), tạo phiên mới, đặt cookie
-    const user = await this.authService.findOrCreateGoogleUser(identity);
+    const user = await this.authService.findOrCreateGoogleUser(exchanged.identity);
     const previousToken = readSessionToken(request.headers.cookie);
     if (previousToken) await this.authService.destroySession(previousToken);
     const token = await this.authService.createSession(user.id);

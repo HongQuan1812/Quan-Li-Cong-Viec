@@ -2,6 +2,7 @@
 import { ACCOUNT_ENDPOINTS } from './accounts';
 import { AUTH_ENDPOINTS } from './auth';
 import { CITE_ENDPOINTS } from './cites';
+import { DRIVE_ENDPOINTS } from './drive';
 import { FILE_ENDPOINTS } from './files';
 import { HEALTH_ENDPOINTS } from './health';
 import { MEMBER_INFO_ENDPOINTS } from './member-info';
@@ -20,6 +21,7 @@ export * from './accounts';
 export * from './auth';
 export * from './cites';
 export * from './common';
+export * from './drive';
 export * from './files';
 export * from './health';
 export * from './member-info';
@@ -39,6 +41,7 @@ export const ENDPOINTS = {
   accounts: ACCOUNT_ENDPOINTS,
   auth: AUTH_ENDPOINTS,
   cites: CITE_ENDPOINTS,
+  drive: DRIVE_ENDPOINTS,
   files: FILE_ENDPOINTS,
   health: HEALTH_ENDPOINTS,
   memberInfo: MEMBER_INFO_ENDPOINTS,

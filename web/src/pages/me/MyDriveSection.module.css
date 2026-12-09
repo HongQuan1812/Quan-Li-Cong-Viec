@@ -1,0 +1,4 @@
+/* Mục Google Drive ở khung Tóm tắt (theo .driveAccs của bản mẫu): email cắt "…", dòng dưới là chỗ dùng và nút Ngắt kết nối. */
+.email{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600;font-size:14px}
+.email>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}

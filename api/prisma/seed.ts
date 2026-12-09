@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import {
   DEFAULT_INFO_FILE_ACCEPT,
   DEFAULT_INFO_FILE_MAX_MB,
+  SEED_DRIVE_ACCOUNTS,
   SEED_PROFILES,
   SEED_SOURCE_GROUPS,
   SEED_SOURCES,
@@ -97,6 +98,11 @@ try {
     });
     await createPersonalTeam(prisma, seedUser.id);
   }
+
+  // Tài khoản Google Drive mẫu (kết nối bằng bản giả: không có refresh token)
+  await prisma.driveAccount.createMany({
+    data: SEED_DRIVE_ACCOUNTS.map((account) => ({ id: `da-${account.userId}-${account.email}`, userId: account.userId, googleSub: `demo:${account.email}`, email: account.email })),
+  });
 
   // Nhóm mẫu: người tạo là chủ nhóm; id vai trò, trường thông tin, nhóm công việc ghép id nhóm, vd 't1-r2'; kèm việc chờ xử lí (lời mời, xin vào, xin rời),
   // thông tin thành viên đã điền, nhóm công việc (tạo cách nhau 1 giây cho đúng thứ tự)

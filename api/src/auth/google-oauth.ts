@@ -30,6 +30,8 @@ export interface GoogleLoginState {
 
 /** Thông tin người dùng lấy từ ID token. */
 export interface GoogleIdentity {
+  /** mã tài khoản Google (claim sub): không đổi kể cả khi đổi email; kết nối Drive ghi theo mã này */
+  sub: string;
   /** email đã được Google xác minh, viết thường */
   email: string;
   /** tên tài khoản Google (họ tên khi tạo tài khoản lần đầu); không có thì '' */
@@ -57,6 +59,15 @@ export function toSafeReturnPath(from: unknown): string {
 }
 
 /**
+ * Mã thử thách PKCE (S256) gửi sang Google, từ mã PKCE giữ ở máy chủ.
+ * @param codeVerifier  mã PKCE ngẫu nhiên
+ * @returns             SHA-256 của mã, base64url
+ */
+export function pkceChallengeOf(codeVerifier: string): string {
+  return createHash('sha256').update(codeVerifier).digest('base64url');
+}
+
+/**
  * Dựng đường dẫn sang trang chọn tài khoản Google (tài khoản Google nào cũng được, không giới hạn tên miền).
  * @param google      OAuth client
  * @param loginState  state và mã PKCE của lần đăng nhập này
@@ -71,7 +82,7 @@ export function buildGoogleAuthorizeUrl(google: GoogleOAuthConfig, loginState: G
     // profile: lấy tên tài khoản Google làm họ tên khi tạo tài khoản lần đầu
     scope: 'openid email profile',
     state: loginState.state,
-    code_challenge: createHash('sha256').update(loginState.codeVerifier).digest('base64url'),
+    code_challenge: pkceChallengeOf(loginState.codeVerifier),
     code_challenge_method: 'S256',
     // Luôn cho chọn tài khoản, để máy có nhiều tài khoản Google không tự vào nhầm tài khoản
     prompt: 'select_account',
@@ -121,7 +132,7 @@ export function googleStateCookieOptions(isDev: boolean): CookieOptions {
  * @param idToken   ID token (JWT) trong response của GOOGLE_TOKEN_URL
  * @param clientId  GOOGLE_CLIENT_ID của app
  * @param now       thời điểm hiện tại
- * @returns         email (viết thường), tên tài khoản; token sai hoặc email chưa xác minh thì null
+ * @returns         mã tài khoản (sub), email (viết thường), tên tài khoản; token sai, thiếu sub hoặc email chưa xác minh thì null
  */
 export function readGoogleIdToken(idToken: string, clientId: string, now: Date): GoogleIdentity | null {
   // Phần giữa của JWT là dữ liệu (claims) dạng base64url
@@ -141,6 +152,7 @@ export function readGoogleIdToken(idToken: string, clientId: string, now: Date):
 
   // Email phải có và đã được Google xác minh
   if (typeof claims['email'] !== 'string' || claims['email_verified'] !== true) return null;
+  if (typeof claims['sub'] !== 'string' || !claims['sub']) return null;
   const name = typeof claims['name'] === 'string' ? claims['name'].trim() : '';
-  return { email: claims['email'].toLowerCase(), name };
+  return { sub: claims['sub'], email: claims['email'].toLowerCase(), name };
 }

@@ -128,11 +128,14 @@ Không dùng `pnpm prod:wipe` (xóa volume) trên máy chủ thật.
 ## Đăng nhập Google
 
 1. Google Cloud Console (tài khoản **cá nhân**, không dùng project của trường) → Credentials → OAuth client ID, loại **Web application**.
-2. Redirect URI: `https://localhost:5174/api/auth/google/callback` (dev) hoặc `https://<tên miền>/api/auth/google/callback` (bản thật).
-3. OAuth consent screen: để **Production** (chế độ Testing chỉ cho tài khoản trong danh sách thử).
-4. Điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` vào `.env.dev` / `.env.prod`.
+2. Redirect URI (khai cả hai): `https://localhost:5174/api/auth/google/callback` (đăng nhập), `https://localhost:5174/api/drive/callback` (kết nối Google Drive); bản thật thay `https://localhost:5174` bằng `https://<tên miền>`.
+3. OAuth consent screen: để **Production** (chế độ Testing chỉ cho tài khoản trong danh sách thử, token Drive hết hạn sau 7 ngày). Thêm scope `drive.file`.
+4. Bật **Google Drive API**, **Google Picker API** cho project; tạo API key (giới hạn cho Picker API, tên miền của app).
+5. Điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_PICKER_API_KEY` vào `.env.dev` / `.env.prod`.
 
 Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản Người dùng, họ tên theo tên tài khoản Google (docs 10).
+
+Google Drive dùng cùng OAuth client, quyền `drive.file` (ứng dụng chỉ đọc tệp người dùng chọn bằng Picker). Refresh token mã hóa bằng khóa băm từ `GOOGLE_CLIENT_SECRET`: đổi bí mật thì mọi người phải kết nối lại Drive. Dev muốn thử Drive thật: thêm `dev-google-drive` vào `ALWAYS_REAL_APIS`.
 
 ## CI/CD
 
@@ -153,6 +156,7 @@ GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR v
 | `UPLOAD_DIR` | thư mục lưu tệp tải lên (dev). Bản thật compose đặt `/app/api/uploads` (volume `uploads`) |
 | `WEB_BASE_URL_DEV`, `WEB_BASE_URL_PRODUCTION` | địa chỉ app, dùng cho redirect URI của Google, đường dẫn trong thông báo · trống: `https://localhost:5174`, `https://localhost` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client của Google (mục Đăng nhập Google) · trống: chưa bật đăng nhập Google, bản thật bấm đăng nhập báo chưa bật |
+| `GOOGLE_PICKER_API_KEY` | API key cho Google Picker (chọn tệp trên Drive) · trống: chưa chọn được tệp Drive |
 | `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | Admin đầu tiên (bản thật): seed bản thật tạo tài khoản Admin với email Google này khi chưa có, đã có thì đổi thành Admin; họ tên trống thì lấy phần trước @ |
 | `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
 | `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |

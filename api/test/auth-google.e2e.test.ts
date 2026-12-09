@@ -8,54 +8,14 @@ import { AUTH_MESSAGES, SessionSchema } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { personalTeamId } from '../src/teams/personal-team';
 import { createTestApp } from './create-test-app';
+import { TEST_GOOGLE_CLIENT_ID, cookiesOf, fakeIdToken, useRealGoogle } from './google-test-helpers';
 
-const CLIENT_ID = 'test-client.apps.googleusercontent.com';
 /** Email chưa có tài khoản: lần đầu đăng nhập sẽ tạo tài khoản mới. */
 const NEW_EMAIL = 'google.test.moi@gmail.com';
 /** Email chưa có tài khoản, Google không gửi tên. */
 const NO_NAME_EMAIL = 'khong.ten.google@gmail.com';
 /** Tài khoản mẫu đã có (u1, Admin). */
 const EXISTING_EMAIL = 'leminhanh@gmail.com';
-
-/**
- * Dựng ID token giả (JWT không ký) Google trả về cho một email.
- * @param email  email Google
- * @param name   tên tài khoản Google; null = Google không gửi tên
- * @returns      JWT giả
- */
-function fakeIdToken(email: string, name: string | null = 'Người Thử Google'): string {
-  const encode = (part: object) => Buffer.from(JSON.stringify(part)).toString('base64url');
-  const claims = { iss: 'https://accounts.google.com', aud: CLIENT_ID, exp: Date.now() / 1000 + 600, email, email_verified: true, ...(name === null ? {} : { name }) };
-  return `${encode({ alg: 'RS256' })}.${encode(claims)}.chu-ky`;
-}
-
-/** Lấy phần "tên=giá trị" của các cookie trong response. */
-function cookiesOf(response: request.Response): string[] {
-  return ((response.headers['set-cookie'] as unknown as string[] | undefined) ?? []).map((cookie) => cookie.split(';')[0]!);
-}
-
-/** Biến môi trường test này đổi; trả lại như cũ sau khi xong. */
-const CHANGED_ENV = ['ENABLE_DEMO_APIS', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'] as const;
-const originalEnv = Object.fromEntries(CHANGED_ENV.map((name) => [name, process.env[name]]));
-
-/**
- * Dùng bản thật (ENABLE_DEMO_APIS trống) với OAuth client cho trước.
- * @param clientId      GOOGLE_CLIENT_ID; trống = chưa cấu hình
- * @param clientSecret  GOOGLE_CLIENT_SECRET
- */
-function useGoogleLogin(clientId: string, clientSecret: string): void {
-  process.env['ENABLE_DEMO_APIS'] = '';
-  process.env['GOOGLE_CLIENT_ID'] = clientId;
-  process.env['GOOGLE_CLIENT_SECRET'] = clientSecret;
-}
-
-/** Trả biến môi trường về như trước test. */
-function restoreEnv(): void {
-  for (const name of CHANGED_ENV) {
-    if (originalEnv[name] === undefined) delete process.env[name];
-    else process.env[name] = originalEnv[name];
-  }
-}
 
 /**
  * Bấm "Đăng nhập bằng Google".
@@ -76,6 +36,7 @@ function googleUrlOf(response: request.Response): URL {
 describe('đăng nhập Google, đã cấu hình OAuth client', () => {
   let app: INestApplication;
   let prisma: PrismaService;
+  let restoreEnv: () => void;
 
   /** Xóa tài khoản test tạo ra (nhóm cá nhân trước, vì nhóm trỏ tới người tạo / chủ nhóm). */
   async function removeCreatedUsers(): Promise<void> {
@@ -85,7 +46,7 @@ describe('đăng nhập Google, đã cấu hình OAuth client', () => {
   }
 
   beforeAll(async () => {
-    useGoogleLogin(CLIENT_ID, 'test-secret');
+    restoreEnv = useRealGoogle();
     app = await createTestApp();
     prisma = app.get(PrismaService);
     await removeCreatedUsers();
@@ -135,7 +96,7 @@ describe('đăng nhập Google, đã cấu hình OAuth client', () => {
     const response = await request(app.getHttpServer()).post('/api/auth/login').send({ userId: 'u1' }).expect(200);
     const location = googleUrlOf(response);
     expect(location.host).toBe('accounts.google.com');
-    expect(location.searchParams.get('client_id')).toBe(CLIENT_ID);
+    expect(location.searchParams.get('client_id')).toBe(TEST_GOOGLE_CLIENT_ID);
     expect(location.searchParams.get('redirect_uri')).toMatch(/\/api\/auth\/google\/callback$/);
     expect(location.searchParams.get('code_challenge_method')).toBe('S256');
     const stateCookie = (response.headers['set-cookie'] as unknown as string[])[0]!;
@@ -208,9 +169,10 @@ describe('đăng nhập Google, đã cấu hình OAuth client', () => {
 
 describe('đăng nhập Google, chưa cấu hình OAuth client', () => {
   let app: INestApplication;
+  let restoreEnv: () => void;
 
   beforeAll(async () => {
-    useGoogleLogin('', '');
+    restoreEnv = useRealGoogle('', '');
     app = await createTestApp();
   });
 

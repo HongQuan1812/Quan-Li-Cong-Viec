@@ -170,7 +170,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `SourceGroup`, `SourceGroupItem` (group, source, thứ tự, lúc thêm, người thêm), `SourceGroupFile` (group, file: tệp riêng), `SourceGroupShare` (group, team) | tổ hợp | Việc thuộc tổ hợp: cột `Task.groupId` (kèm lúc, người chọn tổ hợp); dòng `TaskSource` của việc luôn là các nguồn của tổ hợp (sửa nguồn của tổ hợp thì đổi theo) |
 | `Post`, `PostFile` (post, file), `PostReaction` (post, user, kind; khóa post + user) | `posts` | Xóa nhóm thì xóa tin |
 | `FileObject` | mọi tệp | Như Cổng xử lí đơn: lưu ở ổ đĩa máy chủ. Mất tệp không lưu cột riêng: máy chủ biết khi đọc tệp. Tệp Drive: thêm `driveFileId`, `driveAccount`, `driveUserId`, `driveModifiedAt`, `driveStopped`, không có tệp trên ổ. Chép lên máy chủ khi người thêm rời nhóm: có tệp trên ổ, giữ `copiedFromDrive*` (tài khoản, người, lúc) để hiện Bản sao từ Drive |
-| `DriveConnection` (user, email, refresh token mã hóa) | `db.drive` (`{userId: [email]}`) | Mỗi người **nhiều** tài khoản Google đã kết nối, mỗi tài khoản một dòng |
+| `DriveAccount` (user, mã tài khoản Google `sub`, email, refresh token mã hóa) | `db.drive` (`{userId: [email]}`) | Mỗi người **nhiều** tài khoản Google đã kết nối, mỗi tài khoản một dòng; khóa user + `sub` ([10](10-ban-mau-va-ban-that.md), mục Bảo mật) |
 | `TaskEvent` (task, kind, by, at) | | Lịch sử việc: mỗi thao tác một dòng ([04](04-cong-viec.md), mục Lịch sử việc). Bản mẫu dựng từ các mốc thời gian |
 
 ## Cấu hình thông báo (`db.notify`)

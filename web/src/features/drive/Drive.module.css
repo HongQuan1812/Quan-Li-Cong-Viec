@@ -1,0 +1,5 @@
+/* Hộp thoại Google Drive: thêm tài khoản (bản giả), ngắt kết nối. */
+.form{display:grid;gap:16px}
+.note{margin:0;font-size:14px;line-height:1.55}
+.note b{font-weight:600;overflow-wrap:anywhere}
+.actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}

@@ -54,6 +54,8 @@ model User {
   sourceGroupItems    SourceGroupItem[]
   sourceGroupFiles    SourceGroupFile[]
   taskGroupLinks      Task[]              @relation("TaskGroupLinkedBy")
+  // Tài khoản Google Drive mình đã kết nối
+  driveAccounts       DriveAccount[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -65,6 +67,23 @@ model AuthSession {
   expiresAt DateTime @db.Timestamptz(3)
 
   @@index([userId])
+}
+
+// Tài khoản Google Drive một người đã kết nối (docs 06, mục Trang Tôi; docs 10, mục Bảo mật): mỗi người nhiều tài khoản, ghi theo mã tài khoản Google (sub),
+// không theo email. Hai người cùng kết nối một Gmail thì mỗi người một dòng, một token riêng
+model DriveAccount {
+  id                    String   @id
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Mã tài khoản Google (claim sub của ID token); bản giả dev-google-drive: 'demo:<email>'
+  googleSub             String
+  // Email tài khoản Google, viết thường (để hiện)
+  email                 String
+  // Refresh token mã hóa AES-256-GCM (khóa băm từ GOOGLE_CLIENT_SECRET, ngoài database); bản giả: null
+  encryptedRefreshToken String?
+  connectedAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, googleSub])
 }
 
 // Kiểu của trường trong hồ sơ Tôi (PROFILE_FIELD_KINDS của shared)

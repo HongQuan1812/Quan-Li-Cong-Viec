@@ -6,5 +6,5 @@ import { AuthService } from './auth.service';
 import { GoogleOAuthService } from './google-oauth.service';
 
 @Global()
-@Module({ controllers: [AuthController], providers: [AuthService, AuthGuard, GoogleOAuthService], exports: [AuthService, AuthGuard] })
+@Module({ controllers: [AuthController], providers: [AuthService, AuthGuard, GoogleOAuthService], exports: [AuthService, AuthGuard, GoogleOAuthService] })
 export class AuthModule {}

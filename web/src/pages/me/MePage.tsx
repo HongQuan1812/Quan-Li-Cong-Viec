@@ -2,8 +2,8 @@
    Bên trái khung Hồ sơ: Họ tên (sửa được, như Cổng), Email (khóa, lấy từ tài khoản), rồi các trường; mỗi trường nhiều giá trị,
    ★ chọn giá trị chính, nhãn, sửa / xóa. Hai trường Số điện thoại, CCCD luôn có, không đổi tên, không xóa được; CCCD che, bấm Hiện để xem.
    Mỗi giá trị ghi các nhóm đang dùng (bấm để mở thẻ Thiết lập của nhóm); xóa giá trị / trường nhóm đang dùng thì báo nhóm nào sẽ thiếu trường nào.
-   Bên phải khung Tóm tắt (InfoPanel như Cổng): mục Tài khoản, mục Nhóm (các nhóm mình ở, vai trò của mình, thông tin đã cung cấp: Đủ / Thiếu).
-   Bước Google Drive thêm mục Google Drive.
+   Bên phải khung Tóm tắt (InfoPanel như Cổng): mục Tài khoản, mục Nhóm (các nhóm mình ở, vai trò của mình, thông tin đã cung cấp: Đủ / Thiếu),
+   mục Google Drive (tài khoản Drive đã kết nối).
    Thêm, sửa, ★ lưu ngay; xóa trường / giá trị chờ 10 giây hoàn tác (dòng chờ xóa mờ đi, hoàn tác thì chớp sáng). */
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -36,6 +36,7 @@ import { formatInfoValue } from '../../lib/format';
 import { InfoFileName } from '../../features/profile/InfoFileView';
 import pageStyles from '../../styles/page.module.css';
 import styles from './MePage.module.css';
+import { MyDriveSection } from './MyDriveSection';
 import { MyTeamsSection } from './MyTeamsSection';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
@@ -158,6 +159,7 @@ export function MePage() {
             />
           </PanelSection>
           <MyTeamsSection />
+          <MyDriveSection />
         </InfoPanel>
       </InfoPanelColumns>
 

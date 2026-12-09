@@ -12,6 +12,9 @@ export const DEMO_APIS = [
   'dev-login',
   /** đoạn trích (Trình Preview): đoạn trích mẫu của seed, thêm / sửa / xóa ghi tạm trong bộ nhớ (restart api là về seed) · bản thật: bảng TaskCite (bước 9) */
   'dev-cites',
+  /** Google Drive: kết nối tài khoản bằng gõ email (không qua Google, không có refresh token) · bản thật: cửa sổ đăng nhập Google, quyền drive.file,
+      refresh token mã hóa (cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) */
+  'dev-google-drive',
 ] as const satisfies readonly `dev-${string}`[];
 export type DemoApi = (typeof DEMO_APIS)[number];
 

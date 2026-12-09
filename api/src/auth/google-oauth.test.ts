@@ -10,7 +10,13 @@ import {
   toSafeReturnPath,
 } from './google-oauth';
 
-const GOOGLE = { clientId: 'client-123', clientSecret: 'secret', redirectUri: 'https://localhost:5174/api/auth/google/callback' };
+const GOOGLE = {
+  clientId: 'client-123',
+  clientSecret: 'secret',
+  redirectUri: 'https://localhost:5174/api/auth/google/callback',
+  driveRedirectUri: 'https://localhost:5174/api/drive/callback',
+  pickerApiKey: '',
+};
 const NOW = new Date('2026-11-14T00:00:00Z');
 
 /** Dựng ID token giả (JWT không ký) với các claim cho trước. */
@@ -24,6 +30,7 @@ const VALID_CLAIMS = {
   iss: 'https://accounts.google.com',
   aud: GOOGLE.clientId,
   exp: NOW.getTime() / 1000 + 600,
+  sub: '108234567890',
   email: 'Le.Minh.Anh@Gmail.com',
   email_verified: true,
   name: 'Nguyễn Văn An',
@@ -91,17 +98,18 @@ describe('buildGoogleAuthorizeUrl', () => {
 
 describe('readGoogleIdToken', () => {
   it('token hợp lệ: email viết thường, tên tài khoản; không có tên thì chuỗi rỗng', () => {
-    expect(readGoogleIdToken(fakeIdToken(VALID_CLAIMS), GOOGLE.clientId, NOW)).toEqual({ email: 'le.minh.anh@gmail.com', name: 'Nguyễn Văn An' });
+    expect(readGoogleIdToken(fakeIdToken(VALID_CLAIMS), GOOGLE.clientId, NOW)).toEqual({ sub: '108234567890', email: 'le.minh.anh@gmail.com', name: 'Nguyễn Văn An' });
     expect(readGoogleIdToken(fakeIdToken({ ...VALID_CLAIMS, name: undefined }), GOOGLE.clientId, NOW)?.name).toBe('');
   });
 
-  it('từ chối: sai người phát hành, sai client, hết hạn, email chưa xác minh, thiếu email, token hỏng', () => {
+  it('từ chối: sai người phát hành, sai client, hết hạn, email chưa xác minh, thiếu email, thiếu sub, token hỏng', () => {
     const rejected = [
       fakeIdToken({ ...VALID_CLAIMS, iss: 'https://evil.com' }),
       fakeIdToken({ ...VALID_CLAIMS, aud: 'client-khac' }),
       fakeIdToken({ ...VALID_CLAIMS, exp: NOW.getTime() / 1000 - 1 }),
       fakeIdToken({ ...VALID_CLAIMS, email_verified: false }),
       fakeIdToken({ ...VALID_CLAIMS, email: undefined }),
+      fakeIdToken({ ...VALID_CLAIMS, sub: undefined }),
       'khong-phai-jwt',
       'a.khong-phai-base64-json.c',
     ];

@@ -41,6 +41,8 @@ const AppEnvSchema = z.object({
   // OAuth client (loại Web application) tạo ở Google Cloud Console cá nhân; bỏ trống: chưa bật đăng nhập Google (ENABLE_DEMO_APIS=true vẫn đăng nhập thử được)
   GOOGLE_CLIENT_ID: z.string().trim().default(''),
   GOOGLE_CLIENT_SECRET: z.string().trim().default(''),
+  // API key (cùng project với OAuth client) cho Google Picker: chọn tệp trên Drive; bỏ trống: chưa chọn được tệp Drive
+  GOOGLE_PICKER_API_KEY: z.string().trim().default(''),
 });
 
 /** OAuth client của Google. */
@@ -49,10 +51,16 @@ export interface GoogleOAuthConfig {
   clientSecret: string;
   /** Địa chỉ Google chuyển về sau khi chọn tài khoản; phải khai báo y hệt ở mục Authorized redirect URIs của OAuth client */
   redirectUri: string;
+  /** Địa chỉ Google chuyển về sau khi kết nối Google Drive (popup); cũng phải khai báo trong OAuth client */
+  driveRedirectUri: string;
+  /** API key của Google Picker; chưa có: '' */
+  pickerApiKey: string;
 }
 
 /** Đường dẫn (sau địa chỉ gốc của app) Google chuyển về; nginx / Vite chuyển /api sang backend. */
 const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
+/** Đường dẫn Google chuyển về sau khi kết nối Google Drive. */
+const DRIVE_CALLBACK_PATH = '/api/drive/callback';
 
 /** Cấu hình của backend, tiêm vào nơi cần dùng. */
 @Injectable()
@@ -71,7 +79,7 @@ export class AppConfig {
   readonly uploadDir: string;
   /** Địa chỉ gốc của app theo môi trường. */
   readonly webBaseUrl: string;
-  /** Đăng nhập Google; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
+  /** Đăng nhập Google, kết nối Google Drive; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
   readonly google: GoogleOAuthConfig | null;
 
   /**
@@ -97,6 +105,8 @@ export class AppConfig {
             clientId: parsed.data.GOOGLE_CLIENT_ID,
             clientSecret: parsed.data.GOOGLE_CLIENT_SECRET,
             redirectUri: new URL(GOOGLE_CALLBACK_PATH, this.webBaseUrl).toString(),
+            driveRedirectUri: new URL(DRIVE_CALLBACK_PATH, this.webBaseUrl).toString(),
+            pickerApiKey: parsed.data.GOOGLE_PICKER_API_KEY,
           }
         : null;
   }
