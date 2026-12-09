@@ -2,7 +2,7 @@
    Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa, Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc thuộc tổ hợp,
    chờ 10 giây hoàn tác, xóa xong thì về trang trước).
    Bên trái: Mô tả · Nguồn và tệp riêng (một khung; nút Xem tệp mở Trình Preview của tổ hợp ở tệp đầu): Nguồn (bảng như danh sách nguồn: dòng phụ là tên tệp gốc,
-   bấm mở trang nguồn), Tệp riêng (bấm mở Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, dải tab tệp, đoạn trích của mọi tệp;
+   bấm mở trang nguồn), Tệp riêng (có tệp Mất tệp thì nút Thay tệp mở form sửa; bấm mở Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, dải tab tệp, đoạn trích của mọi tệp;
    ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn tổ hợp, kèm đoạn vừa chọn, như trang nguồn) ·
    Công việc của tổ hợp (như Công việc gắn nguồn này; + Thêm việc luôn hiện: mở form Thêm việc chọn sẵn tổ hợp, Thuộc nhóm chọn sẵn nhóm sở hữu).
    Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
@@ -211,7 +211,10 @@ function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail
               )}
             </div>
             <div className={styles.subsection}>
-              <h3>Tệp riêng</h3>
+              <div className={taskStyles.sectionHeadRow}>
+                <h3>Tệp riêng</h3>
+                {group.canEdit && group.files.some((file) => file.missing) && <Button onClick={() => setEditing(true)}>Thay tệp</Button>}
+              </div>
               {group.files.length ? (
                 <FileList label="Tệp riêng của tổ hợp">
                   {group.files.map((file) => (
