@@ -1,6 +1,17 @@
 /* Bảng tin (news.css của bản mẫu): rộng tối đa 960 px, giữa trang; thanh tìm / lọc và mỗi tin một khung. */
 .feed{display:flex;flex-direction:column;gap:14px;max-width:960px;width:100%;min-width:0;margin:0 auto}
-.tools{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+/* Thanh tìm / lọc dính dưới thanh menu (và dưới đầu trang nhóm khi đầu trang dính); cuộn xuống thì trượt lên khuất sau thanh menu.
+   Thẻ rỗng .toolsMarker đứng ở chỗ cũ của thanh để biết thanh đã dính chưa; gap của .feed nên bù margin âm. */
+.toolsMarker{height:0;margin-bottom:-14px}
+.tools{--tools-top:calc(var(--nav-h) + var(--sticky-head-h,0px) + 8px);position:sticky;top:var(--tools-top);z-index:15;
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 6px 18px -12px rgba(16,24,40,.35);
+  transition:top .22s ease,visibility .22s}
+.toolsHidden{top:calc(-1 * var(--bar-h,200px) - 8px);visibility:hidden}
+/* điện thoại: đầu trang nhóm không dính, thanh trên cùng cao 58px */
+@media (max-width:760px),(max-height:500px){
+  .tools{--tools-top:66px}
+}
+@media (prefers-reduced-motion:reduce){.tools{transition:none}}
 .tools>*{padding:12px 14px}
 .posts{display:flex;flex-direction:column;gap:14px;min-width:0}
 .posts[aria-busy=true]>*{opacity:.5;pointer-events:none;transition:opacity .15s}

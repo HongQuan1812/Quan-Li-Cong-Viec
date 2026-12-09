@@ -1,5 +1,6 @@
 /* Bảng tin (newsPage của bản mẫu, docs 11): thẻ Tin tức của nhóm, trang Tin của tôi.
    Thanh trên cùng dùng lại thanh công cụ của bảng, không có Sắp xếp (luôn mới nhất ở trên): ô tìm, Lọc, + Đăng tin (khi đăng được).
+   Thanh dính trên cùng khi cuộn: cuộn xuống thì ẩn, cuộn lên là hiện lại ngay (useHideOnScrollDown).
    Tìm, lọc ở máy chủ, nhớ theo bảng (mỗi nhóm một bảng: đổi nhóm thì tìm, lọc về ban đầu). Tin đang chờ đăng luôn ở đầu, không theo tìm / lọc.
    Bấm ảnh, Phóng to: trình xem tệp toàn màn hình. Sửa, xóa, gỡ tin: chờ 10 giây hoàn tác (usePostActions). */
 import { useMemo, useState } from 'react';
@@ -11,6 +12,7 @@ import { LoadError } from '../../components/LoadError';
 import { TableToolbar } from '../../components/table/TableToolbar';
 import { useServerTable } from '../../components/table/useServerTable';
 import tableStyles from '../../components/table/table.module.css';
+import { useHideOnScrollDown } from '../../lib/useHideOnScrollDown';
 import { FilePreview, localFilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { PostCard } from './PostCard';
 import { PostFormDialog, type PostFormTarget } from './PostFormDialog';
@@ -44,13 +46,15 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
   const [formTarget, setFormTarget] = useState<PostFormTarget | null>(null);
   const actions = usePostActions();
   const waitingPosts = useWaitingPosts(viewTeamId);
+  const toolsBar = useHideOnScrollDown<HTMLDivElement>();
 
   // Không có tin: đang tìm / lọc · Tin của tôi khi chưa ở nhóm nào · nhóm chưa có tin
   const emptyNote = hasCriteria ? POST_MESSAGES.noMatch : viewTeamId === null && myTeamsQuery.data?.length === 0 ? POST_MESSAGES.noTeams : POST_MESSAGES.empty;
 
   return (
     <div className={styles.feed}>
-      <div className={styles.tools}>
+      <div ref={toolsBar.markerRef} className={styles.toolsMarker} aria-hidden="true" />
+      <div ref={toolsBar.stickRef} className={`${styles.tools} ${toolsBar.hidden ? styles.toolsHidden : ''}`}>
         <TableToolbar
           fields={postListFields(viewTeamId)}
           filterOptions={postsTable.filterOptions}
