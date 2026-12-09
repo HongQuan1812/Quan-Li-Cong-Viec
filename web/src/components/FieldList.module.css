@@ -18,7 +18,9 @@
 .actions{display:inline-flex;gap:2px}
 .iconButton{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;border:0;background:transparent;color:var(--muted);cursor:pointer;flex:none}
 .iconButton:hover:not(:disabled){background:var(--hover);color:var(--fg)}
-.danger:hover:not(:disabled){color:var(--danger)}
+/* xóa, bỏ, ngắt (.x.isDanger của bản mẫu): luôn đỏ, di chuột nền đỏ nhạt */
+.iconButton.danger{color:var(--danger)}
+.iconButton.danger:hover:not(:disabled){background:var(--danger-soft);color:var(--danger)}
 .iconButton:disabled{opacity:.35;cursor:not-allowed}
 
 @media (max-width:640px){

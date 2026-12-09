@@ -1,9 +1,9 @@
 /* Hộp Thêm nguồn / Sửa nguồn (openSrcForm của bản mẫu, docs 06 mục Thêm, sửa nguồn).
    Thông tin nguồn: Tên nguồn, Thuộc nhóm (chỉ khi thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn),
-   Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có) ·
+   Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có), Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành ·
    Tệp gốc: mỗi nguồn một tệp, Từ máy (kéo thả, chọn tệp) / Google Drive (chọn tệp trên Drive của mình; sửa nguồn có tệp Drive thì mở sẵn thẻ Google Drive),
    đổi qua lại thì tệp đã chọn giữ nguyên, chọn tệp mới ở bên nào cũng thay tệp cũ; bấm tên tệp để xem;
-   Transcript (tệp ghi âm); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
+   Transcript (tệp ghi âm) · Nội dung tóm tắt (không bắt buộc).
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
    Thêm từ form việc, form tổ hợp (+ Thêm nguồn ở ô Nguồn): Thuộc nhóm khóa theo nhóm của việc / tổ hợp, tên điền sẵn; nguồn lưu cùng lúc với việc / tổ hợp
    (form giữ nguồn mới).
@@ -177,6 +177,30 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
         {locked && <OwnerTeamField value={teamId} teams={[]} hint={locked.hint} lockedName={locked.teamName} />}
         {!editing && !locked && <OwnerTeamField value={teamId} teams={ownerTeams} hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy." onChange={setTeamId} />}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
+        <Field label="Chủ thể ban hành" required hint="Đơn vị hoặc người ban hành nguồn này." error={errors.issuer}>
+          <SuggestInput
+            autoComplete="off"
+            placeholder="VD: Ban giám hiệu, Trưởng phòng Đào tạo"
+            value={issuer}
+            suggestions={issuers}
+            aria-invalid={!!errors.issuer}
+            onChange={(nextIssuer) => {
+              setIssuer(nextIssuer);
+              clearError('issuer');
+            }}
+          />
+        </Field>
+        <Field label="Ngày ban hành" required error={errors.date} tag="div">
+          <DateTimeInput
+            label="Ngày ban hành"
+            value={date}
+            invalid={!!errors.date}
+            onChange={(nextDate) => {
+              setDate(nextDate);
+              clearError('date');
+            }}
+          />
+        </Field>
       </FieldGroup>
 
       <FieldGroup title="Tệp gốc" required>
@@ -217,30 +241,6 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
           )}
         </Field>
         {isAudio && <TranscriptField value={transcript} onChange={setTranscript} />}
-        <Field label="Chủ thể ban hành" required hint="Đơn vị hoặc người ban hành nguồn này." error={errors.issuer}>
-          <SuggestInput
-            autoComplete="off"
-            placeholder="VD: Ban giám hiệu, Trưởng phòng Đào tạo"
-            value={issuer}
-            suggestions={issuers}
-            aria-invalid={!!errors.issuer}
-            onChange={(nextIssuer) => {
-              setIssuer(nextIssuer);
-              clearError('issuer');
-            }}
-          />
-        </Field>
-        <Field label="Ngày ban hành" required error={errors.date} tag="div">
-          <DateTimeInput
-            label="Ngày ban hành"
-            value={date}
-            invalid={!!errors.date}
-            onChange={(nextDate) => {
-              setDate(nextDate);
-              clearError('date');
-            }}
-          />
-        </Field>
       </FieldGroup>
 
       <FieldGroup title="Nội dung tóm tắt">
