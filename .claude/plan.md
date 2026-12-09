@@ -29,8 +29,9 @@ Chi tiết những gì đã làm của từng bước: xem git log và code.
 | 6 | Nguồn, tổ hợp | `nguon` | Xem bảng bước 6 dưới | 06, 04 | ✓ |
 | 7 | Google Drive | `google-drive` | Kết nối nhiều tài khoản Drive mỗi người (chép kết nối + mã hóa token của Sao lưu ở Cổng), Google Picker, đọc tệp qua máy chủ (export Docs / Sheets / Slides), Mở trên Drive, ngừng chia sẻ với nhóm, rời nhóm thì chép tệp lên máy chủ · tệp đính kèm của báo cáo tiến độ · **8 điểm Bảo mật** của docs 10 | 06, 10 | ✓ |
 | 8 | Tin tức | `tin-tuc` | Bảng Post, PostFile, PostReaction · thẻ Tin tức, **Tin của tôi** · hộp Đăng tin (Thuộc nhóm gồm Cá nhân, Chia sẻ cho) · tệp hiện ngay trên tin (màu theo loại tệp) · cảm xúc · Gỡ khỏi nhóm này | 11 | ✓ |
-| 9 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), việc AI đề xuất · **đoạn trích thật** (6f chỉ làm giao diện): bảng `TaskCite` + migration, lưu / sửa / xóa đoạn trích, kiểm `canEditCites`, chỉ trả việc mình xem được, thêm vào việc chưa gắn nguồn thì gắn luôn; chọn trên tệp thật và lấy chữ trong vùng chọn (ảnh: AI đọc chữ); bỏ API demo `dev-cites` · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07, 06 | |
+| 9 | Đoạn trích thật | `doan-trich` | Bảng `TaskCite` + migration, lưu / sửa / xóa đoạn trích, kiểm `canEditCites`, chỉ trả việc mình xem được, thêm vào việc chưa gắn nguồn thì gắn luôn · chọn trên tệp thật, lấy chữ trong vùng chọn (ảnh: người dùng tự gõ chữ) · bỏ API demo `dev-cites` | 06 | |
 | 10 | Thông báo | `thong-bao` | Trang Cấu hình › Thông báo · Web Push (service worker, `web-push`) · Google Calendar (lịch Công việc riêng) · giờ yên lặng, gom tin · gửi khi giao việc, chờ duyệt, báo xong, sắp tới hạn / quá hạn (kiểm định kì như thư nhắc hạn của Cổng), hạn đăng kí, tin mới | 12 | |
+| 11 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), việc AI đề xuất · ảnh: chọn vùng nào thì AI đọc chữ vùng đó (không đọc cả ảnh từ đầu) · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07, 06 | |
 
 Chưa có trong bản mẫu, làm sau khi đủ các bước trên (hỏi lại trước khi làm): tin chưa đọc, tải thêm khi cuộn, ngày nghỉ khi tính hạn, AI trích việc qua MCP.
 
@@ -38,7 +39,7 @@ Chưa có trong bản mẫu, làm sau khi đủ các bước trên (hỏi lại 
 
 Nhánh `nguon`. Làm **từng phần một**: mỗi phần đủ `shared` → `api` → `web`, chạy test, cậu bấm thử, cậu cho phép thì mới commit. Mỗi phần chỉ gồm những thứ liên quan với nhau.
 
-Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Dung lượng, Mất tệp do Drive (bước 7) · Tóm tắt bằng AI, Tạo transcript bằng AI, Trích việc bằng AI (bước 9).
+Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Dung lượng, Mất tệp do Drive (bước 7) · Tóm tắt bằng AI, Tạo transcript bằng AI, Trích việc bằng AI (bước 11).
 
 | # | Phần | Gồm | |
 |---|---|---|---|
@@ -54,7 +55,7 @@ Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Du
 
 #### 6f: Đoạn trích, Trình Preview
 
-**Chỉ làm giao diện**: dữ liệu đoạn trích lấy từ API demo `dev-cites` (seed bản mẫu, ghi tạm trong bộ nhớ). Lưu thật, chọn trên tệp thật, lấy chữ trong vùng chọn (ảnh cần AI): bước 9.
+**Chỉ làm giao diện**: dữ liệu đoạn trích lấy từ API demo `dev-cites` (seed bản mẫu, ghi tạm trong bộ nhớ). Lưu thật, chọn trên tệp thật, lấy chữ trong vùng chọn: bước 9 (ảnh tự gõ chữ); AI đọc chữ trong vùng chọn của ảnh: bước 11.
 
 Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** (màn hình rộng: bên trái tệp; ≤ 720px: tấm dưới): đoạn trích của **mọi việc trong nhóm mình xem được**, gom theo việc, tô màu theo việc (6 màu `PV_HUES`), tìm, Lọc theo việc, ▲ ▼ qua lại; chế độ **Thêm** 3 bước (chọn trên tệp → kiểm tra chữ → cho công việc; việc chưa gắn nguồn thì gắn luôn). Mọi lối cũ (mở tệp, bấm đoạn trích, + Thêm đoạn trích) đều mở nó. Tab nhiều tệp, tệp riêng của tổ hợp: 6g.
 

@@ -4,7 +4,7 @@
    s10: tệp đã mất trên máy chủ (Mất tệp) · s11: tệp trên máy chủ đã sửa sau khi thêm (Tệp đã sửa).
    s4 chia sẻ cho Cộng tác viên (như bản mẫu).
    sd1, sd2: tệp gốc trên Google Drive mẫu (bản giả dev-google-drive): sd1 tệp đã sửa trên Drive sau khi thêm, sd2 tệp đã bị xóa khỏi Drive (Mất tệp).
-   Chưa có ở đây: nguồn AI tạo (s4, s10: bước 9; tạm ghi người yêu cầu là người thêm). */
+   Chưa có ở đây: nguồn AI tạo (s4, s10: bước 11; tạm ghi người yêu cầu là người thêm). */
 
 /** Tệp trên Google Drive mẫu (DEMO_DRIVE_FILES) của tệp gốc / tệp riêng mẫu: người chọn tệp, tài khoản (SEED_DRIVE_ACCOUNTS), id tệp trên Drive, lần sửa lúc chọn. */
 export interface SeedDriveFileRef {

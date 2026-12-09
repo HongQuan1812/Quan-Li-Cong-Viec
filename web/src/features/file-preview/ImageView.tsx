@@ -1,5 +1,5 @@
 /* Xem ảnh (.jpg, .jpeg, .png): hiện trực tiếp; đoạn trích là khung theo % của ảnh (Trình Preview).
-   Chế độ Thêm: kéo khung trên ảnh; chữ trong khung chưa đọc được (AI đọc chữ: bước 9), người dùng gõ ở bước 2. */
+   Chế độ Thêm: kéo khung trên ảnh; chữ trong khung chưa đọc được (AI đọc chữ: bước 11), người dùng gõ ở bước 2. */
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { type CiteHits, hitStyle } from './citeHits';
 import type { PickProps } from './citePick';

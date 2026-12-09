@@ -10,7 +10,7 @@
    Lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
    Dưới dòng việc: nút "N đoạn trích" mở các đoạn trích của việc trong tệp gốc, bấm một đoạn mở Trình Preview chọn sẵn
    (sang từ tên nguồn ở trang việc thì dòng của việc đó mở sẵn).
-   Chưa có ở đây: Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
+   Chưa có ở đây: Tóm tắt bằng AI, Trích việc bằng AI (bước 11). */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { SOURCE_MESSAGES, SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type Cite, type SourceDetail } from '@qlcv/shared';

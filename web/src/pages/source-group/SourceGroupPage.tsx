@@ -7,7 +7,7 @@
    Công việc của tổ hợp (như Công việc gắn nguồn này; + Thêm việc luôn hiện: mở form Thêm việc chọn sẵn tổ hợp, Thuộc nhóm chọn sẵn nhóm sở hữu).
    Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
    Lịch sử (tạo tổ hợp, thêm nguồn, tải lên tệp riêng, gắn vào việc).
-   Chưa có ở đây: Trích việc bằng AI (bước 9). */
+   Chưa có ở đây: Trích việc bằng AI (bước 11). */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { SOURCE_GROUP_MESSAGES, formatDateTime, groupCountTexts, isRichTextEmpty, type SourceGroupDetail } from '@qlcv/shared';

@@ -1,6 +1,6 @@
 /* Ô Transcript ở form Thêm / sửa nguồn (trBox của bản mẫu): chỉ hiện khi tệp gốc là ghi âm.
    Bấm Dán transcript thì hiện ô chữ để dán transcript làm ở công cụ khác; sửa nguồn đã có transcript thì ô hiện sẵn.
-   Chưa có ở đây: Tạo transcript bằng AI (bước 9). */
+   Chưa có ở đây: Tạo transcript bằng AI (bước 11). */
 import { useState } from 'react';
 import { SOURCE_MESSAGES } from '@qlcv/shared';
 import { Button } from '../../components/Button';

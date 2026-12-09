@@ -7,7 +7,7 @@
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
    Thêm từ form việc, form tổ hợp (+ Thêm nguồn ở ô Nguồn): Thuộc nhóm khóa theo nhóm của việc / tổ hợp, tên điền sẵn; nguồn lưu cùng lúc với việc / tổ hợp
    (form giữ nguồn mới).
-   Chưa có ở đây: Tạo transcript bằng AI, Tóm tắt bằng AI (bước 9). */
+   Chưa có ở đây: Tạo transcript bằng AI, Tóm tắt bằng AI (bước 11). */
 import { useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,

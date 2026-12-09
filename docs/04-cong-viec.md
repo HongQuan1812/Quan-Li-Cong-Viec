@@ -223,7 +223,7 @@ Bản mẫu dựng lịch sử từ các mốc thời gian; bản thật ghi b�
 | Sự kiện | Chữ | Chấm |
 |---|---|---|
 | Thêm việc, chỉ `create` | Thêm việc, chờ duyệt | Chờ duyệt |
-| AI đề xuất (bước 9) | AI đề xuất | Chờ duyệt |
+| AI đề xuất (bước 11) | AI đề xuất | Chờ duyệt |
 | Thêm và giao (cả nhóm cá nhân) | Tạo và giao | Đã giao |
 | Thêm và mở đăng kí | Mở đăng kí | Đang mở đăng kí |
 | Lưu khung Dự kiến giao việc | Lưu dự kiến giao việc (khác bản mẫu: bản mẫu không ghi) | — |
