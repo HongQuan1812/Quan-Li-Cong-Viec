@@ -18,6 +18,7 @@ import {
   previewKindOf,
   taskStatusOf,
   type Cite,
+  type CiteTask,
   type CiteTarget,
   type CreateCiteRequest,
   type FileCitesResponse,
@@ -94,22 +95,27 @@ export class CitesService {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     });
 
-    // Việc mình xem được, việc đang mở lên đầu
+    // Việc mình xem được: việc đang mở lên đầu, rồi việc thuộc tổ hợp đang xem
+    const rank = ({ row }: SeenTask) => (row.id === taskId ? 0 : viewedGroupId && row.groupId === viewedGroupId ? 1 : 2);
     const seenTasks: SeenTask[] = rows
       .map((row) => ({ row, access: accessByTeam.get(row.teamId)! }))
       .filter(({ row, access }) => canSeeTask(access, toTaskSummary(row, access, userId), userId))
       .map(({ row, access }) => ({ row, access, canEditCites: canEditCitesOf(row, access, userId) }))
-      .sort((first, second) => Number(second.row.id === taskId) - Number(first.row.id === taskId));
+      .sort((first, second) => rank(first) - rank(second));
 
     // Gom đoạn trích theo việc (tổ hợp: đoạn trích trong mọi tệp của tổ hợp)
     const citesOfFile = files.flatMap((file) => this.citeStore.ofFile(file.id));
     const people = await this.peopleOf(citesOfFile);
     const now = toVietnamTime(new Date());
-    const groups = seenTasks.flatMap(({ row, canEditCites }) => {
-      const cites = citesOfFile.filter((cite) => cite.taskId === row.id);
-      if (!cites.length) return [];
-      const status = taskStatusOf({ status: row.status, due: row.due && toVietnamTime(row.due), doneAt: row.doneAt && toVietnamTime(row.doneAt) }, now);
-      return [{ task: { id: row.id, title: row.title, status, canEditCites }, cites: cites.map((cite) => this.toCite(cite, row.createdAt, people)) }];
+    const citeTask = ({ row, canEditCites }: SeenTask): CiteTask => ({
+      id: row.id,
+      title: row.title,
+      status: taskStatusOf({ status: row.status, due: row.due && toVietnamTime(row.due), doneAt: row.doneAt && toVietnamTime(row.doneAt) }, now),
+      canEditCites,
+    });
+    const groups = seenTasks.flatMap((task) => {
+      const cites = citesOfFile.filter((cite) => cite.taskId === task.row.id);
+      return cites.length ? [{ task: citeTask(task), cites: cites.map((cite) => this.toCite(cite, task.row.createdAt, people)) }] : [];
     });
 
     // Việc nhận được đoạn trích mới: đang gắn nguồn (việc thuộc tổ hợp chứa nguồn cũng tính), hoặc gắn thêm được (trừ việc thuộc tổ hợp); tệp riêng: chỉ việc thuộc tổ hợp
@@ -127,6 +133,7 @@ export class CitesService {
       team,
       files: files.map(sourceFileOf),
       groups,
+      groupTasks: viewedGroupId ? seenTasks.filter(({ row }) => row.groupId === viewedGroupId).map(citeTask) : null,
       targets: {
         linked: editable.filter((task) => linkedIds.has(task.row.id)).map(target),
         other: editable.filter((task) => !linkedIds.has(task.row.id) && linkable(task)).map(target),

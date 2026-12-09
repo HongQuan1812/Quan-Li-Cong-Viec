@@ -175,12 +175,17 @@ describe('cites (dev-cites)', () => {
     const opened = FileCitesResponseSchema.parse((await call(owner, 'get', `${fileCitesPath(fileId)}?taskId=7`).expect(200)).body);
     expect(opened.targets.linked.map((target) => target.id)).toEqual([7]);
     expect(opened.targets.other).toEqual([]);
+    // Việc thuộc tổ hợp chưa có đoạn trích vẫn có ở groupTasks (mục Công việc của tổ hợp)
+    expect(opened.groups.map((group) => group.task.id)).not.toContain(7);
+    expect(opened.groupTasks?.map((task) => task.id)).toEqual([7]);
     const added = CiteSchema.parse((await call(owner, 'post', taskCitesPath(7)).send({ fileId, place: { page: 1 }, text: 'Trích từ tệp riêng' }).expect(201)).body);
 
-    // Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, đoạn trích của mọi tệp; tệp riêng không gửi groupId vẫn là của tổ hợp
+    // Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, đoạn trích của mọi tệp, việc thuộc tổ hợp lên trước; tệp riêng không gửi groupId vẫn là của tổ hợp
     const listed = FileCitesResponseSchema.parse((await call(owner, 'get', fileCitesPath(fileId)).expect(200)).body);
     expect(listed.files.map((file) => file.id)).toEqual(['df1', fileId]);
-    expect(listed.groups.map((group) => group.task.id)).toEqual([1, 4, 7]);
+    expect(listed.groups.map((group) => group.task.id)).toEqual([7, 1, 4]);
+    expect(listed.groupTasks?.map((task) => task.id)).toEqual([7]);
+    expect(FileCitesResponseSchema.parse((await call(owner, 'get', fileCitesPath('df1')).expect(200)).body).groupTasks).toBeNull();
     const fromSource = FileCitesResponseSchema.parse((await call(owner, 'get', `${fileCitesPath('df1')}?taskId=7&groupId=${created.id}`).expect(200)).body);
     expect(fromSource.files.map((file) => file.id)).toEqual(['df1', fileId]);
     expect(fromSource.targets.linked[0]!.id).toBe(7);

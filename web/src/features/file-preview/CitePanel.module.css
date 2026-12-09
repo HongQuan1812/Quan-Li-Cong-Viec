@@ -32,6 +32,12 @@
 .check input{flex:none;width:16px;height:16px;margin:2px 0 0;accent-color:var(--accent)}
 .checkText{flex:1;min-width:0}
 .checkCount{flex:none;font-size:12px;font-weight:600;color:var(--muted);background:var(--surface-2);border-radius:999px;padding:1px 7px}
+.checkList{list-style:none;margin:0;padding:0}
+.checkSection{font-size:12.5px;font-weight:600;color:var(--muted);padding-bottom:4px}
+.checkSection:has(input:disabled){cursor:default}
+.checkSection:has(input:disabled):hover{background:none}
+.filterSection + .filterSection .checkSection{margin-top:4px;border-top:1px solid var(--line);border-radius:0;padding-top:10px}
+.checkEmpty{margin:0;padding:2px 8px 8px 34px;font-size:13px;color:var(--muted)}
 .popNote{margin:0;padding:8px 14px 10px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
 
 /* danh sách đoạn trích gom theo việc */

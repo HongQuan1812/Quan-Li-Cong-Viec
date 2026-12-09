@@ -10,7 +10,7 @@ import { StatusPill } from '../tasks/StatusPill';
 import { CiteCompose, type CitePickState } from './CiteCompose';
 import type { CiteGroupView } from './citeHits';
 import { CITE_ICONS } from './citeIcons';
-import { DRAFT_TASK_ID, type CitePreview } from './useCitePreview';
+import { DRAFT_TASK_ID, type CitePreview, type FilterSection } from './useCitePreview';
 import styles from './CitePanel.module.css';
 
 /** Tấm dưới (≤ 720px): chiều cao thấp nhất (px), cao nhất (phần màn hình), mỗi lần bấm phím ↑ ↓ (px). */
@@ -332,7 +332,8 @@ function CiteItem({ cite, group, preview, editing, setEditing, onToggle }: CiteI
 function TaskFilter({ preview }: { preview: CitePreview }) {
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
-  const { groups, filter } = preview;
+  const { filterSections, filter } = preview;
+  const taskCount = filterSections.reduce((sum, section) => sum + section.tasks.length, 0);
   useCloseOnEscape(open, () => setOpen(false));
 
   // Bấm ra ngoài: đóng danh sách
@@ -344,14 +345,13 @@ function TaskFilter({ preview }: { preview: CitePreview }) {
   }, [open]);
 
   /**
-   * Tích / bỏ tích một việc.
-   * @param taskId   id việc
+   * Tích / bỏ tích các việc (một việc, hoặc cả mục).
+   * @param taskIds  id các việc
    * @param checked  tích
    */
-  const toggleTask = (taskId: number, checked: boolean) => {
+  const toggleTasks = (taskIds: readonly number[], checked: boolean) => {
     const next = new Set(filter);
-    if (checked) next.add(taskId);
-    else next.delete(taskId);
+    taskIds.forEach((taskId) => (checked ? next.add(taskId) : next.delete(taskId)));
     preview.setFilter(next);
   };
 
@@ -376,20 +376,64 @@ function TaskFilter({ preview }: { preview: CitePreview }) {
               Bỏ chọn
             </button>
           </div>
-          <ul className={styles.popList}>
-            {groups.map((group) => (
-              <li key={group.task.id}>
-                <label className={styles.check}>
-                  <input type="checkbox" checked={filter.has(group.task.id)} onChange={(event) => toggleTask(group.task.id, event.target.checked)} />
-                  <span className={styles.checkText}>{group.task.title}</span>
-                  <span className={styles.checkCount}>{group.cites.length}</span>
-                </label>
-              </li>
+          <div className={styles.popList}>
+            {filterSections.map((section) => (
+              <FilterSectionList key={section.title ?? ''} section={section} filter={filter} onToggle={toggleTasks} />
             ))}
-          </ul>
-          <p className={styles.popNote}>{filter.size ? `Đang xem ${filter.size}/${groups.length} việc` : 'Không tích việc nào: xem tất cả'}</p>
+          </div>
+          <p className={styles.popNote}>{filter.size ? `Đang xem ${filter.size}/${taskCount} việc` : 'Không tích việc nào: xem tất cả'}</p>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Một mục của Lọc theo việc: tiêu đề kèm ô tích cả mục (mục trống: câu báo), rồi các việc.
+ * @param section   mục (một mục không tiêu đề: chỉ các việc)
+ * @param filter    các việc đang tích
+ * @param onToggle  tích / bỏ tích các việc
+ * @returns         danh sách việc của mục
+ */
+function FilterSectionList({
+  section,
+  filter,
+  onToggle,
+}: {
+  section: FilterSection;
+  filter: ReadonlySet<number>;
+  onToggle: (taskIds: readonly number[], checked: boolean) => void;
+}) {
+  const taskIds = section.tasks.map((task) => task.id);
+  const checkedCount = taskIds.filter((taskId) => filter.has(taskId)).length;
+  return (
+    <div className={styles.filterSection} role="group" aria-label={section.title ?? undefined}>
+      {section.title && (
+        <label className={`${styles.check} ${styles.checkSection}`}>
+          <input
+            type="checkbox"
+            disabled={!taskIds.length}
+            checked={!!taskIds.length && checkedCount === taskIds.length}
+            ref={(input) => {
+              if (input) input.indeterminate = checkedCount > 0 && checkedCount < taskIds.length;
+            }}
+            onChange={(event) => onToggle(taskIds, event.target.checked)}
+          />
+          <span className={styles.checkText}>{section.title}</span>
+        </label>
+      )}
+      {section.title && !taskIds.length && <p className={styles.checkEmpty}>{section.emptyText}</p>}
+      <ul className={styles.checkList}>
+        {section.tasks.map((task) => (
+          <li key={task.id}>
+            <label className={styles.check}>
+              <input type="checkbox" checked={filter.has(task.id)} onChange={(event) => onToggle([task.id], event.target.checked)} />
+              <span className={styles.checkText}>{task.title}</span>
+              <span className={styles.checkCount}>{task.count}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

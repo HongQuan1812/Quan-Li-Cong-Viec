@@ -92,8 +92,10 @@ export const FileCitesResponseSchema = z.object({
   team: TaskTeamSchema.nullable(),
   /** các tệp đang xem, theo thứ tự: tệp gốc của nguồn; Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng (dải tab) */
   files: z.array(SourceFileSchema),
-  /** gom theo việc: việc đang mở lên đầu, còn lại theo lúc thêm việc; đoạn trích trong mọi tệp của files; việc không có đoạn trích thì không có */
+  /** gom theo việc: việc đang mở lên đầu, rồi việc thuộc tổ hợp đang xem, còn lại theo lúc thêm việc; đoạn trích trong mọi tệp của files; việc không có đoạn trích thì không có */
   groups: z.array(FileCiteGroupSchema),
+  /** Trình Preview của tổ hợp: mọi việc mình xem được thuộc tổ hợp, kể cả việc chưa có đoạn trích (mục Công việc của tổ hợp ở Lọc theo việc), thứ tự như groups; không phải tổ hợp: null */
+  groupTasks: z.array(CiteTaskSchema).nullable(),
   /** việc mình sửa được đoạn trích, cùng nhóm: đang gắn nguồn chứa tệp (kể cả việc thuộc tổ hợp chứa nguồn), và việc khác (sẽ gắn thêm nguồn; trừ việc thuộc tổ hợp);
       tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp, không có việc khác; tính theo tệp đang mở (fileId); việc đang mở lên đầu */
   targets: z.object({ linked: z.array(CiteTargetSchema), other: z.array(CiteTargetSchema) }),

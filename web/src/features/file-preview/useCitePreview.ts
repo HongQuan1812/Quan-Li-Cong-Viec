@@ -70,6 +70,22 @@ let draftNumber = 0;
 /** Bỏ bôi đen trên tệp (thêm xong, đổi chế độ). */
 const clearTextSelection = () => window.getSelection()?.removeAllRanges();
 
+/** Một việc ở Lọc theo việc: tên, số đoạn trích (việc của tổ hợp chưa có đoạn trích: 0). */
+export interface FilterTask {
+  id: number;
+  title: string;
+  count: number;
+}
+
+/** Một mục ở Lọc theo việc; Trình Preview của tổ hợp có hai mục, còn lại một mục không tiêu đề. */
+export interface FilterSection {
+  /** 'Công việc của tổ hợp' / 'Việc khác'; một mục: null */
+  title: string | null;
+  /** mục trống thì ghi câu này */
+  emptyText: string;
+  tasks: FilterTask[];
+}
+
 /** Một đoạn trích ở bảng, kèm việc và màu. */
 export interface CiteEntry {
   cite: Cite;
@@ -122,7 +138,26 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
   const removingText = removingIds.join(',');
   const groups = useMemo(() => citeGroupsWithHues(sourceGroups, new Set(removingText ? removingText.split(',') : [])), [sourceGroups, removingText]);
   const total = groups.reduce((sum, group) => sum + group.cites.length, 0);
-  const activeFilter = useMemo(() => new Set([...filter].filter((taskId) => groups.some((group) => group.task.id === taskId))), [filter, groups]);
+
+  // Lọc theo việc: Trình Preview của tổ hợp chia hai mục luôn hiện (việc của tổ hợp có cả việc chưa có đoạn trích; việc đang soạn ở mục tổ hợp), còn lại một mục
+  const groupTasks = response?.groupTasks ?? null;
+  const filterSections: FilterSection[] = useMemo(() => {
+    const filterTask = (taskId: number, title: string): FilterTask => ({ id: taskId, title, count: groups.find((group) => group.task.id === taskId)?.cites.length ?? 0 });
+    if (!groupTasks) return [{ title: null, emptyText: '', tasks: groups.map((group) => filterTask(group.task.id, group.task.title)) }];
+    const inGroup = [
+      ...(draft ? [filterTask(DRAFT_TASK_ID, draftTitle ?? '')] : []),
+      ...groupTasks.filter((task) => !draft || task.id !== draftTaskId).map((task) => filterTask(task.id, task.title)),
+    ];
+    const others = groups.filter((group) => !inGroup.some((task) => task.id === group.task.id)).map((group) => filterTask(group.task.id, group.task.title));
+    return [
+      { title: 'Công việc của tổ hợp', emptyText: 'Chưa có việc nào', tasks: inGroup },
+      { title: 'Việc khác', emptyText: 'Không có', tasks: others },
+    ];
+  }, [groups, groupTasks, draft, draftTitle, draftTaskId]);
+  const activeFilter = useMemo(
+    () => new Set([...filter].filter((taskId) => filterSections.some((section) => section.tasks.some((task) => task.id === taskId)))),
+    [filter, filterSections],
+  );
 
   // Đoạn đang hiện theo Lọc theo việc và ô tìm (tìm trong chữ, tên việc, vị trí)
   const shownGroups = useMemo(() => {
@@ -322,6 +357,8 @@ export function useCitePreview(fileId: string, options: CitePreviewOptions, enab
     showPanel,
     search,
     setSearch,
+    /** các mục của Lọc theo việc */
+    filterSections,
     filter: activeFilter,
     setFilter,
     stepCurrent,
