@@ -9,6 +9,7 @@ import { MEMBER_INFO_ENDPOINTS } from './member-info';
 import { MEMBER_WORK_ENDPOINTS } from './member-work';
 import { MEMBER_ENDPOINTS } from './members';
 import { MEMBERSHIP_ENDPOINTS } from './memberships';
+import { NOTIFY_ENDPOINTS } from './notify';
 import { POST_ENDPOINTS } from './posts';
 import { PROFILE_ENDPOINTS } from './profile';
 import { SOURCE_GROUP_ENDPOINTS } from './source-groups';
@@ -29,6 +30,7 @@ export * from './member-info';
 export * from './member-work';
 export * from './members';
 export * from './memberships';
+export * from './notify';
 export * from './posts';
 export * from './profile';
 export * from './source-groups';
@@ -51,6 +53,7 @@ export const ENDPOINTS = {
   memberWork: MEMBER_WORK_ENDPOINTS,
   members: MEMBER_ENDPOINTS,
   memberships: MEMBERSHIP_ENDPOINTS,
+  notify: NOTIFY_ENDPOINTS,
   posts: POST_ENDPOINTS,
   profile: PROFILE_ENDPOINTS,
   sourceGroups: SOURCE_GROUP_ENDPOINTS,

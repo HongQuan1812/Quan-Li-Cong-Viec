@@ -3,6 +3,7 @@
 import { createHashRouter, Navigate } from 'react-router';
 import { AccountsPage } from '../pages/accounts/AccountsPage';
 import { AppearancePage } from '../pages/appearance/AppearancePage';
+import { NotifyPage } from '../pages/notify/NotifyPage';
 import { LoginPage } from '../pages/login/LoginPage';
 import { MePage } from '../pages/me/MePage';
 import { MyTasksPage } from '../pages/my-tasks/MyTasksPage';
@@ -82,6 +83,7 @@ export const router = createHashRouter([
       { path: PAGE_PATH.accounts, element: <AccountsPage /> },
       // Giao diện: lưu trên trình duyệt
       { path: PAGE_PATH.appearance, element: <AppearancePage /> },
+      { path: PAGE_PATH.notify, element: <NotifyPage /> },
       { path: '*', element: <Navigate to={HOME_PATH} replace /> },
     ],
   },

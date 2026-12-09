@@ -1,5 +1,5 @@
 /* Trang Cấu hình (#/cau-hinh): mỗi trang trong SETTINGS_PAGES một thẻ, bấm thì mở trang đó.
-   Thẻ Quản lí tài khoản chỉ Admin thấy. Bước 10 thêm thẻ Thông báo. */
+   Thẻ Quản lí tài khoản chỉ Admin thấy. */
 import { Link } from 'react-router';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { ADMIN_PAGES, PAGE_LABEL, PAGE_PATH, SETTINGS_PAGES } from '../../app/paths';
@@ -11,6 +11,7 @@ import styles from './SettingsPage.module.css';
 const SETTINGS_PAGE_DESCRIPTION: Record<(typeof SETTINGS_PAGES)[number], string> = {
   accounts: 'Tạo, sửa tài khoản, phân vai trò',
   appearance: 'Nền sáng, nền tối hoặc theo máy',
+  notify: 'Nhắc việc qua Google Calendar và thông báo trên thiết bị',
 };
 
 /**

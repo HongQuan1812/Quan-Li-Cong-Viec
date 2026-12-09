@@ -1,0 +1,94 @@
+/* Trang Cấu hình › Thông báo (theo css/pages/notify.css của bản mẫu): hai khung kênh, bảng loại tin × kênh, không làm phiền, thông báo mẫu. */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.channel{display:grid;gap:12px;align-content:start;font-size:14px}
+.channel p{margin:0;line-height:1.55}
+.head{display:flex;align-items:flex-start;gap:12px}
+.head h2{font-size:16px;font-weight:600}
+.head>div{flex:1;min-width:0}
+.sub{margin-top:2px;color:var(--muted);font-size:13px}
+.icon{width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.iconCalendar{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
+.badge{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.badgeOn{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
+.badgeOff{background:var(--danger-soft);color:var(--danger)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{color:var(--faint);font-size:12.5px}
+
+/* các bước: ô nhạt, số tròn, mỗi bước một dòng */
+.steps{list-style:none;margin:0;padding:12px 14px;display:grid;gap:10px;background:var(--hover);border-radius:10px;counter-reset:nf}
+.steps li{counter-increment:nf;display:flex;align-items:center;gap:10px;line-height:1.4}
+.steps li::before{content:counter(nf);flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;display:grid;place-items:center}
+.steps li>span,.steps li>div{flex:1;min-width:0}
+.key{display:inline-block;vertical-align:-2px;padding:2px;border:1px solid var(--line-2);border-radius:5px;box-sizing:content-box;background:var(--surface)}
+.link{background:none;border:0;padding:0 4px;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--accent)}
+
+/* khung thu gọn: viền mảnh, tiêu đề một dòng có mũi tên bên phải; chỉ mở một khung một lúc */
+.helps{display:grid;gap:8px}
+.more{font-size:13px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.more summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;font-weight:500;border-radius:10px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"›";font-size:16px;line-height:1;color:var(--faint);transform:rotate(90deg);transition:transform .15s}
+.more[open] summary::after{transform:rotate(-90deg)}
+.more summary:hover{background:var(--hover)}
+.more[open] summary{border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.moreBody{padding:14px;display:grid;gap:16px}
+.more .steps{font-size:13px;padding:10px 12px}
+.part{display:grid;gap:8px}
+.part+.part{border-top:1px solid var(--line);padding-top:16px}
+.subhead{margin:0;font-size:13px;font-weight:600}
+.helpNote{margin:0;line-height:1.5;color:var(--muted)}
+.copy{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.copy code{user-select:all;font-size:12px;padding:3px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);word-break:break-all}
+
+/* danh sách thiết bị: mỗi dòng một thiết bị, kẻ ngăn mảnh, máy đang dùng tô nhẹ */
+.devices{display:grid;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.device{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center;padding:8px 12px;line-height:1.45}
+.device+.device{border-top:1px solid var(--line)}
+.deviceCurrent{background:var(--accent-soft)}
+.deviceName{color:var(--muted);display:flex;align-items:center;gap:6px}
+.deviceCurrent .deviceName{color:var(--fg);font-weight:500}
+.deviceName em{font-style:normal;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--surface);color:var(--accent);font-weight:500}
+.path i{font-style:normal;color:var(--faint);margin:0 6px}
+@media (max-width:560px){.device{grid-template-columns:1fr;gap:2px}}
+
+/* Google Calendar đã kết nối: tài khoản, lịch, nhắc trước */
+.details{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0;align-items:center}
+.details dt{color:var(--muted);font-size:13px}
+.details dd{margin:0}
+
+/* tên khung bảng loại tin, khung Không làm phiền */
+.cardTitle{font-size:17px;font-weight:600;margin-bottom:12px}
+
+/* bảng loại tin × kênh */
+.lead{margin:-6px 0 12px;color:var(--muted);font-size:13px}
+.tableWrap{overflow-x:auto;container-type:inline-size}
+.table{width:100%;border-collapse:collapse;font-size:14px}
+.table th,.table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.table thead th{font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.table thead th:not(:first-child),.table td{text-align:center;width:140px}
+.table thead small{display:block;font-weight:400;color:var(--faint)}
+.table tbody th{font-weight:400}
+.table tbody th small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.table tbody tr:last-child>*{border-bottom:0}
+/* khung hẹp (điện thoại): tiêu đề cột kênh xuống dòng, hai cột ô chọn thu nhỏ để cột Loại tin còn đủ rộng mà đọc */
+@container (max-width:520px){.table th,.table td{padding:10px 6px}.table th:first-child{padding-left:4px}.table thead th{white-space:normal}.table thead th:not(:first-child),.table td{width:72px}}
+.checkbox{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.none{color:var(--faint)}
+
+/* không làm phiền */
+.row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer;font-size:14px}
+.row input{margin-top:2px;flex:none}
+.row small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.times{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center;padding:0 0 10px 30px;font-size:14px}
+.times label{display:flex;align-items:center;gap:8px}
+.timeInput{width:120px}
+
+/* thông báo mẫu trong trang (trông như thông báo của hệ điều hành) */
+.preview{position:fixed;top:16px;right:16px;z-index:200;display:flex;gap:12px;width:min(360px,calc(100vw - 32px));padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-lg);font-size:13.5px;transform:translateX(120%);transition:transform .3s ease}
+.previewShown{transform:none}
+.preview p{margin:2px 0 4px}
+.preview small{color:var(--faint);font-size:12px}
+.previewIcon{width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:var(--on-accent)}
+@media(prefers-reduced-motion:reduce){.preview{transition:none}}

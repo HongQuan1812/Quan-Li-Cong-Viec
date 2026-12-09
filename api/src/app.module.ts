@@ -14,6 +14,7 @@ import { SourceGroupsModule } from './source-groups/source-groups.module';
 import { SourcesModule } from './sources/sources.module';
 import { CitesModule } from './cites/cites.module';
 import { DriveModule } from './drive/drive.module';
+import { NotifyModule } from './notify/notify.module';
 
-@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, FilesModule, SourcesModule, SourceGroupsModule, CitesModule, DriveModule, PostsModule, HealthModule] })
+@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, FilesModule, SourcesModule, SourceGroupsModule, CitesModule, DriveModule, PostsModule, NotifyModule, HealthModule] })
 export class AppModule {}

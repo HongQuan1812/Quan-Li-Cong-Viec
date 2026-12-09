@@ -61,6 +61,8 @@ model User {
   postReactions       PostReaction[]
   // Đoạn trích mình thêm
   taskCites           TaskCite[]
+  // Cấu hình thông báo của mình (chưa đổi gì: không có dòng)
+  notifySetting       NotifySetting?
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -854,4 +856,22 @@ model PostReaction {
   at     DateTime         @default(now()) @db.Timestamptz(3)
 
   @@id([postId, userId])
+}
+
+// Cấu hình thông báo của một người (docs 12). Chưa có dòng = mặc định (defaultNotifySettings của shared)
+model NotifySetting {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Nhắc trước trên Google Calendar: 15m · 1h · 1d · 1d1h
+  remind       String
+  // Loại tin × kênh: { <loại tin>: { calendar, push } }
+  types        Json
+  // Giờ yên lặng: from, to 'HH:mm' (to < from = qua đêm); weekend = cả thứ Bảy, Chủ nhật
+  quietOn      Boolean
+  quietFrom    String
+  quietTo      String
+  quietWeekend Boolean
+  // Gom tin trong 10 phút
+  batch        Boolean
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 }

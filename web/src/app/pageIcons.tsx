@@ -94,5 +94,12 @@ export const PAGE_ICON: Record<Page, ReactNode> = {
       <path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" />
     </Icon>
   ),
+  // Thông báo: cái chuông
+  notify: (
+    <Icon>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" />
+    </Icon>
+  ),
 };
 
