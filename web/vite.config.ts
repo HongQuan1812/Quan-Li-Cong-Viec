@@ -26,11 +26,14 @@ export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const webPort = Number(env['WEB_PORT']) || DEFAULT_WEB_PORT;
   const apiProxyTarget = env['API_PROXY_TARGET'] || DEFAULT_API_PROXY_TARGET;
+  // WEB_HTTPS=false: chạy http, Chrome coi http://localhost là an toàn nên test Web Push được ngay (chứng chỉ tự tạo của https
+  // bị Chrome chặn cài service worker), nhưng máy khác trong LAN không mở được · bỏ trống / true: https
+  const https = env['WEB_HTTPS'] !== 'false';
 
   return {
-    // basicSsl: chạy dev bằng HTTPS (chứng chỉ tự tạo), để máy khác cùng mạng LAN mở được như thật;
+    // basicSsl (khi WEB_HTTPS khác false): chạy dev bằng HTTPS (chứng chỉ tự tạo), để máy khác cùng mạng LAN mở được như thật;
     // bản thật không dùng Vite, HTTPS cài ở web server của máy chủ bằng chứng chỉ của trường
-    plugins: [react(), basicSsl()],
+    plugins: https ? [react(), basicSsl()] : [react()],
     server: {
       port: webPort,
       // Nghe trên mọi địa chỉ của máy: máy khác cùng mạng LAN mở được bằng https://<IP máy này>:<WEB_PORT>

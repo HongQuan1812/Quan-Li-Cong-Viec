@@ -161,5 +161,6 @@ GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR v
 | `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
 | `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |
 | `WEB_PORT`, `API_PROXY_TARGET` | cổng Vite và địa chỉ backend Vite chuyển `/api` tới (dev) |
+| `WEB_HTTPS` | dev: `true` (mặc định) chạy https chứng chỉ tự tạo, máy khác trong LAN mở được · `false` chạy `http://localhost`, test thông báo trên thiết bị bằng Chrome thường (Chrome chặn service worker khi chứng chỉ không hợp lệ); không mở từ LAN, không đăng nhập Google được |
 
 Các bước sau thêm biến khi cần (Google, SMTP, AI…), ghi vào bảng này. Biến `VITE_*` của bản thật đặt cố định trong `web/Dockerfile`.
