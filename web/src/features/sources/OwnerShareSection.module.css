@@ -1,0 +1,5 @@
+/* Mục Nhóm của khung bên phải (trang nguồn, trang tổ hợp): "Chưa chia sẻ" (need của bản mẫu), dòng ghi chú khi do nhóm khác chia sẻ (metaNote). */
+.need{color:var(--danger)}
+.note{margin:9px 0 0;color:var(--muted);font-size:12.5px}
+/* nút Chia sẻ ở đầu mục Nhóm: chữ như nút đầu mục của bản mẫu, thêm biểu tượng chia sẻ bên trái */
+button.shareButton{display:inline-flex;align-items:center;gap:5px}

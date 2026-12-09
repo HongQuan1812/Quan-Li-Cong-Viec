@@ -12,13 +12,27 @@ import { MembersTab } from '../pages/team/MembersTab';
 import { SettingsTab } from '../pages/team/SettingsTab';
 import { SourcesTab } from '../pages/team/SourcesTab';
 import { SourcePage } from '../pages/source/SourcePage';
+import { SourceGroupPage } from '../pages/source-group/SourceGroupPage';
 import { MySourcesPage } from '../pages/sources/MySourcesPage';
 import { TasksTab } from '../pages/team/TasksTab';
 import { TaskPage } from '../pages/task/TaskPage';
 import { TeamPage, TeamTabPlaceholder } from '../pages/team/TeamPage';
 import { TeamsPage } from '../pages/teams/TeamsPage';
 import { AppLayout } from './AppLayout';
-import { HOME_PATH, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, SOURCE_ROUTE, TASK_ROUTE, TEAM_ROUTE, TEAM_TAB_SEGMENT, TEAM_TABS } from './paths';
+import {
+  HOME_PATH,
+  LOGIN_PATH,
+  MY_SOURCE_GROUPS_PATH,
+  PAGE_LABEL,
+  PAGE_PATH,
+  SOURCE_GROUP_ROUTE,
+  SOURCE_ROUTE,
+  TASK_ROUTE,
+  TEAM_ROUTE,
+  TEAM_SOURCE_GROUPS_SEGMENT,
+  TEAM_TAB_SEGMENT,
+  TEAM_TABS,
+} from './paths';
 
 export const router = createHashRouter([
   { path: LOGIN_PATH, element: <LoginPage /> },
@@ -36,25 +50,31 @@ export const router = createHashRouter([
       {
         path: TEAM_ROUTE,
         element: <TeamPage />,
-        children: TEAM_TABS.map((tab) => {
-          const element =
-            tab === 'tasks' ? (
-              <TasksTab />
-            ) : tab === 'members' ? (
-              <MembersTab />
-            ) : tab === 'sources' ? (
-              <SourcesTab />
-            ) : tab === 'settings' ? (
-              <SettingsTab />
-            ) : (
-              <TeamTabPlaceholder tab={tab} />
-            );
-          return TEAM_TAB_SEGMENT[tab] ? { path: TEAM_TAB_SEGMENT[tab], element } : { index: true, element };
-        }),
+        children: [
+          ...TEAM_TABS.map((tab) => {
+            const element =
+              tab === 'tasks' ? (
+                <TasksTab />
+              ) : tab === 'members' ? (
+                <MembersTab />
+              ) : tab === 'sources' ? (
+                <SourcesTab tab="sources" />
+              ) : tab === 'settings' ? (
+                <SettingsTab />
+              ) : (
+                <TeamTabPlaceholder tab={tab} />
+              );
+            return TEAM_TAB_SEGMENT[tab] ? { path: TEAM_TAB_SEGMENT[tab], element } : { index: true, element };
+          }),
+          // Kho nguồn, thẻ Tổ hợp nguồn
+          { path: `${TEAM_TAB_SEGMENT.sources}/${TEAM_SOURCE_GROUPS_SEGMENT}`, element: <SourcesTab tab="groups" /> },
+        ],
       },
-      { path: PAGE_PATH.mySources, element: <MySourcesPage /> },
-      // Trang nguồn: mở từ danh sách nguồn (Nguồn của tôi, Kho nguồn)
+      { path: PAGE_PATH.mySources, element: <MySourcesPage tab="sources" /> },
+      { path: MY_SOURCE_GROUPS_PATH, element: <MySourcesPage tab="groups" /> },
+      // Trang nguồn, trang tổ hợp: mở từ danh sách nguồn, tổ hợp (Nguồn của tôi, Kho nguồn)
       { path: SOURCE_ROUTE, element: <SourcePage /> },
+      { path: SOURCE_GROUP_ROUTE, element: <SourceGroupPage /> },
       { path: PAGE_PATH.me, element: <MePage /> },
       // Cấu hình: thẻ dẫn tới các trang bên dưới
       { path: PAGE_PATH.settings, element: <SettingsPage /> },

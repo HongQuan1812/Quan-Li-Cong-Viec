@@ -1,6 +1,8 @@
 /* Hàng thẻ (theo page.css của bản mẫu). */
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
+/* hàng thẻ trên cùng khung danh sách (Kho nguồn: Nguồn · Tổ hợp nguồn) */
+.inCard{padding:0 14px}
 .tab{display:inline-flex;align-items:center;gap:8px;padding:14px 12px 12px;border-bottom:2px solid transparent;margin-bottom:-1px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;white-space:nowrap}
 .tab:hover{color:var(--fg)}
 .tab[aria-current=page]{color:var(--fg);border-bottom-color:var(--accent)}

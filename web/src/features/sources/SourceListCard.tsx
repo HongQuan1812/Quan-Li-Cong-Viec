@@ -1,12 +1,12 @@
 /* Thẻ Dung lượng nguồn và khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
    Bảng: Tên nguồn (dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
    Ban hành (chủ thể, ngày) · Trích việc · Tạo (người, ngày) · Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
-   Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó.
-   Chưa có ở đây: nút xóa (6h), thẻ Tổ hợp nguồn (6g). */
+   Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó (phần Tổ hợp: sang thẻ Tổ hợp nguồn, lọc Có tệp riêng).
+   Hàng thẻ Nguồn · Tổ hợp nguồn trên cùng khung. Dòng nguồn (SourceRow) dùng lại ở bảng Nguồn trong tổ hợp của trang tổ hợp.
+   Chưa có ở đây: nút xóa (6h). */
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { SOURCE_EXTRACT_LABEL, SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, sourceOwnerLine, type SourceSummary } from '@qlcv/shared';
-import type { ListSource } from '../../api/lists';
 import { sourcePagePath } from '../../app/paths';
 import { ListCard } from '../../components/ListCard';
 import { LoadError } from '../../components/LoadError';
@@ -19,10 +19,10 @@ import { quickFilterValue, toggleQuickFilter } from '../../components/table/tabl
 import { useServerTable } from '../../components/table/useServerTable';
 import { EMPTY_TEXT } from '../../lib/format';
 import { FileStateBadge } from '../files/FileRow';
-import type { BackTarget } from '../tasks/taskBack';
 import tableStyles from '../../components/table/table.module.css';
 import { SourceExtractPill } from './SourceExtractPill';
-import { SourceStorageCard } from './SourceStorageCard';
+import { SourceLibraryTabs, useOpenOtherTab, type SourceLibrary } from './SourceLibraryTabs';
+import { SourceStorageCard, type StoragePart } from './SourceStorageCard';
 import { SourceTypePill } from './SourceTypePill';
 import styles from './SourceListCard.module.css';
 
@@ -33,17 +33,10 @@ const PAGE_SIZE = 10;
 const COLUMN_COUNT = 7;
 
 interface SourceListCardProps {
-  /** tên bảng, để nhớ cách xem khi đi qua trang khác rồi quay lại */
-  tableId: string;
-  source: ListSource<SourceSummary>;
-  /** đường dẫn API thẻ Dung lượng nguồn */
-  storagePath: string;
-  /** Kho nguồn đang xem (lọc Thuộc); Nguồn của tôi: null (lọc theo nhóm) */
-  viewTeamId: string | null;
+  /** Kho nguồn của nhóm (lọc Thuộc), hoặc Nguồn của tôi (lọc theo nhóm) */
+  library: SourceLibrary;
   /** nút + Thêm nguồn (không thêm được: không có) */
   addButton: ReactNode;
-  /** trang này, cho nút ‹ Quay lại của trang nguồn */
-  backTo: BackTarget;
 }
 
 /**
@@ -51,27 +44,37 @@ interface SourceListCardProps {
  * @param props  xem SourceListCardProps
  * @returns      hai khung
  */
-export function SourceListCard({ tableId, source, storagePath, viewTeamId, addButton, backTo }: SourceListCardProps) {
+export function SourceListCard({ library, addButton }: SourceListCardProps) {
   const navigate = useNavigate();
+  const { viewTeamId } = library;
+  const { tableId, source, backTo } = library.sources;
   const sourcesTable = useServerTable({ tableId, source, pageSize: PAGE_SIZE });
   const { searchText: query, sorting, filters, hasCriteria, isPageLoading, errorMessage } = sourcesTable;
   const fields = sourceListFields(viewTeamId);
   const field = (key: string) => fields.find((one) => one.key === key)!;
+  const openOtherTab = useOpenOtherTab(library);
+
+  /**
+   * Bấm một phần của thẻ Dung lượng: loại nguồn lọc bảng này; Tổ hợp sang thẻ Tổ hợp nguồn.
+   * @param part  phần vừa bấm
+   */
+  const togglePart = (part: StoragePart) => (part === 'group' ? openOtherTab(part) : sourcesTable.setFilters(toggleQuickFilter(filters, 'type', part)));
 
   return (
     <>
-      <SourceStorageCard
-        path={storagePath}
-        selectedType={quickFilterValue(filters, 'type')}
-        onToggleType={(type) => sourcesTable.setFilters(toggleQuickFilter(filters, 'type', type))}
-      />
-      <ListCard title="Danh sách nguồn" refresh={<RefreshButton query={sourcesTable.pageQuery} label="danh sách nguồn" size="small" />} actions={addButton}>
+      <SourceStorageCard path={library.storagePath} selected={(quickFilterValue(filters, 'type') as StoragePart | null | undefined) ?? null} onToggle={togglePart} />
+      <ListCard
+        tabs={<SourceLibraryTabs library={library} />}
+        title="Danh sách nguồn"
+        refresh={<RefreshButton query={sourcesTable.pageQuery} label="danh sách nguồn" size="small" />}
+        actions={addButton}
+      >
         <TableToolbar
           fields={fields}
           filterOptions={sourcesTable.filterOptions}
           query={sourcesTable.query}
           onQueryChange={sourcesTable.setQuery}
-          searchPlaceholder="Tìm theo tên nguồn, nội dung, loại, đuôi tệp, chủ thể ban hành, người tạo"
+          searchPlaceholder="Tìm theo tên nguồn, nội dung, loại, đuôi tệp, chủ thể ban hành, tổ hợp, người tạo"
           searchLabel="Tìm nguồn"
           sorting={sorting}
           onSortingChange={sourcesTable.setSorting}
@@ -129,14 +132,28 @@ export function SourceListCard({ tableId, source, storagePath, viewTeamId, addBu
 
 /**
  * Một dòng nguồn (sourceRow của bản mẫu); bấm hoặc Enter để mở trang nguồn.
- * @param source  nguồn
- * @param query   chữ đang tìm, để tô sáng
+ * Bảng Nguồn trong tổ hợp (inGroup): dòng phụ dưới tên là tên tệp gốc, không có cột Tạo.
+ * @param source      nguồn
+ * @param query       chữ đang tìm, để tô sáng
  * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null (dòng phụ nhóm, sourceOwnerLine)
+ * @param inGroup     dòng ở bảng Nguồn trong tổ hợp
  * @param onOpen      mở trang nguồn
  * @returns           <tr>
  */
-function SourceRow({ source, query, viewTeamId, onOpen }: { source: SourceSummary; query: string; viewTeamId: string | null; onOpen: () => void }) {
-  const ownerLine = sourceOwnerLine(source, viewTeamId);
+export function SourceRow({
+  source,
+  query = '',
+  viewTeamId,
+  inGroup = false,
+  onOpen,
+}: {
+  source: SourceSummary;
+  query?: string;
+  viewTeamId: string | null;
+  inGroup?: boolean;
+  onOpen: () => void;
+}) {
+  const ownerLine = inGroup ? null : sourceOwnerLine(source, viewTeamId);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter') onOpen();
   };
@@ -146,6 +163,7 @@ function SourceRow({ source, query, viewTeamId, onOpen }: { source: SourceSummar
         <span className={tableStyles.wrapText}>
           <Highlight text={source.title} query={query} />
         </span>
+        {inGroup && <span className={tableStyles.subLine}>{source.file.name}</span>}
         {ownerLine && (
           <span className={`${tableStyles.subLine} ${viewTeamId === null ? '' : styles.sharedTag}`}>
             <Highlight text={ownerLine} query={query} />
@@ -175,10 +193,12 @@ function SourceRow({ source, query, viewTeamId, onOpen }: { source: SourceSummar
           <Highlight text={SOURCE_EXTRACT_LABEL[source.extract]} query={query} />
         </SourceExtractPill>
       </td>
-      <td className={tableStyles.nameCell}>
-        {source.createdBy ? <Highlight text={source.createdBy.name} query={query} /> : <span className={tableStyles.dash}>{EMPTY_TEXT}</span>}
-        <span className={tableStyles.subLine}>{formatDateTime(source.createdAt)}</span>
-      </td>
+      {!inGroup && (
+        <td className={tableStyles.nameCell}>
+          {source.createdBy ? <Highlight text={source.createdBy.name} query={query} /> : <span className={tableStyles.dash}>{EMPTY_TEXT}</span>}
+          <span className={tableStyles.subLine}>{formatDateTime(source.createdAt)}</span>
+        </td>
+      )}
       <td className={tableStyles.goCell}>
         <span className={tableStyles.goLabel}>Chi tiết ›</span>
       </td>

@@ -1,0 +1,95 @@
+/* Hook gọi API Tổ hợp nguồn (docs 06, mục Tổ hợp): Tổ hợp nguồn của Nguồn của tôi, của Kho nguồn, trang tổ hợp, thêm, sửa (multipart, nhiều tệp riêng), chia sẻ.
+   Lưu tạm dưới khóa của nguồn: ghi tổ hợp thì tải lại cả nguồn (thẻ Dung lượng, mục Tổ hợp ở trang nguồn) và ngược lại. */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  ENDPOINTS,
+  SOURCE_GROUP_FORM_PARTS,
+  sourceGroupPath,
+  sourceGroupSharesPath,
+  teamSourceGroupsPath,
+  type CreateSourceGroupRequest,
+  type EditSourceGroupRequest,
+  type SourceGroupDetail,
+  type SourceGroupPageResponse,
+  type SourceGroupSummary,
+} from '@qlcv/shared';
+import { apiFetch } from './client';
+import { listPath, toListPage, type ListSource } from './lists';
+import { SOURCES_KEY } from './sources';
+
+/** Khóa lưu tạm của tổ hợp (nằm dưới khóa của nguồn). */
+const GROUPS_KEY = [...SOURCES_KEY, 'groups'] as const;
+
+/**
+ * Nguồn danh sách tổ hợp.
+ * @param path      đường dẫn API danh sách
+ * @param queryKey  khóa lưu tạm
+ * @returns         nguồn cho useServerTable
+ */
+const groupListSource = (path: string, queryKey: readonly unknown[]): ListSource<SourceGroupSummary> => ({
+  queryKey,
+  fetchPage: async (listQuery) => {
+    const { groups, ...pageMeta } = await apiFetch<SourceGroupPageResponse>(listPath(path, listQuery));
+    return toListPage(groups, pageMeta);
+  },
+});
+
+/** Tổ hợp nguồn của Nguồn của tôi. */
+export const MY_SOURCE_GROUPS_SOURCE = groupListSource(ENDPOINTS.sourceGroups.mine, [...GROUPS_KEY, 'mine']);
+
+/**
+ * Tổ hợp nguồn ở Kho nguồn của một nhóm.
+ * @param teamId  id nhóm
+ * @returns       nguồn cho useServerTable
+ */
+export const teamSourceGroupsSource = (teamId: string) => groupListSource(teamSourceGroupsPath(teamId), [...GROUPS_KEY, 'team', teamId]);
+
+/**
+ * Trang một tổ hợp.
+ * @param groupId  id tổ hợp
+ * @returns        kết quả useQuery
+ */
+export function useSourceGroup(groupId: string) {
+  return useQuery({ queryKey: [...GROUPS_KEY, 'one', groupId], queryFn: () => apiFetch<SourceGroupDetail>(sourceGroupPath(groupId)) });
+}
+
+/**
+ * Body multipart của thêm / sửa tổ hợp.
+ * @param groupInput  các ô
+ * @param files       tệp riêng mới
+ * @returns           FormData
+ */
+function groupFormData(groupInput: CreateSourceGroupRequest | EditSourceGroupRequest, files: readonly File[]): FormData {
+  const body = new FormData();
+  body.append(SOURCE_GROUP_FORM_PARTS.group, JSON.stringify(groupInput));
+  for (const file of files) body.append(SOURCE_GROUP_FORM_PARTS.files, file);
+  return body;
+}
+
+/**
+ * Gọi một API ghi tổ hợp, xong thì tải lại mọi danh sách, trang nguồn, trang tổ hợp.
+ * @param request  gọi API
+ * @returns        useMutation
+ */
+function useGroupMutation<Variables>(request: (variables: Variables) => Promise<SourceGroupDetail>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn: request, onSuccess: () => queryClient.invalidateQueries({ queryKey: SOURCES_KEY }) });
+}
+
+/** Thêm tổ hợp. */
+export const useCreateSourceGroup = () =>
+  useGroupMutation(({ groupInput, files }: { groupInput: CreateSourceGroupRequest; files: readonly File[] }) =>
+    apiFetch<SourceGroupDetail>(ENDPOINTS.sourceGroups.create, { method: 'POST', body: groupFormData(groupInput, files) }),
+  );
+
+/** Sửa tổ hợp: tệp riêng giữ lại ở keepFileIds, tệp mới gửi kèm. */
+export const useUpdateSourceGroup = () =>
+  useGroupMutation(({ groupId, groupInput, files }: { groupId: string; groupInput: EditSourceGroupRequest; files: readonly File[] }) =>
+    apiFetch<SourceGroupDetail>(sourceGroupPath(groupId), { method: 'PUT', body: groupFormData(groupInput, files) }),
+  );
+
+/** Lưu danh sách nhóm được chia sẻ. */
+export const useShareSourceGroup = () =>
+  useGroupMutation(({ groupId, teamIds }: { groupId: string; teamIds: string[] }) =>
+    apiFetch<SourceGroupDetail>(sourceGroupSharesPath(groupId), { method: 'PUT', body: JSON.stringify({ teamIds }) }),
+  );

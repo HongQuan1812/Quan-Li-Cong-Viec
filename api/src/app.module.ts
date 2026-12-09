@@ -9,8 +9,9 @@ import { ProfileModule } from './profile/profile.module';
 import { TasksModule } from './tasks/tasks.module';
 import { TeamsModule } from './teams/teams.module';
 import { FilesModule } from './files/files.module';
+import { SourceGroupsModule } from './source-groups/source-groups.module';
 import { SourcesModule } from './sources/sources.module';
 import { CitesModule } from './cites/cites.module';
 
-@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, FilesModule, SourcesModule, CitesModule, HealthModule] })
+@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, FilesModule, SourcesModule, SourceGroupsModule, CitesModule, HealthModule] })
 export class AppModule {}

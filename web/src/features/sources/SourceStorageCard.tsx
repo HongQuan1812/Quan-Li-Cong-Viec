@@ -1,7 +1,8 @@
-/* Thẻ Dung lượng nguồn (storageCard của bản mẫu, docs 06): Kho nguồn, Nguồn của tôi. Thanh chia đoạn theo loại nguồn, mỗi loại ghi số nguồn, dung lượng, tỉ lệ;
-   tệp đã mất không tính dung lượng. Góc phải: dung lượng tải lên (chữ to) / tổng · số nguồn, số tệp, số tệp mất. Đếm mọi nguồn của trang (không theo tìm, lọc).
-   Bấm một loại để lọc Danh sách nguồn theo loại đó, bấm lại thì bỏ (như khung Theo trạng thái).
-   Chưa có ở đây: phần Tổ hợp, số tổ hợp (6g), phần Google Drive (bước 7). */
+/* Thẻ Dung lượng nguồn (storageCard của bản mẫu, docs 06): Kho nguồn, Nguồn của tôi (cả thẻ Nguồn lẫn Tổ hợp nguồn). Thanh chia đoạn theo loại nguồn và phần Tổ hợp
+   (tệp riêng của tổ hợp), mỗi phần ghi số nguồn / số tệp riêng, dung lượng, tỉ lệ; tệp đã mất không tính dung lượng.
+   Góc phải: dung lượng tải lên (chữ to) / tổng · số nguồn, số tổ hợp, số tệp, số tệp mất. Đếm mọi nguồn, tổ hợp của trang (không theo tìm, lọc).
+   Bấm một phần để lọc (nơi dùng quyết định lọc bảng nào: loại lọc Danh sách nguồn, Tổ hợp lọc Danh sách tổ hợp theo Có tệp riêng), bấm lại thì bỏ.
+   Chưa có ở đây: phần Google Drive (bước 7). */
 import { useState } from 'react';
 import { SOURCE_TYPES, SOURCE_TYPE_LABEL, formatStorageSize, type SourceType } from '@qlcv/shared';
 import { useSourceStorage } from '../../api/sources';
@@ -11,16 +12,19 @@ import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { StorageBar } from '../../components/StorageBar';
 import styles from './SourceStorageCard.module.css';
 
-/** Màu từng loại nguồn trên thanh (COL của storageCard ở bản mẫu). */
-const TYPE_COLOR: Record<SourceType, string> = { text: 'var(--s-xet-fg)', audio: 'var(--s-bsg-fg)', image: 'var(--s-nop-fg)' };
+/** Màu từng phần trên thanh (COL của storageCard ở bản mẫu). */
+const PART_COLOR: Record<StoragePart, string> = { text: 'var(--s-xet-fg)', audio: 'var(--s-bsg-fg)', image: 'var(--s-nop-fg)', group: 'var(--s-bs-fg)' };
+
+/** Một phần của thẻ: một loại nguồn, hoặc Tổ hợp (tệp riêng của tổ hợp). */
+export type StoragePart = SourceType | 'group';
 
 interface SourceStorageCardProps {
   /** đường dẫn API dung lượng (ENDPOINTS.sources.mineStorage, teamSourcesStoragePath) */
   path: string;
-  /** loại đang lọc bằng thẻ này (quickFilterValue cột Loại); không lọc kiểu này: undefined */
-  selectedType: string | null | undefined;
-  /** bấm một loại */
-  onToggleType: (type: SourceType) => void;
+  /** phần đang lọc bằng thẻ này; không lọc kiểu này: null */
+  selected: StoragePart | null;
+  /** bấm một phần */
+  onToggle: (part: StoragePart) => void;
 }
 
 /**
@@ -28,7 +32,7 @@ interface SourceStorageCardProps {
  * @param props  xem SourceStorageCardProps
  * @returns      khung biểu đồ
  */
-export function SourceStorageCard({ path, selectedType, onToggleType }: SourceStorageCardProps) {
+export function SourceStorageCard({ path, selected, onToggle }: SourceStorageCardProps) {
   const query = useSourceStorage(path);
   const [focused, setFocused] = useState<string | null>(null);
   const storage = query.data;
@@ -37,13 +41,16 @@ export function SourceStorageCard({ path, selectedType, onToggleType }: SourceSt
     return <ChartCard title="Dung lượng nguồn">{loadError ? <LoadError message={loadError} /> : <p className={styles.empty}>Đang tải…</p>}</ChartCard>;
   }
 
-  const parts = SOURCE_TYPES.map((type) => ({
-    key: type,
-    label: `${SOURCE_TYPE_LABEL[type]} · ${storage.types[type].sources} nguồn`,
-    size: storage.types[type].size,
-    color: TYPE_COLOR[type],
-  }));
-  const summary = `${storage.sourceCount} nguồn, ${storage.fileCount} tệp${storage.lostCount ? `, ${storage.lostCount} mất tệp` : ''}`;
+  const parts: { key: StoragePart; label: string; size: number; color: string }[] = [
+    ...SOURCE_TYPES.map((type) => ({
+      key: type,
+      label: `${SOURCE_TYPE_LABEL[type]} · ${storage.types[type].sources} nguồn`,
+      size: storage.types[type].size,
+      color: PART_COLOR[type],
+    })),
+    { key: 'group', label: `Tổ hợp · ${storage.groupFiles.files} tệp riêng`, size: storage.groupFiles.size, color: PART_COLOR.group },
+  ];
+  const summary = `${storage.sourceCount} nguồn, ${storage.groupCount} tổ hợp, ${storage.fileCount} tệp${storage.lostCount ? `, ${storage.lostCount} mất tệp` : ''}`;
   const total = (
     <ChartTotal
       amount={<span title="Tải lên (chiếm máy chủ) / tổng gồm cả Google Drive">{formatStorageSize(storage.size)}</span>}
@@ -69,11 +76,11 @@ export function SourceStorageCard({ path, selectedType, onToggleType }: SourceSt
               label={part.label}
               amount={formatStorageSize(part.size)}
               percentage={percentOf(part.size, storage.size)}
-              selected={selectedType === part.key}
+              selected={selected === part.key}
               color={part.color}
               focused={focused === part.key}
               onHover={() => setFocused(part.key)}
-              onClick={() => onToggleType(part.key)}
+              onClick={() => onToggle(part.key)}
             />
           ))}
         </div>

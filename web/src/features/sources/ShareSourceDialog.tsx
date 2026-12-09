@@ -1,7 +1,6 @@
-/* Hộp Chia sẻ cho nhóm khác (openShareForm của bản mẫu, docs 06 mục Chia sẻ): tên nguồn, tích các nhóm (nhóm mình ở và nhóm công khai, trừ nhóm sở hữu), Lưu.
+/* Hộp Chia sẻ cho nhóm khác (openShareForm của bản mẫu, docs 06 mục Chia sẻ) của nguồn, tổ hợp: tên, tích các nhóm (nhóm mình ở và nhóm công khai, trừ nhóm sở hữu), Lưu.
    Nhóm riêng tư mình không ở đã được chia sẻ không hiện; máy chủ giữ khi lưu. Bấm Lưu: đóng hộp, chờ 10 giây hoàn tác rồi gửi. */
 import { useState, type FormEvent } from 'react';
-import type { SourceDetail } from '@qlcv/shared';
 import { useSourceShareTeams } from '../../api/sources';
 import { Button } from '../../components/Button';
 import { Modal } from '../../components/Modal';
@@ -9,9 +8,16 @@ import formStyles from '../tasks/TaskFormDialog.module.css';
 import { ShareTeamChoices } from './ShareTeamChoices';
 import { Form } from '../../components/Form';
 
+/** Nguồn / tổ hợp đang chia sẻ: tên, nhóm sở hữu, các nhóm đang được chia sẻ. */
+interface ShareTarget {
+  title: string;
+  team: { id: string };
+  shared: { id: string }[];
+}
+
 interface ShareSourceDialogProps {
-  /** nguồn đang chia sẻ; đóng: null */
-  source: SourceDetail | null;
+  /** nguồn / tổ hợp đang chia sẻ; đóng: null */
+  item: ShareTarget | null;
   onClose: () => void;
   /** bấm Lưu: các nhóm tích */
   onSubmit: (teamIds: string[]) => void;
@@ -22,23 +28,23 @@ interface ShareSourceDialogProps {
  * @param props  xem ShareSourceDialogProps
  * @returns      hộp thoại
  */
-export function ShareSourceDialog({ source, onClose, onSubmit }: ShareSourceDialogProps) {
+export function ShareSourceDialog({ item, onClose, onSubmit }: ShareSourceDialogProps) {
   return (
-    <Modal open={!!source} onClose={onClose} title="Chia sẻ cho nhóm khác">
-      {source && <ShareSourceForm source={source} onClose={onClose} onSubmit={onSubmit} />}
+    <Modal open={!!item} onClose={onClose} title="Chia sẻ cho nhóm khác">
+      {item && <ShareSourceForm item={item} onClose={onClose} onSubmit={onSubmit} />}
     </Modal>
   );
 }
 
 /**
  * Form trong hộp.
- * @param props  xem ShareSourceDialogProps (nguồn đang mở)
+ * @param props  xem ShareSourceDialogProps (nguồn / tổ hợp đang mở)
  * @returns      form
  */
-function ShareSourceForm({ source, onClose, onSubmit }: ShareSourceDialogProps & { source: SourceDetail }) {
+function ShareSourceForm({ item, onClose, onSubmit }: ShareSourceDialogProps & { item: ShareTarget }) {
   const teamsQuery = useSourceShareTeams(true);
-  const teams = (teamsQuery.data ?? []).filter((team) => team.id !== source.team.id);
-  const [checked, setChecked] = useState(() => source.shared.map((team) => team.id));
+  const teams = (teamsQuery.data ?? []).filter((team) => team.id !== item.team.id);
+  const [checked, setChecked] = useState(() => item.shared.map((team) => team.id));
 
   /**
    * Bấm Lưu: đóng hộp, trang hẹn gửi sau 10 giây.
@@ -52,7 +58,7 @@ function ShareSourceForm({ source, onClose, onSubmit }: ShareSourceDialogProps &
 
   return (
     <Form className={formStyles.form} onSubmit={submit}>
-      <b>{source.title}</b>
+      <b>{item.title}</b>
       {teamsQuery.isPending ? <p>Đang tải các nhóm…</p> : teams.length ? <ShareTeamChoices label="Nhóm được chia sẻ" teams={teams} checked={checked} onChange={setChecked} /> : <p>Chưa có nhóm nào khác.</p>}
       <div className={formStyles.actions}>
         <Button variant="ghost" onClick={onClose}>

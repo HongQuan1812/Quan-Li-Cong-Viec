@@ -34,6 +34,7 @@ import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
 import { EditIcon, TrashIcon } from '../../components/FieldList';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
+import { ItemCard, ItemList } from '../../components/ItemCard';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
 import { Timeline } from '../../components/Timeline';
@@ -166,23 +167,7 @@ function noticeText(task: TaskDetail, status: TaskStatus, now: string): ReactNod
  * @returns     <li>
  */
 function PersonCard({ name, rows }: { name: string; rows: readonly (readonly [string, string])[] }) {
-  return (
-    <li className={styles.item}>
-      <span className={styles.itemTitle}>{name}</span>
-      {rows.length ? (
-        <dl className={styles.itemRows}>
-          {rows.map(([label, at]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{formatDateTime(at)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : (
-        <span className={styles.itemWarn}>Chưa tiếp nhận</span>
-      )}
-    </li>
-  );
+  return <ItemCard title={name} rows={rows.map(([label, at]) => [label, formatDateTime(at)] as const)} empty="Chưa tiếp nhận" />;
 }
 
 /** Hộp đang mở: Sửa (tên hộp theo nút đã bấm) · Đổi người · Thêm báo cáo tiến độ. */
@@ -332,14 +317,14 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
               {task.approvedBy && task.approvedAt && (
                 <>
                   <p className={styles.peopleGroup}>Người phê duyệt</p>
-                  <ul className={styles.itemList}>
+                  <ItemList>
                     <PersonCard name={task.approvedBy.name} rows={[['Duyệt lúc', task.approvedAt]]} />
-                  </ul>
+                  </ItemList>
                 </>
               )}
               <p className={styles.peopleGroup}>Theo dõi</p>
               {task.follower ? (
-                <ul className={styles.itemList}>
+                <ItemList>
                   <PersonCard
                     name={task.follower.name}
                     rows={[
@@ -347,13 +332,13 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
                       ...(task.status === 'done' && task.doneAt ? [['Xác nhận xong', task.doneAt] as const] : []),
                     ]}
                   />
-                </ul>
+                </ItemList>
               ) : (
                 <p className={styles.need}>Chưa có</p>
               )}
               <p className={styles.peopleGroup}>Thực hiện ({task.doers.length})</p>
               {task.doers.length ? (
-                <ul className={styles.itemList}>
+                <ItemList>
                   {task.doers.map((doer) => (
                     <PersonCard
                       key={doer.user.id}
@@ -361,7 +346,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
                       rows={[...(doer.acceptedAt ? [['Tiếp nhận', doer.acceptedAt] as const] : []), ...(doer.finishedAt ? [['Xong phần việc', doer.finishedAt] as const] : [])]}
                     />
                   ))}
-                </ul>
+                </ItemList>
               ) : (
                 <p className={styles.need}>Chưa có</p>
               )}

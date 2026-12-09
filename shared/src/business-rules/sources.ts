@@ -1,4 +1,4 @@
-/* Luật của nguồn (docs 06, 03): loại nguồn theo tệp gốc, nhãn đuôi tệp, ai thêm / sửa / chia sẻ được nguồn, dòng phụ nhóm sở hữu, thẻ Dung lượng nguồn. */
+/* Luật của nguồn, tổ hợp (docs 06, 03): loại nguồn theo tệp gốc, nhãn đuôi tệp, ai thêm / sửa / chia sẻ được nguồn, dòng phụ nhóm sở hữu, thẻ Dung lượng nguồn. */
 import { SOURCE_FILE_EXTENSIONS, SOURCE_TYPES, type SourceType } from '../aux-schema/sources';
 import type { SourceStorageResponse, SourceSummary } from '../api-contract/sources';
 import { can, type TeamAccess } from './teams--permissions';
@@ -77,30 +77,46 @@ export function formatStorageSize(bytes: number): string {
   return bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(2)} GB` : formatFileSize(bytes);
 }
 
-/** Một nguồn khi đếm dung lượng: loại, cỡ tệp gốc, mất tệp không. */
-export interface SourceStorageItem {
-  type: SourceType;
+/** Một tệp khi đếm dung lượng: cỡ, mất tệp không. */
+export interface StorageFileItem {
   size: number;
   missing: boolean;
 }
 
+/** Một nguồn khi đếm dung lượng: loại, cỡ tệp gốc, mất tệp không. */
+export interface SourceStorageItem extends StorageFileItem {
+  type: SourceType;
+}
+
+/** Các tổ hợp khi đếm dung lượng: số tổ hợp, tệp riêng của mọi tổ hợp. */
+export interface GroupStorageItems {
+  groupCount: number;
+  files: readonly StorageFileItem[];
+}
+
 /**
- * Đếm dung lượng nguồn (storageCard của bản mẫu): mỗi nguồn một tệp; tệp đã mất không còn chiếm chỗ nên không tính dung lượng, chỉ đếm số tệp mất.
- * Chưa có ở đây: phần Tổ hợp (6g), phần Google Drive (bước 7).
- * @param items  các nguồn của danh sách
- * @returns      theo SourceStorageResponseSchema: dung lượng theo loại (tệp đã mất không tính), tổng, số nguồn, số tệp, số tệp mất
+ * Đếm dung lượng nguồn (storageCard của bản mẫu): mỗi nguồn một tệp; phần Tổ hợp tính tệp riêng của tổ hợp (tệp của nguồn trong tổ hợp đã tính ở loại của nguồn đó).
+ * Tệp đã mất không còn chiếm chỗ nên không tính dung lượng, chỉ đếm số tệp mất. Chưa có ở đây: phần Google Drive (bước 7).
+ * @param items   các nguồn của danh sách
+ * @param groups  các tổ hợp của danh sách
+ * @returns       theo SourceStorageResponseSchema: dung lượng theo loại, phần Tổ hợp, tổng, số nguồn, số tổ hợp, số tệp, số tệp mất
  */
-export function sourceStorageOf(items: readonly SourceStorageItem[]): SourceStorageResponse {
+export function sourceStorageOf(items: readonly SourceStorageItem[], groups: GroupStorageItems): SourceStorageResponse {
   const types = Object.fromEntries(SOURCE_TYPES.map((type) => [type, { sources: 0, size: 0 }])) as SourceStorageResponse['types'];
   for (const item of items) {
     types[item.type].sources += 1;
     if (!item.missing) types[item.type].size += item.size;
   }
+  const sizeOf = (files: readonly StorageFileItem[]) => files.reduce((sum, file) => sum + (file.missing ? 0 : file.size), 0);
+  const groupFiles = { files: groups.files.length, size: sizeOf(groups.files) };
+  const allFiles = [...items, ...groups.files];
   return {
     types,
-    size: SOURCE_TYPES.reduce((sum, type) => sum + types[type].size, 0),
+    groupFiles,
+    size: SOURCE_TYPES.reduce((sum, type) => sum + types[type].size, 0) + groupFiles.size,
     sourceCount: items.length,
-    fileCount: items.length,
-    lostCount: items.filter((item) => item.missing).length,
+    groupCount: groups.groupCount,
+    fileCount: allFiles.length,
+    lostCount: allFiles.filter((file) => file.missing).length,
   };
 }

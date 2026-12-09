@@ -4,23 +4,25 @@
    Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
    Trình Preview mở từ đây có ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn nguồn, kèm đoạn vừa chọn (đoạn trích nháp);
    thêm xong hay đóng form đều về lại Trình Preview.
-   Khung bên phải: Thông tin chung (Trạng thái trích việc, Số công việc gắn nguồn) · Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu;
-   nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích) · Lịch sử (tạo nguồn, gắn vào việc).
+   Khung bên phải: Thông tin chung (Trạng thái trích việc, Số công việc gắn nguồn) · Tổ hợp (các tổ hợp mình xem được chứa nguồn, tên bấm được, số nguồn) ·
+   Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu; nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích) ·
+   Lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
    Dưới dòng việc: nút "N đoạn trích" mở các đoạn trích của việc trong tệp gốc, bấm một đoạn mở Trình Preview chọn sẵn
    (sang từ tên nguồn ở trang việc thì dòng của việc đó mở sẵn).
-   Chưa có ở đây: Tổ hợp (6g), Xóa (6h), Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
+   Chưa có ở đây: Xóa (6h), Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type Cite, type SourceDetail } from '@qlcv/shared';
 import { useFileCites } from '../../api/cites';
 import { useSource } from '../../api/sources';
 import { PAGE_ICON } from '../../app/pageIcons';
-import { PAGE_LABEL, PAGE_PATH, sourcePagePath, taskPagePath, teamPagePath } from '../../app/paths';
+import { PAGE_LABEL, PAGE_PATH, sourceGroupPagePath, sourcePagePath, taskPagePath, teamPagePath } from '../../app/paths';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
 import { EditIcon } from '../../components/FieldList';
-import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoRowList, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
+import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
+import { ItemCard, ItemList } from '../../components/ItemCard';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RichTextView } from '../../components/rich-text/RichTextView';
 import { Timeline, type TimelineEvent } from '../../components/Timeline';
@@ -29,9 +31,9 @@ import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
 import type { CitePreviewOptions } from '../../features/file-preview/useCitePreview';
 import { SourceFilePreview, type SourcePreviewTarget } from '../../features/sources/SourceFilePreview';
 import { SourceTaskCites } from '../../features/sources/SourceTaskCites';
+import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
-import { TeamLink, TeamLinkList } from '../../features/teams/TeamLink';
 import { useSourceActions } from '../../features/sources/useSourceActions';
 import type { BackTarget } from '../../features/tasks/taskBack';
 import { TaskFormDialog, type TaskFormTarget } from '../../features/tasks/TaskFormDialog';
@@ -48,6 +50,7 @@ const SIDE_PANEL_TITLE = 'Thông tin nguồn';
 /** Khóa nhớ ẩn khung, nhớ thu gọn mục (dùng chung mọi nguồn). */
 const SIDE_PANEL_STORAGE_KEY = 'sourcePanel.hidden';
 const GENERAL_STORAGE_KEY = 'sourcePanel.general.collapsed';
+const GROUPS_STORAGE_KEY = 'sourcePanel.groups.collapsed';
 const SHARE_STORAGE_KEY = 'sourcePanel.share.collapsed';
 const HISTORY_STORAGE_KEY = 'sourcePanel.history.collapsed';
 
@@ -163,7 +166,18 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
-          <ShareSection source={source} onShare={() => setSharing(true)} />
+          <PanelSection title="Tổ hợp" count={source.groups.length} storageKey={GROUPS_STORAGE_KEY}>
+            {source.groups.length ? (
+              <ItemList>
+                {source.groups.map((group) => (
+                  <ItemCard key={group.id} title={group.title} to={sourceGroupPagePath(group.id)} rows={[['Số nguồn', String(group.sourceCount)]]} />
+                ))}
+              </ItemList>
+            ) : (
+              <p className={styles.muted}>Chưa thuộc tổ hợp nào.</p>
+            )}
+          </PanelSection>
+          <OwnerShareSection item={source} noun="nguồn" storageKey={SHARE_STORAGE_KEY} onShare={() => setSharing(true)} />
           <PanelSection title="Lịch sử" count={source.history.length} storageKey={HISTORY_STORAGE_KEY}>
             <Timeline events={historyEvents(source)} />
           </PanelSection>
@@ -177,7 +191,7 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
       />
       <SourceFilePreview target={preview} onClose={() => setPreview(null)} />
       <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />
-      <ShareSourceDialog source={sharing ? source : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(source.id, source.title, teamIds)} />
+      <ShareSourceDialog item={sharing ? source : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(source.id, source.title, teamIds)} />
     </div>
   );
 }
@@ -235,7 +249,7 @@ function SourceTasks({ source, onAdd, onOpenCite }: { source: SourceDetail; onAd
 }
 
 /**
- * Các mốc Lịch sử của nguồn: tạo nguồn (chấm màu nhấn), gắn vào việc (liên kết sang việc, chấm màu trạng thái hiện của việc).
+ * Các mốc Lịch sử của nguồn: tạo nguồn (chấm màu nhấn), đưa vào tổ hợp (liên kết sang tổ hợp), gắn vào việc (liên kết sang việc, chấm màu trạng thái hiện của việc).
  * @param source  nguồn
  * @returns       mốc cho Timeline, cũ nhất trước
  */
@@ -248,41 +262,15 @@ function historyEvents(source: SourceDetail): TimelineEvent[] {
           #{event.task.id} {event.task.title}
         </Link>
       </>
+    ) : event.group ? (
+      <>
+        Đưa vào tổ hợp <Link to={sourceGroupPagePath(event.group.id)}>{event.group.title}</Link>
+      </>
     ) : (
       'Tạo nguồn'
     ),
     who: event.ai ? 'AI' : (event.by?.name ?? '—'),
     at: event.at,
-    color: event.task ? TASK_STATUS_COLOR[event.task.status] : 'var(--accent)',
+    color: event.task ? TASK_STATUS_COLOR[event.task.status] : event.group ? undefined : 'var(--accent)',
   }));
-}
-
-/**
- * Mục Nhóm của khung bên phải (shareSec của bản mẫu): nhóm sở hữu, các nhóm được chia sẻ, nút Chia sẻ.
- * @param source   nguồn
- * @param onShare  mở hộp Chia sẻ cho nhóm khác
- * @returns        mục thu gọn được
- */
-function ShareSection({ source, onShare }: { source: SourceDetail; onShare: () => void }) {
-  const shareButton = source.canShare && (
-    <button type="button" className={styles.shareButton} onClick={onShare}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="18" cy="5" r="3" />
-        <circle cx="6" cy="12" r="3" />
-        <circle cx="18" cy="19" r="3" />
-        <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
-      </svg>
-      Chia sẻ
-    </button>
-  );
-  const rows: [string, ReactNode][] = [
-    ['Thuộc nhóm', <TeamLink key="team" team={source.team} />],
-    ['Chia sẻ cho', source.shared.length ? <TeamLinkList key="shared" teams={source.shared} /> : <span className={styles.need}>Chưa chia sẻ</span>],
-  ];
-  return (
-    <PanelSection title="Nhóm" action={shareButton} storageKey={SHARE_STORAGE_KEY}>
-      <InfoRowList rows={rows} />
-      {source.viaShare && <p className={styles.note}>Nhóm {source.team.name} chia sẻ nguồn này cho nhóm bạn: xem và trích việc được, không sửa, không xóa được.</p>}
-    </PanelSection>
-  );
 }

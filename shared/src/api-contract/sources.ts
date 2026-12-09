@@ -2,7 +2,8 @@
    Chia sẻ: nhóm được chia sẻ xem, gắn vào việc, trích được; không sửa, xóa, chia sẻ tiếp được. Tên nhóm riêng tư mình không ở không trả về.
    Thêm / sửa nguồn gửi multipart/form-data: trường 'source' là JSON (CreateSourceRequest / EditSourceRequest), trường 'file' là tệp gốc (sửa: không gửi thì giữ tệp cũ).
    Trạng thái trích việc, số việc, Lịch sử chỉ tính việc mình xem được (docs 03). Ô Nguồn của form việc lấy danh sách nguồn chọn được ở pick.
-   Chưa có ở đây: tổ hợp (6g), xóa (6h), tệp Google Drive (bước 7). */
+   Tổ hợp: source-groups.ts (thẻ Dung lượng nguồn ở đây có phần Tổ hợp; trang nguồn có mục Tổ hợp, Lịch sử có Đưa vào tổ hợp).
+   Chưa có ở đây: xóa (6h), tệp Google Drive (bước 7). */
 import { z } from 'zod';
 import { RichTextDocSchema } from '../aux-schema/rich-text';
 import { SOURCE_EXTRACT_LABEL, SOURCE_EXTRACT_STATUSES, SOURCE_TYPES, SOURCE_TYPE_LABEL, type SourceType } from '../aux-schema/sources';
@@ -123,9 +124,9 @@ export const SourceSummarySchema = z.object({
 });
 export type SourceSummary = z.infer<typeof SourceSummarySchema>;
 
-/** Một dòng Lịch sử của nguồn (docs 06): tạo nguồn, gắn vào việc (việc mình xem được). Đưa vào tổ hợp: 6g. */
+/** Một dòng Lịch sử của nguồn (docs 06): tạo nguồn, đưa vào tổ hợp (tổ hợp mình xem được), gắn vào việc (việc mình xem được). */
 export const SourceEventSchema = z.object({
-  kind: z.enum(['create', 'link']),
+  kind: z.enum(['create', 'group', 'link']),
   /** người làm; tài khoản đã xóa, việc AI đề xuất: null */
   by: PersonSchema.nullable(),
   /** việc AI đề xuất (người làm hiện là "AI") */
@@ -134,6 +135,8 @@ export const SourceEventSchema = z.object({
   at: z.string(),
   /** gắn vào việc: việc đó, trạng thái hiện (màu chấm); tạo nguồn: null */
   task: z.object({ id: z.number().int().positive(), title: z.string(), status: z.enum(TASK_STATUSES) }).nullable(),
+  /** đưa vào tổ hợp: tổ hợp đó; dòng khác: null */
+  group: z.object({ id: z.string(), title: z.string() }).nullable(),
 });
 export type SourceEvent = z.infer<typeof SourceEventSchema>;
 
@@ -145,6 +148,8 @@ export const SourceDetailSchema = SourceSummarySchema.extend({
   taskCount: z.number().int().min(0),
   /** Lịch sử, cũ nhất trước */
   history: z.array(SourceEventSchema),
+  /** mục Tổ hợp: các tổ hợp mình xem được chứa nguồn, mới tạo trước */
+  groups: z.array(z.object({ id: z.string(), title: z.string(), sourceCount: z.number().int().min(0) })),
   /** + Thêm việc (luôn hiện): ô Thuộc nhóm chọn sẵn nhóm sở hữu khi mình ở nhóm đó, không thì nhóm được chia sẻ đầu tiên mình ở (theo tên); nguồn cá nhân của mình, không có nhóm nào: null (Cá nhân) */
   taskTeamId: z.string().nullable(),
 });
@@ -157,11 +162,14 @@ export type SourcePageResponse = z.infer<typeof SourcePageResponseSchema>;
 /** Dung lượng một loại nguồn: số nguồn, dung lượng (byte). */
 const StorageTypeSchema = z.object({ sources: z.number().int().min(0), size: z.number().int().min(0) });
 
-/** Trả về từ GET thẻ Dung lượng nguồn (sourceStorageOf của shared): theo loại, tổng tải lên, số nguồn, số tệp, số tệp mất. */
+/** Trả về từ GET thẻ Dung lượng nguồn (sourceStorageOf của shared): theo loại, phần Tổ hợp (tệp riêng), tổng tải lên, số nguồn, số tổ hợp, số tệp, số tệp mất. */
 export const SourceStorageResponseSchema = z.object({
   types: z.object(Object.fromEntries(SOURCE_TYPES.map((type) => [type, StorageTypeSchema])) as Record<SourceType, typeof StorageTypeSchema>),
+  /** phần Tổ hợp: số tệp riêng, dung lượng (tệp của nguồn trong tổ hợp đã tính ở loại của nguồn đó) */
+  groupFiles: z.object({ files: z.number().int().min(0), size: z.number().int().min(0) }),
   size: z.number().int().min(0),
   sourceCount: z.number().int().min(0),
+  groupCount: z.number().int().min(0),
   fileCount: z.number().int().min(0),
   lostCount: z.number().int().min(0),
 });
@@ -266,6 +274,7 @@ export const SOURCE_LIST_QUERY_FIELDS = [
   { key: 'createdAt', type: 'datetime' },
   { key: 'team', type: 'select' },
   { key: 'owner', type: 'select' },
+  { key: 'group', type: 'text' },
 ] as const;
 
 /** Cột Tệp gốc: nơi lưu (giá trị của ô, sắp xếp theo đây). Google Drive: bước 7. */
@@ -326,6 +335,8 @@ export function sourceListFields(viewTeamId: string | null): TableField<SourceSu
     },
     { key: 'createdBy', label: 'Người tạo', type: 'select', getValue: (source) => source.createdBy?.id ?? null, getLabel: (source) => source.createdBy?.name ?? '' },
     { key: 'createdAt', label: 'Ngày tạo', type: 'datetime', getValue: (source) => source.createdAt },
+    // Tổ hợp chứa nguồn: chỉ để tìm, lọc (bản mẫu); giá trị ở máy chủ
+    { key: 'group', label: 'Tổ hợp', type: 'text', getValue: () => null, sortable: false },
   ];
   const ownerOption = (source: SourceSummary) => SOURCE_OWNER_OPTIONS[source.team.id === viewTeamId ? 0 : 1];
   if (viewTeamId === null) return [...fields, { key: 'team', label: 'Nhóm', type: 'select', getValue: (source) => source.team.id, getLabel: (source) => source.team.name }];

@@ -4,3 +4,4 @@ export * from './profiles';
 export * from './teams';
 export * from './tasks';
 export * from './sources';
+export * from './source-groups';

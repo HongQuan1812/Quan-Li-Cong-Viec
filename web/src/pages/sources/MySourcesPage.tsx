@@ -1,39 +1,63 @@
-/* Trang Nguồn của tôi (#/nguon-cua-toi; sources() của bản mẫu khi xem mọi nhóm, docs 06): nguồn ở mọi nhóm mình vào được Kho nguồn, kể cả nguồn cá nhân.
-   + Thêm nguồn: Thuộc nhóm chọn sẵn Cá nhân. Thẻ Dung lượng nguồn ở SourceListCard. */
+/* Trang Nguồn của tôi (#/nguon-cua-toi, #/nguon-cua-toi/to-hop; sources(), groups() của bản mẫu khi xem mọi nhóm, docs 06): nguồn, tổ hợp ở mọi nhóm
+   mình vào được Kho nguồn, kể cả của cá nhân. Hai thẻ Nguồn · Tổ hợp nguồn trên khung danh sách, chung thẻ Dung lượng nguồn.
+   + Thêm nguồn / + Thêm tổ hợp: Thuộc nhóm chọn sẵn Cá nhân. */
 import { useState } from 'react';
-import { ENDPOINTS } from '@qlcv/shared';
-import { MY_SOURCES_SOURCE } from '../../api/sources';
-import { PAGE_LABEL, PAGE_PATH } from '../../app/paths';
+import { PAGE_LABEL } from '../../app/paths';
 import { Button } from '../../components/Button';
 import { PageHead } from '../../components/PageHead';
+import { SourceGroupFormDialog, type SourceGroupFormTarget } from '../../features/source-groups/SourceGroupFormDialog';
+import { SourceGroupListCard } from '../../features/source-groups/SourceGroupListCard';
+import { useSourceGroupActions } from '../../features/source-groups/useSourceGroupActions';
+import { MY_LIBRARY } from '../../features/sources/SourceLibraryTabs';
 import { SourceFormDialog, type SourceFormTarget } from '../../features/sources/SourceFormDialog';
 import { SourceListCard } from '../../features/sources/SourceListCard';
 import { useSourceActions } from '../../features/sources/useSourceActions';
 import pageStyles from '../../styles/page.module.css';
 
+/** Câu giới thiệu dưới tên trang, theo thẻ đang mở (như bản mẫu). */
+const LIBRARY_LEAD = {
+  sources: 'Bấm vào một nguồn để xem nội dung và tệp gốc.',
+  groups: 'Tổ hợp gom các nguồn cùng một việc, vd các tệp của một buổi họp. Một nguồn có thể nằm trong nhiều tổ hợp.',
+} as const;
+
 /**
  * Trang Nguồn của tôi.
- * @returns  đầu trang, khung Danh sách nguồn, hộp Thêm nguồn
+ * @param tab  thẻ đang mở: Nguồn / Tổ hợp nguồn
+ * @returns    đầu trang, thẻ Dung lượng nguồn, khung danh sách, hộp Thêm nguồn / Thêm tổ hợp
  */
-export function MySourcesPage() {
-  const [form, setForm] = useState<SourceFormTarget | null>(null);
-  const { scheduleCreate } = useSourceActions();
+export function MySourcesPage({ tab }: { tab: 'sources' | 'groups' }) {
+  const [sourceForm, setSourceForm] = useState<SourceFormTarget | null>(null);
+  const [groupForm, setGroupForm] = useState<SourceGroupFormTarget | null>(null);
+  const sourceActions = useSourceActions();
+  const groupActions = useSourceGroupActions();
   return (
     <div className={pageStyles.page}>
-      <PageHead title={PAGE_LABEL.mySources} lead="Nguồn ở các nhóm bạn được xem Kho nguồn. Bấm vào một nguồn để xem nội dung và tệp gốc." />
-      <SourceListCard
-        tableId="sources.mine"
-        source={MY_SOURCES_SOURCE}
-        storagePath={ENDPOINTS.sources.mineStorage}
-        viewTeamId={null}
-        backTo={{ label: PAGE_LABEL.mySources, path: PAGE_PATH.mySources }}
-        addButton={
-          <Button variant="primary" onClick={() => setForm({ kind: 'add', teamId: null })}>
-            + Thêm nguồn
-          </Button>
-        }
+      <PageHead title={PAGE_LABEL.mySources} lead={tab === 'sources' ? `Nguồn ở các nhóm bạn được xem Kho nguồn. ${LIBRARY_LEAD.sources}` : LIBRARY_LEAD.groups} />
+      {tab === 'sources' ? (
+        <SourceListCard
+          library={MY_LIBRARY}
+          addButton={
+            <Button variant="primary" onClick={() => setSourceForm({ kind: 'add', teamId: null })}>
+              + Thêm nguồn
+            </Button>
+          }
+        />
+      ) : (
+        <SourceGroupListCard
+          library={MY_LIBRARY}
+          addButton={
+            <Button variant="primary" onClick={() => setGroupForm({ kind: 'add', teamId: null })}>
+              + Thêm tổ hợp
+            </Button>
+          }
+        />
+      )}
+      <SourceFormDialog
+        target={sourceForm}
+        onClose={() => setSourceForm(null)}
+        onSubmit={(sourceInput, placement, file) => sourceActions.scheduleCreate({ ...sourceInput, ...placement }, file!)}
       />
-      <SourceFormDialog target={form} onClose={() => setForm(null)} onSubmit={(sourceInput, placement, file) => scheduleCreate({ ...sourceInput, ...placement }, file!)} />
+      <SourceGroupFormDialog target={groupForm} onClose={() => setGroupForm(null)} onSubmit={groupActions.scheduleCreate} />
     </div>
   );
 }

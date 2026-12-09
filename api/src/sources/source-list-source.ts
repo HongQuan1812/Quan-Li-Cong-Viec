@@ -1,6 +1,6 @@
 /* Danh sách nguồn đọc thẳng từ database (cột theo SOURCE_LIST_QUERY_FIELDS của shared): Kho nguồn của một nhóm, Nguồn của tôi (mọi nhóm mình vào được Kho nguồn);
    gồm cả nguồn nhóm khác chia sẻ cho các nhóm đó.
-   Tìm cả trong nội dung tóm tắt (sources() của bản mẫu tìm theo tên, nội dung, chủ thể, người tạo).
+   Tìm cả trong nội dung tóm tắt (sources() của bản mẫu tìm theo tên, nội dung, chủ thể, người tạo, tổ hợp).
    Cột Tệp gốc lọc theo Mất tệp đã ghi ở FileObject (FilesService.checkMissing chạy trước khi hỏi danh sách). */
 import {
   SOURCE_EXTRACT_LABEL,
@@ -42,13 +42,37 @@ const sharedToSql = (teamIds: readonly string[]) =>
   Prisma.sql`EXISTS (SELECT 1 FROM "SourceShare" sh WHERE sh."sourceId" = s.id AND sh."teamId" IN (${Prisma.join(teamIds)}))`;
 
 /**
- * Tên nhóm sở hữu như ô Thuộc nhóm: nhóm cá nhân của mình "Cá nhân", của người khác "Cá nhân của <tên>".
- * @param viewerId  người xem
- * @returns         biểu thức SQL
+ * Tên các tổ hợp chứa nguồn mà các nhóm của danh sách dùng được (tổ hợp của nhóm, hoặc nhóm khác chia sẻ cho).
+ * @param teamIds  các nhóm của danh sách
+ * @returns        biểu thức SQL; không có tổ hợp: NULL
  */
-const ownerTeamNameSql = (viewerId: string) =>
+const groupTitlesSql = (teamIds: readonly string[]) =>
+  teamIds.length
+    ? Prisma.sql`(SELECT string_agg(g.title, ' · ' ORDER BY g."createdAt") FROM "SourceGroupItem" gi JOIN "SourceGroup" g ON g.id = gi."groupId"
+        WHERE gi."sourceId" = s.id AND (g."teamId" IN (${Prisma.join(teamIds)})
+          OR EXISTS (SELECT 1 FROM "SourceGroupShare" gs WHERE gs."groupId" = g.id AND gs."teamId" IN (${Prisma.join(teamIds)}))))`
+    : Prisma.sql`NULL::text`;
+
+/**
+ * Tên nhóm sở hữu như ô Thuộc nhóm: nhóm cá nhân của mình "Cá nhân", của người khác "Cá nhân của <tên>". Dùng cho nguồn, tổ hợp.
+ * @param viewerId    người xem
+ * @param teamIdSql   cột nhóm sở hữu, vd s."teamId"
+ * @returns           biểu thức SQL
+ */
+export const ownerTeamNameSql = (viewerId: string, teamIdSql: Prisma.Sql) =>
   Prisma.sql`(SELECT CASE WHEN NOT tm.personal THEN tm.name WHEN tm.id = ${personalTeamId(viewerId)} THEN ${SOURCE_MESSAGES.personalTeam}::text
-    ELSE ${SOURCE_MESSAGES.personalTeamOf('')}::text || ${userNameSql(Prisma.sql`tm."ownerId"`)} END FROM "Team" tm WHERE tm.id = s."teamId")`;
+    ELSE ${SOURCE_MESSAGES.personalTeamOf('')}::text || ${userNameSql(Prisma.sql`tm."ownerId"`)} END FROM "Team" tm WHERE tm.id = ${teamIdSql})`;
+
+/**
+ * Lựa chọn lọc cột Nhóm của Nguồn của tôi: các nhóm của danh sách, nhóm cá nhân trước.
+ * @param teamIds  các nhóm của danh sách
+ * @returns        câu truy vấn value, label; không có nhóm: undefined
+ */
+export const teamOptionsSql = (teamIds: readonly string[]) =>
+  teamIds.length
+    ? Prisma.sql`SELECT tm.id AS value, CASE WHEN tm.personal THEN ${SOURCE_MESSAGES.personalTeam}::text ELSE tm.name END AS label
+        FROM "Team" tm WHERE tm.id IN (${Prisma.join(teamIds)}) ORDER BY tm.personal DESC, tm.name`
+    : undefined;
 
 /**
  * Nguồn danh sách nguồn.
@@ -84,6 +108,8 @@ export function sourceListSource(teamIds: readonly string[], viewTeamId: string 
     },
     { key: 'createdBy', type: 'select', value: Prisma.sql`s."createdById"`, label: userNameSql(Prisma.sql`s."createdById"`), optionsFromData: true },
     { key: 'createdAt', type: 'datetime', value: vietnamTimeSql(Prisma.sql`s."createdAt"`) },
+    // Tổ hợp chứa nguồn: chỉ để tìm, lọc
+    { key: 'group', type: 'text', value: groupTitlesSql(teamIds) },
   ];
   if (viewTeamId === null) {
     // Nhóm: ghi nhóm sở hữu; lọc theo một nhóm khớp cả nhóm sở hữu lẫn nhóm được chia sẻ, lựa chọn là các nhóm của danh sách
@@ -91,12 +117,9 @@ export function sourceListSource(teamIds: readonly string[], viewTeamId: string 
       key: 'team',
       type: 'select',
       value: Prisma.sql`s."teamId"`,
-      label: ownerTeamNameSql(viewerId),
+      label: ownerTeamNameSql(viewerId, Prisma.sql`s."teamId"`),
       hasValue: (teamId) => Prisma.sql`(s."teamId" = ${teamId} OR ${sharedToSql([teamId])})`,
-      options: teamIds.length
-        ? Prisma.sql`SELECT tm.id AS value, CASE WHEN tm.personal THEN ${SOURCE_MESSAGES.personalTeam}::text ELSE tm.name END AS label
-            FROM "Team" tm WHERE tm.id IN (${Prisma.join(teamIds)}) ORDER BY tm.personal DESC, tm.name`
-        : undefined,
+      options: teamOptionsSql(teamIds),
     });
   } else {
     // Thuộc: Của nhóm / Nhóm khác chia sẻ (chỉ để lọc)

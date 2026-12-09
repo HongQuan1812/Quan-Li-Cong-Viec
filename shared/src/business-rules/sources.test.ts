@@ -50,9 +50,20 @@ describe('sourceStorageOf, formatStorageSize', () => {
       { type: 'text', size: 1000, missing: false },
       { type: 'text', size: 500, missing: true },
       { type: 'audio', size: 2000, missing: false },
-    ]);
+    ], { groupCount: 0, files: [] });
     expect(storage.types).toEqual({ text: { sources: 2, size: 1000 }, audio: { sources: 1, size: 2000 }, image: { sources: 0, size: 0 } });
-    expect(storage).toMatchObject({ size: 3000, sourceCount: 3, fileCount: 3, lostCount: 1 });
+    expect(storage).toMatchObject({ size: 3000, sourceCount: 3, groupCount: 0, fileCount: 3, lostCount: 1, groupFiles: { files: 0, size: 0 } });
+  });
+
+  it('phần Tổ hợp tính tệp riêng của tổ hợp, cộng vào tổng, số tệp, số tệp mất', () => {
+    const storage = sourceStorageOf([{ type: 'text', size: 1000, missing: false }], {
+      groupCount: 2,
+      files: [
+        { size: 300, missing: false },
+        { size: 700, missing: true },
+      ],
+    });
+    expect(storage).toMatchObject({ size: 1300, sourceCount: 1, groupCount: 2, fileCount: 3, lostCount: 1, groupFiles: { files: 2, size: 300 } });
   });
 
   it('dung lượng: 0 KB, MB, GB', () => {

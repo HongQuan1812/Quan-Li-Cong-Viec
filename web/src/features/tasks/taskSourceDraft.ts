@@ -2,14 +2,12 @@
    đổi ra danh sách nguồn, đoạn trích gửi lên máy chủ.
    Nguồn mới thêm trong form lưu cùng lúc với việc (thêm việc: ngay khi bấm Thêm; sửa việc: hết 10 giây hoàn tác), hủy form việc thì không thêm.
    Đoạn trích nháp lưu ngay sau khi lưu việc; chỉ giữ đoạn thuộc tệp gốc của các nguồn việc sẽ gắn. */
-import type { Cite, CreateSourceRequest, SourceDetail, TaskCiteInput } from '@qlcv/shared';
+import type { Cite, SourceDetail, TaskCiteInput } from '@qlcv/shared';
+import type { NewSourceDraft } from '../sources/SourceFormDialog';
 import { DRAFT_CITE_PREFIX } from '../file-preview/useCitePreview';
 
-/** Nguồn thêm trong form việc, chưa lưu: các ô của hộp Thêm nguồn (Thuộc nhóm: nhóm của việc), tệp gốc. */
-export interface NewTaskSource {
-  sourceInput: CreateSourceRequest;
-  file: File;
-}
+/** Nguồn thêm trong form việc, chưa lưu (Thuộc nhóm: nhóm của việc). */
+export type NewTaskSource = NewSourceDraft;
 
 /** Giá trị của lựa chọn "nguồn mới" ở ô Nguồn. */
 export const NEW_SOURCE_ID = '_new';

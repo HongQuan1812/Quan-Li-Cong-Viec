@@ -5,6 +5,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
   SEED_PROFILES,
+  SEED_SOURCE_GROUPS,
   SEED_SOURCES,
   SEED_TASKS,
   SEED_TEAMS,
@@ -38,6 +39,7 @@ const prisma = new PrismaClient({ adapter: createDatabaseAdapter(process.env.DAT
 try {
   // Xóa sạch: nhóm trước (nhóm giữ người tạo, chủ nhóm), rồi người dùng (phiên đăng nhập, hồ sơ xóa theo)
   await prisma.taskSource.deleteMany();
+  await prisma.task.updateMany({ where: { groupId: { not: null } }, data: { groupId: null } });
   await prisma.team.deleteMany();
   await prisma.user.deleteMany();
   await prisma.fileObject.deleteMany();
@@ -233,6 +235,34 @@ try {
     });
   }
 
+  // Tổ hợp mẫu: nguồn đưa vào lúc tạo tổ hợp, bởi người tạo; tệp riêng tf1 của g4 đã mất (không ghi lên ổ đĩa)
+  for (const seedGroup of SEED_SOURCE_GROUPS) {
+    const createdAt = fromVietnamTime(seedGroup.createdAt);
+    await prisma.sourceGroup.create({
+      data: {
+        id: seedGroup.id,
+        team: { connect: { id: seedGroup.teamId } },
+        title: seedGroup.title,
+        description: plainTextToRichText(seedGroup.description),
+        createdBy: { connect: { id: seedGroup.createdBy } },
+        createdAt,
+        items: { create: seedGroup.sources.map((sourceId, position) => ({ sourceId, position, addedAt: createdAt, addedById: seedGroup.createdBy })) },
+        files: {
+          create: (seedGroup.files ?? []).map((file, position) => ({
+            position,
+            addedAt: createdAt,
+            addedBy: { connect: { id: seedGroup.createdBy } },
+            file: { create: { id: file.id, name: file.name, sizeBytes: file.size ?? 0, storagePath: `seed/${file.id}.${fileExtension(file.name)}`, sha256: '', uploadedAt: createdAt } },
+          })),
+        },
+      },
+    });
+  }
+  // Việc thuộc tổ hợp: chọn tổ hợp lúc thêm việc, bởi người thêm việc
+  for (const seedTask of SEED_TASKS.filter((one) => one.group)) {
+    await prisma.task.update({ where: { id: seedTask.id }, data: { groupId: seedTask.group, groupLinkedAt: moment(seedTask.createdAt)!, groupLinkedById: seedTask.createdBy } });
+  }
+
   // Nguồn gắn với việc: gắn lúc thêm việc, người gắn là người thêm việc (việc AI đề xuất: không có)
   await prisma.taskSource.createMany({
     data: SEED_TASKS.flatMap((seedTask) =>
@@ -242,7 +272,7 @@ try {
 
   // Việc thêm sau tiếp số sau việc mẫu cuối cùng
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;
-  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc; ${SEED_SOURCES.length} nguồn.`);
+  console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc; ${SEED_SOURCES.length} nguồn; ${SEED_SOURCE_GROUPS.length} tổ hợp.`);
 } finally {
   await prisma.$disconnect();
 }

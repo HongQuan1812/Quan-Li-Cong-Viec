@@ -26,7 +26,7 @@ import {
 import { ApiException } from '../common/api-exception';
 import { countListByField, filterOptionsOf, findListIds, findListPage, sortByIds, type ListCriteria, type ListSource } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
-import { accessByTeamOf, sourceViewFrom } from '../sources/source-access';
+import { accessByTeamOf, sourceViewById } from '../sources/source-access';
 import { countTeamLoads, myTaskListSource, sourceTaskListSource, teamTaskListSource, withCalendarRange, withListGroup } from './task-list-source';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow } from './task-rows';
 
@@ -261,8 +261,7 @@ export class TasksService {
    */
   private async linkedSource(sourceId: string, userId: string) {
     const accessByTeam = await accessByTeamOf(this.prisma, userId);
-    const source = await this.prisma.source.findUnique({ where: { id: sourceId }, select: { teamId: true, shares: { select: { teamId: true } } } });
-    if (!source || !sourceViewFrom(accessByTeam, source.teamId, source.shares.map((share) => share.teamId))) throw new ApiException(404, SOURCE_MESSAGES[404]);
+    if (!(await sourceViewById(this.prisma, sourceId, userId))) throw new ApiException(404, SOURCE_MESSAGES[404]);
     return { source: sourceTaskListSource(sourceId, userId, accessByTeam), accessByTeam };
   }
 

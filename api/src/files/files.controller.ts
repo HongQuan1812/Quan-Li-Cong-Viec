@@ -1,4 +1,4 @@
-/* Nhóm API files: lấy nội dung tệp gốc để xem, tải về (chép từ Cổng xử lí đơn; quyền theo nguồn chứa tệp). */
+/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp để xem, tải về (chép từ Cổng xử lí đơn; quyền theo nguồn / tổ hợp chứa tệp). */
 import { Controller, Get, Param, Res, StreamableFile } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { FILE_ENDPOINTS, FILE_MESSAGES } from '@qlcv/shared';
@@ -7,7 +7,7 @@ import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator'
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import type { User } from '../generated/prisma/client';
-import { sourceViewById } from '../sources/source-access';
+import { groupViewById, sourceViewById } from '../sources/source-access';
 import { contentTypeOf } from './file-content-type';
 import { FilesService } from './files.service';
 
@@ -35,8 +35,11 @@ export class FilesController {
   @RequireLogin()
   @ApiOkResponse({ description: 'Nội dung tệp', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } })
   async content(@CurrentUser() viewer: User, @Param('fileId') fileId: string, @Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
-    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: { source: { select: { id: true } } } });
-    if (!file?.source || !(await sourceViewById(this.prisma, file.source.id, viewer.id))) throw new ApiException(404, FILE_MESSAGES.notFound);
+    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: { source: { select: { id: true } }, groupFile: { select: { groupId: true } } } });
+    const view = file?.source
+      ? await sourceViewById(this.prisma, file.source.id, viewer.id)
+      : file?.groupFile && (await groupViewById(this.prisma, file.groupFile.groupId, viewer.id));
+    if (!file || !view) throw new ApiException(404, FILE_MESSAGES.notFound);
 
     const { content } = await this.filesService.read(file);
     if (!content) throw new ApiException(404, FILE_MESSAGES.missing);

@@ -82,6 +82,33 @@ export function taskPagePath(taskId: number): string {
   return `/viec/${taskId}`;
 }
 
+/** Thẻ Tổ hợp nguồn của Nguồn của tôi (như #tohop của bản mẫu); thẻ Nguồn là PAGE_PATH.mySources. */
+export const MY_SOURCE_GROUPS_PATH = `${PAGE_PATH.mySources}/to-hop`;
+
+/** Đoạn đường dẫn của thẻ Tổ hợp nguồn sau thẻ Kho nguồn của trang nhóm. */
+export const TEAM_SOURCE_GROUPS_SEGMENT = 'to-hop';
+
+/**
+ * Đường dẫn thẻ Tổ hợp nguồn ở Kho nguồn của một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/nhom/t1/nguon/to-hop'
+ */
+export function teamSourceGroupsPagePath(teamId: string): string {
+  return `${teamPagePath(teamId, 'sources')}/${TEAM_SOURCE_GROUPS_SEGMENT}`;
+}
+
+/** Đường dẫn khai báo trong router của trang tổ hợp (như #tohop/g1 của bản mẫu). */
+export const SOURCE_GROUP_ROUTE = '/to-hop/:groupId';
+
+/**
+ * Đường dẫn trang một tổ hợp.
+ * @param groupId  id tổ hợp
+ * @returns        vd '/to-hop/g1'
+ */
+export function sourceGroupPagePath(groupId: string): string {
+  return `/to-hop/${encodeURIComponent(groupId)}`;
+}
+
 /** Đường dẫn khai báo trong router của trang nguồn (như #nguon/s1 của bản mẫu). */
 export const SOURCE_ROUTE = '/nguon/:sourceId';
 

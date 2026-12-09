@@ -32,6 +32,8 @@ export interface SeedTask {
   teamId: string;
   /** các nguồn gắn với việc (id nguồn mẫu; srcs của bản mẫu, việc thuộc tổ hợp: các nguồn của tổ hợp), gắn lúc thêm việc */
   sources?: string[];
+  /** tổ hợp của việc (grp của bản mẫu; id tổ hợp mẫu), chọn lúc thêm việc */
+  group?: string;
   /** đoạn trích (cites của bản mẫu), theo thứ tự; người thêm: người thêm việc (việc AI đề xuất: AI trích), lúc thêm: lúc thêm việc */
   cites?: readonly SeedCite[];
   /** nhóm công việc (key trong workGroups của nhóm, vd 'wg1'); không thuộc nhóm nào: bỏ trống */
@@ -199,6 +201,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 4,
+    group: 'g1',
     sources: ['s1', 's11'],
     cites: [
       { file: 'df1', place: { page: 2 }, text: 'Gửi thông báo đăng ký học phần học kỳ II cho toàn bộ sinh viên.' },
@@ -303,6 +306,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 8,
+    group: 'g1',
     sources: ['s1', 's11'],
     cites: [{ file: 'df2', place: { sheet: 'Phân công', range: 'B4:D4' }, text: 'Hoàn thành báo cáo tình hình học vụ tháng 11 gửi Ban giám hiệu.' }],
     teamId: 't1',
@@ -350,6 +354,7 @@ export const SEED_TASKS: readonly SeedTask[] = [
   },
   {
     id: 10,
+    group: 'g4',
     teamId: 't1',
     title: 'Kiểm tra dữ liệu điểm học kỳ I trước khi công bố',
     content: 'Đối chiếu điểm học kỳ I trên hệ thống với bảng điểm các khoa gửi, báo lại chỗ sai trước khi công bố cho sinh viên.',

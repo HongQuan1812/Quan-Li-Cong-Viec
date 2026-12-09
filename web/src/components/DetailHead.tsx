@@ -5,8 +5,8 @@ import type { ReactNode } from 'react';
 import { useStickyHead } from '../lib/stickyHead';
 import styles from './DetailHead.module.css';
 
-/** Loại trang: màu nhãn để trang nhóm, việc, nguồn không lẫn nhau. */
-export type DetailKind = 'team' | 'task' | 'source';
+/** Loại trang: màu nhãn để trang nhóm, việc, nguồn không lẫn nhau; tổ hợp cùng màu nhóm (kindGrp của bản mẫu). */
+export type DetailKind = 'team' | 'task' | 'source' | 'group';
 
 interface DetailHeadProps {
   kind: DetailKind;

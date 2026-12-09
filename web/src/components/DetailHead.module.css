@@ -2,7 +2,7 @@
 .kindRow{flex-basis:100%;margin-bottom:-10px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .kind{margin:0;width:fit-content;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;border-radius:999px;padding:3px 10px 3px 8px}
 .kind svg{width:14px;height:14px}
-.team{background:var(--accent-soft);color:var(--accent-ink)}
+.team,.group{background:var(--accent-soft);color:var(--accent-ink)}
 .task{background:#EAF6EE;color:#17633A}
 .source{background:#FFF1DC;color:#8A4B00}
 /* giao diện tối: chọn Tối, hoặc theo máy mà máy đang tối (như tokens.css) */

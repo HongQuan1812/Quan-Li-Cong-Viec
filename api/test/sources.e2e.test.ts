@@ -105,11 +105,11 @@ describe('sources', () => {
     expect((await sourcesPage(viewer, teamSourcesPath('t1'), { search: 'tải lên' })).total).toBe(0);
     expect((await sourcesPage(viewer, teamSourcesPath('t1'), { sort: [{ id: 'store', desc: false }] })).total).toBe(13);
 
-    // Thẻ Dung lượng nguồn: tệp mất không tính dung lượng, chỉ đếm
+    // Thẻ Dung lượng nguồn: tệp mất không tính dung lượng, chỉ đếm; tính cả tệp riêng của tổ hợp (g4: tf1 đã mất)
     const storage = SourceStorageResponseSchema.parse((await call(viewer, 'get', teamSourcesStoragePath('t1')).expect(200)).body);
-    expect(storage).toMatchObject({ sourceCount: 13, fileCount: 13, lostCount: 1 });
+    expect(storage).toMatchObject({ sourceCount: 13, groupCount: 4, fileCount: 14, lostCount: 2 });
     expect(storage.types.audio.sources).toBe(5);
-    expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size);
+    expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size + storage.groupFiles.size);
     await call(await loginAs(app, 'u7'), 'get', teamSourcesStoragePath('t2')).expect(403);
 
     // Cộng tác viên (u7): không có quyền nguồn ở t2; người ngoài nhóm: 404

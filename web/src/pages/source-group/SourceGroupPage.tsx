@@ -1,0 +1,219 @@
+/* Trang tổ hợp (#/to-hop/<id>; groupPage của bản mẫu, docs 06 mục Tổ hợp).
+   Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
+   Bên trái: Mô tả · Nguồn trong tổ hợp (bảng như danh sách nguồn: dòng phụ là tên tệp gốc, bấm mở trang nguồn) · Tệp riêng của tổ hợp (bấm mở trình xem tệp).
+   Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
+   Lịch sử (tạo tổ hợp, thêm nguồn, tải lên tệp riêng, gắn vào việc).
+   Chưa có ở đây: Công việc của tổ hợp, + Thêm việc (6g3), trích từ tệp riêng (6g4), Xóa (6h), Trích việc bằng AI (bước 9). */
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { formatDateTime, groupCountTexts, isRichTextEmpty, type SourceGroupDetail } from '@qlcv/shared';
+import { useSourceGroup } from '../../api/sourceGroups';
+import { MY_SOURCE_GROUPS_PATH, PAGE_LABEL, sourceGroupPagePath, sourcePagePath, taskPagePath, teamSourceGroupsPagePath } from '../../app/paths';
+import { BackButton } from '../../components/BackButton';
+import { Button } from '../../components/Button';
+import { DetailHead } from '../../components/DetailHead';
+import { EditIcon } from '../../components/FieldList';
+import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
+import { LoadError, loadErrorMessage } from '../../components/LoadError';
+import { RichTextView } from '../../components/rich-text/RichTextView';
+import { Timeline, type TimelineEvent } from '../../components/Timeline';
+import tableStyles from '../../components/table/table.module.css';
+import { FilePreview, type PreviewFile } from '../../features/file-preview/FilePreview';
+import { FileList, FileRow } from '../../features/files/FileRow';
+import { FolderIcon } from '../../features/source-groups/FolderIcon';
+import { SourceGroupFormDialog } from '../../features/source-groups/SourceGroupFormDialog';
+import { useSourceGroupActions } from '../../features/source-groups/useSourceGroupActions';
+import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
+import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
+import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
+import { SourceRow } from '../../features/sources/SourceListCard';
+import type { BackTarget } from '../../features/tasks/taskBack';
+import { TASK_STATUS_COLOR } from '../../features/tasks/taskStatusColor';
+import pageStyles from '../../styles/page.module.css';
+import styles from '../source/SourcePage.module.css';
+
+/** Tên khung bên phải, cũng là chữ trên nút mở khung. */
+const SIDE_PANEL_TITLE = 'Thông tin tổ hợp';
+
+/** Khóa nhớ ẩn khung, nhớ thu gọn mục (dùng chung mọi tổ hợp). */
+const SIDE_PANEL_STORAGE_KEY = 'groupPanel.hidden';
+const GENERAL_STORAGE_KEY = 'groupPanel.general.collapsed';
+const SHARE_STORAGE_KEY = 'groupPanel.share.collapsed';
+const HISTORY_STORAGE_KEY = 'groupPanel.history.collapsed';
+
+/**
+ * Trang để quay về: trang vừa rời (danh sách gửi theo đường dẫn); mở thẳng đường dẫn thì Tổ hợp nguồn ở Kho nguồn của nhóm sở hữu
+ * (tổ hợp cá nhân, tổ hợp chỉ thấy qua nhóm được chia sẻ: Nguồn của tôi).
+ * @param group  tổ hợp (chưa tải xong: null)
+ * @returns      trang để quay về
+ */
+function useGroupBackTarget(group: SourceGroupDetail | null): BackTarget {
+  const state = useLocation().state as { backTo?: BackTarget } | null;
+  if (state?.backTo) return state.backTo;
+  if (group && !group.team.personal && !group.viaShare) return { label: 'Kho nguồn', path: teamSourceGroupsPagePath(group.team.id) };
+  return { label: PAGE_LABEL.mySources, path: MY_SOURCE_GROUPS_PATH };
+}
+
+/**
+ * Trang tổ hợp: tải tổ hợp, vẽ trang.
+ * @returns  trang tổ hợp, hoặc báo lỗi (không có, không xem được)
+ */
+export function SourceGroupPage() {
+  const groupId = useParams().groupId ?? '';
+  const navigate = useNavigate();
+  const groupQuery = useSourceGroup(groupId);
+  const backTarget = useGroupBackTarget(groupQuery.data ?? null);
+  const backButton = <BackButton label={backTarget.label} onClick={() => navigate(backTarget.path)} />;
+  const loadError = loadErrorMessage(groupQuery);
+
+  if (!groupQuery.data) {
+    return (
+      <div className={pageStyles.page}>
+        {backButton}
+        {loadError ? <LoadError message={loadError} /> : <p className={styles.muted}>Đang tải tổ hợp…</p>}
+      </div>
+    );
+  }
+  return <GroupLoaded group={groupQuery.data} backButton={backButton} />;
+}
+
+/**
+ * Trang tổ hợp khi đã tải xong.
+ * @param group       tổ hợp
+ * @param backButton  nút ‹ Quay lại
+ * @returns           khung trang
+ */
+function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButton: ReactNode }) {
+  const navigate = useNavigate();
+  const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
+  const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [previewing, setPreviewing] = useState<PreviewFile | null>(null);
+  const { scheduleSave, scheduleShare } = useSourceGroupActions();
+  const counts = groupCountTexts(group);
+
+  const generalRows: [string, ReactNode][] = [
+    ['Trích việc', <SourceExtractPill status={group.extract} />],
+    ['Số nguồn', counts.sources],
+    ['Số tệp riêng', counts.files],
+    ['Số công việc', String(group.taskCount)],
+    ['Người tạo', group.createdBy?.name ?? '—'],
+    ['Ngày tạo', formatDateTime(group.createdAt)],
+  ];
+
+  const headActions = (
+    <>
+      <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
+      {group.canEdit && (
+        <Button onClick={() => setEditing(true)}>
+          <EditIcon size={16} />
+          Sửa
+        </Button>
+      )}
+    </>
+  );
+
+  return (
+    <div className={pageStyles.page}>
+      {backButton}
+      <DetailHead kind="group" icon={<FolderIcon size={14} />} label="Tổ hợp nguồn" title={group.title} actions={headActions} />
+
+      <InfoPanelColumns panel={sidePanel}>
+        <div className={styles.main}>
+          <section className={styles.section}>
+            <h2>Mô tả</h2>
+            {isRichTextEmpty(group.description) ? <p className={styles.muted}>Chưa có mô tả.</p> : <RichTextView value={group.description} />}
+          </section>
+          <section className={styles.section}>
+            <h2>Nguồn trong tổ hợp</h2>
+            {group.sources.length ? (
+              <div className={tableStyles.tableWrap}>
+                <table className={tableStyles.table}>
+                  <thead>
+                    <tr>
+                      <th>Tên nguồn</th>
+                      <th>Loại</th>
+                      <th>Tệp gốc</th>
+                      <th>Ban hành</th>
+                      <th>Trích việc</th>
+                      <th>
+                        <span className="sr-only">Mở</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.sources.map((source) => (
+                      <SourceRow
+                        key={source.id}
+                        source={source}
+                        viewTeamId={group.team.id}
+                        inGroup
+                        onOpen={() => navigate(sourcePagePath(source.id), { state: { backTo: { label: 'Tổ hợp', path: sourceGroupPagePath(group.id) } } })}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className={styles.muted}>Chưa có nguồn nào. Bấm Sửa để thêm nguồn.</p>
+            )}
+          </section>
+          <section className={styles.section}>
+            <h2>Tệp riêng của tổ hợp</h2>
+            {group.files.length ? (
+              <FileList label="Tệp riêng của tổ hợp">
+                {group.files.map((file) => (
+                  <FileRow key={file.id} file={file} onOpen={() => setPreviewing(file)} />
+                ))}
+              </FileList>
+            ) : (
+              <p className={styles.muted}>Chưa có tệp riêng. Bấm Sửa để tải tệp lên.</p>
+            )}
+          </section>
+        </div>
+
+        <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
+          <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
+          <OwnerShareSection item={group} noun="tổ hợp" storageKey={SHARE_STORAGE_KEY} onShare={() => setSharing(true)} />
+          <PanelSection title="Lịch sử" count={group.history.length} storageKey={HISTORY_STORAGE_KEY}>
+            <Timeline events={historyEvents(group)} />
+          </PanelSection>
+        </InfoPanel>
+      </InfoPanelColumns>
+
+      <SourceGroupFormDialog target={editing ? { kind: 'edit', group } : null} onClose={() => setEditing(false)} onSubmit={(result) => scheduleSave(group.id, result)} />
+      <FilePreview file={previewing} onClose={() => setPreviewing(null)} />
+      <ShareSourceDialog item={sharing ? group : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(group.id, group.title, teamIds)} />
+    </div>
+  );
+}
+
+/**
+ * Các mốc Lịch sử của tổ hợp: tạo tổ hợp (chấm màu nhấn), thêm nguồn (liên kết sang nguồn), tải lên tệp riêng, gắn vào việc (liên kết sang việc, chấm màu trạng thái hiện của việc).
+ * @param group  tổ hợp
+ * @returns      mốc cho Timeline, cũ nhất trước
+ */
+function historyEvents(group: SourceGroupDetail): TimelineEvent[] {
+  return group.history.map((event) => ({
+    what:
+      event.kind === 'link' && event.task ? (
+        <>
+          Gắn vào việc{' '}
+          <Link to={taskPagePath(event.task.id)}>
+            #{event.task.id} {event.task.title}
+          </Link>
+        </>
+      ) : event.kind === 'addSource' && event.source ? (
+        <>
+          Thêm nguồn <Link to={sourcePagePath(event.source.id)}>{event.source.title}</Link>
+        </>
+      ) : event.kind === 'addFiles' ? (
+        `Tải lên ${event.fileCount} tệp riêng`
+      ) : (
+        'Tạo tổ hợp'
+      ),
+    who: event.ai ? 'AI' : (event.by?.name ?? '—'),
+    at: event.at,
+    color: event.task ? TASK_STATUS_COLOR[event.task.status] : event.kind === 'create' ? 'var(--accent)' : undefined,
+  }));
+}

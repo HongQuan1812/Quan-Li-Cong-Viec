@@ -5,7 +5,7 @@
 
 export const FILE_ENDPOINTS = {
   /** GET → nội dung tệp (không phải JSON): Content-Type theo đuôi tệp, tên tệp trong Content-Disposition.
-      Xem được khi xem được nguồn chứa tệp. Không có tệp, không được xem, hoặc mất tệp trên máy chủ: 404 */
+      Xem được khi xem được nguồn chứa tệp gốc, tổ hợp chứa tệp riêng (xem được tổ hợp thì xem được tệp gốc của nguồn trong tổ hợp). Không có tệp, không được xem, hoặc mất tệp trên máy chủ: 404 */
   content: '/files/:fileId',
 } as const;
 

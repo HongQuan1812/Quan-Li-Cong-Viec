@@ -1,0 +1,27 @@
+/* Thẻ tổ hợp, lưới thẻ (theo groups.css của bản mẫu): đầu thẻ, mô tả, khung nguồn, chân thẻ thẳng hàng giữa các thẻ cùng hàng (subgrid). */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;padding:8px 24px 24px}
+.card{display:grid;grid-row:span 4;grid-template-rows:subgrid;gap:14px;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);color:var(--fg);text-decoration:none;min-width:0;transition:border-color .15s,box-shadow .15s}
+.card:hover{border-color:var(--line-2);box-shadow:var(--shadow)}
+.card:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.head{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px;align-items:start}
+.icon{grid-row:1/span 2;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.title{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.head>:last-child{justify-self:start}
+.description{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.sources{list-style:none;margin:0;padding:6px;border-radius:12px;background:var(--surface-2);display:grid;align-content:start;gap:2px}
+.sources li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;font-size:13.5px}
+.sources li>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sources .more{grid-template-columns:1fr;color:var(--muted);font-size:12.5px}
+.sourceIcon{display:grid;place-items:center;color:var(--muted)}
+/* dòng nhóm ngay dưới khung nguồn; dòng cuối thẳng hàng giữa các thẻ dù thẻ có dòng nhóm hay không */
+.bottom{display:grid;align-content:end;gap:10px}
+.owner{font-size:12.5px;color:var(--muted)}
+.shared{color:var(--accent)}
+.foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+/* dòng cuối thẻ: nhãn mất tệp / tệp đã sửa; luôn có (kể cả trống) để chân thẻ thẳng hàng (chừa chỗ nút xóa: 6h) */
+.notes{display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-height:24px;margin-top:-4px;padding-right:32px}
+.empty{padding:28px 24px;color:var(--muted);font-size:13.5px;text-align:center}
+/* đang chờ trang mới: lưới cũ mờ đi, không bấm được (vạch tải ở mép trên: .pageLoading của bảng) */
+.loading .grid{opacity:.5;pointer-events:none;transition:opacity .15s}
+/* điện thoại: lề như đầu khung (SectionHead) */
+@media (max-width:620px){.grid{padding:8px 16px 20px}}

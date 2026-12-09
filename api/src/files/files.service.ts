@@ -49,6 +49,25 @@ export class FilesService {
   }
 
   /**
+   * Ghi các tệp mới rồi ghi phần còn lại trong một giao dịch; giao dịch không thành thì xóa các tệp vừa ghi trên ổ đĩa.
+   * @param uploads  các tệp mới (có thể rỗng)
+   * @param write    ghi phần còn lại (nguồn, tổ hợp), nhận các dòng tệp vừa ghi theo thứ tự
+   * @returns        giá trị write trả về
+   */
+  async withStored<Result>(uploads: readonly UploadedFile[], write: (transaction: Prisma.TransactionClient, files: FileObject[]) => Promise<Result>): Promise<Result> {
+    const stored: FileObject[] = [];
+    try {
+      return await this.prisma.$transaction(async (transaction) => {
+        for (const upload of uploads) stored.push(await this.create(transaction, upload));
+        return write(transaction, stored);
+      });
+    } catch (error) {
+      await Promise.all(stored.map((file) => this.removeStored(file)));
+      throw error;
+    }
+  }
+
+  /**
    * Xóa tệp khỏi ổ đĩa (dòng tệp đã xóa, hoặc giao dịch ghi tệp không thành).
    * @param file  dòng tệp
    */

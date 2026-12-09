@@ -27,6 +27,34 @@ export function FileList({ label, children }: { label: string; children: ReactNo
   );
 }
 
+/** Lí do khi di chuột lên nhãn Mất tệp / Tệp đã sửa của một tệp tải lên. */
+const LOST_REASON = 'Không còn tệp trên máy chủ.';
+const editedReason = (changedAt: string) => `Tệp đã sửa trên máy chủ lúc ${formatDateTime(changedAt)}, sau khi thêm. Đoạn trích có thể lệch.`;
+
+/**
+ * Nhãn tình trạng tệp: Mất tệp đỏ, Tệp đã sửa vàng (lostBadge, editedBadge của bản mẫu).
+ * @param kind      mất / đã sửa
+ * @param children  chữ, vd "Mất tệp", "Mất 1 tệp riêng, 2 nguồn mất tệp"
+ * @param title     lí do khi di chuột
+ * @returns         <span>
+ */
+export function FileStateLabel({ kind, children, title }: { kind: 'lost' | 'edited'; children: ReactNode; title: string }) {
+  return (
+    <span className={styles[kind]} title={title}>
+      {children}
+    </span>
+  );
+}
+
+/**
+ * Lí do khi di chuột lên nhãn của một tệp.
+ * @param file  tệp mất / đã sửa
+ * @returns     câu lí do
+ */
+export function fileStateReason(file: Pick<FileRowFile, 'missing' | 'changedAt'>): string {
+  return file.missing || !file.changedAt ? LOST_REASON : editedReason(file.changedAt);
+}
+
 /**
  * Nhãn Mất tệp (đỏ) hoặc Tệp đã sửa (vàng) của tệp tải lên; bình thường: không có.
  * @param file  tệp
@@ -35,16 +63,16 @@ export function FileList({ label, children }: { label: string; children: ReactNo
 export function FileStateBadge({ file }: { file: Pick<FileRowFile, 'missing' | 'changedAt'> }) {
   if (file.missing) {
     return (
-      <span className={styles.lost} title="Không còn tệp trên máy chủ.">
+      <FileStateLabel kind="lost" title={LOST_REASON}>
         Mất tệp
-      </span>
+      </FileStateLabel>
     );
   }
   if (file.changedAt) {
     return (
-      <span className={styles.edited} title={`Tệp đã sửa trên máy chủ lúc ${formatDateTime(file.changedAt)}, sau khi thêm. Đoạn trích có thể lệch.`}>
+      <FileStateLabel kind="edited" title={editedReason(file.changedAt)}>
         Tệp đã sửa
-      </span>
+      </FileStateLabel>
     );
   }
   return null;

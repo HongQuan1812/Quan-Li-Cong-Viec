@@ -226,6 +226,17 @@ Gom nhiều nguồn cùng một việc, vd "Giao ban phòng tuần 48" = kết l
 
 Việc thuộc tổ hợp (`grp`) thì nguồn của việc là mọi nguồn của tổ hợp. Tệp riêng của tổ hợp cũng trích dẫn được (coi như nguồn ảo `gf:<tổ hợp>:<tệp>`).
 
+- **Quyền** như nguồn: xem khi có một trong ba quyền nguồn ở nhóm sở hữu hoặc một nhóm được chia sẻ; thêm, sửa cần `editSources`, chia sẻ cần `shareSources` ở nhóm sở hữu. Nhóm được chia sẻ chỉ xem, gắn vào việc, trích.
+- **Xem được tổ hợp thì xem được mọi nguồn trong tổ hợp** (trang nguồn, tệp gốc), kể cả nguồn không chia sẻ cho nhóm mình; nguồn đó không hiện ở Kho nguồn của nhóm mình (khác bản mẫu: bản mẫu không nói).
+- Ô Nguồn của form tổ hợp: nguồn của nhóm sở hữu và nhóm khác chia sẻ cho (Cá nhân: Nguồn của tôi). Sửa tổ hợp: nguồn đang có mà nay không còn trong danh sách (nhóm thôi được chia sẻ) vẫn giữ được.
+- Sửa nguồn của tổ hợp thì mọi việc thuộc tổ hợp đổi nguồn theo (gắn thêm nguồn mới, bỏ nguồn đã bỏ khỏi tổ hợp).
+- Tệp riêng: cùng định dạng, cỡ tối đa như tệp gốc; Mất tệp / Tệp đã sửa như tệp gốc. Sửa tổ hợp: bỏ tệp riêng thì xóa tệp đó, thêm tệp mới vào cuối danh sách.
+- **Trích việc**: *Đã trích việc* khi có ít nhất một việc mình xem được thuộc tổ hợp.
+- **Lịch sử** của tổ hợp, cũ nhất trước: Tạo tổ hợp · Thêm nguồn <tên> (lúc, người đưa nguồn vào tổ hợp) · Tải lên N tệp riêng (mỗi lần lưu một dòng) · Gắn vào việc (việc mình xem được thuộc tổ hợp).
+- Trang nguồn: mục **Tổ hợp** ở khung bên phải liệt kê các tổ hợp mình xem được chứa nguồn (tên bấm được, số nguồn); Lịch sử thêm dòng **Đưa vào tổ hợp** <tên> (lúc, người đưa vào).
+
+**Thẻ tổ hợp** (Kho nguồn, Nguồn của tôi, thẻ **Tổ hợp nguồn** cạnh thẻ **Nguồn**): biểu tượng, tên, trạng thái trích việc; mô tả (chữ thường); tối đa 3 nguồn (biểu tượng loại, tên), còn lại "và N nguồn khác", chưa có: "Chưa có nguồn nào"; dòng phụ nhóm như dòng nguồn ("Nhóm A chia sẻ" / Nguồn của tôi: nhóm sở hữu, nhóm được chia sẻ); chân thẻ "N nguồn · K tệp riêng · người tạo", ngày tạo; nhãn Mất tệp / Tệp đã sửa (bảng Mất tệp, tệp đã sửa ở trên). Tìm theo tên tổ hợp, mô tả, tên nguồn, người tạo; lọc Trích việc, Tệp riêng (Có tệp riêng · Không có tệp riêng · Mất tệp riêng · Tệp riêng đã sửa), Người tạo, Ngày tạo, Thuộc (Kho nguồn) / Nhóm (Nguồn của tôi); mặc định mới tạo trước; 12 thẻ một trang.
+
 ## Danh sách nguồn
 
 Cột **Loại**: nhãn loại nguồn (Văn bản / Ghi âm / Hình ảnh), dòng dưới ghi **đuôi tệp** của tệp gốc, in hoa, giữ nguyên đuôi (PDF, DOCX, DOC, XLSX, MP3, M4A, PNG, JPG…), như nhãn đuôi trên dòng tệp. Tìm được theo đuôi tệp.

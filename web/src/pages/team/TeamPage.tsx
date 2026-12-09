@@ -144,6 +144,8 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
     label: TAB_LABEL[tab],
     to: teamPagePath(team.id, tab),
     count: tab === 'members' && team.reviewCount > 0 ? team.reviewCount : undefined,
+    // Kho nguồn sáng cả ở thẻ Tổ hợp nguồn (/nguon/to-hop)
+    end: tab !== 'sources',
   }));
 
   // Nút ở đầu trang: Thông tin nhóm (khi khung ẩn) · Rời nhóm (chưa xin rời) · Sửa (Quản lí nhóm) · Xóa (chủ nhóm)

@@ -197,7 +197,7 @@ function SourcePicker({ pick, teamId, taskTitle, taskId, current = [], draft, on
       </ChoiceList>
 
       <SourceFormDialog
-        target={adding ? { kind: 'add', teamId, fromTask: { teamName, title: query.trim() || SOURCE_MESSAGES.fromTaskTitle(taskTitle.trim()) } } : null}
+        target={adding ? { kind: 'add', teamId, locked: { teamName, hint: SOURCE_MESSAGES.fromTaskHint, title: query.trim() || SOURCE_MESSAGES.fromTaskTitle(taskTitle.trim()) } } : null}
         onClose={() => setAdding(false)}
         onSubmit={(sourceInput, placement, file) => {
           onChange({ ...draft, picked: NEW_SOURCE_ID, newSource: { sourceInput: { ...sourceInput, ...placement }, file: file! } });
