@@ -1,7 +1,7 @@
 /* Trang nguồn (#/nguon/<id>; sourcePage của bản mẫu, docs 06 mục Trang nguồn).
    Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa, Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc gắn,
    chờ 10 giây hoàn tác, xóa xong thì về trang trước).
-   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa; Mất tệp thì nút Thay tệp mở form sửa),
+   Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa),
    Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
    Trình Preview mở từ đây có ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn nguồn, kèm đoạn vừa chọn (đoạn trích nháp);
    thêm xong hay đóng form đều về lại Trình Preview.
@@ -47,7 +47,6 @@ import { useTaskListView } from '../../features/tasks/useTaskListView';
 import pageStyles from '../../styles/page.module.css';
 import styles from './SourcePage.module.css';
 import { uploadOf } from '../../features/sources/newSourceFile';
-import taskStyles from '../task/TaskPage.module.css';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
 const SIDE_PANEL_TITLE = 'Thông tin nguồn';
@@ -169,10 +168,7 @@ function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; 
             {isRichTextEmpty(source.summary) ? <p className={styles.muted}>Chưa có tóm tắt.</p> : <RichTextView value={source.summary} />}
           </section>
           <section className={styles.section}>
-            <div className={taskStyles.sectionHeadRow}>
-              <h2>Tệp gốc</h2>
-              {source.file.missing && source.canEdit && <Button onClick={() => setEditing(true)}>Thay tệp</Button>}
-            </div>
+            <h2>Tệp gốc</h2>
             <FileList label="Tệp gốc">
               <FileRow file={source.file} onOpen={() => openPreview({})} />
             </FileList>

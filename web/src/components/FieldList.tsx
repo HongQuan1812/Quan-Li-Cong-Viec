@@ -94,7 +94,7 @@ export function FieldRow({ kind, title, sub, side, locked = false, className = '
 /**
  * Nút tròn chỉ có biểu tượng (sửa, xóa).
  * @param label     chữ cho trình đọc màn hình, cũng hiện khi rê chuột
- * @param danger    nút xóa, bỏ, ngắt (đỏ, rê chuột nền đỏ nhạt)
+ * @param danger    nút xóa (rê chuột thì đỏ)
  * @param onClick   bấm
  * @param disabled  khóa
  * @param children  biểu tượng
