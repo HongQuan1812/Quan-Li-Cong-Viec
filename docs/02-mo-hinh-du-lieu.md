@@ -173,6 +173,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `DriveAccount` (user, mã tài khoản Google `sub`, email, refresh token mã hóa) | `db.drive` (`{userId: [email]}`) | Mỗi người **nhiều** tài khoản Google đã kết nối, mỗi tài khoản một dòng; khóa user + `sub` ([10](10-ban-mau-va-ban-that.md), mục Bảo mật) |
 | `NotifySetting` (user, nhắc trước, loại tin × kênh JSONB, giờ yên lặng, gom tin) | `db.notify` | Mỗi người một dòng, chỉ tạo khi đổi lần đầu; chưa có dòng thì dùng mặc định ([12](12-thong-bao.md)). Xóa tài khoản thì xóa theo |
 | `PushSubscription` (user, endpoint, khóa p256dh, auth, trình duyệt, lần cuối dùng) | | Mỗi thiết bị (trình duyệt) bật thông báo một dòng, `endpoint` không trùng: máy đổi người đăng nhập thì dòng chuyển sang người mới. Đăng xuất thì xóa dòng của máy đó; dịch vụ thông báo báo hết hạn (404 / 410) thì xóa ([12](12-thong-bao.md)). Xóa tài khoản thì xóa theo |
+| `Notification` (user, loại tin, việc / tin / nhóm, nội dung thông báo, tình trạng chờ gửi / đã gửi / đã bỏ, lúc gửi) | | Tin gửi theo sự việc: mỗi sự việc, mỗi người nhận một dòng; lúc gửi kiểm lại người nhận còn thấy việc / tin ([12](12-thong-bao.md), mục Gửi tin). Xóa việc, tin, nhóm, tài khoản thì xóa theo; tin đã gửi / đã bỏ xóa sau 30 ngày |
 | `TaskEvent` (task, kind, by, at) | | Lịch sử việc: mỗi thao tác một dòng ([04](04-cong-viec.md), mục Lịch sử việc). Bản mẫu dựng từ các mốc thời gian |
 
 ## Cấu hình thông báo (`db.notify`)

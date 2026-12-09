@@ -68,6 +68,30 @@ Bảng loại tin × kênh, mỗi ô một ô tích. Chỉ tin **có mốc giờ
 | **Giờ yên lặng** | Trong khoảng này không đẩy thông báo lên thiết bị; tin được gom lại gửi khi hết giờ. **Tin quá hạn vẫn gửi.** Chọn Từ, Đến và **Cả ngày thứ Bảy, Chủ nhật** | Bật, 18:00–07:30, cả cuối tuần |
 | **Gom tin** | Nhiều tin trong 10 phút thì gửi một thông báo, VD "3 việc mới được giao cho bạn" | Bật |
 
+## Gửi tin
+
+Máy chủ ghi một tin chờ gửi cho mỗi người nhận khi có sự việc (bảng `Notification`, [02](02-mo-hinh-du-lieu.md)), rồi đẩy lên các thiết bị đã bật của người đó. **Không báo cho chính người làm thao tác.** Người nhận đã tắt loại tin trên thiết bị thì không ghi.
+
+| Sự việc | Ai nhận | Loại tin | Thông báo |
+|---|---|---|---|
+| Thêm việc giao ngay, Duyệt và giao, Chốt người | Người thực hiện, người theo dõi | Được giao việc | "Bạn được giao việc mới" / "Bạn được giao theo dõi việc mới" · tên việc · hạn (mỗi buổi một việc: báo một lần, kèm số buổi) |
+| Thêm việc mở đăng kí | Người theo dõi | Được giao việc | "Bạn được giao theo dõi việc mới" |
+| Thành viên thêm việc (Chờ duyệt) | Người có quyền Duyệt và giao việc của nhóm | Có việc chờ bạn duyệt | "Có việc chờ bạn duyệt" · tên việc · người thêm |
+| Đổi người (hộp Đổi người, Sửa việc kèm người) | Người mới | Được giao việc | như trên |
+| | Người bị bỏ (còn ở nhóm) | Việc bị đổi người hoặc trả lại | "Bạn không còn làm việc này" · tên việc · người đổi |
+| Người rời nhóm (tự rời, được duyệt rời, bị bỏ): việc về Chờ duyệt | Người có quyền Duyệt và giao việc | Có việc chờ bạn duyệt | "Có việc cần giao lại" · tên việc · người rời |
+| | Người còn lại của việc | Việc bị đổi người hoặc trả lại | "Việc về Chờ duyệt để giao lại" |
+| Báo xong phần việc | Người theo dõi | Người thực hiện báo xong | "<Tên> báo xong phần việc" · tên việc (người cuối: "chờ bạn xác nhận hoàn thành") |
+| Đăng tin | Thành viên nhóm sở hữu, các nhóm được chia sẻ | Tin mới trong nhóm | "Tin mới ở <nhóm>" · người đăng: đầu nội dung |
+
+Bấm thông báo mở trang việc (tin mới: Tin của tôi). Sắp tới hạn, Đã quá hạn, Hạn đăng kí sắp đóng: nhắc định kì (10d).
+
+**Lúc gửi** máy chủ kiểm lại: người nhận còn thấy việc / tin (tin "Bạn không còn làm việc này": còn ở nhóm) và còn bật loại tin; không thì bỏ tin.
+
+- **Giờ yên lặng**: tin chờ (trừ tin quá hạn); hết giờ thì các tin đang chờ gộp thành **một** thông báo.
+- **Gom tin**: đã gửi một thông báo thì các tin tới trong 10 phút sau chờ, hết 10 phút gửi chung một thông báo ("3 việc mới được giao cho bạn"; khác loại: "N thông báo mới"), kể tên tối đa 3 việc / tin. Tắt Gom tin: tin gửi ngay từng cái.
+- Máy chủ kiểm tin đang chờ mỗi phút. Tin đã gửi / đã bỏ xóa sau 30 ngày.
+
 ## Bản mẫu và bản thật
 
 | Bản mẫu | Bản thật |

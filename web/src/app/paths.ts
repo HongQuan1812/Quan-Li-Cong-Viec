@@ -1,5 +1,7 @@
 /* Các trang của ứng dụng: đường dẫn (vd #/viec-cua-toi), tên hiện trên menu, bước của plan.md làm trang đó. */
-import { NOTIFY_PAGE_PATH } from '@qlcv/shared';
+import { MY_NEWS_PAGE_PATH, MY_TASKS_PAGE_PATH, NOTIFY_PAGE_PATH } from '@qlcv/shared';
+
+export { taskPagePath } from '@qlcv/shared';
 
 /** Trang Đăng nhập, nằm ngoài khung ứng dụng. */
 export const LOGIN_PATH = '/dang-nhap';
@@ -18,8 +20,8 @@ export const SETTINGS_PAGES = ['accounts', 'appearance', 'notify'] as const sati
 export const ADMIN_PAGES: readonly Page[] = ['accounts'];
 
 export const PAGE_PATH: Record<Page, string> = {
-  myNews: '/tin-cua-toi',
-  myTasks: '/viec-cua-toi',
+  myNews: MY_NEWS_PAGE_PATH,
+  myTasks: MY_TASKS_PAGE_PATH,
   // Trang của từng nhóm nằm dưới /nhom (teamPagePath), nên mục Nhóm của tôi trên menu sáng khi đang ở trang nhóm
   myTeams: '/nhom',
   mySources: '/nguon-cua-toi',
@@ -76,14 +78,7 @@ export function teamPagePath(teamId: string, tab: TeamTab = 'tasks'): string {
 /** Đường dẫn khai báo trong router của trang việc (như #viec/5 của bản mẫu). */
 export const TASK_ROUTE = '/viec/:taskId';
 
-/**
- * Đường dẫn trang một việc.
- * @param taskId  id việc
- * @returns       vd '/viec/5'
- */
-export function taskPagePath(taskId: number): string {
-  return `/viec/${taskId}`;
-}
+/* Đường dẫn trang một việc: taskPagePath (của shared, thông báo đẩy dùng chung). */
 
 /** Thẻ Tổ hợp nguồn của Nguồn của tôi (như #tohop của bản mẫu); thẻ Nguồn là PAGE_PATH.mySources. */
 export const MY_SOURCE_GROUPS_PATH = `${PAGE_PATH.mySources}/to-hop`;

@@ -1,7 +1,7 @@
 /* Vào, ra nhóm (docs 08): lời mời, xin vào, xin rời, duyệt, rời nhóm, bỏ khỏi nhóm.
    Route trong nhóm đã qua TeamAccessGuard (là thành viên, có quyền); route của người chưa ở nhóm (tham gia, hủy việc chờ của mình) tự kiểm ở đây.
    Thông tin thành viên: tham gia thì ghi kèm (đủ trường bắt buộc); rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
-   Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts);
+   Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts), báo người duyệt, người còn lại của việc (TaskNotices);
    tệp Drive của người đó ở nguồn, tổ hợp của nhóm được chép lên máy chủ (copyDriveToServer, sau khi đã bỏ khỏi nhóm: rời bị chặn thì không chép).
    Luật lấy từ shared (memberBlock, defaultJoinRoleId, needsJoinReview), không viết lại. */
 import { randomUUID } from 'node:crypto';
@@ -31,6 +31,7 @@ import { PrismaService } from '../common/prisma.service';
 import { FilesService, type UploadedFile } from '../files/files.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
+import { TaskNotices } from '../notify/task-notices';
 import { sendBackToPending } from '../tasks/workflow.service';
 import { MemberInfoService } from './member-info.service';
 import { PUBLIC_TEAM_INCLUDE, toPublicTeam } from './teams.service';
@@ -60,6 +61,7 @@ export class MembershipsService {
     private readonly prisma: PrismaService,
     private readonly memberInfoService: MemberInfoService,
     private readonly filesService: FilesService,
+    private readonly taskNotices: TaskNotices,
   ) {}
 
   /* ---------- Phía người dùng: Nhóm của tôi ---------- */
@@ -156,7 +158,7 @@ export class MembershipsService {
    * @throws        422 chủ nhóm, người quản lí cuối cùng · 409 đã gửi yêu cầu rời
    */
   async leave(teamId: string, userId: string, access: TeamAccess): Promise<LeaveTeamResponse> {
-    const response = await this.writeThenCleanFiles(async (transaction): Promise<LeaveTeamResponse> => {
+    const response = await this.writeThenCleanFiles(async (transaction): Promise<{ status: 'pending' } | { status: 'left'; sentBackIds: number[] }> => {
       const block = memberBlock({ isOwner: access.isOwner, isManager: canManageTeam(access) }, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.leave[block]);
       const team = await transaction.team.findUniqueOrThrow({ where: { id: teamId } });
@@ -167,11 +169,13 @@ export class MembershipsService {
       }
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
-      await sendBackToPending(transaction, teamId, userId);
-      return { status: 'left' };
+      return { status: 'left', sentBackIds: await sendBackToPending(transaction, teamId, userId) };
     });
-    if (response.status === 'left') await this.filesService.copyDriveToServer(teamId, userId);
-    return response;
+    if (response.status === 'left') {
+      this.taskNotices.sentBack(teamId, response.sentBackIds, userId, userId);
+      await this.filesService.copyDriveToServer(teamId, userId);
+    }
+    return { status: response.status };
   }
 
   /* ---------- Phía nhóm: khung Chờ xử lí, mời, duyệt, bỏ khỏi nhóm ---------- */
@@ -233,10 +237,11 @@ export class MembershipsService {
    * Duyệt yêu cầu vào / rời (guard đã kiểm quyền duyệt). Vào: thêm vào nhóm với vai trò đã chọn hoặc mặc định. Rời: bỏ khỏi nhóm, việc đã giao chưa xong của người đó về Chờ duyệt.
    * @param teamId     id nhóm
    * @param requestId  id yêu cầu
+   * @param userId     người duyệt
    * @throws           404 yêu cầu không còn (hoặc là lời mời) · 422 người xin rời là chủ nhóm / người quản lí cuối cùng
    */
-  async approve(teamId: string, requestId: string): Promise<void> {
-    const leaverId = await this.writeThenCleanFiles(async (transaction): Promise<string | null> => {
+  async approve(teamId: string, requestId: string, userId: string): Promise<void> {
+    const left = await this.writeThenCleanFiles(async (transaction): Promise<{ leaverId: string; sentBackIds: number[] } | null> => {
       const request = await transaction.membershipRequest.findFirst({ where: { id: requestId, teamId, kind: { in: ['join', 'leave'] } }, include: REQUEST_INCLUDE });
       if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
       await transaction.membershipRequest.delete({ where: { id: request.id } });
@@ -250,10 +255,12 @@ export class MembershipsService {
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.approveLeave[block](request.user.name));
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId: request.userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
-      await sendBackToPending(transaction, teamId, request.userId);
-      return request.userId;
+      return { leaverId: request.userId, sentBackIds: await sendBackToPending(transaction, teamId, request.userId) };
     });
-    if (leaverId) await this.filesService.copyDriveToServer(teamId, leaverId);
+    if (left) {
+      this.taskNotices.sentBack(teamId, left.sentBackIds, left.leaverId, userId);
+      await this.filesService.copyDriveToServer(teamId, left.leaverId);
+    }
   }
 
   /**
@@ -278,19 +285,21 @@ export class MembershipsService {
   /**
    * Bỏ một người khỏi nhóm (guard đã kiểm quyền Quản lí nhóm); bỏ luôn yêu cầu rời của người đó nếu có; việc đã giao chưa xong của người đó về Chờ duyệt.
    * @param teamId  id nhóm
-   * @param userId  người bị bỏ
-   * @throws        404 người đó không ở nhóm · 422 chủ nhóm, người quản lí cuối cùng
+   * @param userId   người bị bỏ
+   * @param actorId  người bỏ
+   * @throws         404 người đó không ở nhóm · 422 chủ nhóm, người quản lí cuối cùng
    */
-  async removeMember(teamId: string, userId: string): Promise<void> {
-    await this.writeThenCleanFiles(async (transaction) => {
+  async removeMember(teamId: string, userId: string, actorId: string): Promise<void> {
+    const sentBackIds = await this.writeThenCleanFiles(async (transaction) => {
       if (!(await transaction.member.findUnique({ where: { teamId_userId: { teamId, userId } } }))) throw new ApiException(404, MEMBERSHIP_MESSAGES.notMember);
       const block = await this.blockOf(transaction, teamId, userId, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.remove[block]);
       await transaction.membershipRequest.deleteMany({ where: { teamId, userId } });
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
-      await sendBackToPending(transaction, teamId, userId);
+      return sendBackToPending(transaction, teamId, userId);
     });
+    this.taskNotices.sentBack(teamId, sentBackIds, userId, actorId);
     await this.filesService.copyDriveToServer(teamId, userId);
   }
 

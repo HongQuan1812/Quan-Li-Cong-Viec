@@ -3,7 +3,8 @@
    Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc; ô Nhóm công việc: WorkGroupsService.resolveForTask) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
    báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu) · báo cáo tiến độ (mục riêng, không vào Lịch sử) ·
    người rời nhóm: việc về Chờ duyệt (sendBackToPending, MembershipsService gọi), giao lại ở khung Phân công ·
-   Chốt người (docs 05): đề xuất người cho các việc đã hết hạn đăng kí của nhóm, giao các việc đã chốt. */
+   Chốt người (docs 05): đề xuất người cho các việc đã hết hạn đăng kí của nhóm, giao các việc đã chốt.
+   Thao tác xong thì báo tin cho người liên quan (TaskNotices, docs 12 mục Gửi tin): thêm việc, duyệt và giao, đổi người, báo xong, Chốt người. */
 import { Injectable } from '@nestjs/common';
 import {
   TASK_ACCEPT_EVENT,
@@ -57,6 +58,7 @@ import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { FilesService, type UploadedFile } from '../files/files.service';
+import { TaskNotices } from '../notify/task-notices';
 import { Prisma, type FileObject } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
@@ -168,8 +170,9 @@ function reassignData(task: TaskSummary, people: TaskPeople): Prisma.TaskUpdateI
  * @param transaction  transaction rời nhóm
  * @param teamId       nhóm
  * @param userId       người rời
+ * @returns            các việc vừa về Chờ duyệt (không tính việc đang chờ giao lại, việc Chờ duyệt thường), để báo tin
  */
-export async function sendBackToPending(transaction: Prisma.TransactionClient, teamId: string, userId: string): Promise<void> {
+export async function sendBackToPending(transaction: Prisma.TransactionClient, teamId: string, userId: string): Promise<number[]> {
   const now = new Date();
   const tasks = await transaction.task.findMany({
     where: { teamId, status: { in: ['proposed', 'assigned', 'doing'] }, OR: [{ followerId: userId }, { doers: { some: { userId } } }] },
@@ -182,6 +185,7 @@ export async function sendBackToPending(transaction: Prisma.TransactionClient, t
     },
   });
 
+  const sentBackIds: number[] = [];
   for (const task of tasks) {
     // Bỏ người đó khỏi việc (việc Chờ duyệt thường: khỏi khung Dự kiến giao việc)
     const wasFollower = task.followerId === userId;
@@ -209,7 +213,9 @@ export async function sendBackToPending(transaction: Prisma.TransactionClient, t
           : { create: { at: now, gone: { create: gone }, event: { create: { taskId: task.id, kind: 'sendBack', at: now } } } },
       },
     });
+    if (!pending) sentBackIds.push(task.id);
   }
+  return sentBackIds;
 }
 
 /**
@@ -258,12 +264,14 @@ export class WorkflowService {
    * @param tasksService       đọc việc mình thấy được
    * @param workGroupsService  nhóm công việc chọn ở form việc
    * @param filesService       lưu tệp đính kèm báo cáo, dọn tệp khi xóa việc
+   * @param taskNotices        báo tin cho người liên quan
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly tasksService: TasksService,
     private readonly workGroupsService: WorkGroupsService,
     private readonly filesService: FilesService,
+    private readonly taskNotices: TaskNotices,
   ) {}
 
   /**
@@ -346,7 +354,9 @@ export class WorkflowService {
         }),
       ),
     );
-    return { tasks: rows.map((row) => toTaskSummary(row, access, userId)) };
+    const tasks = rows.map((row) => toTaskSummary(row, access, userId));
+    this.taskNotices.created(tasks, userId);
+    return { tasks };
   }
 
   /**
@@ -395,7 +405,9 @@ export class WorkflowService {
     const extra: Prisma.TaskUncheckedUpdateInput = regive
       ? { status: signup ? 'signup' : 'assigned', regives: { update: { where: { id: regive.id }, data: { doneAt: now } } } }
       : { status: signup ? 'signup' : 'assigned', approvedById: userId, approvedAt: now, assignedAt: signup ? null : now };
-    return this.writePlan(row, access, plan, true, extra, { kind: signup ? 'approveSignup' : 'approveAssign', byId: userId, at: now });
+    const detail = await this.writePlan(row, access, plan, true, extra, { kind: signup ? 'approveSignup' : 'approveAssign', byId: userId, at: now });
+    this.taskNotices.approved(detail, userId);
+    return detail;
   }
 
   /**
@@ -431,14 +443,16 @@ export class WorkflowService {
    * @returns       việc sau khi báo xong
    * @throws        ApiException 404 không thấy việc · 409 không còn phần việc cần báo xong (không phải người thực hiện, đã báo xong, việc không Đang làm)
    */
-  finishTask(taskId: number, userId: string): Promise<TaskDetail> {
-    return this.changeLockedTask(taskId, userId, (task, now) => {
+  async finishTask(taskId: number, userId: string): Promise<TaskDetail> {
+    const detail = await this.changeLockedTask(taskId, userId, (task, now) => {
       if (!canFinishTask(task, userId)) throw new ApiException(409, TASK_MESSAGES.cannotFinish);
       return {
         doers: { update: { where: { taskId_userId: { taskId, userId } }, data: { finishedAt: now } } },
         events: { create: { kind: 'finish', byId: userId, at: now } },
       };
     });
+    this.taskNotices.finished(detail, userId);
+    return detail;
   }
 
   /**
@@ -500,9 +514,11 @@ export class WorkflowService {
           ? { group: { connect: { id: checked.groupId } }, groupLinkedAt: now, groupLinkedBy: { connect: { id: userId } } }
           : { group: { disconnect: true }, groupLinkedAt: null, groupLinkedBy: { disconnect: true } };
 
+    let before: TaskSummary | undefined;
     const detail = await this.changeLockedTask(taskId, userId, (task) => {
       if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
       if (people && !canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
+      before = task;
       return {
         title: taskInput.title.trim(),
         content: taskInput.content as unknown as Prisma.InputJsonValue,
@@ -514,8 +530,9 @@ export class WorkflowService {
       };
     });
 
-    // Đổi nguồn: bỏ đoạn trích trên tệp của nguồn / tổ hợp đã bỏ
+    // Đổi nguồn: bỏ đoạn trích trên tệp của nguồn / tổ hợp đã bỏ; đổi người: báo người mới, người bị bỏ
     if (checked) await removeStrayCites(this.prisma, [taskId]);
+    if (people && before) this.taskNotices.peopleChanged(before, detail, userId);
     return detail;
   }
 
@@ -531,10 +548,14 @@ export class WorkflowService {
     const firstError = Object.values(taskPeopleErrors(people))[0];
     if (firstError) throw new ApiException(422, firstError);
     await this.assertTaskMembers(taskId, userId, people);
-    return this.changeLockedTask(taskId, userId, (task) => {
+    let before: TaskSummary | undefined;
+    const detail = await this.changeLockedTask(taskId, userId, (task) => {
       if (!canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
+      before = task;
       return reassignData(task, people);
     });
+    if (before) this.taskNotices.peopleChanged(before, detail, userId);
+    return detail;
   }
 
   /**
@@ -694,6 +715,7 @@ export class WorkflowService {
         });
       }
     });
+    this.taskNotices.arranged(taskIds, userId);
     return { count: taskIds.length };
   }
 

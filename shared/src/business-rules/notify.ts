@@ -62,8 +62,25 @@ export function defaultNotifySettings(): NotifySettings {
   };
 }
 
-/** Trang Cấu hình › Thông báo (web dùng làm đường dẫn trang; thông báo thử bấm vào mở trang này). */
+/* Đường dẫn các trang mà thông báo bấm vào mở; web dùng chung làm đường dẫn trang (web/src/app/paths.ts). */
+
+/** Trang Cấu hình › Thông báo (thông báo thử bấm vào mở trang này). */
 export const NOTIFY_PAGE_PATH = '/cau-hinh/thong-bao';
+
+/** Trang Việc của tôi (thông báo gộp nhiều việc mở trang này). */
+export const MY_TASKS_PAGE_PATH = '/viec-cua-toi';
+
+/** Trang Tin của tôi (thông báo tin mới mở trang này). */
+export const MY_NEWS_PAGE_PATH = '/tin-cua-toi';
+
+/**
+ * Đường dẫn trang một việc.
+ * @param taskId  id việc
+ * @returns       vd '/viec/5'
+ */
+export function taskPagePath(taskId: number): string {
+  return `/viec/${taskId}`;
+}
 
 /** Nội dung một thông báo đẩy lên thiết bị; service worker (web/public/sw.js) đọc để hiện, bấm thì mở `url`. */
 export interface PushMessage {

@@ -2,6 +2,7 @@
    MembershipsController đứng trước để GET /teams/my-requests không bị /teams/:teamId bắt mất. */
 import { Module } from '@nestjs/common';
 import { FilesModule } from '../files/files.module';
+import { NotifyModule } from '../notify/notify.module';
 import { MemberInfoController } from './member-info.controller';
 import { MemberInfoService } from './member-info.service';
 import { MemberWorkController } from './member-work.controller';
@@ -17,7 +18,7 @@ import { TeamsController } from './teams.controller';
 import { TeamsService } from './teams.service';
 
 @Module({
-  imports: [FilesModule],
+  imports: [FilesModule, NotifyModule],
   controllers: [MembershipsController, MembersController, MemberWorkController, MemberInfoController, TeamSettingsController, TeamsController],
   providers: [TeamsService, MembershipsService, MembersService, MemberWorkService, MemberInfoService, TeamSettingsService, TeamAccessGuard],
   exports: [TeamAccessGuard],

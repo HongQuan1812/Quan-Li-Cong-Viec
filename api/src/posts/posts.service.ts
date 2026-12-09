@@ -1,6 +1,7 @@
 /* Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, cảm xúc, đăng / sửa / xóa tin, gỡ tin khỏi nhóm nhận.
    Xem được tin khi ở nhóm sở hữu (tin Cá nhân: chính người đăng) hoặc một nhóm được chia sẻ; không cần quyền. Không xem được thì như không có (404).
-   Sửa / xóa theo quyền ở nhóm sở hữu (Đăng tin, Quản lí tin); gỡ tin chia sẻ vào theo Quản lí tin ở nhóm nhận. */
+   Sửa / xóa theo quyền ở nhóm sở hữu (Đăng tin, Quản lí tin); gỡ tin chia sẻ vào theo Quản lí tin ở nhóm nhận.
+   Đăng tin thì báo Tin mới trong nhóm cho người thấy tin (PostNotices, docs 12). */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
@@ -25,6 +26,7 @@ import { findListPage, sortByIds } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { DriveFilesService } from '../drive/drive-files.service';
+import { PostNotices } from '../notify/post-notices';
 import { FilesService, newFileChoice, type NewFile, type UploadedFile } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
 import { accessByTeamOf, type Viewer } from '../sources/source-access';
@@ -107,11 +109,13 @@ export class PostsService {
    * @param prisma        đọc, ghi tin
    * @param filesService  tệp đính kèm theo SourceFileSchema, kiểm Mất tệp
    * @param driveFiles    kiểm tệp chọn trên Drive bằng token của người gửi
+   * @param postNotices   báo tin mới cho người thấy tin
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly filesService: FilesService,
     private readonly driveFiles: DriveFilesService,
+    private readonly postNotices: PostNotices,
   ) {}
 
   /**
@@ -286,6 +290,7 @@ export class PostsService {
       });
       return created.id;
     });
+    this.postNotices.posted(postId, userId);
     return this.getOne(postId, viewer);
   }
 

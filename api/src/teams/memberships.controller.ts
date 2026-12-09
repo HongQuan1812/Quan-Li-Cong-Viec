@@ -112,8 +112,8 @@ export class MembershipsController {
   @RequireTeam(canApproveMembers, TEAM_PERMISSION_MESSAGES.approveMembers)
   @HttpCode(204)
   @ApiNoContentResponse()
-  async approve(@CurrentTeam() { team }: TeamContext, @Param('requestId') requestId: string): Promise<void> {
-    await this.membershipsService.approve(team.id, requestId);
+  async approve(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Param('requestId') requestId: string): Promise<void> {
+    await this.membershipsService.approve(team.id, requestId, user.id);
   }
 
   /** Từ chối yêu cầu, hủy lời mời · 403 không phải lời mời của mình · 404 */
@@ -130,7 +130,7 @@ export class MembershipsController {
   @RequireTeam(canManageTeam, TEAM_PERMISSION_MESSAGES.manage)
   @HttpCode(204)
   @ApiNoContentResponse()
-  async removeMember(@CurrentTeam() { team }: TeamContext, @Param('userId') userId: string): Promise<void> {
-    await this.membershipsService.removeMember(team.id, userId);
+  async removeMember(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Param('userId') userId: string): Promise<void> {
+    await this.membershipsService.removeMember(team.id, userId, user.id);
   }
 }

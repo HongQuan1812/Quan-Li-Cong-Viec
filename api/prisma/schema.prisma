@@ -64,6 +64,7 @@ model User {
   // Cấu hình thông báo của mình (chưa đổi gì: không có dòng)
   notifySetting       NotifySetting?
   pushSubscriptions   PushSubscription[]
+  notifications       Notification[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -207,6 +208,8 @@ model Team {
   // Tin nhóm sở hữu (nhóm cá nhân: tin Cá nhân); tin nhóm khác / cá nhân chia sẻ cho
   posts              Post[]
   sharedPosts        PostShare[]
+  // Tin chờ gửi không gắn việc, tin (Bạn không còn làm việc này): chỉ gửi khi người nhận còn ở nhóm
+  notifications      Notification[]
 
   @@index([visibility])
 }
@@ -407,6 +410,7 @@ model Task {
   reads         TaskRead[]
   sources       TaskSource[]
   cites         TaskCite[]
+  notifications Notification[]
 
   @@index([teamId])
   @@index([followerId])
@@ -813,6 +817,7 @@ model Post {
   shares    PostShare[]
   files     PostFile[]
   reactions PostReaction[]
+  notifications Notification[]
 
   @@index([teamId])
   @@index([at])
@@ -894,4 +899,50 @@ model PushSubscription {
   lastUsedAt DateTime? @db.Timestamptz(3)
 
   @@index([userId])
+}
+
+// Tình trạng của một tin chờ gửi (Notification)
+enum NotificationStatus {
+  // chờ gửi (giờ yên lặng, gom tin)
+  pending
+  // đã gửi lên các thiết bị của người nhận
+  sent
+  // bỏ, không gửi: người nhận không còn thấy việc / tin, hoặc đã tắt loại tin này trên thiết bị
+  dropped
+}
+
+// Tin gửi theo sự việc (docs 12, mục Gửi tin): mỗi sự việc, mỗi người nhận một dòng; nội dung dựng lúc có sự việc (notifyContent của shared).
+// Gửi lên thiết bị theo cấu hình của người nhận (giờ yên lặng, gom tin 10 phút); lúc gửi kiểm lại người nhận còn thấy việc / tin.
+// Xóa việc, tin, nhóm, tài khoản thì xóa theo; tin đã gửi / đã bỏ xóa sau 30 ngày
+model Notification {
+  id        Int                @id @default(autoincrement())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Loại tin (NOTIFY_TYPES của shared)
+  type      String
+  // Việc của tin: gửi khi người nhận còn thấy việc (visibleTaskOf)
+  taskId    Int?
+  task      Task?              @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  // Tin tức của tin: gửi khi người nhận còn thấy tin
+  postId    String?
+  post      Post?              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  // Tin không gắn việc, tin tức (Bạn không còn làm việc này): gửi khi người nhận còn ở nhóm
+  teamId    String?
+  team      Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Nội dung thông báo (PushMessage), tên ngắn để gộp nhiều tin
+  title     String
+  body      String
+  url       String
+  tag       String
+  subject   String
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  status    NotificationStatus @default(pending)
+  // Lúc gửi / bỏ; còn chờ: null
+  doneAt    DateTime?          @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@index([status, doneAt])
+  @@index([taskId])
+  @@index([postId])
+  @@index([teamId])
 }

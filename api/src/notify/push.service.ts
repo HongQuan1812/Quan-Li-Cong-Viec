@@ -61,6 +61,18 @@ export class PushService {
   }
 
   /**
+   * Gửi một thông báo tới mọi thiết bị của một người (tin theo sự việc). Thiết bị lỗi thì bỏ qua, vẫn gửi các thiết bị khác.
+   * @param userId   id người nhận
+   * @param message  nội dung
+   * @returns        số thiết bị đã nhận
+   */
+  async sendToUser(userId: string, message: PushMessage): Promise<number> {
+    const devices = await this.prisma.pushSubscription.findMany({ where: { userId } });
+    const outcomes = await Promise.all(devices.map((device) => this.deliver(device, message).catch(() => 'failed' as const)));
+    return outcomes.filter((outcome) => outcome === 'sent').length;
+  }
+
+  /**
    * Gửi một thông báo tới một thiết bị: tới được thì ghi lần cuối dùng, hết hạn thì xóa dòng.
    * @param device   dòng của thiết bị
    * @param message  nội dung

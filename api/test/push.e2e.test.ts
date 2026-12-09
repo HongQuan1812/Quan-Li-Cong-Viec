@@ -4,25 +4,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { ENDPOINTS, NOTIFY_MESSAGES, PushKeyResponseSchema, TEST_PUSH_MESSAGE, type PushMessage } from '@qlcv/shared';
+import { ENDPOINTS, NOTIFY_MESSAGES, PushKeyResponseSchema, TEST_PUSH_MESSAGE } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
-import type { PushSubscription as PushDevice } from '../src/generated/prisma/client';
-import { PushSender, type PushOutcome } from '../src/notify/push-sender';
+import { PushSender } from '../src/notify/push-sender';
 import { createTestApp } from './create-test-app';
+import { RecordingPushSender } from './recording-push-sender';
 import { loginAs } from './test-users';
-
-/** Chỗ gửi của test: ghi lại thông báo đã gửi; outcome đặt trước kết quả của lần gửi sau. */
-class RecordingPushSender extends PushSender {
-  readonly publicKey = 'BTestPublicKey_-';
-  sent: { endpoint: string; message: PushMessage }[] = [];
-  outcome: PushOutcome | 'error' = 'sent';
-
-  async send(device: PushDevice, message: PushMessage): Promise<PushOutcome> {
-    if (this.outcome === 'error') throw new Error('dịch vụ thông báo lỗi');
-    this.sent.push({ endpoint: device.endpoint, message });
-    return this.outcome;
-  }
-}
 
 /** Địa chỉ nhận của thiết bị thử (không trùng dữ liệu thật). */
 const ENDPOINT = 'https://push.test.invalid/e2e-device-1';
