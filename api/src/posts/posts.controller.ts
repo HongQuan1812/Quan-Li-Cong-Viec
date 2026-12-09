@@ -1,19 +1,29 @@
-/* Nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi (tìm, lọc ở máy chủ, mới nhất ở trên), thả cảm xúc (lưu ngay). */
-import { Body, Controller, Get, Param, Put, Query } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+/* Nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi (tìm, lọc ở máy chủ, mới nhất ở trên), thả cảm xúc (lưu ngay),
+   đăng / sửa tin (multipart: trường 'post' là JSON, các trường 'files' là tệp mới), xóa tin, gỡ tin khỏi nhóm nhận. */
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
+  CreatePostRequestSchema,
+  EditPostRequestSchema,
   POST_ENDPOINTS,
+  POST_FILES_MAX,
+  POST_FORM_PARTS,
   POST_LIST_QUERY_FIELDS,
   POST_MESSAGES,
   PostPageResponseSchema,
+  PostSchema,
+  SOURCE_FILE_MAX_MB,
   PostReactionRequestSchema,
   PostReactionsSchema,
+  type Post as PostView,
   type PostPageResponse,
   type PostReactionRequest,
   type PostReactions,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { readListQuery } from '../common/list-page';
+import { readMultipartForm, type MulterFile } from '../common/multipart-form';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
@@ -23,11 +33,14 @@ import { PostsService } from './posts.service';
 /** Cột lọc của thẻ Tin tức: không có cột Nhóm. */
 const TEAM_POST_FIELDS = POST_LIST_QUERY_FIELDS.filter((field) => field.key !== 'team');
 
+/** Nhận tệp đính kèm tới hơn cỡ tối đa một chút (tệp quá cỡ báo bằng câu của shared, 422), quá số tệp thêm một để báo bằng câu của shared. */
+const postFilesInterceptor = FilesInterceptor(POST_FORM_PARTS.files, POST_FILES_MAX + 1, { limits: { fileSize: (SOURCE_FILE_MAX_MB + 1) * 1048576 } });
+
 @ApiTags('posts')
 @Controller()
 @RequireLogin()
 export class PostsController {
-  /** @param postsService  đọc tin, ghi cảm xúc */
+  /** @param postsService  đọc, ghi tin, cảm xúc */
   constructor(private readonly postsService: PostsService) {}
 
   /**
@@ -66,5 +79,57 @@ export class PostsController {
     @Body(new ZodValidationPipe(PostReactionRequestSchema, POST_MESSAGES[422])) reactionInput: PostReactionRequest,
   ): Promise<PostReactions> {
     return this.postsService.react(postId, reactionInput.kind, user.id);
+  }
+  /**
+   * Đăng tin.
+   * @returns  tin vừa đăng (201)
+   * @throws   404 không ở nhóm · 403 không có Đăng tin ở nhóm · 422 phần chữ sai, không có nội dung lẫn tệp, tệp sai định dạng, quá cỡ, quá số tệp
+   */
+  @Post(POST_ENDPOINTS.create)
+  @UseInterceptors(postFilesInterceptor)
+  @ApiCreatedResponse({ schema: openApiSchemaOf(PostSchema) })
+  create(@CurrentUser() user: User, @Body() body: Record<string, unknown> | undefined, @UploadedFiles() files: MulterFile[] | undefined): Promise<PostView> {
+    const { input, uploads } = readMultipartForm(body?.[POST_FORM_PARTS.post], files, CreatePostRequestSchema, POST_MESSAGES[422]);
+    return this.postsService.create(input, uploads, user.id);
+  }
+
+  /**
+   * Sửa tin.
+   * @returns  tin sau khi sửa
+   * @throws   404 không xem được · 403 không phải người đăng, hết Đăng tin · 422 phần chữ sai, tệp sai, tệp giữ lại không thuộc tin
+   */
+  @Put(POST_ENDPOINTS.post)
+  @UseInterceptors(postFilesInterceptor)
+  @ApiOkResponse({ schema: openApiSchemaOf(PostSchema) })
+  update(
+    @CurrentUser() user: User,
+    @Param('postId') postId: string,
+    @Body() body: Record<string, unknown> | undefined,
+    @UploadedFiles() files: MulterFile[] | undefined,
+  ): Promise<PostView> {
+    const { input, uploads } = readMultipartForm(body?.[POST_FORM_PARTS.post], files, EditPostRequestSchema, POST_MESSAGES[422]);
+    return this.postsService.update(postId, input, uploads, user.id);
+  }
+
+  /**
+   * Xóa tin.
+   * @throws  404 không xem được · 403 không phải người đăng còn Đăng tin, không có Quản lí tin
+   */
+  @Delete(POST_ENDPOINTS.post)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async remove(@CurrentUser() user: User, @Param('postId') postId: string): Promise<void> {
+    await this.postsService.remove(postId, user.id);
+  }
+
+  /**
+   * Gỡ tin khỏi nhóm nhận.
+   * @throws  404 không xem được, tin không chia sẻ cho nhóm · 403 không có Quản lí tin ở nhóm nhận
+   */
+  @Delete(POST_ENDPOINTS.share)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async unshare(@CurrentUser() user: User, @Param('postId') postId: string, @Param('teamId') teamId: string): Promise<void> {
+    await this.postsService.unshare(postId, teamId, user.id);
   }
 }

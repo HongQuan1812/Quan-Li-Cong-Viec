@@ -1,0 +1,199 @@
+/* Đăng, sửa, xóa tin, gỡ tin khỏi nhóm nhận (docs 11) chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ngoài hộp Đăng tin vì hộp đóng ngay khi bấm Đăng.
+   Trong lúc chờ: tin mới hiện mờ ở đầu bảng tin các nhóm của nó, ghi "Đang chờ đăng"; tin đang xóa / gỡ mờ đi, ghi "Đang chờ xóa" / "Đang chờ gỡ". */
+import { useSyncExternalStore } from 'react';
+import { POST_MESSAGES, vietnamNow, type CreatePostRequest, type EditPostRequest, type Post, type TaskTeam } from '@qlcv/shared';
+import { useCreatePost, useDeletePost, useUnsharePost, useUpdatePost } from '../../api/posts';
+import { useToast } from '../../components/Toast';
+import { createKeyStore } from '../../lib/keyStore';
+import { useAuth } from '../auth/useAuth';
+import { useUndoable } from '../undo/UndoProvider';
+
+/** Tin mới đang chờ đăng: tin dựng tạm để hiện, tệp vừa chọn. */
+export interface WaitingPost {
+  post: Post;
+  files: readonly File[];
+}
+
+/** Các tin đang chờ đăng, mới nhất ở đầu (ngoài React: hộp đóng rồi vẫn còn). */
+let waitingPosts: readonly WaitingPost[] = [];
+const waitingListeners = new Set<() => void>();
+
+/**
+ * Đổi danh sách tin chờ đăng rồi báo cho các bảng tin đang nghe.
+ * @param next  danh sách mới
+ */
+function setWaitingPosts(next: readonly WaitingPost[]) {
+  waitingPosts = next;
+  waitingListeners.forEach((listener) => listener());
+}
+
+/**
+ * Tin đang chờ đăng hiện ở một bảng tin: tin của nhóm hoặc chia sẻ cho nhóm (Tin của tôi: mọi tin chờ đăng).
+ * @param viewTeamId  thẻ Tin tức của nhóm đang xem; Tin của tôi: null
+ * @returns           các tin chờ đăng, mới nhất ở đầu
+ */
+export function useWaitingPosts(viewTeamId: string | null): readonly WaitingPost[] {
+  const all = useSyncExternalStore(
+    (listener) => {
+      waitingListeners.add(listener);
+      return () => waitingListeners.delete(listener);
+    },
+    () => waitingPosts,
+  );
+  return viewTeamId === null ? all : all.filter(({ post }) => post.team.id === viewTeamId || post.shared.some((team) => team.id === viewTeamId));
+}
+
+/** Tin đang chờ xóa (khóa: id tin), đang chờ gỡ (khóa: id tin@id nhóm). */
+const deleting = createKeyStore();
+const unsharing = createKeyStore();
+
+/** Khóa ở thanh Hoàn tác của xóa / gỡ một tin. */
+const deleteKey = (postId: string) => `xoa-tin:${postId}`;
+const unshareKey = (postId: string, teamId: string) => `go-tin:${postId}@${teamId}`;
+
+/**
+ * Trạng thái chờ của một tin trên bảng tin.
+ * @param postId      id tin
+ * @param viewTeamId  thẻ Tin tức của nhóm đang xem; Tin của tôi: null (không có gỡ)
+ * @returns           'delete' đang chờ xóa · 'unshare' đang chờ gỡ khỏi nhóm này · null không chờ
+ */
+export function usePostPending(postId: string, viewTeamId: string | null): 'delete' | 'unshare' | null {
+  const isDeleting = deleting.useHas(deleteKey(postId));
+  const isUnsharing = unsharing.useHas(unshareKey(postId, viewTeamId ?? ''));
+  return isDeleting ? 'delete' : isUnsharing && viewTeamId !== null ? 'unshare' : null;
+}
+
+/** Những gì hộp Đăng tin / Sửa tin gửi. */
+export interface PostFormResult {
+  /** đăng: nhóm sở hữu (Cá nhân: null) */
+  teamId: string | null;
+  text: string;
+  /** các nhóm tích ở Chia sẻ cho, kèm tên (để hiện tin chờ đăng) */
+  sharedTeams: TaskTeam[];
+  /** sửa: tệp giữ lại theo thứ tự */
+  keepFileIds: string[];
+  /** tệp mới, thêm vào cuối */
+  files: File[];
+}
+
+/**
+ * Các thao tác ghi tin.
+ * @returns  scheduleCreate, scheduleSave, scheduleDelete, scheduleUnshare
+ */
+export function usePostActions() {
+  const toast = useToast();
+  const undoable = useUndoable();
+  const { user } = useAuth();
+  const createPost = useCreatePost();
+  const updatePost = useUpdatePost();
+  const deletePost = useDeletePost();
+  const unsharePost = useUnsharePost();
+
+  /**
+   * Gửi, báo kết quả.
+   * @param request  gọi API
+   * @param done     câu báo khi xong
+   */
+  async function send(request: () => Promise<unknown>, done: string) {
+    try {
+      await request();
+      toast(done, 'success');
+    } catch (error) {
+      toast(error instanceof Error ? error.message : POST_MESSAGES[422], 'error');
+    }
+  }
+
+  /**
+   * Đăng tin: tin hiện mờ ở đầu bảng tin trong lúc chờ.
+   * @param owner   nhóm sở hữu (tên, Cá nhân)
+   * @param result  những gì hộp gửi
+   */
+  function scheduleCreate(owner: TaskTeam, result: PostFormResult) {
+    const key = `dang-tin:${Date.now()}`;
+    const waiting: WaitingPost = {
+      post: {
+        id: key,
+        team: owner,
+        shared: result.sharedTeams,
+        by: { id: user.id, name: user.name },
+        at: vietnamNow(),
+        editedAt: null,
+        text: result.text.trim(),
+        files: [],
+        reactions: { like: [], love: [], haha: [] },
+        myReaction: null,
+        canEdit: false,
+        canDelete: false,
+        canUnshare: false,
+      },
+      files: result.files,
+    };
+    const leave = () => setWaitingPosts(waitingPosts.filter((one) => one !== waiting));
+    setWaitingPosts([waiting, ...waitingPosts]);
+    const postInput: CreatePostRequest = { teamId: result.teamId, text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id) };
+    undoable.run({
+      key,
+      message: owner.personal ? 'Đăng tin cá nhân' : `Đăng tin vào ${owner.name}`,
+      perform: async () => {
+        await send(() => createPost.mutateAsync({ postInput, files: result.files }), POST_MESSAGES.posted);
+        leave();
+      },
+      onUndo: leave,
+    });
+  }
+
+  /**
+   * Sửa tin.
+   * @param post    tin đang sửa
+   * @param result  những gì hộp gửi
+   */
+  function scheduleSave(post: Post, result: PostFormResult) {
+    const postInput: EditPostRequest = { text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id), keepFileIds: result.keepFileIds };
+    undoable.run({
+      key: `sua-tin:${post.id}`,
+      message: 'Lưu tin đã sửa',
+      perform: () => send(() => updatePost.mutateAsync({ postId: post.id, postInput, files: result.files }), POST_MESSAGES.saved),
+    });
+  }
+
+  /**
+   * Xóa tin: tin mờ đi, ghi "Đang chờ xóa".
+   * @param post  tin
+   */
+  function scheduleDelete(post: Post) {
+    const key = deleteKey(post.id);
+    if (undoable.isPending(key)) return;
+    deleting.add([key]);
+    undoable.run({
+      key,
+      message: post.by && post.by.id !== user.id ? `Xóa tin của ${post.by.name}` : 'Xóa tin',
+      perform: async () => {
+        await send(() => deletePost.mutateAsync(post.id), POST_MESSAGES.deleted);
+        deleting.remove([key]);
+      },
+      onUndo: () => deleting.remove([key]),
+    });
+  }
+
+  /**
+   * Gỡ tin khỏi nhóm nhận: tin mờ đi, ghi "Đang chờ gỡ"; tin vẫn còn ở nhóm sở hữu.
+   * @param post  tin
+   * @param team  nhóm nhận (nhóm đang xem)
+   */
+  function scheduleUnshare(post: Post, team: { id: string; name: string }) {
+    const key = unshareKey(post.id, team.id);
+    if (undoable.isPending(key)) return;
+    unsharing.add([key]);
+    undoable.run({
+      key,
+      message: `Gỡ tin khỏi ${team.name}`,
+      perform: async () => {
+        await send(() => unsharePost.mutateAsync({ postId: post.id, teamId: team.id }), POST_MESSAGES.unshared);
+        unsharing.remove([key]);
+      },
+      onUndo: () => unsharing.remove([key]),
+    });
+  }
+
+  return { scheduleCreate, scheduleSave, scheduleDelete, scheduleUnshare };
+}

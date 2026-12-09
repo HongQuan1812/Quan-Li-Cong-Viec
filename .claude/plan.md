@@ -95,7 +95,7 @@ Nhánh `tin-tuc`. Làm từng phần như bước 6: mỗi phần đủ `shared`
 | # | Phần | Gồm | |
 |---|---|---|---|
 | 8a | Bảng tin, cảm xúc | `docs/02` (`PostShare`) · bảng `Post`, `PostShare`, `PostFile`, `PostReaction` + migration · seed p1–p5 (tệp pf1–pf4) · hợp đồng `posts.ts`: tin của nhóm (thẻ Tin tức), Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay) · ai xem được tin thì xem được tệp của tin · thẻ Tin tức, trang Tin của tôi: thanh tìm / Lọc, tin (chữ, Xem thêm, ảnh, tệp xem ngay theo màu loại tệp, Phóng to, Tải về), cảm xúc · 390px | ✓ |
-| 8b | Đăng, sửa, xóa tin | Hộp Đăng tin / Sửa tin (Thuộc nhóm, Chia sẻ cho, Nội dung, Tệp đính kèm từ máy; multipart) · Xóa tin, Gỡ khỏi nhóm này · hoàn tác 10 giây (Đang chờ đăng / xóa / gỡ) · xóa nhóm: xóa tin, bỏ khỏi chia sẻ · test e2e | |
+| 8b | Đăng, sửa, xóa tin | Hộp Đăng tin / Sửa tin (Thuộc nhóm, Chia sẻ cho, Nội dung, Tệp đính kèm từ máy; multipart) · Xóa tin, Gỡ khỏi nhóm này · hoàn tác 10 giây (Đang chờ đăng / xóa / gỡ) · xóa nhóm: xóa tin, bỏ khỏi chia sẻ · test e2e |✓ |
 | 8c | Tệp Drive của tin | Google Drive ở hộp Đăng tin (chọn thì thêm vào danh sách) · Mất tệp / Tệp đã sửa / Bản sao từ Drive · trang Tôi đếm cả tin, Ngừng chia sẻ với nhóm, rời nhóm thì chép tệp của tin · test e2e | |
 
 ## Giai đoạn 2: Triển khai

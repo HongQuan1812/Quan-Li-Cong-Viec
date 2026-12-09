@@ -1,14 +1,22 @@
 /* Một tin ở bảng tin (postCard của bản mẫu, docs 11): người đăng, dòng nhóm (Tin của tôi: nhóm sở hữu; thẻ Tin tức: "Từ …" khi tin chia sẻ vào;
    kèm "chia sẻ cho …"), lúc đăng, "đã sửa"; nội dung (giữ xuống dòng, đường dẫn bấm được, dài quá 6 dòng thì Xem thêm); ảnh, tệp (nhiều tệp: số tệp, nút Xem tệp; tệp không phải ảnh mỗi tệp một hàng tên, tối đa 3 hàng rồi "+N tệp khác"); cảm xúc.
-   Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm. Đang tìm thì tô vàng chữ khớp (đường dẫn không bấm được). */
+   Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm. Đang tìm thì tô vàng chữ khớp (đường dẫn không bấm được).
+   Nút ở đầu tin (theo quyền máy chủ trả): Sửa tin, Gỡ khỏi nhóm này (thẻ Tin tức của nhóm nhận), Xóa tin. Đang chờ 10 giây: tin mờ đi, nút đổi thành
+   "Đang chờ đăng" (tin mới: tệp vừa chọn hiện thành danh sách tên, chưa có cảm xúc) / "Đang chờ xóa" / "Đang chờ gỡ". */
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatDateTime, isPostImage, type Post, type SourceFile, type TaskTeam } from '@qlcv/shared';
+import { Icon } from '../../app/pageIcons';
 import { teamPagePath } from '../../app/paths';
 import { Avatar } from '../../components/Avatar';
+import { PendingDeleteLabel } from '../../components/DeleteButton';
+import { EditIcon, IconButton, IconButtons, TrashIcon } from '../../components/FieldList';
 import { Highlight } from '../../components/table/Highlight';
+import { useAuth } from '../auth/useAuth';
+import { FileList, FileRow } from '../files/FileRow';
 import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostImages } from './PostAttachments';
 import { PostReactions } from './PostReactions';
+import { usePostPending } from './usePostActions';
 import styles from './PostCard.module.css';
 
 /** Tin dài (thu lại, có Xem thêm): quá số dòng hoặc số chữ này (như bản mẫu). */
@@ -28,6 +36,13 @@ interface PostCardProps {
   query: string;
   /** mở một tệp trong trình xem toàn màn hình */
   onOpenFile: (file: SourceFile) => void;
+  /** tin mới đang chờ đăng: tệp vừa chọn (bấm tên tệp: onOpenLocal); tin đã đăng: không có */
+  waitingFiles?: readonly File[];
+  onOpenLocal?: (file: File) => void;
+  /** bấm Sửa tin, Xóa tin, Gỡ khỏi nhóm này (hiện theo canEdit, canDelete, canUnshare của tin) */
+  onEdit?: () => void;
+  onDelete?: () => void;
+  onUnshare?: () => void;
 }
 
 /**
@@ -35,14 +50,16 @@ interface PostCardProps {
  * @param props  xem PostCardProps
  * @returns      <article>
  */
-export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile }: PostCardProps) {
+export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waitingFiles, onOpenLocal, onEdit, onDelete, onUnshare }: PostCardProps) {
+  const pending = usePostPending(post.id, viewTeamId);
+  const myId = useAuth().user.id;
   const images = post.files.filter(isPostImage);
   const otherFiles = post.files.filter((file) => !isPostImage(file));
   const shownFiles = otherFiles.slice(0, POST_ATTACHMENTS_SHOWN);
   const hiddenFiles = otherFiles.slice(POST_ATTACHMENTS_SHOWN);
   const author = post.by?.name ?? 'Tài khoản đã xóa';
   return (
-    <article className={styles.post} aria-label={`Tin của ${author}`}>
+    <article className={`${styles.post} ${waitingFiles || pending ? styles.pending : ''}`} aria-label={`Tin của ${author}`}>
       <header className={styles.head}>
         <Avatar name={author} />
         <div className={styles.who}>
@@ -60,8 +77,40 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile }: Pos
             )}
           </span>
         </div>
+        {waitingFiles ? (
+          <span className={styles.waitLabel}>Đang chờ đăng</span>
+        ) : pending === 'delete' ? (
+          <PendingDeleteLabel />
+        ) : pending === 'unshare' ? (
+          <span className={styles.unshareLabel}>Đang chờ gỡ</span>
+        ) : (
+          <IconButtons>
+            {post.canEdit && onEdit && (
+              <IconButton label="Sửa tin" onClick={onEdit}>
+                <EditIcon size={16} />
+              </IconButton>
+            )}
+            {viewTeamId !== null && post.canUnshare && onUnshare && (
+              <IconButton label={`Gỡ khỏi nhóm này (tin vẫn còn ở ${post.team.name})`} onClick={onUnshare}>
+                <UnplugIcon />
+              </IconButton>
+            )}
+            {post.canDelete && onDelete && (
+              <IconButton label={post.by && post.by.id !== myId ? `Xóa tin của ${post.by.name}` : 'Xóa tin'} danger onClick={onDelete}>
+                <TrashIcon size={16} />
+              </IconButton>
+            )}
+          </IconButtons>
+        )}
       </header>
       <PostText post={post} query={query} />
+      {waitingFiles && waitingFiles.length > 0 && (
+        <FileList label="Tệp đính kèm">
+          {waitingFiles.map((file, index) => (
+            <FileRow key={`${file.name}:${index}`} file={file} onOpen={() => onOpenLocal?.(file)} />
+          ))}
+        </FileList>
+      )}
       {post.files.length > 1 && (
         <div className={styles.filesHead}>
           <span>{post.files.length} tệp đính kèm</span>
@@ -79,8 +128,20 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile }: Pos
           +{hiddenFiles.length} tệp khác
         </button>
       )}
-      <PostReactions post={post} />
+      {!waitingFiles && <PostReactions post={post} />}
     </article>
+  );
+}
+
+/**
+ * Biểu tượng phích cắm rời (Gỡ khỏi nhóm này, icon unplug của bản mẫu).
+ * @returns  <svg>
+ */
+function UnplugIcon() {
+  return (
+    <Icon size={16} strokeWidth={2}>
+      <path d="m19 5 3-3M2 22l3-3M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4ZM7.5 13.5 10 11M10.5 16.5 13 14M12 6l6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z" />
+    </Icon>
   );
 }
 

@@ -1,26 +1,34 @@
-/* Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, cảm xúc.
+/* Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, cảm xúc, đăng / sửa / xóa tin, gỡ tin khỏi nhóm nhận.
    Xem được tin khi ở nhóm sở hữu (tin Cá nhân: chính người đăng) hoặc một nhóm được chia sẻ; không cần quyền. Không xem được thì như không có (404).
    Sửa / xóa theo quyền ở nhóm sở hữu (Đăng tin, Quản lí tin); gỡ tin chia sẻ vào theo Quản lí tin ở nhóm nhận. */
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   POST_MESSAGES,
   POST_REACTIONS,
+  TEAM_MESSAGES,
   canManageNews,
   canPostNews,
+  hasNews,
+  postFormErrors,
+  type CreatePostRequest,
+  type EditPostRequest,
   type ListQuery,
   type Post,
   type PostPageResponse,
   type PostReactionKind,
   type PostReactions,
+  type TeamAccess,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { findListPage, sortByIds } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
-import { FilesService } from '../files/files.service';
+import { FilesService, type UploadedFile } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
 import { accessByTeamOf, type Viewer } from '../sources/source-access';
 import { TEAM_SELECT, teamOf, visibleSharedTeams } from '../sources/source-teams';
+import { personalTeamId } from '../teams/personal-team';
 import { postListSource } from './post-list-source';
 
 /** Người đọc kèm (người đăng, người thả cảm xúc). */
@@ -62,6 +70,35 @@ function reactionsOf(reactions: readonly { kind: PostReactionKind; user: { id: s
 const postsOfTeams = (teamIds: readonly string[]): Prisma.PostWhereInput => ({
   OR: [{ teamId: { in: [...teamIds] } }, { shares: { some: { teamId: { in: [...teamIds] } } } }],
 });
+
+/**
+ * Danh sách chia sẻ sau khi lưu: các nhóm tích mà mình có Đăng tin (trừ nhóm sở hữu, nhóm cá nhân), giữ các nhóm đã chia sẻ mà mình không còn Đăng tin
+ * (không hiện trong ô nên không bỏ được).
+ * @param ownerTeamId   nhóm sở hữu
+ * @param chosen        các nhóm tích
+ * @param current       các nhóm đang được chia sẻ
+ * @param accessByTeam  quyền của mình theo nhóm
+ * @returns             id các nhóm được chia sẻ
+ */
+function nextShares(ownerTeamId: string, chosen: readonly string[], current: readonly string[], accessByTeam: ReadonlyMap<string, TeamAccess>): string[] {
+  const canShareTo = (teamId: string) => {
+    const access = accessByTeam.get(teamId);
+    return teamId !== ownerTeamId && !!access && hasNews(access) && canPostNews(access);
+  };
+  return [...new Set([...chosen.filter(canShareTo), ...current.filter((teamId) => teamId !== ownerTeamId && !canShareTo(teamId))])];
+}
+
+/**
+ * Kiểm nội dung, tệp như hộp Đăng tin.
+ * @param text     nội dung
+ * @param kept     số tệp giữ lại
+ * @param uploads  tệp mới
+ * @throws         ApiException 422 không có nội dung lẫn tệp, tệp sai định dạng, quá cỡ, quá số tệp
+ */
+function checkPostForm(text: string, kept: number, uploads: readonly UploadedFile[]): void {
+  const error = Object.values(postFormErrors(text, { kept, added: uploads.map((upload) => ({ name: upload.name, size: upload.content.byteLength })) }))[0];
+  if (error) throw new ApiException(422, error);
+}
 
 @Injectable()
 export class PostsService {
@@ -124,7 +161,7 @@ export class PostsService {
    * @returns          một trang tin
    */
   async listTeam(teamId: string, userId: string, listQuery: ListQuery): Promise<PostPageResponse> {
-    return this.page([teamId], teamId, listQuery, { userId, accessByTeam: await accessByTeamOf(this.prisma, userId) });
+    return this.page([teamId], teamId, listQuery, await this.viewerOf(userId));
   }
 
   /**
@@ -134,7 +171,7 @@ export class PostsService {
    * @returns          một trang tin
    */
   async listMine(userId: string, listQuery: ListQuery): Promise<PostPageResponse> {
-    const viewer = { userId, accessByTeam: await accessByTeamOf(this.prisma, userId) };
+    const viewer = await this.viewerOf(userId);
     return this.page([...viewer.accessByTeam.keys()], null, listQuery, viewer);
   }
 
@@ -162,5 +199,135 @@ export class PostsService {
       await this.prisma.postReaction.deleteMany({ where: { postId, userId } });
     }
     return reactionsOf(await this.prisma.postReaction.findMany({ where: { postId }, ...REACTIONS_INCLUDE }), userId);
+  }
+  /**
+   * Người xem kèm quyền ở mọi nhóm mình ở.
+   * @param userId  người xem
+   * @returns       Viewer
+   */
+  private async viewerOf(userId: string): Promise<Viewer> {
+    return { userId, accessByTeam: await accessByTeamOf(this.prisma, userId) };
+  }
+
+  /**
+   * Đọc một tin mình xem được.
+   * @param postId  id tin
+   * @param viewer  người xem
+   * @returns       dòng tin
+   * @throws        ApiException 404 không có tin, hoặc không xem được
+   */
+  private async findVisible(postId: string, viewer: Viewer): Promise<PostRow> {
+    const row = await this.prisma.post.findFirst({ where: { id: postId, ...postsOfTeams([...viewer.accessByTeam.keys()]) }, include: POST_INCLUDE });
+    if (!row) throw new ApiException(404, POST_MESSAGES[404]);
+    return row;
+  }
+
+  /**
+   * Một tin theo PostSchema (như ở Tin của tôi), sau khi đăng / sửa.
+   * @param postId  id tin
+   * @param viewer  người xem
+   * @returns       tin
+   */
+  private async getOne(postId: string, viewer: Viewer): Promise<Post> {
+    return this.toPost(await this.findVisible(postId, viewer), viewer, null);
+  }
+
+  /**
+   * Đăng tin vào nhóm ở Thuộc nhóm (null: Cá nhân), chia sẻ cho các nhóm tích; tệp theo thứ tự chọn.
+   * @param postInput  các ô
+   * @param uploads    tệp đính kèm
+   * @param userId     người đăng
+   * @returns          tin vừa đăng
+   * @throws           ApiException 404 không ở nhóm · 403 không có Đăng tin ở nhóm · 422 không có nội dung lẫn tệp, tệp sai
+   */
+  async create(postInput: CreatePostRequest, uploads: readonly UploadedFile[], userId: string): Promise<Post> {
+    const viewer = await this.viewerOf(userId);
+    const teamId = postInput.teamId ?? personalTeamId(userId);
+    const access = viewer.accessByTeam.get(teamId);
+    if (!access) throw new ApiException(404, TEAM_MESSAGES[404]);
+    if (!canPostNews(access)) throw new ApiException(403, POST_MESSAGES[403]);
+    checkPostForm(postInput.text, 0, uploads);
+    const sharedTeamIds = nextShares(teamId, postInput.sharedTeamIds, [], viewer.accessByTeam);
+
+    const postId = await this.filesService.withStored(uploads, async (transaction, files) => {
+      const created = await transaction.post.create({
+        data: {
+          id: randomUUID(),
+          teamId,
+          byId: userId,
+          at: new Date(),
+          text: postInput.text.trim(),
+          files: { create: files.map((file, position) => ({ fileId: file.id, position })) },
+          shares: { create: sharedTeamIds.map((sharedTeamId) => ({ teamId: sharedTeamId })) },
+        },
+      });
+      return created.id;
+    });
+    return this.getOne(postId, viewer);
+  }
+
+  /**
+   * Sửa tin: nội dung, Chia sẻ cho, tệp (bỏ thì xóa tệp, tệp mới thêm vào cuối); ghi lúc sửa. Không đổi nhóm sở hữu.
+   * @param postId     id tin
+   * @param postInput  các ô
+   * @param uploads    tệp mới
+   * @param userId     người sửa
+   * @returns          tin sau khi sửa
+   * @throws           ApiException 404 không xem được · 403 không phải người đăng, hết Đăng tin · 422 ô sai, tệp giữ lại không thuộc tin
+   */
+  async update(postId: string, postInput: EditPostRequest, uploads: readonly UploadedFile[], userId: string): Promise<Post> {
+    const viewer = await this.viewerOf(userId);
+    const row = await this.findVisible(postId, viewer);
+    if (!this.toPost(row, viewer, null).canEdit) throw new ApiException(403, POST_MESSAGES[403]);
+    const keepFileIds = [...new Set(postInput.keepFileIds)];
+    if (keepFileIds.some((fileId) => !row.files.some((postFile) => postFile.fileId === fileId))) throw new ApiException(422, POST_MESSAGES.fileNotInPost);
+    checkPostForm(postInput.text, keepFileIds.length, uploads);
+    const sharedTeamIds = nextShares(row.teamId, postInput.sharedTeamIds, row.shares.map((share) => share.team.id), viewer.accessByTeam);
+    const removedFiles = row.files.filter(({ fileId }) => !keepFileIds.includes(fileId)).map(({ file }) => file);
+
+    await this.filesService.withStored(uploads, async (transaction, files) => {
+      await transaction.post.update({ where: { id: postId }, data: { text: postInput.text.trim(), editedAt: new Date() } });
+
+      // Chia sẻ: ghi lại cả danh sách
+      await transaction.postShare.deleteMany({ where: { postId } });
+      await transaction.postShare.createMany({ data: sharedTeamIds.map((teamId) => ({ postId, teamId })) });
+
+      // Tệp: xóa tệp bỏ khỏi danh sách, xếp lại tệp giữ lại, thêm tệp mới vào cuối
+      await transaction.fileObject.deleteMany({ where: { id: { in: removedFiles.map((file) => file.id) } } });
+      for (const [position, fileId] of keepFileIds.entries()) await transaction.postFile.update({ where: { fileId }, data: { position } });
+      await transaction.postFile.createMany({ data: files.map((file, index) => ({ fileId: file.id, postId, position: keepFileIds.length + index })) });
+    });
+    await Promise.all(removedFiles.map((file) => this.filesService.removeStored(file)));
+    return this.getOne(postId, viewer);
+  }
+
+  /**
+   * Xóa tin (cả tệp, cảm xúc, chia sẻ).
+   * @param postId  id tin
+   * @param userId  người xóa
+   * @throws        ApiException 404 không xem được · 403 không phải người đăng còn Đăng tin, không có Quản lí tin ở nhóm sở hữu
+   */
+  async remove(postId: string, userId: string): Promise<void> {
+    const viewer = await this.viewerOf(userId);
+    const row = await this.findVisible(postId, viewer);
+    if (!this.toPost(row, viewer, null).canDelete) throw new ApiException(403, POST_MESSAGES[403]);
+    await this.prisma.post.delete({ where: { id: postId } });
+    await this.filesService.removeUnused();
+  }
+
+  /**
+   * Gỡ khỏi nhóm này: bỏ nhóm nhận khỏi danh sách chia sẻ; tin vẫn còn ở nhóm sở hữu và các nhóm khác.
+   * @param postId  id tin
+   * @param teamId  nhóm nhận
+   * @param userId  người gỡ
+   * @throws        ApiException 404 không xem được, tin không chia sẻ cho nhóm này · 403 không có Quản lí tin ở nhóm nhận
+   */
+  async unshare(postId: string, teamId: string, userId: string): Promise<void> {
+    const viewer = await this.viewerOf(userId);
+    const row = await this.findVisible(postId, viewer);
+    const access = viewer.accessByTeam.get(teamId);
+    if (!access || !row.shares.some((share) => share.team.id === teamId)) throw new ApiException(404, POST_MESSAGES[404]);
+    if (!this.toPost(row, viewer, teamId).canUnshare) throw new ApiException(403, POST_MESSAGES[403]);
+    await this.prisma.postShare.delete({ where: { postId_teamId: { postId, teamId } } });
   }
 }

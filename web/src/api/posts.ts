@@ -1,16 +1,22 @@
-/* Hook gọi API Tin tức (docs 11): bảng tin của thẻ Tin tức, Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay, đổi luôn trên mọi bảng tin đang lưu tạm). */
+/* Hook gọi API Tin tức (docs 11): bảng tin của thẻ Tin tức, Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay, đổi luôn trên mọi bảng tin đang lưu tạm),
+   đăng / sửa tin (multipart), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin). */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
+  POST_FORM_PARTS,
+  postPath,
   postReactionPath,
+  postSharePath,
   teamPostsPath,
+  type CreatePostRequest,
+  type EditPostRequest,
   type Person,
   type Post,
   type PostPageResponse,
   type PostReactionKind,
   type PostReactions,
 } from '@qlcv/shared';
-import { apiFetch } from './client';
+import { apiFetch, multipartBody } from './client';
 import { listPath, toListPage, type ListPage, type ListSource } from './lists';
 
 /** Khóa lưu tạm gốc của tin. */
@@ -74,3 +80,41 @@ export function useReactToPost(me: Person) {
     onError: (_error, { post }) => patchPost(post.id, { reactions: post.reactions, myReaction: post.myReaction }),
   });
 }
+
+/**
+ * Body multipart của đăng / sửa tin.
+ * @param postInput  trường 'post'
+ * @param files      tệp mới
+ * @returns          FormData
+ */
+const postFormBody = (postInput: CreatePostRequest | EditPostRequest, files: readonly File[]) =>
+  multipartBody(POST_FORM_PARTS.post, postInput, files.map((file) => [POST_FORM_PARTS.files, file] as const));
+
+/**
+ * Một thao tác ghi tin; xong thì tải lại mọi bảng tin.
+ * @param mutationFn  gọi API
+ * @returns           kết quả useMutation
+ */
+function usePostMutation<Variables, Result>(mutationFn: (variables: Variables) => Promise<Result>) {
+  const queryClient = useQueryClient();
+  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: POSTS_KEY }) });
+}
+
+/** Đăng tin: mutateAsync({ postInput, files }) → tin vừa đăng. */
+export const useCreatePost = () =>
+  usePostMutation(({ postInput, files }: { postInput: CreatePostRequest; files: readonly File[] }) =>
+    apiFetch<Post>(ENDPOINTS.posts.create, { method: 'POST', body: postFormBody(postInput, files) }),
+  );
+
+/** Sửa tin: mutateAsync({ postId, postInput, files }) → tin sau khi sửa. */
+export const useUpdatePost = () =>
+  usePostMutation(({ postId, postInput, files }: { postId: string; postInput: EditPostRequest; files: readonly File[] }) =>
+    apiFetch<Post>(postPath(postId), { method: 'PUT', body: postFormBody(postInput, files) }),
+  );
+
+/** Xóa tin: mutateAsync(postId). */
+export const useDeletePost = () => usePostMutation((postId: string) => apiFetch<void>(postPath(postId), { method: 'DELETE' }));
+
+/** Gỡ tin khỏi nhóm nhận: mutateAsync({ postId, teamId }). */
+export const useUnsharePost = () =>
+  usePostMutation(({ postId, teamId }: { postId: string; teamId: string }) => apiFetch<void>(postSharePath(postId, teamId), { method: 'DELETE' }));

@@ -1,10 +1,12 @@
-/* HỢP ĐỒNG nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, thả cảm xúc.
+/* HỢP ĐỒNG nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, thả cảm xúc, đăng / sửa / xóa tin, gỡ tin khỏi nhóm nhận.
    Đọc tin, thả cảm xúc: mọi thành viên của nhóm sở hữu hoặc một nhóm được chia sẻ, không cần quyền. Tin Cá nhân (nhóm cá nhân): người đăng và các nhóm được chia sẻ.
    Viết tin, sửa / xóa tin của mình: Đăng tin ở nhóm sở hữu; xóa tin của người khác: Quản lí tin; gỡ tin nhóm khác chia sẻ vào: Quản lí tin ở nhóm nhận.
-   Tìm, lọc ở máy chủ, luôn mới nhất ở trên (không có Sắp xếp). Chưa có phân trang (docs 11, mục Thứ tự): giao diện lấy một trang lớn nhất. */
+   Tìm, lọc ở máy chủ, luôn mới nhất ở trên (không có Sắp xếp). Chưa có phân trang (docs 11, mục Thứ tự): giao diện lấy một trang lớn nhất.
+   Đăng / sửa gửi multipart/form-data: trường 'post' là JSON, các trường 'files' là tệp đính kèm mới (tải lên từ máy). */
 import { z } from 'zod';
 import type { TableField } from '../business-rules/lists--query';
 import { previewKindOf } from '../business-rules/sources--transcript';
+import { sourceFileError, type SourceFileChoice } from './sources';
 import { LIST_PAGE_SIZE_MAX, ListPageMetaSchema, PersonSchema } from './common';
 import { SourceFileSchema } from './files';
 import { TaskTeamSchema } from './tasks';
@@ -18,6 +20,13 @@ export const POST_ENDPOINTS = {
   team: '/teams/:teamId/posts',
   /** PUT PostReactionRequest → PostReactions: thả, đổi, bỏ cảm xúc của mình (lưu ngay, không chờ 10 giây); không xem được tin: 404 */
   reaction: '/posts/:postId/reaction',
+  /** POST multipart (post: CreatePostRequest, files: tệp đính kèm) → Post (201): đăng tin vào nhóm ở Thuộc nhóm (teamId null: Cá nhân); cần Đăng tin ở nhóm đó */
+  create: '/posts',
+  /** PUT multipart (post: EditPostRequest, files: tệp mới) → Post: sửa tin (người đăng, còn Đăng tin ở nhóm sở hữu) ·
+      DELETE → 204: xóa tin (người đăng còn Đăng tin, hoặc Quản lí tin ở nhóm sở hữu) · không xem được: 404, không có quyền: 403 */
+  post: '/posts/:postId',
+  /** DELETE → 204: Gỡ khỏi nhóm này: bỏ nhóm nhận khỏi danh sách chia sẻ (Quản lí tin ở nhóm nhận); tin vẫn còn ở nhóm sở hữu, nhóm khác */
+  share: '/posts/:postId/shares/:teamId',
 } as const;
 
 /**
@@ -33,6 +42,22 @@ export const teamPostsPath = (teamId: string) => POST_ENDPOINTS.team.replace(':t
  * @returns       vd '/posts/p1/reaction'
  */
 export const postReactionPath = (postId: string) => POST_ENDPOINTS.reaction.replace(':postId', encodeURIComponent(postId));
+
+/**
+ * Đường dẫn API một tin (sửa, xóa).
+ * @param postId  id tin
+ * @returns       vd '/posts/p1'
+ */
+export const postPath = (postId: string) => POST_ENDPOINTS.post.replace(':postId', encodeURIComponent(postId));
+
+/**
+ * Đường dẫn API gỡ tin khỏi một nhóm nhận.
+ * @param postId  id tin
+ * @param teamId  nhóm nhận
+ * @returns       vd '/posts/p5/shares/t1'
+ */
+export const postSharePath = (postId: string, teamId: string) =>
+  POST_ENDPOINTS.share.replace(':postId', encodeURIComponent(postId)).replace(':teamId', encodeURIComponent(teamId));
 
 /* ---------- Cảm xúc ---------- */
 
@@ -95,6 +120,49 @@ export type PostPageResponse = z.infer<typeof PostPageResponseSchema>;
 
 /** Số tin mỗi lần lấy: chưa có phân trang (docs 11), lấy một trang lớn nhất máy chủ chịu trả. */
 export const POST_PAGE_SIZE = LIST_PAGE_SIZE_MAX;
+
+/* ---------- Đăng, sửa tin ---------- */
+
+/** Tên trường multipart của đăng / sửa tin: 'post' một lần, 'files' mỗi tệp mới một lần. */
+export const POST_FORM_PARTS = { post: 'post', files: 'files' } as const;
+
+/** Số tệp đính kèm nhiều nhất của một tin. */
+export const POST_FILES_MAX = 20;
+
+/** Số chữ nhiều nhất của nội dung tin. */
+export const POST_TEXT_MAX = 10000;
+
+/** Các ô sửa được của tin: nội dung (chữ thường), Chia sẻ cho (nhóm mình có Đăng tin, trừ nhóm sở hữu). */
+const postFields = {
+  text: z.string().max(POST_TEXT_MAX),
+  sharedTeamIds: z.array(z.string()).max(200).default([]),
+};
+
+/** Trường 'post' của POST /posts. teamId: nhóm ở Thuộc nhóm; null = Cá nhân. Không đổi được sau khi đăng. */
+export const CreatePostRequestSchema = z.object({ teamId: z.string().nullable(), ...postFields });
+export type CreatePostRequest = z.infer<typeof CreatePostRequestSchema>;
+
+/** Trường 'post' của PUT /posts/:postId. keepFileIds: tệp giữ lại theo thứ tự (bỏ là xóa tệp); tệp mới gửi ở 'files', thêm vào cuối.
+    sharedTeamIds: nhóm tích trong ô; nhóm đã chia sẻ mà mình không còn Đăng tin thì giữ (không hiện trong ô). */
+export const EditPostRequestSchema = z.object({ ...postFields, keepFileIds: z.array(z.string()).max(POST_FILES_MAX).default([]) });
+export type EditPostRequest = z.infer<typeof EditPostRequestSchema>;
+
+export type PostFormErrors = Partial<Record<'text' | 'files', string>>;
+
+/**
+ * Kiểm hộp Đăng tin / Sửa tin như máy chủ: có nội dung hoặc ít nhất một tệp; tệp mới đúng định dạng, không quá cỡ (như tệp gốc); không quá số tệp.
+ * @param text   nội dung
+ * @param files  tệp sau khi lưu: số tệp giữ lại (đã kiểm lúc đăng nên chỉ đếm), tệp mới (tên, cỡ)
+ * @returns      lỗi theo ô; rỗng là đúng hết
+ */
+export function postFormErrors(text: string, files: { kept: number; added: readonly SourceFileChoice[] }): PostFormErrors {
+  const errors: PostFormErrors = {};
+  if (!text.trim() && !files.kept && !files.added.length) errors.text = POST_MESSAGES.required;
+  const fileError = files.added.map(sourceFileError).find(Boolean);
+  if (fileError) errors.files = fileError;
+  else if (files.kept + files.added.length > POST_FILES_MAX) errors.files = POST_MESSAGES.tooManyFiles;
+  return errors;
+}
 
 /* ---------- Tìm, lọc ---------- */
 
@@ -173,6 +241,23 @@ export const POST_MESSAGES = {
   searchPlaceholder: 'Tìm theo nội dung, người đăng, nhóm, tên tệp',
   /** Đầu trang Tin của tôi */
   myNewsIntro: 'Tin của các nhóm bạn đang ở và tin cá nhân.',
+  /** Hộp Đăng tin: không có nội dung lẫn tệp */
+  required: 'Viết nội dung hoặc chọn tệp.',
+  tooManyFiles: `Một tin có tối đa ${POST_FILES_MAX} tệp đính kèm.`,
+  /** Ô Thuộc nhóm của hộp Đăng tin */
+  ownerHint: 'Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy.',
+  /** Ô Chia sẻ cho của hộp Đăng tin */
+  shareHint: 'Tin hiện thêm ở Tin tức của các nhóm này. Chỉ gồm nhóm bạn có quyền Đăng tin.',
+  /** Ô Tệp đính kèm của hộp Đăng tin */
+  filesHint: 'Ảnh, PDF, Word, Excel, ghi âm hiện ngay trên tin.',
+  posted: 'Đã đăng tin.',
+  saved: 'Đã sửa tin.',
+  deleted: 'Đã xóa tin.',
+  unshared: 'Đã gỡ tin khỏi nhóm này.',
+  /** Sửa tin: tệp giữ lại không thuộc tin */
+  fileNotInPost: 'Tệp không thuộc tin này.',
+  /** Không có quyền đăng, sửa, xóa, gỡ (403) */
+  403: 'Bạn không có quyền làm việc này với tin.',
   /** Thả cảm xúc lỗi (lỗi mạng, máy chủ) */
   reactFailed: 'Chưa lưu được cảm xúc. Kiểm tra kết nối mạng rồi thử lại.',
   /** Không có tin, hoặc không xem được (404) */

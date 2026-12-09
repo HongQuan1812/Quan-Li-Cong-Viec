@@ -1,5 +1,9 @@
 /* Một tin (news.css của bản mẫu): đầu tin, nội dung, ảnh, tệp xem ngay, cảm xúc. */
 .post{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pending{opacity:.55}
+.waitLabel,.unshareLabel{align-self:center;font-weight:500;font-size:13px;white-space:nowrap}
+.waitLabel{color:var(--muted)}
+.unshareLabel{color:var(--danger)}
 .head{display:flex;align-items:center;gap:10px}
 .who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
 .meta{font-size:12.5px;color:var(--muted)}
