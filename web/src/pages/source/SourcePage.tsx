@@ -1,5 +1,6 @@
 /* Trang nguồn (#/nguon/<id>; sourcePage của bản mẫu, docs 06 mục Trang nguồn).
-   Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
+   Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa, Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc gắn,
+   chờ 10 giây hoàn tác, xóa xong thì về trang trước).
    Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa),
    Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
    Trình Preview mở từ đây có ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn nguồn, kèm đoạn vừa chọn (đoạn trích nháp);
@@ -9,16 +10,17 @@
    Lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
    Dưới dòng việc: nút "N đoạn trích" mở các đoạn trích của việc trong tệp gốc, bấm một đoạn mở Trình Preview chọn sẵn
    (sang từ tên nguồn ở trang việc thì dòng của việc đó mở sẵn).
-   Chưa có ở đây: Xóa (6h), Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
+   Chưa có ở đây: Tóm tắt bằng AI, Trích việc bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type Cite, type SourceDetail } from '@qlcv/shared';
+import { SOURCE_MESSAGES, SOURCE_TYPE_LABEL, formatDateTime, isRichTextEmpty, type Cite, type SourceDetail } from '@qlcv/shared';
 import { useFileCites } from '../../api/cites';
 import { useSource } from '../../api/sources';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { PAGE_LABEL, PAGE_PATH, sourceGroupPagePath, sourcePagePath, taskPagePath, teamPagePath } from '../../app/paths';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
+import { DeleteButton } from '../../components/DeleteButton';
 import { DetailHead } from '../../components/DetailHead';
 import { EditIcon } from '../../components/FieldList';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
@@ -34,6 +36,7 @@ import { SourceTaskCites } from '../../features/sources/SourceTaskCites';
 import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
+import { useItemDelete, useItemDeleting } from '../../features/sources/useItemDelete';
 import { useSourceActions } from '../../features/sources/useSourceActions';
 import type { BackTarget } from '../../features/tasks/taskBack';
 import { TaskFormDialog, type TaskFormTarget } from '../../features/tasks/TaskFormDialog';
@@ -87,22 +90,25 @@ export function SourcePage() {
       </div>
     );
   }
-  return <SourceLoaded source={sourceQuery.data} backButton={backButton} />;
+  return <SourceLoaded source={sourceQuery.data} backButton={backButton} backPath={backTarget.path} />;
 }
 
 /**
  * Trang nguồn khi đã tải xong.
  * @param source      nguồn
  * @param backButton  nút ‹ Quay lại
+ * @param backPath    trang trước (xóa xong thì về đây)
  * @returns           khung trang
  */
-function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton: ReactNode }) {
+function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; backButton: ReactNode; backPath: string }) {
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [preview, setPreview] = useState<SourcePreviewTarget | null>(null);
   const [taskForm, setTaskForm] = useState<TaskFormTarget | null>(null);
   const { scheduleSave, scheduleShare } = useSourceActions();
+  const scheduleDelete = useItemDelete();
+  const deleting = useItemDeleting('source', source.id);
 
   /**
    * Mở form Thêm việc chọn sẵn nguồn này, Thuộc nhóm chọn sẵn nhóm của nguồn.
@@ -132,10 +138,19 @@ function SourceLoaded({ source, backButton }: { source: SourceDetail; backButton
     <>
       <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
       {source.canEdit && (
-        <Button onClick={() => setEditing(true)}>
-          <EditIcon size={16} />
-          Sửa
-        </Button>
+        <>
+          <Button disabled={deleting} onClick={() => setEditing(true)}>
+            <EditIcon size={16} />
+            Sửa
+          </Button>
+          <DeleteButton
+            what="nguồn"
+            name={source.title}
+            pending={deleting}
+            blocked={source.inUse ? SOURCE_MESSAGES.inUse : null}
+            onDelete={() => scheduleDelete('source', source, backPath)}
+          />
+        </>
       )}
     </>
   );

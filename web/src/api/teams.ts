@@ -1,16 +1,20 @@
-/* Hook gọi API Nhóm: nhóm của tôi, một nhóm, tìm nhóm công khai, tạo, sửa, xóa. */
+/* Hook gọi API Nhóm: nhóm của tôi, một nhóm, tìm nhóm công khai, tạo, sửa, xóa (kèm số liệu hộp Xóa nhóm). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
+  teamDeleteInfoPath,
   teamPath,
   type MyTeamsResponse,
   type PublicTeam,
   type PublicTeamsResponse,
   type Team,
+  type TeamDeleteInfo,
+  type TeamDeleteSources,
   type TeamRequest,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
+import { SOURCES_KEY } from './sources';
 import { TASKS_KEY } from './tasks';
 
 /** Khóa lưu tạm mọi dữ liệu nhóm trong TanStack Query. */
@@ -38,6 +42,16 @@ export function useMyTeams() {
  */
 export function useTeam(teamId: string) {
   return useQuery({ queryKey: teamKey(teamId), queryFn: () => apiFetch<Team>(teamPath(teamId)) });
+}
+
+/**
+ * Số liệu cho hộp Xóa nhóm (chủ nhóm): số việc, nguồn, tổ hợp của nhóm.
+ * @param teamId   id nhóm
+ * @param enabled  true: tải (hộp đang mở)
+ * @returns        kết quả useQuery
+ */
+export function useTeamDeleteInfo(teamId: string, enabled: boolean) {
+  return useQuery({ queryKey: [...teamKey(teamId), 'delete-info'], queryFn: () => apiFetch<TeamDeleteInfo>(teamDeleteInfoPath(teamId)), enabled });
 }
 
 /** Nguồn các trang kết quả tìm nhóm công khai mình chưa ở (cũ trước); chữ gõ là search của lần hỏi trang, máy chủ chỉ tìm khi từ 2 kí tự. */
@@ -74,4 +88,16 @@ export const useUpdateTeam = () =>
   );
 
 /** Xóa nhóm: mutateAsync(teamId). */
-export const useDeleteTeam = () => useTeamMutation((teamId: string) => apiFetch<void>(teamPath(teamId), { method: 'DELETE' }));
+/**
+ * Xóa nhóm: mutateAsync({ teamId, sources }). Tải lại cả nguồn (nguồn, tổ hợp của nhóm về cá nhân hoặc bị xóa).
+ * @returns  kết quả useMutation
+ */
+export function useDeleteTeam() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ teamId, sources }: { teamId: string; sources: TeamDeleteSources }) =>
+      apiFetch<void>(`${teamPath(teamId)}?${new URLSearchParams({ sources })}`, { method: 'DELETE' }),
+    onSuccess: () =>
+      Promise.all([TEAMS_KEY, TASKS_KEY, SOURCES_KEY].map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+  });
+}

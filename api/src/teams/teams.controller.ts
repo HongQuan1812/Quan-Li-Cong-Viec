@@ -7,6 +7,8 @@ import {
   TEAM_ENDPOINTS,
   TEAM_MESSAGES,
   TEAM_PERMISSION_MESSAGES,
+  DeleteTeamQuerySchema,
+  TeamDeleteInfoSchema,
   TeamRequestSchema,
   TeamSchema,
   TransferOwnerRequestSchema,
@@ -16,6 +18,7 @@ import {
   type MyTeamsResponse,
   type PublicTeamsResponse,
   type Team,
+  type TeamDeleteInfo,
   type TeamRequest,
   type TransferOwnerRequest,
 } from '@qlcv/shared';
@@ -80,13 +83,21 @@ export class TeamsController {
     return this.teamsService.updateTeam(team.id, user.id, teamInput);
   }
 
-  /** Xóa nhóm · 403 không phải chủ nhóm · 404 */
+  /** Xóa nhóm (?sources=personal | delete: nguồn, tổ hợp của nhóm) · 403 không phải chủ nhóm · 404 · 422 query sai */
   @Delete(TEAM_ENDPOINTS.team)
   @RequireTeam(canDeleteTeam, TEAM_PERMISSION_MESSAGES.owner)
   @HttpCode(204)
   @ApiNoContentResponse()
-  async remove(@CurrentTeam() { team }: TeamContext): Promise<void> {
-    await this.teamsService.deleteTeam(team.id);
+  async remove(@CurrentTeam() { team }: TeamContext, @Query(bodyOf(DeleteTeamQuerySchema)) deleteQuery: z.infer<typeof DeleteTeamQuerySchema>): Promise<void> {
+    await this.teamsService.deleteTeam(team.id, deleteQuery.sources);
+  }
+
+  /** @returns số liệu cho hộp Xóa nhóm · 403 không phải chủ nhóm · 404 */
+  @Get(TEAM_ENDPOINTS.deleteInfo)
+  @RequireTeam(canDeleteTeam, TEAM_PERMISSION_MESSAGES.owner)
+  @ApiOkResponse({ schema: openApiSchemaOf(TeamDeleteInfoSchema) })
+  deleteInfo(@CurrentTeam() { team }: TeamContext): Promise<TeamDeleteInfo> {
+    return this.teamsService.deleteInfo(team.id);
   }
 
   /** @returns nhóm sau khi chuyển chủ nhóm · 403 không phải chủ nhóm · 404 · 422 người nhận không ở nhóm */

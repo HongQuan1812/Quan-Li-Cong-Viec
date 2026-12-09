@@ -24,7 +24,8 @@ export const SOURCE_GROUP_ENDPOINTS = {
   /** GET ?teamId=<nhóm của việc; việc cá nhân: bỏ trống> → SourceGroupPickResponse: ô Nguồn của form việc, Tổ hợp nguồn: tổ hợp chọn được
       (tổ hợp của nhóm và tổ hợp chia sẻ cho nhóm; việc cá nhân: tổ hợp ở Nguồn của tôi), mới tạo trước */
   pick: '/source-groups/pick',
-  /** GET → SourceGroupDetail: trang tổ hợp (404 khi không xem được) · PUT multipart (group: EditSourceGroupRequest, files: tệp riêng mới) → SourceGroupDetail: sửa tổ hợp */
+  /** GET → SourceGroupDetail: trang tổ hợp (404 khi không xem được) · PUT multipart (group: EditSourceGroupRequest, files: tệp riêng mới) → SourceGroupDetail: sửa tổ hợp ·
+      DELETE → 204: xóa tổ hợp (cùng quyền như sửa; 409 còn việc thuộc tổ hợp), xóa tệp riêng */
   group: '/source-groups/:groupId',
   /** PUT ShareSourceRequest → SourceGroupDetail: lưu danh sách nhóm được chia sẻ, cần Chia sẻ nguồn ở nhóm sở hữu; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ */
   shares: '/source-groups/:groupId/shares',
@@ -87,6 +88,8 @@ export const SourceGroupSummarySchema = z.object({
   canEdit: z.boolean(),
   /** người đang xem chia sẻ được tổ hợp (Chia sẻ nguồn ở nhóm sở hữu) */
   canShare: z.boolean(),
+  /** còn việc thuộc tổ hợp (mọi nhóm, kể cả việc mình không xem được): nút xóa khóa (docs 06, mục Xóa) */
+  inUse: z.boolean(),
   /** trạng thái trích việc: có việc mình xem được thuộc tổ hợp thì Đã trích việc */
   extract: z.enum(SOURCE_EXTRACT_STATUSES),
 });
@@ -278,6 +281,10 @@ export const SOURCE_GROUP_MESSAGES = {
   sourceNotAllowed: 'Nguồn không còn, hoặc nhóm sở hữu tổ hợp không dùng được nguồn này.',
   /** Tệp riêng giữ lại không thuộc tổ hợp (422) */
   fileNotInGroup: 'Tệp riêng không thuộc tổ hợp này.',
+  /** DELETE xóa tổ hợp (như bản mẫu) */
+  deleted: 'Đã xóa tổ hợp.',
+  /** Còn việc thuộc tổ hợp (mọi nhóm): nút xóa khóa, title; DELETE trả 409 */
+  inUse: 'Đang có công việc thuộc tổ hợp này',
   /** Không có quyền Thêm, sửa nguồn ở nhóm (403) */
   403: 'Bạn không có quyền thêm, sửa tổ hợp ở nhóm này.',
   /** Không có tổ hợp, hoặc không xem được (404) */

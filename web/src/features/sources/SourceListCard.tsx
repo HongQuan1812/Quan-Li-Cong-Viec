@@ -1,13 +1,14 @@
 /* Thẻ Dung lượng nguồn và khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
    Bảng: Tên nguồn (dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
-   Ban hành (chủ thể, ngày) · Trích việc · Tạo (người, ngày) · Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
+   Ban hành (chủ thể, ngày) · Trích việc · Tạo (người, ngày) · nút xóa (người sửa được; khóa khi còn việc gắn), Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
    Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó (phần Tổ hợp: sang thẻ Tổ hợp nguồn, lọc Có tệp riêng).
-   Hàng thẻ Nguồn · Tổ hợp nguồn trên cùng khung. Dòng nguồn (SourceRow) dùng lại ở bảng Nguồn trong tổ hợp của trang tổ hợp.
-   Chưa có ở đây: nút xóa (6h). */
+   Hàng thẻ Nguồn · Tổ hợp nguồn trên cùng khung. Dòng nguồn (SourceRow) dùng lại ở bảng Nguồn trong tổ hợp của trang tổ hợp (không có nút xóa).
+   Xóa chờ 10 giây hoàn tác: dòng mờ đi, cuối dòng ghi "Đang chờ xóa". */
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { SOURCE_EXTRACT_LABEL, SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, sourceOwnerLine, type SourceSummary } from '@qlcv/shared';
+import { SOURCE_EXTRACT_LABEL, SOURCE_MESSAGES, SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, sourceOwnerLine, type SourceSummary } from '@qlcv/shared';
 import { sourcePagePath } from '../../app/paths';
+import { PendingDeleteLabel, RowDeleteButton } from '../../components/DeleteButton';
 import { ListCard } from '../../components/ListCard';
 import { LoadError } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
@@ -24,6 +25,7 @@ import { SourceExtractPill } from './SourceExtractPill';
 import { SourceLibraryTabs, useOpenOtherTab, type SourceLibrary } from './SourceLibraryTabs';
 import { SourceStorageCard, type StoragePart } from './SourceStorageCard';
 import { SourceTypePill } from './SourceTypePill';
+import { useItemDelete, useItemDeleting } from './useItemDelete';
 import styles from './SourceListCard.module.css';
 
 /** Số nguồn mỗi trang. */
@@ -46,6 +48,7 @@ interface SourceListCardProps {
  */
 export function SourceListCard({ library, addButton }: SourceListCardProps) {
   const navigate = useNavigate();
+  const scheduleDelete = useItemDelete();
   const { viewTeamId } = library;
   const { tableId, source, backTo } = library.sources;
   const sourcesTable = useServerTable({ tableId, source, pageSize: PAGE_SIZE });
@@ -110,7 +113,16 @@ export function SourceListCard({ library, addButton }: SourceListCardProps) {
               ) : sourcesTable.rows.length === 0 ? (
                 <MessageRow>{hasCriteria ? 'Không có nguồn nào khớp tìm kiếm hoặc bộ lọc.' : 'Chưa có nguồn nào.'}</MessageRow>
               ) : (
-                sourcesTable.rows.map((row) => <SourceRow key={row.id} source={row} query={query} viewTeamId={viewTeamId} onOpen={() => navigate(sourcePagePath(row.id), { state: { backTo } })} />)
+                sourcesTable.rows.map((row) => (
+                  <SourceRow
+                    key={row.id}
+                    source={row}
+                    query={query}
+                    viewTeamId={viewTeamId}
+                    onOpen={() => navigate(sourcePagePath(row.id), { state: { backTo } })}
+                    onDelete={() => scheduleDelete('source', row)}
+                  />
+                ))
               )}
             </tbody>
           </table>
@@ -138,6 +150,7 @@ export function SourceListCard({ library, addButton }: SourceListCardProps) {
  * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null (dòng phụ nhóm, sourceOwnerLine)
  * @param inGroup     dòng ở bảng Nguồn trong tổ hợp
  * @param onOpen      mở trang nguồn
+ * @param onDelete    xóa nguồn (người sửa được mới thấy nút); bảng Nguồn trong tổ hợp: không có
  * @returns           <tr>
  */
 export function SourceRow({
@@ -146,19 +159,22 @@ export function SourceRow({
   viewTeamId,
   inGroup = false,
   onOpen,
+  onDelete,
 }: {
   source: SourceSummary;
   query?: string;
   viewTeamId: string | null;
   inGroup?: boolean;
   onOpen: () => void;
+  onDelete?: () => void;
 }) {
+  const deleting = useItemDeleting('source', source.id);
   const ownerLine = inGroup ? null : sourceOwnerLine(source, viewTeamId);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Enter') onOpen();
   };
   return (
-    <tr className={tableStyles.rowLink} tabIndex={0} onClick={onOpen} onKeyDown={onKeyDown}>
+    <tr className={`${tableStyles.rowLink} ${deleting ? tableStyles.pendingRow : ''}`} tabIndex={0} onClick={onOpen} onKeyDown={onKeyDown}>
       <td className={tableStyles.nameCell}>
         <span className={tableStyles.wrapText}>
           <Highlight text={source.title} query={query} />
@@ -200,7 +216,16 @@ export function SourceRow({
         </td>
       )}
       <td className={tableStyles.goCell}>
-        <span className={tableStyles.goLabel}>Chi tiết ›</span>
+        {deleting ? (
+          <PendingDeleteLabel />
+        ) : (
+          <span className={tableStyles.goWrap}>
+            {onDelete && source.canEdit && (
+              <RowDeleteButton what="nguồn" name={source.title} blocked={source.inUse ? SOURCE_MESSAGES.inUse : null} onDelete={onDelete} />
+            )}
+            <span className={tableStyles.goLabel}>Chi tiết ›</span>
+          </span>
+        )}
       </td>
     </tr>
   );

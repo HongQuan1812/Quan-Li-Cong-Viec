@@ -155,5 +155,18 @@ export const useSaveTranscript = () =>
   );
 
 /** Xóa transcript của ghi âm (trình xem tệp; xóa ngay, dòng báo có Hoàn tác). */
+/**
+ * Xóa nguồn: mutateAsync(sourceId). Tải lại mọi thứ của nguồn; trang của nguồn vừa xóa giữ dữ liệu cũ tới khi rời trang (như xóa việc).
+ * @returns  kết quả useMutation
+ */
+export function useDeleteSource() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sourceId: string) => apiFetch<void>(sourcePath(sourceId), { method: 'DELETE' }),
+    onSuccess: (_, sourceId) =>
+      queryClient.invalidateQueries({ queryKey: SOURCES_KEY, predicate: (query) => !(query.queryKey[1] === 'one' && query.queryKey[2] === sourceId) }),
+  });
+}
+
 export const useRemoveTranscript = () =>
   useSourceMutation((sourceId: string) => apiFetch<SourceDetail>(sourceTranscriptPath(sourceId), { method: 'DELETE' }));

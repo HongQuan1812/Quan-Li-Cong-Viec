@@ -1,4 +1,4 @@
-/* Hook gọi API Tổ hợp nguồn (docs 06, mục Tổ hợp): Tổ hợp nguồn của Nguồn của tôi, của Kho nguồn, tổ hợp chọn được ở form việc, trang tổ hợp, thêm, sửa (multipart, nhiều tệp riêng), chia sẻ.
+/* Hook gọi API Tổ hợp nguồn (docs 06, mục Tổ hợp): Tổ hợp nguồn của Nguồn của tôi, của Kho nguồn, tổ hợp chọn được ở form việc, trang tổ hợp, thêm, sửa (multipart, nhiều tệp riêng), xóa, chia sẻ.
    Lưu tạm dưới khóa của nguồn: ghi tổ hợp thì tải lại cả nguồn (thẻ Dung lượng, mục Tổ hợp ở trang nguồn) và ngược lại. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -108,3 +108,16 @@ export const useShareSourceGroup = () =>
   useGroupMutation(({ groupId, teamIds }: { groupId: string; teamIds: string[] }) =>
     apiFetch<SourceGroupDetail>(sourceGroupSharesPath(groupId), { method: 'PUT', body: JSON.stringify({ teamIds }) }),
   );
+
+/**
+ * Xóa tổ hợp: mutateAsync(groupId). Tải lại mọi thứ của nguồn; trang của tổ hợp vừa xóa giữ dữ liệu cũ tới khi rời trang (như xóa việc).
+ * @returns  kết quả useMutation
+ */
+export function useDeleteSourceGroup() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (groupId: string) => apiFetch<void>(sourceGroupPath(groupId), { method: 'DELETE' }),
+    onSuccess: (_, groupId) =>
+      queryClient.invalidateQueries({ queryKey: SOURCES_KEY, predicate: (query) => !(query.queryKey[2] === 'one' && query.queryKey[3] === groupId) }),
+  });
+}

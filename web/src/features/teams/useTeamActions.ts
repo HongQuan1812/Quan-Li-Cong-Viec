@@ -1,7 +1,7 @@
 /* Tạo, sửa, xóa nhóm: chờ 10 giây hoàn tác rồi mới gửi (docs 09). Trang Nhóm của tôi (tạo) và trang nhóm (sửa, xóa) cùng dùng.
    Tạo xong thì mở trang nhóm mới; xóa xong mà còn đang ở trang nhóm đó thì về Nhóm của tôi (như bản mẫu). */
 import { useNavigate } from 'react-router';
-import { TEAM_MESSAGES, type Team, type TeamRequest } from '@qlcv/shared';
+import { TEAM_MESSAGES, type Team, type TeamDeleteSources, type TeamRequest } from '@qlcv/shared';
 import { useCreateTeam, useDeleteTeam, useUpdateTeam } from '../../api/teams';
 import { PAGE_PATH, teamPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
@@ -77,15 +77,16 @@ export function useTeamActions() {
 
   /**
    * Xóa nhóm: xong thì báo; còn đang ở trang của nhóm đó thì về Nhóm của tôi.
-   * @param team  nhóm cần xóa
+   * @param team     nhóm cần xóa
+   * @param sources  nguồn, tổ hợp của nhóm: chuyển về cá nhân hay xóa cùng nhóm
    */
-  function scheduleDelete(team: Team) {
+  function scheduleDelete(team: Team, sources: TeamDeleteSources) {
     undoable.run({
       key: teamUndoKey(team.id),
       message: `Xóa nhóm ${team.name}`,
       perform: async () => {
         try {
-          await deleteTeam.mutateAsync(team.id);
+          await deleteTeam.mutateAsync({ teamId: team.id, sources });
           toast(TEAM_MESSAGES.deleted(team.name), 'success');
           const teamPage = teamPagePath(team.id);
           const currentPath = window.location.hash.slice(1);

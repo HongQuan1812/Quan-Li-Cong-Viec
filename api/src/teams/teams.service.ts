@@ -1,4 +1,6 @@
 /* Nhóm (docs 08): nhóm của tôi, tìm nhóm công khai, tạo, sửa, xóa, chuyển chủ nhóm.
+   Xóa nhóm (docs 06, mục Xóa): xóa mọi việc; nguồn, tổ hợp của nhóm chuyển về nhóm cá nhân của người tạo, hoặc xóa cùng nhóm
+   (nguồn, tổ hợp đang được việc ở nhóm khác dùng thì vẫn chuyển về cá nhân); nhóm bị xóa ra khỏi danh sách chia sẻ (cascade).
    Chỉ làm việc với database và luật của shared/; quyền đã kiểm ở TeamAccessGuard (route có :teamId). */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
@@ -15,12 +17,17 @@ import {
   type PublicTeamsResponse,
   type Team,
   type TeamAccess,
+  type TeamDeleteInfo,
+  type TeamDeleteSources,
   type TeamRequest,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { findListPage, sortByIds, textMatches, type ListSource } from '../common/list-page';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
+import { FilesService } from '../files/files.service';
+import { deleteGroups, deleteSources } from '../sources/source-removal';
+import { personalTeamId } from './personal-team';
 import { usableAnswers } from './member-info-rows';
 import { TEAM_INFO_FIELD_SELECT, toTeamInfoField } from './team-settings.service';
 import { toVietnamTime } from '../common/vietnam-time';
@@ -79,7 +86,14 @@ export function toPublicTeam(team: PublicTeamRow): PublicTeam {
 @Injectable()
 export class TeamsService {
   /** @param prisma  kết nối database */
-  constructor(private readonly prisma: PrismaService) {}
+  /**
+   * @param prisma        đọc, ghi nhóm
+   * @param filesService  xóa tệp của nguồn, tổ hợp xóa cùng nhóm
+   */
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly filesService: FilesService,
+  ) {}
 
   /**
    * Nhóm mình đang ở, kèm vai trò, quyền của mình, việc chờ liên quan tới mình.
@@ -202,11 +216,62 @@ export class TeamsService {
   }
 
   /**
-   * Xóa nhóm cùng vai trò, thành viên (guard đã kiểm là chủ nhóm). Các bước sau xóa thêm việc, tin, xử lí nguồn của nhóm.
-   * @param teamId  id nhóm
+   * Xóa nhóm cùng mọi việc, vai trò, thành viên (guard đã kiểm là chủ nhóm); xử lí nguồn, tổ hợp của nhóm. Tin: bước 8.
+   * @param teamId       id nhóm
+   * @param sourcesMode  personal: nguồn, tổ hợp về nhóm cá nhân của người tạo · delete: xóa (trừ cái đang được việc ở nhóm khác dùng)
    */
-  async deleteTeam(teamId: string): Promise<void> {
-    await this.prisma.team.delete({ where: { id: teamId } });
+  async deleteTeam(teamId: string, sourcesMode: TeamDeleteSources): Promise<void> {
+    const files = await this.prisma.$transaction(async (transaction) => {
+      // Mọi việc của nhóm trước, để nguồn, tổ hợp chỉ còn việc ở nhóm khác dùng
+      const team = await transaction.team.findUniqueOrThrow({ where: { id: teamId }, select: { ownerId: true } });
+      await transaction.task.deleteMany({ where: { teamId } });
+
+      // Xóa cùng nhóm: nguồn, tổ hợp không còn việc nào dùng
+      const usage = { id: true, createdById: true, _count: { select: { tasks: true } } } as const;
+      const sources = await transaction.source.findMany({ where: { teamId }, select: usage });
+      const groups = await transaction.sourceGroup.findMany({ where: { teamId }, select: usage });
+      const removable = (row: { _count: { tasks: number } }) => sourcesMode === 'delete' && !row._count.tasks;
+      const removedFiles = [
+        ...(await deleteGroups(transaction, groups.filter(removable).map((group) => group.id))),
+        ...(await deleteSources(transaction, sources.filter(removable).map((source) => source.id))),
+      ];
+
+      // Còn lại: về nhóm cá nhân của người tạo (tài khoản không còn: của chủ nhóm); nhóm cá nhân đó không cần nằm trong danh sách chia sẻ
+      const personalOf = (row: { createdById: string | null }) => personalTeamId(row.createdById ?? team.ownerId);
+      for (const source of sources.filter((row) => !removable(row))) {
+        const personal = personalOf(source);
+        await transaction.source.update({ where: { id: source.id }, data: { teamId: personal } });
+        await transaction.sourceShare.deleteMany({ where: { sourceId: source.id, teamId: personal } });
+      }
+      for (const group of groups.filter((row) => !removable(row))) {
+        const personal = personalOf(group);
+        await transaction.sourceGroup.update({ where: { id: group.id }, data: { teamId: personal } });
+        await transaction.sourceGroupShare.deleteMany({ where: { groupId: group.id, teamId: personal } });
+      }
+
+      // Nhóm: vai trò, thành viên, danh sách chia sẻ của nguồn, tổ hợp nhóm khác (cascade)
+      await transaction.team.delete({ where: { id: teamId } });
+      return removedFiles;
+    });
+    await Promise.all(files.map((file) => this.filesService.removeStored(file)));
+  }
+
+  /**
+   * Số liệu cho hộp Xóa nhóm: số việc (chưa xong), nguồn, tổ hợp, số nguồn / tổ hợp đang được việc ở nhóm khác dùng.
+   * @param teamId  id nhóm (guard đã kiểm là chủ nhóm)
+   * @returns       theo TeamDeleteInfoSchema
+   */
+  async deleteInfo(teamId: string): Promise<TeamDeleteInfo> {
+    const usedElsewhere = { tasks: { some: { teamId: { not: teamId } } } };
+    const [taskCount, openTaskCount, sourceCount, groupCount, keptSources, keptGroups] = await Promise.all([
+      this.prisma.task.count({ where: { teamId } }),
+      this.prisma.task.count({ where: { teamId, status: { not: 'done' } } }),
+      this.prisma.source.count({ where: { teamId } }),
+      this.prisma.sourceGroup.count({ where: { teamId } }),
+      this.prisma.source.count({ where: { teamId, tasks: { some: { task: { teamId: { not: teamId } } } } } }),
+      this.prisma.sourceGroup.count({ where: { teamId, ...usedElsewhere } }),
+    ]);
+    return { taskCount, openTaskCount, sourceCount, groupCount, keptCount: keptSources + keptGroups };
   }
 
   /**

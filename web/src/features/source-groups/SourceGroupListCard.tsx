@@ -13,6 +13,7 @@ import { useServerTable } from '../../components/table/useServerTable';
 import tableStyles from '../../components/table/table.module.css';
 import { SourceLibraryTabs, useOpenOtherTab, type SourceLibrary } from '../sources/SourceLibraryTabs';
 import { SourceStorageCard, type StoragePart } from '../sources/SourceStorageCard';
+import { useItemDelete } from '../sources/useItemDelete';
 import { SourceGroupCard } from './SourceGroupCard';
 import styles from './SourceGroupCard.module.css';
 
@@ -34,6 +35,7 @@ export function SourceGroupListCard({ library, addButton }: SourceGroupListCardP
   const groupsTable = useServerTable({ tableId, source, pageSize: SOURCE_GROUP_PAGE_SIZE });
   const { searchText: query, filters, hasCriteria, isPageLoading, errorMessage } = groupsTable;
   const openOtherTab = useOpenOtherTab(library);
+  const scheduleDelete = useItemDelete();
 
   /**
    * Bấm một phần của thẻ Dung lượng: Tổ hợp lọc Có tệp riêng; loại nguồn sang thẻ Nguồn.
@@ -78,7 +80,7 @@ export function SourceGroupListCard({ library, addButton }: SourceGroupListCardP
           ) : (
             <div className={styles.grid}>
               {groupsTable.rows.map((group) => (
-                <SourceGroupCard key={group.id} group={group} query={query} viewTeamId={viewTeamId} backTo={backTo} />
+                <SourceGroupCard key={group.id} group={group} query={query} viewTeamId={viewTeamId} backTo={backTo} onDelete={() => scheduleDelete('group', group)} />
               ))}
             </div>
           )}

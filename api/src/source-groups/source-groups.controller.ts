@@ -1,9 +1,9 @@
 /* Nhóm API Tổ hợp nguồn (docs 06, mục Tổ hợp): Tổ hợp nguồn của Nguồn của tôi, của Kho nguồn, trang tổ hợp, thêm, sửa (multipart: trường 'group' là JSON,
-   các trường 'files' là tệp riêng mới), chia sẻ tổ hợp.
+   các trường 'files' là tệp riêng mới), xóa, chia sẻ tổ hợp.
    Ô Nguồn của form việc: tổ hợp chọn được (pick). GET /source-groups/mine, /source-groups/pick khai báo trước GET /source-groups/:groupId để không bị route có tham số bắt mất. */
-import { Body, Controller, Get, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   CreateSourceGroupRequestSchema,
   EditSourceGroupRequestSchema,
@@ -152,6 +152,17 @@ export class SourceGroupsController {
   ): Promise<SourceGroupDetail> {
     const { groupInput, uploads } = readGroupForm(body[SOURCE_GROUP_FORM_PARTS.group], files, EditSourceGroupRequestSchema);
     return this.sourceGroupsService.update(groupId, groupInput, uploads, user.id);
+  }
+
+  /**
+   * Xóa tổ hợp (xóa tệp riêng; nguồn trong tổ hợp vẫn còn).
+   * @throws  404 không xem được · 403 không có Thêm, sửa nguồn · 409 còn việc thuộc tổ hợp
+   */
+  @Delete(SOURCE_GROUP_ENDPOINTS.group)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async remove(@CurrentUser() user: User, @Param('groupId') groupId: string): Promise<void> {
+    await this.sourceGroupsService.remove(groupId, user.id);
   }
 
   /**

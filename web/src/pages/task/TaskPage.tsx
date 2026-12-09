@@ -32,7 +32,8 @@ import { ActionBar } from '../../components/ActionBar';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { DetailHead } from '../../components/DetailHead';
-import { EditIcon, TrashIcon } from '../../components/FieldList';
+import { DeleteButton } from '../../components/DeleteButton';
+import { EditIcon } from '../../components/FieldList';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
 import { ItemCard, ItemList } from '../../components/ItemCard';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
@@ -224,15 +225,8 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
           Sửa
         </Button>
       )}
-      {deleting ? (
-        <span className={styles.pendingLabel}>Đang chờ xóa</span>
-      ) : (
-        canDeleteTask(task.canApprove, task, user.id) && (
-          <Button variant="danger" disabled={pending} aria-label={`Xóa công việc ${task.title}`} onClick={() => scheduleDelete(task, backPath)}>
-            <TrashIcon size={16} />
-            Xóa
-          </Button>
-        )
+      {(deleting || canDeleteTask(task.canApprove, task, user.id)) && (
+        <DeleteButton what="công việc" name={task.title} pending={deleting} disabled={pending} onDelete={() => scheduleDelete(task, backPath)} />
       )}
       <TaskSignupButtons task={task} inHead pending={pending} />
       {TASK_ACCEPT_ROLES.filter((role) => canAcceptTask(task, user.id, role)).map((role) => (

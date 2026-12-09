@@ -252,9 +252,9 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
       <DeleteTeamDialog
         team={dialog === 'delete' ? team : null}
         onClose={() => setDialog(null)}
-        onConfirm={(teamToDelete) => {
+        onConfirm={(teamToDelete, sources) => {
           setDialog(null);
-          scheduleDelete(teamToDelete);
+          scheduleDelete(teamToDelete, sources);
         }}
       />
     </div>

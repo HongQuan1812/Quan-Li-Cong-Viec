@@ -49,7 +49,7 @@ Chờ bước khác: tệp từ Google Drive, phần Google Drive của thẻ Du
 | 6e | Gắn nguồn vào việc | Ô Nguồn ở form việc (chọn nguồn, thêm nguồn từ form việc: khóa Thuộc nhóm theo việc) · mục Công việc gắn nguồn này ở trang nguồn · trạng thái Đã / Chưa trích việc · lịch sử nguồn (tạo, gắn vào việc) | ✓ |
 | 6f | Đoạn trích (Trình Preview), chỉ giao diện | Bản mẫu: `artifact/js/features/citations/citation-picker.js` (`openPreview`), `css/features/file-viewer.css` (`pv*`). Dữ liệu giả từ API demo, phần thật làm ở bước 9. Làm theo 6f1 → 6f5 dưới đây | ✓ |
 | 6g | Tổ hợp | Bản mẫu: `js/pages/groups.js`, `group-detail.js`, `js/forms/group-form.js`, `css/pages/groups.css`. Làm theo 6g1 → 6g4 dưới đây | ✓ |
-| 6h | Xóa | Xóa nguồn (chặn khi còn việc gắn, bỏ khỏi tổ hợp) · xóa tổ hợp (chặn khi còn việc thuộc, xóa tệp riêng) · xóa nhóm: Chuyển về cá nhân / Xóa cùng nhóm, bỏ nhóm khỏi danh sách chia sẻ | |
+| 6h | Xóa | Xóa nguồn (chặn khi còn việc gắn, bỏ khỏi tổ hợp) · xóa tổ hợp (chặn khi còn việc thuộc, xóa tệp riêng) · xóa nhóm: Chuyển về cá nhân / Xóa cùng nhóm, bỏ nhóm khỏi danh sách chia sẻ | ✓ |
 | 6i | Trường kiểu Tệp | Kiểu Tệp ở thông tin thành viên phải cung cấp (khóa từ 3d) và trang Tôi · seed Ảnh CCCD | |
 
 #### 6f: Đoạn trích, Trình Preview

@@ -1,4 +1,4 @@
-/* Tổ hợp nguồn (docs 06, mục Tổ hợp): danh sách (Kho nguồn, Nguồn của tôi), trang tổ hợp, thêm, sửa (nguồn, tệp riêng), chia sẻ.
+/* Tổ hợp nguồn (docs 06, mục Tổ hợp): danh sách (Kho nguồn, Nguồn của tôi), trang tổ hợp, thêm, sửa (nguồn, tệp riêng), xóa, chia sẻ.
    Quyền như nguồn (sourceViewFrom): xem khi có một trong ba quyền nguồn ở nhóm sở hữu hoặc một nhóm được chia sẻ; thêm, sửa khi có Thêm, sửa nguồn,
    chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu. Nguồn của tổ hợp: nguồn nhóm sở hữu dùng được (Cá nhân: Nguồn của tôi); sửa thì giữ được nguồn đang có.
    Việc thuộc tổ hợp: nguồn của việc (TaskSource) luôn là các nguồn của tổ hợp; sửa nguồn của tổ hợp thì đổi theo.
@@ -31,6 +31,7 @@ import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { FilesService, type UploadedFile } from '../files/files.service';
 import { groupsOfTeams, sourceViewFrom, sourcesOfTeams, type SourceView, type Viewer } from '../sources/source-access';
+import { deleteGroups } from '../sources/source-removal';
 import { TEAM_SELECT, taskTeamIdOf, teamOf, visibleSharedTeams } from '../sources/source-teams';
 import { SourcesService } from '../sources/sources.service';
 import { visibleTasksSql } from '../tasks/task-list-source';
@@ -47,6 +48,8 @@ const GROUP_INCLUDE = {
   items: { orderBy: { position: 'asc' }, include: { addedBy: PERSON_SELECT, source: { select: { id: true, title: true } } } },
   files: { orderBy: { position: 'asc' }, include: { file: true, addedBy: PERSON_SELECT } },
   createdBy: PERSON_SELECT,
+  // Số việc thuộc tổ hợp ở mọi nhóm (khóa nút xóa)
+  _count: { select: { tasks: true } },
 } satisfies Prisma.SourceGroupInclude;
 
 type GroupRow = Prisma.SourceGroupGetPayload<{ include: typeof GROUP_INCLUDE }>;
@@ -122,6 +125,7 @@ export class SourceGroupsService {
       createdAt: toVietnamTime(row.createdAt),
       canEdit: !!view.ownerAccess && canEditSources(view.ownerAccess),
       canShare: !!view.ownerAccess && canShareSources(view.ownerAccess),
+      inUse: row._count.tasks > 0,
       extract: extracted ? 'done' : 'new',
     };
   }
@@ -381,6 +385,23 @@ export class SourceGroupsService {
     });
     await Promise.all(removedFiles.map((file) => this.filesService.removeStored(file)));
     return this.get(groupId, userId);
+  }
+
+  /**
+   * Xóa tổ hợp: bỏ nguồn trong tổ hợp (nguồn vẫn còn), xóa tệp riêng (dòng tệp, tệp trên ổ đĩa).
+   * @param groupId  id tổ hợp
+   * @param userId   người xóa
+   * @throws         ApiException 404 không xem được · 403 không có Thêm, sửa nguồn ở nhóm sở hữu · 409 còn việc thuộc tổ hợp (mọi nhóm)
+   */
+  async remove(groupId: string, userId: string): Promise<void> {
+    await this.findEditable(groupId, userId);
+
+    // Kiểm lại trong giao dịch: có việc vừa chọn tổ hợp thì chặn
+    const files = await this.prisma.$transaction(async (transaction) => {
+      if (await transaction.task.count({ where: { groupId } })) throw new ApiException(409, SOURCE_GROUP_MESSAGES.inUse);
+      return deleteGroups(transaction, [groupId]);
+    });
+    await Promise.all(files.map((file) => this.filesService.removeStored(file)));
   }
 
   /**

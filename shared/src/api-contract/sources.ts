@@ -32,7 +32,8 @@ export const SOURCE_ENDPOINTS = {
   pick: '/sources/pick',
   /** GET → SourceIssuersResponse: chủ thể ban hành gợi ý: các chủ thể đã nhập ở nguồn mình xem được, theo tên */
   issuers: '/sources/issuers',
-  /** GET → SourceDetail: trang nguồn (404 khi không xem được) · PUT multipart (source: EditSourceRequest, file nếu thay tệp) → SourceDetail: sửa nguồn, cần Thêm, sửa nguồn ở nhóm của nguồn */
+  /** GET → SourceDetail: trang nguồn (404 khi không xem được) · PUT multipart (source: EditSourceRequest, file nếu thay tệp) → SourceDetail: sửa nguồn, cần Thêm, sửa nguồn ở nhóm của nguồn ·
+      DELETE → 204: xóa nguồn (cùng quyền như sửa; 409 còn việc gắn), bỏ khỏi mọi tổ hợp, xóa tệp gốc */
   source: '/sources/:sourceId',
   /** PUT ShareSourceRequest → SourceDetail: lưu danh sách nhóm được chia sẻ, cần Chia sẻ nguồn ở nhóm sở hữu; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ */
   shares: '/sources/:sourceId/shares',
@@ -108,6 +109,8 @@ export const SourceSummarySchema = z.object({
   canEdit: z.boolean(),
   /** người đang xem chia sẻ được nguồn (Chia sẻ nguồn ở nhóm sở hữu) */
   canShare: z.boolean(),
+  /** còn việc gắn nguồn (mọi nhóm, kể cả việc mình không xem được): nút xóa khóa (docs 06, mục Xóa; chỉ báo, không lộ tên việc) */
+  inUse: z.boolean(),
   /** trạng thái trích việc: có việc mình xem được gắn nguồn thì Đã trích việc */
   extract: z.enum(SOURCE_EXTRACT_STATUSES),
 });
@@ -382,6 +385,10 @@ export const SOURCE_MESSAGES = {
   /** Ô Transcript (form nguồn, trình xem) */
   transcriptHint: 'Chuyển ghi âm thành chữ để AI trích việc và chọn đoạn trích. Không có AI thì tạo bằng công cụ khác rồi dán vào.',
   transcriptPlaceholder: 'Dán transcript lấy từ công cụ khác (phần mềm ghi âm, Word, Google Docs…). Mỗi dòng nên có mốc thời gian, vd [00:12:40].',
+  /** DELETE xóa nguồn (như bản mẫu) */
+  deleted: 'Đã xóa nguồn.',
+  /** Còn việc gắn nguồn (mọi nhóm): nút xóa khóa, title; DELETE trả 409 */
+  inUse: 'Đang có công việc gắn nguồn này',
   /** Không có quyền Thêm, sửa nguồn ở nhóm (403) */
   403: 'Bạn không có quyền thêm, sửa nguồn ở nhóm này.',
   /** Không có nguồn, hoặc không xem được (404) */

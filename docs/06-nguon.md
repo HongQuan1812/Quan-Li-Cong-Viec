@@ -317,11 +317,18 @@ Bảng đổi thành **Thêm đoạn trích** (nút ‹ Đoạn trích để qua
 | Tổ hợp | Còn bất kì việc nào thuộc tổ hợp: "Đang có công việc thuộc tổ hợp này" | Xóa luôn tệp riêng |
 | Nhóm | — | Hỏi cách xử lí nguồn, tổ hợp của nhóm (bên dưới) |
 
+Nút xóa nguồn, tổ hợp (người sửa được: `canEditItem`, [03](03-quyen.md)):
+- Trang nguồn, trang tổ hợp: nút **Xóa** ở đầu trang. Bị chặn: nút khóa, lí do ở title.
+- Kho nguồn, Nguồn của tôi: nút thùng rác cuối dòng nguồn (trước "Chi tiết ›"), góc dưới phải thẻ tổ hợp; bị chặn thì khóa (mờ). Bảng Nguồn trong tổ hợp không có nút xóa.
+- Bấm là chờ 10 giây hoàn tác ([09](09-quy-uoc-giao-dien.md)): nút đổi thành "Đang chờ xóa", dòng / thẻ mờ đi. Xóa xong mà đang ở trang đó thì về trang trước.
+- Xóa nguồn: xóa tệp gốc trên máy chủ. Xóa tổ hợp: xóa tệp riêng trên máy chủ.
+
 Xóa nhóm (chỉ chủ nhóm):
 - Xóa theo nhóm: **mọi việc** (kể cả chưa xong), lịch, vai trò, thành viên.
-- Nguồn, tổ hợp của nhóm, chọn một:
-  - **Chuyển về cá nhân** (mặc định): về nhóm cá nhân của người tạo.
-  - **Xóa cùng nhóm**: xóa hẳn; riêng nguồn đang được việc ở nhóm khác trích dẫn thì vẫn chuyển về cá nhân.
+- Hộp hỏi lại kể số việc (số việc chưa xong), số nguồn, số tổ hợp của nhóm.
+- Nguồn, tổ hợp của nhóm, chọn một (nhóm không có nguồn, tổ hợp thì không hỏi):
+  - **Chuyển về cá nhân** (mặc định): về nhóm cá nhân của người tạo (tài khoản người tạo không còn: của chủ nhóm). Vẫn chia sẻ cho các nhóm đã chia sẻ.
+  - **Xóa cùng nhóm**: xóa hẳn (cả tệp trên máy chủ); riêng nguồn, tổ hợp đang được việc ở nhóm khác dùng (việc gắn nguồn, việc thuộc tổ hợp) thì vẫn chuyển về cá nhân. Hộp hỏi ghi số nguồn, tổ hợp đó.
 - Bỏ nhóm bị xóa khỏi danh sách chia sẻ của mọi nguồn, tổ hợp.
 
 ## Kho nguồn, Nguồn của tôi

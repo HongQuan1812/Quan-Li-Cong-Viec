@@ -1,0 +1,7 @@
+/* Nút xóa (bản mẫu: .pendingLabel, .rowDel trong table.css). */
+.pendingLabel{align-self:center;color:var(--danger);font-weight:500;font-size:13px;white-space:nowrap}
+.rowDelete{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:none;color:var(--faint);cursor:pointer}
+.rowDelete:hover{color:var(--danger);background:var(--danger-soft)}
+.rowDelete:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.rowDelete:disabled{opacity:.3;cursor:not-allowed}
+.rowDelete:disabled:hover{color:var(--faint);background:none}

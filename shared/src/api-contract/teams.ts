@@ -19,8 +19,11 @@ export const TEAM_ENDPOINTS = {
   /** GET ?<một trang> (listQueryParams ở common.ts; search là chữ gõ) → PublicTeamsResponse: một trang nhóm công khai mình chưa ở,
       khớp tên, "tên#mã" hoặc "#mã" (từ 2 kí tự), cũ trước. Đặt trước /teams/:teamId */
   search: '/teams/search',
-  /** GET → Team · PUT TeamRequest → Team (quyền Quản lí nhóm) · DELETE → 204 (chủ nhóm) */
+  /** GET → Team · PUT TeamRequest → Team (quyền Quản lí nhóm) ·
+      DELETE ?sources=<TeamDeleteSources, mặc định personal> → 204 (chủ nhóm): xóa nhóm, mọi việc; nguồn, tổ hợp của nhóm chuyển về cá nhân hoặc xóa (docs 06, mục Xóa) */
   team: '/teams/:teamId',
+  /** GET → TeamDeleteInfo (chủ nhóm): số liệu cho hộp Xóa nhóm */
+  deleteInfo: '/teams/:teamId/delete-info',
   /** PUT TransferOwnerRequest → Team: chuyển chủ nhóm cho thành viên khác (chủ nhóm) */
   owner: '/teams/:teamId/owner',
 } as const;
@@ -32,6 +35,15 @@ export const TEAM_ENDPOINTS = {
  */
 export function teamPath(teamId: string): string {
   return TEAM_ENDPOINTS.team.replace(':teamId', encodeURIComponent(teamId));
+}
+
+/**
+ * Đường dẫn API số liệu cho hộp Xóa nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/delete-info'
+ */
+export function teamDeleteInfoPath(teamId: string): string {
+  return TEAM_ENDPOINTS.deleteInfo.replace(':teamId', encodeURIComponent(teamId));
 }
 
 /**
@@ -104,6 +116,26 @@ export const TeamRequestSchema = z.object({
   approveOut: z.boolean(),
 });
 export type TeamRequest = z.input<typeof TeamRequestSchema>;
+
+/** Cách xử lí nguồn, tổ hợp của nhóm khi xóa nhóm: chuyển về nhóm cá nhân của người tạo · xóa cùng nhóm (trừ cái đang được việc ở nhóm khác dùng). */
+export const TEAM_DELETE_SOURCES = ['personal', 'delete'] as const;
+export type TeamDeleteSources = (typeof TEAM_DELETE_SOURCES)[number];
+
+/** Query của DELETE /teams/:teamId. */
+export const DeleteTeamQuerySchema = z.object({ sources: z.enum(TEAM_DELETE_SOURCES).default('personal') });
+export type DeleteTeamQuery = z.input<typeof DeleteTeamQuerySchema>;
+
+/** Trả về từ GET /teams/:teamId/delete-info: hộp Xóa nhóm (openDeleteTeam của bản mẫu). */
+export const TeamDeleteInfoSchema = z.object({
+  /** mọi việc của nhóm, số việc chưa xong */
+  taskCount: z.number().int().min(0),
+  openTaskCount: z.number().int().min(0),
+  sourceCount: z.number().int().min(0),
+  groupCount: z.number().int().min(0),
+  /** nguồn, tổ hợp của nhóm đang được việc ở nhóm khác dùng: Xóa cùng nhóm vẫn chuyển về cá nhân */
+  keptCount: z.number().int().min(0),
+});
+export type TeamDeleteInfo = z.infer<typeof TeamDeleteInfoSchema>;
 
 /** Body của PUT /teams/:teamId/owner. */
 export const TransferOwnerRequestSchema = z.object({ userId: z.string().min(1) });

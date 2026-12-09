@@ -1,19 +1,21 @@
 /* Trang tổ hợp (#/to-hop/<id>; groupPage của bản mẫu, docs 06 mục Tổ hợp).
-   Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
+   Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa, Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc thuộc tổ hợp,
+   chờ 10 giây hoàn tác, xóa xong thì về trang trước).
    Bên trái: Mô tả · Nguồn và tệp riêng (một khung; nút Xem tệp mở Trình Preview của tổ hợp ở tệp đầu): Nguồn (bảng như danh sách nguồn: dòng phụ là tên tệp gốc,
    bấm mở trang nguồn), Tệp riêng (bấm mở Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, dải tab tệp, đoạn trích của mọi tệp;
    ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn tổ hợp, kèm đoạn vừa chọn, như trang nguồn) ·
    Công việc của tổ hợp (như Công việc gắn nguồn này; + Thêm việc luôn hiện: mở form Thêm việc chọn sẵn tổ hợp, Thuộc nhóm chọn sẵn nhóm sở hữu).
    Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
    Lịch sử (tạo tổ hợp, thêm nguồn, tải lên tệp riêng, gắn vào việc).
-   Chưa có ở đây: Xóa (6h), Trích việc bằng AI (bước 9). */
+   Chưa có ở đây: Trích việc bằng AI (bước 9). */
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { formatDateTime, groupCountTexts, isRichTextEmpty, type SourceGroupDetail } from '@qlcv/shared';
+import { SOURCE_GROUP_MESSAGES, formatDateTime, groupCountTexts, isRichTextEmpty, type SourceGroupDetail } from '@qlcv/shared';
 import { useSourceGroup } from '../../api/sourceGroups';
 import { MY_SOURCE_GROUPS_PATH, PAGE_LABEL, sourceGroupPagePath, sourcePagePath, taskPagePath, teamSourceGroupsPagePath } from '../../app/paths';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
+import { DeleteButton } from '../../components/DeleteButton';
 import { DetailHead } from '../../components/DetailHead';
 import { EditIcon } from '../../components/FieldList';
 import { InfoPanel, InfoPanelColumns, InfoPanelToggle, InfoSection, PanelSection, useInfoPanel } from '../../components/InfoPanel';
@@ -27,6 +29,7 @@ import { GroupFilePreview, groupPreviewFiles, type GroupPreviewTarget } from '..
 import { SourceGroupFormDialog } from '../../features/source-groups/SourceGroupFormDialog';
 import { useSourceGroupActions } from '../../features/source-groups/useSourceGroupActions';
 import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
+import { useItemDelete, useItemDeleting } from '../../features/sources/useItemDelete';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
 import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
 import { SourceRow } from '../../features/sources/SourceListCard';
@@ -82,16 +85,17 @@ export function SourceGroupPage() {
       </div>
     );
   }
-  return <GroupLoaded group={groupQuery.data} backButton={backButton} />;
+  return <GroupLoaded group={groupQuery.data} backButton={backButton} backPath={backTarget.path} />;
 }
 
 /**
  * Trang tổ hợp khi đã tải xong.
  * @param group       tổ hợp
  * @param backButton  nút ‹ Quay lại
+ * @param backPath    trang trước (xóa xong thì về đây)
  * @returns           khung trang
  */
-function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButton: ReactNode }) {
+function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail; backButton: ReactNode; backPath: string }) {
   const navigate = useNavigate();
   const sidePanel = useInfoPanel(SIDE_PANEL_STORAGE_KEY);
   const [editing, setEditing] = useState(false);
@@ -99,6 +103,8 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
   const [previewing, setPreviewing] = useState<GroupPreviewTarget | null>(null);
   const [taskForm, setTaskForm] = useState<TaskFormTarget | null>(null);
   const { scheduleSave, scheduleShare } = useSourceGroupActions();
+  const scheduleDelete = useItemDelete();
+  const deleting = useItemDeleting('group', group.id);
   const counts = groupCountTexts(group);
 
   /**
@@ -133,10 +139,19 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
     <>
       <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
       {group.canEdit && (
-        <Button onClick={() => setEditing(true)}>
-          <EditIcon size={16} />
-          Sửa
-        </Button>
+        <>
+          <Button disabled={deleting} onClick={() => setEditing(true)}>
+            <EditIcon size={16} />
+            Sửa
+          </Button>
+          <DeleteButton
+            what="tổ hợp"
+            name={group.title}
+            pending={deleting}
+            blocked={group.inUse ? SOURCE_GROUP_MESSAGES.inUse : null}
+            onDelete={() => scheduleDelete('group', group, backPath)}
+          />
+        </>
       )}
     </>
   );

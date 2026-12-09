@@ -120,6 +120,10 @@
 /* cột Ghi chú của bảng đơn: hẹp, căn giữa */
 .noteHead{text-align:center;width:1%;white-space:nowrap}
 .noteCell{text-align:center;width:1%}
+.goWrap{display:inline-flex;align-items:center;gap:18px;white-space:nowrap}
+/* dòng đang chờ xóa (hoàn tác được): mờ đi, trừ chữ "Đang chờ xóa" cuối dòng */
+.pendingRow>td{opacity:.45}
+.pendingRow>td:last-child{opacity:1}
 .goLabel{display:inline-flex;align-items:center;color:var(--faint);font-weight:500;font-size:13px}
 .rowLink:hover .goLabel{color:var(--accent)}
 .table td.messageCell{text-align:center;color:var(--muted);padding:56px 20px;white-space:normal}

@@ -1,9 +1,9 @@
 /* Nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart: trường 'source' là JSON, trường 'file' là tệp gốc),
    chia sẻ nguồn, các nhóm chia sẻ được, chủ thể gợi ý.
    GET /sources/mine, /sources/mine/storage, /sources/share-teams, /sources/issuers khai báo trước GET /sources/:sourceId để không bị route có tham số bắt mất. */
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   CreateSourceRequestSchema,
   EditSourceRequestSchema,
@@ -207,6 +207,17 @@ export class SourcesController {
     @Body(new ZodValidationPipe(ShareSourceRequestSchema, SOURCE_MESSAGES[422])) shareInput: ShareSourceRequest,
   ): Promise<SourceDetail> {
     return this.sourcesService.share(sourceId, shareInput, user.id);
+  }
+
+  /**
+   * Xóa nguồn (bỏ khỏi mọi tổ hợp, xóa tệp gốc).
+   * @throws  404 không xem được · 403 không có Thêm, sửa nguồn · 409 còn việc gắn nguồn
+   */
+  @Delete(SOURCE_ENDPOINTS.source)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async remove(@CurrentUser() user: User, @Param('sourceId') sourceId: string): Promise<void> {
+    await this.sourcesService.remove(sourceId, user.id);
   }
 
   /**
