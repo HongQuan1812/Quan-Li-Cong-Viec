@@ -1,6 +1,6 @@
 /* Thẻ Dung lượng nguồn (storageCard của bản mẫu, docs 06): Kho nguồn, Nguồn của tôi (cả thẻ Nguồn lẫn Tổ hợp nguồn). Thanh chia đoạn theo loại nguồn, phần Tổ hợp
    (tệp riêng của tổ hợp) và phần Google Drive (tệp trên Drive, không tính vào các loại), mỗi phần ghi số nguồn / số tệp, dung lượng, tỉ lệ; tệp đã mất không tính dung lượng.
-   Góc phải: dung lượng tải lên (chữ to) / tổng gồm cả Drive · số nguồn, số tổ hợp, số tệp, số tệp mất. Đếm mọi nguồn, tổ hợp của trang (không theo tìm, lọc).
+   Góc phải: dung lượng tải lên (chữ to) / tổng gồm cả Drive · số tệp, số tệp mất. Đếm mọi nguồn, tổ hợp của trang (không theo tìm, lọc).
    Bấm một phần để lọc (nơi dùng quyết định lọc bảng nào: loại, Google Drive lọc Danh sách nguồn, Tổ hợp lọc Danh sách tổ hợp theo Có tệp riêng), bấm lại thì bỏ. */
 import { useState } from 'react';
 import { SOURCE_STORE_DRIVE, SOURCE_TYPES, SOURCE_TYPE_LABEL, formatStorageSize, type SourceType } from '@qlcv/shared';
@@ -75,7 +75,7 @@ export function SourceStorageCard({ path, selected, onToggle }: SourceStorageCar
     { key: 'group', label: `Tổ hợp · ${storage.groupFiles.files} tệp riêng`, size: storage.groupFiles.size, color: PART_COLOR.group },
     { key: 'drive', label: `Google Drive · ${storage.drive.files} tệp`, size: storage.drive.size, color: PART_COLOR.drive },
   ];
-  const summary = `${storage.sourceCount} nguồn, ${storage.groupCount} tổ hợp, ${storage.fileCount} tệp${storage.lostCount ? `, ${storage.lostCount} mất tệp` : ''}`;
+  const summary = `${storage.fileCount} tệp${storage.lostCount ? `, ${storage.lostCount} mất tệp` : ''}`;
   const total = (
     <ChartTotal
       amount={<span title="Tải lên (chiếm máy chủ) / tổng gồm cả Google Drive">{formatStorageSize(storage.size)}</span>}
