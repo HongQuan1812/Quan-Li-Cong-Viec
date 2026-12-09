@@ -1,4 +1,4 @@
-/* Hộp hỏi lại khi Ngừng chia sẻ một tài khoản Google Drive với một nhóm (trang Tôi, theo bản mẫu): nguồn, tổ hợp của nhóm đó đọc tệp
+/* Hộp hỏi lại khi Ngừng chia sẻ một tài khoản Google Drive với một nhóm (trang Tôi, theo bản mẫu): nguồn, tổ hợp, tin của nhóm đó đọc tệp
    từ tài khoản này sẽ thành Mất tệp, nhóm khác không đổi. Lưu ngay, không hoàn tác được (docs 06). */
 import { DRIVE_MESSAGES, driveUsesText, type DriveAccount, type DriveTeamUse } from '@qlcv/shared';
 import { useStopDriveShare } from '../../api/drive';

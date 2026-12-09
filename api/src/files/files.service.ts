@@ -21,7 +21,7 @@ export interface UploadedFile {
   content: Buffer;
 }
 
-/** Tệp mới của nguồn / tổ hợp: tải lên từ máy, hoặc tệp chọn trên Drive (đã kiểm bằng DriveFilesService.choose). */
+/** Tệp mới của nguồn / tổ hợp / tin: tải lên từ máy, hoặc tệp chọn trên Drive (đã kiểm bằng DriveFilesService.choose). */
 export type NewFile = { upload: UploadedFile } | { drive: { account: DriveAccount; meta: DriveFileMeta } };
 
 /**
@@ -75,11 +75,13 @@ export function sourceFileOf(file: FileView): SourceFile {
 }
 
 /**
- * Điều kiện: tệp thuộc nguồn hoặc tổ hợp (tệp riêng) của một nhóm sở hữu. Thêm chỗ chứa tệp Drive mới (tệp đính kèm báo cáo, tin) thì thêm vào đây.
+ * Điều kiện: tệp thuộc nguồn, tổ hợp (tệp riêng) hoặc tin (tệp đính kèm) của một nhóm sở hữu. Thêm chỗ chứa tệp Drive mới thì thêm vào đây.
  * @param teamId  nhóm
  * @returns       điều kiện Prisma
  */
-export const fileOfTeam = (teamId: string): Prisma.FileObjectWhereInput => ({ OR: [{ source: { is: { teamId } } }, { groupFile: { is: { group: { teamId } } } }] });
+export const fileOfTeam = (teamId: string): Prisma.FileObjectWhereInput => ({
+  OR: [{ source: { is: { teamId } } }, { groupFile: { is: { group: { teamId } } } }, { postFile: { is: { post: { teamId } } } }],
+});
 
 /**
  * Đọc hết một dòng chảy vào bộ nhớ.
@@ -366,9 +368,9 @@ export class FilesService {
   }
 
   /**
-   * Ngừng chia sẻ một tài khoản Drive với một nhóm: tệp của nguồn, tổ hợp nhóm đó đọc từ tài khoản này thành Mất tệp, không đọc nữa; không gọi Google.
+   * Ngừng chia sẻ một tài khoản Drive với một nhóm: tệp của nguồn, tổ hợp, tin nhóm đó đọc từ tài khoản này thành Mất tệp, không đọc nữa; không gọi Google.
    * @param account  tài khoản Drive (của người chọn tệp)
-   * @param teamId   nhóm sở hữu nguồn, tổ hợp
+   * @param teamId   nhóm sở hữu nguồn, tổ hợp, tin
    */
   async stopDriveShare(account: Pick<DriveAccount, 'userId' | 'googleSub'>, teamId: string): Promise<void> {
     await this.prisma.fileObject.updateMany({
@@ -378,7 +380,7 @@ export class FilesService {
   }
 
   /**
-   * Người chọn tệp rời / bị bỏ khỏi nhóm: chép các tệp Drive của người đó ở nguồn, tổ hợp của nhóm lên máy chủ (Bản sao từ Drive), từ đó là tệp tải lên.
+   * Người chọn tệp rời / bị bỏ khỏi nhóm: chép các tệp Drive của người đó ở nguồn, tổ hợp, tin của nhóm lên máy chủ (Bản sao từ Drive), từ đó là tệp tải lên.
    * Tệp đã sửa trên Drive: chép bản mới, giữ cảnh báo Tệp đã sửa (giờ sửa trên Drive). Không chép được (mất tệp, token hết hạn, Google lỗi):
    * Mất tệp, không đọc Drive cho tệp này nữa. Gọi sau khi đã bỏ người đó khỏi nhóm.
    * @param teamId  nhóm

@@ -12,6 +12,7 @@ import {
   canManageTeam,
   canMembersTab,
   canSources,
+  hasDriveUses,
   hasNews,
   joinModeText,
   missingRequiredInfoFields,
@@ -123,7 +124,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
   const leaveBlock = myLeaveBlock(team, user.id);
   // Nhóm đang đọc tệp Drive của mình: luôn hỏi lại (hộp báo sẽ chép lên máy chủ), kể cả nhóm duyệt khi rời
   const myDriveUses = useMyDriveUsesIn(team.id);
-  const asksBeforeLeave = !team.approveOut || myDriveUses.sources + myDriveUses.groups > 0;
+  const asksBeforeLeave = !team.approveOut || hasDriveUses(myDriveUses);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const flashing = useFlashing(teamUndoKey(team.id));
   const pending = undoable.isPending(teamUndoKey(team.id));

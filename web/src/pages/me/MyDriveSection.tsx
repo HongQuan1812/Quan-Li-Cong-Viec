@@ -1,6 +1,6 @@
 /* Mục Google Drive ở khung Tóm tắt của trang Tôi (docs 06, mục Trang Tôi; docs 08): luôn có, cùng kiểu với mục Nhóm
    (không viền khung, các tài khoản cách nhau bằng đường kẻ ngang). + Thêm tài khoản ở đầu mục; mỗi tài khoản một mục: email (dài thì cắt "…",
-   di chuột thấy đủ), số nguồn, tổ hợp · số nhóm đang đọc tệp (bấm để mở danh sách nhóm, mỗi nhóm có Ngừng chia sẻ, nhóm cá nhân không có),
+   di chuột thấy đủ), số nguồn, tổ hợp, tin · số nhóm đang đọc tệp (bấm để mở danh sách nhóm, mỗi nhóm có Ngừng chia sẻ, nhóm cá nhân không có),
    🔌 Ngắt kết nối. Kết nối, ngắt kết nối, Ngừng chia sẻ lưu ngay. Đếm tin: bước 8. */
 import { useState } from 'react';
 import { driveUsesText, sumDriveUses, type DriveAccountUses } from '@qlcv/shared';

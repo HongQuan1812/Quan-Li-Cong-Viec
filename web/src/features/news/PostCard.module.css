@@ -41,10 +41,11 @@
 
 /* tệp đính kèm: thanh tên + khung xem trước cuộn được, như khung xem tệp */
 .file{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);min-width:0}
-.fileHead{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line)}
+/* hẹp không đủ chỗ (nhãn Drive, Tệp đã sửa…): tên giữ ít nhất 120px, nhãn, nút xuống hàng dưới */
+.fileHead{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:6px 6px 6px 12px;border-bottom:1px solid var(--line)}
 .fileCompact .fileHead{border-bottom:0}
 .fileType{display:inline-grid;place-items:center;flex:none;min-width:38px;height:22px;padding:0 7px;border-radius:6px;background:var(--surface-2);color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.05em}
-.fileName{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.fileName{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .fileSize{font-size:12.5px;color:var(--muted);white-space:nowrap}
 .iconButton{display:inline-grid;place-items:center;flex:none;width:32px;height:32px;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
 .iconButton:hover{background:var(--hover);color:var(--fg)}

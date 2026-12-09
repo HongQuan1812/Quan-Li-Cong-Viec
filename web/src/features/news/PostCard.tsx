@@ -14,6 +14,7 @@ import { EditIcon, IconButton, IconButtons, TrashIcon } from '../../components/F
 import { Highlight } from '../../components/table/Highlight';
 import { useAuth } from '../auth/useAuth';
 import { FileList, FileRow } from '../files/FileRow';
+import { newFileInfo, newFilePreview, type NewSourceFile } from '../sources/newSourceFile';
 import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostImages } from './PostAttachments';
 import { PostReactions } from './PostReactions';
 import { usePostPending } from './usePostActions';
@@ -36,9 +37,9 @@ interface PostCardProps {
   query: string;
   /** mở một tệp trong trình xem toàn màn hình */
   onOpenFile: (file: SourceFile) => void;
-  /** tin mới đang chờ đăng: tệp vừa chọn (bấm tên tệp: onOpenLocal); tin đã đăng: không có */
-  waitingFiles?: readonly File[];
-  onOpenLocal?: (file: File) => void;
+  /** tin mới đang chờ đăng: tệp vừa chọn, từ máy hoặc Drive (bấm tên tệp: onOpenNew); tin đã đăng: không có */
+  waitingFiles?: readonly NewSourceFile[];
+  onOpenNew?: (file: NewSourceFile) => void;
   /** bấm Sửa tin, Xóa tin, Gỡ khỏi nhóm này (hiện theo canEdit, canDelete, canUnshare của tin) */
   onEdit?: () => void;
   onDelete?: () => void;
@@ -50,7 +51,7 @@ interface PostCardProps {
  * @param props  xem PostCardProps
  * @returns      <article>
  */
-export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waitingFiles, onOpenLocal, onEdit, onDelete, onUnshare }: PostCardProps) {
+export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waitingFiles, onOpenNew, onEdit, onDelete, onUnshare }: PostCardProps) {
   const pending = usePostPending(post.id, viewTeamId);
   const myId = useAuth().user.id;
   const images = post.files.filter(isPostImage);
@@ -107,7 +108,7 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waiti
       {waitingFiles && waitingFiles.length > 0 && (
         <FileList label="Tệp đính kèm">
           {waitingFiles.map((file, index) => (
-            <FileRow key={`${file.name}:${index}`} file={file} onOpen={() => onOpenLocal?.(file)} />
+            <FileRow key={`${newFileInfo(file).name}:${index}`} file={newFilePreview(file)} onOpen={() => onOpenNew?.(file)} />
           ))}
         </FileList>
       )}

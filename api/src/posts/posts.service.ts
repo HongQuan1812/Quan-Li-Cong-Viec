@@ -24,7 +24,8 @@ import { ApiException } from '../common/api-exception';
 import { findListPage, sortByIds } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
-import { FilesService, type UploadedFile } from '../files/files.service';
+import { DriveFilesService } from '../drive/drive-files.service';
+import { FilesService, newFileChoice, type NewFile, type UploadedFile } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
 import { accessByTeamOf, type Viewer } from '../sources/source-access';
 import { TEAM_SELECT, teamOf, visibleSharedTeams } from '../sources/source-teams';
@@ -90,13 +91,13 @@ function nextShares(ownerTeamId: string, chosen: readonly string[], current: rea
 
 /**
  * Kiểm nội dung, tệp như hộp Đăng tin.
- * @param text     nội dung
- * @param kept     số tệp giữ lại
- * @param uploads  tệp mới
- * @throws         ApiException 422 không có nội dung lẫn tệp, tệp sai định dạng, quá cỡ, quá số tệp
+ * @param text      nội dung
+ * @param kept      số tệp giữ lại
+ * @param newFiles  tệp mới
+ * @throws          ApiException 422 không có nội dung lẫn tệp, tệp sai định dạng, quá cỡ, quá số tệp
  */
-function checkPostForm(text: string, kept: number, uploads: readonly UploadedFile[]): void {
-  const error = Object.values(postFormErrors(text, { kept, added: uploads.map((upload) => ({ name: upload.name, size: upload.content.byteLength })) }))[0];
+function checkPostForm(text: string, kept: number, newFiles: readonly NewFile[]): void {
+  const error = Object.values(postFormErrors(text, { kept, added: newFiles.map(newFileChoice) }))[0];
   if (error) throw new ApiException(422, error);
 }
 
@@ -105,11 +106,33 @@ export class PostsService {
   /**
    * @param prisma        đọc, ghi tin
    * @param filesService  tệp đính kèm theo SourceFileSchema, kiểm Mất tệp
+   * @param driveFiles    kiểm tệp chọn trên Drive bằng token của người gửi
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly filesService: FilesService,
+    private readonly driveFiles: DriveFilesService,
   ) {}
+
+  /**
+   * Tệp mới của tin: tệp tải lên, rồi tệp chọn trên Drive (kiểm bằng token của người gửi: chỉ tài khoản Drive của chính mình; tên, cỡ lấy từ Google).
+   * Kiểm trước nội dung và tệp tải lên (số tệp tính cả tệp Drive) để không gọi Google khi form sai.
+   * @param postInput  các ô (text, driveFiles)
+   * @param kept       số tệp giữ lại
+   * @param uploads    tệp tải lên
+   * @param userId     người gửi
+   * @returns          tệp mới theo thứ tự lưu
+   * @throws           ApiException 422 ô sai, tệp Drive không đọc được
+   */
+  private async newFilesOf(postInput: CreatePostRequest | EditPostRequest, kept: number, uploads: readonly UploadedFile[], userId: string): Promise<NewFile[]> {
+    const uploaded: NewFile[] = uploads.map((upload) => ({ upload }));
+    checkPostForm(postInput.text, kept + postInput.driveFiles.length, uploaded);
+    const chosen: NewFile[] = [];
+    for (const choice of postInput.driveFiles) chosen.push({ drive: await this.driveFiles.choose(userId, choice) });
+    const newFiles = [...uploaded, ...chosen];
+    checkPostForm(postInput.text, kept, newFiles);
+    return newFiles;
+  }
 
   /**
    * Tin theo PostSchema.
@@ -235,7 +258,7 @@ export class PostsService {
   /**
    * Đăng tin vào nhóm ở Thuộc nhóm (null: Cá nhân), chia sẻ cho các nhóm tích; tệp theo thứ tự chọn.
    * @param postInput  các ô
-   * @param uploads    tệp đính kèm
+   * @param uploads    tệp đính kèm tải lên (tệp Drive ở postInput.driveFiles)
    * @param userId     người đăng
    * @returns          tin vừa đăng
    * @throws           ApiException 404 không ở nhóm · 403 không có Đăng tin ở nhóm · 422 không có nội dung lẫn tệp, tệp sai
@@ -246,10 +269,10 @@ export class PostsService {
     const access = viewer.accessByTeam.get(teamId);
     if (!access) throw new ApiException(404, TEAM_MESSAGES[404]);
     if (!canPostNews(access)) throw new ApiException(403, POST_MESSAGES[403]);
-    checkPostForm(postInput.text, 0, uploads);
     const sharedTeamIds = nextShares(teamId, postInput.sharedTeamIds, [], viewer.accessByTeam);
+    const newFiles = await this.newFilesOf(postInput, 0, uploads, userId);
 
-    const postId = await this.filesService.withStored(uploads, async (transaction, files) => {
+    const postId = await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
       const created = await transaction.post.create({
         data: {
           id: randomUUID(),
@@ -270,7 +293,7 @@ export class PostsService {
    * Sửa tin: nội dung, Chia sẻ cho, tệp (bỏ thì xóa tệp, tệp mới thêm vào cuối); ghi lúc sửa. Không đổi nhóm sở hữu.
    * @param postId     id tin
    * @param postInput  các ô
-   * @param uploads    tệp mới
+   * @param uploads    tệp mới tải lên (tệp Drive mới ở postInput.driveFiles)
    * @param userId     người sửa
    * @returns          tin sau khi sửa
    * @throws           ApiException 404 không xem được · 403 không phải người đăng, hết Đăng tin · 422 ô sai, tệp giữ lại không thuộc tin
@@ -281,11 +304,11 @@ export class PostsService {
     if (!this.toPost(row, viewer, null).canEdit) throw new ApiException(403, POST_MESSAGES[403]);
     const keepFileIds = [...new Set(postInput.keepFileIds)];
     if (keepFileIds.some((fileId) => !row.files.some((postFile) => postFile.fileId === fileId))) throw new ApiException(422, POST_MESSAGES.fileNotInPost);
-    checkPostForm(postInput.text, keepFileIds.length, uploads);
+    const newFiles = await this.newFilesOf(postInput, keepFileIds.length, uploads, userId);
     const sharedTeamIds = nextShares(row.teamId, postInput.sharedTeamIds, row.shares.map((share) => share.team.id), viewer.accessByTeam);
     const removedFiles = row.files.filter(({ fileId }) => !keepFileIds.includes(fileId)).map(({ file }) => file);
 
-    await this.filesService.withStored(uploads, async (transaction, files) => {
+    await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
       await transaction.post.update({ where: { id: postId }, data: { text: postInput.text.trim(), editedAt: new Date() } });
 
       // Chia sẻ: ghi lại cả danh sách

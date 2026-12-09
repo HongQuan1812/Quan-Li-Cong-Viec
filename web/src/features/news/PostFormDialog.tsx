@@ -1,7 +1,8 @@
 /* Hộp Đăng tin / Sửa tin (openPostForm của bản mẫu, docs 11 mục Viết tin), giống nhau ở thẻ Tin tức và Tin của tôi.
    Thuộc nhóm: Cá nhân và các nhóm mình có Đăng tin; chọn sẵn theo chỗ đang đăng; Sửa tin: khóa.
    Chia sẻ cho: các nhóm khác mình có Đăng tin (trừ nhóm ở Thuộc nhóm); sửa tin đổi được, nhóm đã mất Đăng tin không hiện và vẫn giữ chia sẻ.
-   Nội dung: chữ thường, giữ xuống dòng. Tệp đính kèm: Từ máy (kéo thả, chọn nhiều tệp), bấm tên tệp để xem, gỡ tệp; Google Drive: 8c.
+   Nội dung: chữ thường, giữ xuống dòng. Tệp đính kèm: Từ máy (kéo thả, chọn nhiều tệp) / Google Drive (chọn trên Drive thì thêm vào danh sách,
+   một tin trộn được cả hai), bấm tên tệp để xem, gỡ tệp.
    Cần nội dung hoặc ít nhất một tệp. Bấm Đăng / Lưu: đóng hộp, chờ 10 giây hoàn tác rồi mới gửi. */
 import { useState, type FormEvent } from 'react';
 import {
@@ -23,9 +24,12 @@ import { Field } from '../../components/Field';
 import { FileDropZone } from '../../components/FileDropZone';
 import { Form } from '../../components/Form';
 import { Modal } from '../../components/Modal';
+import { Segmented } from '../../components/Segmented';
 import { useAuth } from '../auth/useAuth';
-import { FilePreview, localFilePreview, type PreviewFile } from '../file-preview/FilePreview';
+import { DriveFilePane } from '../drive/DriveFilePane';
+import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { FileList, FileRow } from '../files/FileRow';
+import { newFileInfo, newFilePreview, type NewSourceFile } from '../sources/newSourceFile';
 import { ShareTeamChoices } from '../sources/ShareTeamChoices';
 import { OwnerTeamField } from '../teams/OwnerTeamField';
 import type { PostFormResult } from './usePostActions';
@@ -73,18 +77,21 @@ function PostForm({ target, onClose, onSubmit }: PostFormDialogProps & { target:
   const [sharedTeamIds, setSharedTeamIds] = useState<string[]>(() => editing?.shared.map((team) => team.id) ?? []);
 
   const [text, setText] = useState(editing?.text ?? '');
+  // Tệp đính kèm: lấy từ máy / Google Drive; tệp đang có giữ lại (sửa), tệp mới chọn
+  const [fileFrom, setFileFrom] = useState<'device' | 'drive'>('device');
   const [keptFiles, setKeptFiles] = useState<SourceFile[]>(editing?.files ?? []);
-  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [newFiles, setNewFiles] = useState<NewSourceFile[]>([]);
   const [previewing, setPreviewing] = useState<PreviewFile | null>(null);
   const [errors, setErrors] = useState<PostFormErrors>({});
 
   /**
-   * Chọn tệp: thêm vào cuối danh sách; tệp sai định dạng, quá cỡ thì báo, không thêm.
+   * Chọn tệp (từ máy hoặc Drive): thêm vào cuối danh sách; tệp sai định dạng, quá cỡ thì báo, không thêm.
    * @param chosen  các tệp vừa chọn / kéo thả
    */
-  function pickFiles(chosen: File[]) {
-    setErrors({ files: chosen.map(sourceFileError).find(Boolean) });
-    setNewFiles((files) => [...files, ...chosen.filter((file) => !sourceFileError(file))]);
+  function pickFiles(chosen: NewSourceFile[]) {
+    const fileError = (file: NewSourceFile) => sourceFileError(newFileInfo(file));
+    setErrors({ files: chosen.map(fileError).find(Boolean) });
+    setNewFiles((files) => [...files, ...chosen.filter((file) => !fileError(file))]);
   }
 
   /**
@@ -93,7 +100,7 @@ function PostForm({ target, onClose, onSubmit }: PostFormDialogProps & { target:
    */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const found = postFormErrors(text, { kept: keptFiles.length, added: newFiles });
+    const found = postFormErrors(text, { kept: keptFiles.length, added: newFiles.map(newFileInfo) });
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
 
@@ -134,7 +141,27 @@ function PostForm({ target, onClose, onSubmit }: PostFormDialogProps & { target:
         />
       </Field>
       <Field label="Tệp đính kèm" hint={POST_MESSAGES.filesHint} error={errors.files} tag="div">
-        <FileDropZone accept={SOURCE_FILE_ACCEPT} hint={SOURCE_FILE_HINT} invalid={!!errors.files} onFiles={(chosenFiles) => pickFiles([...chosenFiles])} />
+        <Segmented
+          name="post-file-from"
+          label="Lấy tệp từ"
+          options={[
+            ['device', 'Từ máy'],
+            ['drive', 'Google Drive'],
+          ]}
+          value={fileFrom}
+          onChange={setFileFrom}
+          fill
+        />
+        {fileFrom === 'device' ? (
+          <FileDropZone
+            accept={SOURCE_FILE_ACCEPT}
+            hint={SOURCE_FILE_HINT}
+            invalid={!!errors.files}
+            onFiles={(chosenFiles) => pickFiles([...chosenFiles].map((upload) => ({ kind: 'upload', upload })))}
+          />
+        ) : (
+          <DriveFilePane onPick={(picked) => pickFiles([{ kind: 'drive', picked }])} />
+        )}
         {keptFiles.length + newFiles.length > 0 && (
           <FileList label="Các tệp đã chọn">
             {keptFiles.map((file) => (
@@ -142,9 +169,9 @@ function PostForm({ target, onClose, onSubmit }: PostFormDialogProps & { target:
             ))}
             {newFiles.map((file, index) => (
               <FileRow
-                key={`${file.name}:${index}`}
-                file={file}
-                onOpen={() => setPreviewing(localFilePreview(file))}
+                key={`${newFileInfo(file).name}:${index}`}
+                file={newFilePreview(file)}
+                onOpen={() => setPreviewing(newFilePreview(file))}
                 onRemove={() => {
                   setNewFiles((files) => files.filter((one) => one !== file));
                   setErrors((now) => ({ ...now, files: undefined }));

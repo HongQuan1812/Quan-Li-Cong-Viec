@@ -75,7 +75,7 @@ export const DriveAccountSchema = z.object({
 });
 export type DriveAccount = z.infer<typeof DriveAccountSchema>;
 
-/** Một nhóm sở hữu nguồn, tổ hợp đang đọc tệp từ một tài khoản Drive (tính theo nhóm sở hữu; tệp đã mất không đếm). */
+/** Một nhóm sở hữu nguồn, tổ hợp, tin đang đọc tệp từ một tài khoản Drive (tính theo nhóm sở hữu; tệp đã mất không đếm). */
 export const DriveTeamUseSchema = z.object({
   teamId: z.string(),
   /** tên nhóm; nhóm cá nhân: tên nhóm cá nhân (giao diện ghi "Cá nhân") */
@@ -85,6 +85,8 @@ export const DriveTeamUseSchema = z.object({
   sources: z.number().int().min(0),
   /** số tổ hợp có tệp riêng từ tài khoản này */
   groups: z.number().int().min(0),
+  /** số tin có tệp đính kèm từ tài khoản này */
+  posts: z.number().int().min(0),
 });
 export type DriveTeamUse = z.infer<typeof DriveTeamUseSchema>;
 

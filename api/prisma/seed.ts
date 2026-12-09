@@ -275,7 +275,7 @@ try {
    * Dữ liệu dòng tệp của một tệp trên Drive mẫu, như kết quả lần đọc gần nhất: Drive sửa sau lần sửa lúc chọn thì Tệp đã sửa; missing: đã xóa khỏi Drive (Mất tệp).
    * @param file   tệp mẫu (id, tên, cỡ khi đã mất, missing)
    * @param drive  tệp trên Drive mẫu
-   * @param at     lúc chọn tệp (thêm nguồn / tổ hợp)
+   * @param at     lúc chọn tệp (thêm nguồn / tổ hợp / tin)
    * @returns      dữ liệu tạo FileObject
    */
   const seedDriveFile = (file: { id: string; name: string; size?: number; missing?: true }, drive: SeedDriveFileRef, at: Date): Prisma.FileObjectCreateInput => {
@@ -377,11 +377,12 @@ try {
     ),
   });
 
-  // Tin mẫu: tệp đính kèm chép từ prisma/seed-files (tệp đã mất: không chép, như tf1 của g4); cảm xúc thả sau lúc đăng, theo thứ tự
+  // Tin mẫu: tệp đính kèm chép từ prisma/seed-files (tệp đã mất: không chép, như tf1 của g4; tệp Drive: trên Drive mẫu); cảm xúc thả sau lúc đăng, theo thứ tự
   for (const seedPost of SEED_POSTS) {
     const postedAt = moment(seedPost.at)!;
     const files = await Promise.all(
       seedPost.files.map(async (file, position) => {
+        if (file.drive) return { position, file: { create: seedDriveFile(file, file.drive, postedAt) } };
         if (file.missing) {
           const storagePath = `seed/${file.id}.${fileExtension(file.name)}`;
           return { position, file: { create: { id: file.id, name: file.name, sizeBytes: file.size ?? 0, storagePath, sha256: '', uploadedAt: postedAt } } };

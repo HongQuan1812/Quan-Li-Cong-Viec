@@ -27,8 +27,8 @@ Chi tiết những gì đã làm của từng bước: xem git log và code.
 | 4 | Công việc | `cong-viec` | Việc, lịch sử, tiếp nhận, báo xong, sửa / đổi người / xóa, báo cáo tiến độ, nhóm công việc, thống kê, người rời nhóm, việc theo thành viên | 04, 03 | ✓ |
 | 5 | Đăng kí ca, Lịch | `lich` | Đăng kí ca, Lịch (nút Danh sách / Lịch ở danh sách việc, khác bản mẫu), Chốt người, cột Lượt đăng kí · khác bản mẫu: docs 05 | 05 | ✓ |
 | 6 | Nguồn, tổ hợp | `nguon` | Xem bảng bước 6 dưới | 06, 04 | ✓ |
-| 7 | Google Drive | `google-drive` | Kết nối nhiều tài khoản Drive mỗi người (chép kết nối + mã hóa token của Sao lưu ở Cổng), Google Picker, đọc tệp qua máy chủ (export Docs / Sheets / Slides), Mở trên Drive, ngừng chia sẻ với nhóm, rời nhóm thì chép tệp lên máy chủ · tệp đính kèm của báo cáo tiến độ · **8 điểm Bảo mật** của docs 10 | 06, 10 | |
-| 8 | Tin tức | `tin-tuc` | Bảng Post, PostFile, PostReaction · thẻ Tin tức, **Tin của tôi** · hộp Đăng tin (Thuộc nhóm gồm Cá nhân, Chia sẻ cho) · tệp hiện ngay trên tin (màu theo loại tệp) · cảm xúc · Gỡ khỏi nhóm này | 11 | |
+| 7 | Google Drive | `google-drive` | Kết nối nhiều tài khoản Drive mỗi người (chép kết nối + mã hóa token của Sao lưu ở Cổng), Google Picker, đọc tệp qua máy chủ (export Docs / Sheets / Slides), Mở trên Drive, ngừng chia sẻ với nhóm, rời nhóm thì chép tệp lên máy chủ · tệp đính kèm của báo cáo tiến độ · **8 điểm Bảo mật** của docs 10 | 06, 10 | ✓ |
+| 8 | Tin tức | `tin-tuc` | Bảng Post, PostFile, PostReaction · thẻ Tin tức, **Tin của tôi** · hộp Đăng tin (Thuộc nhóm gồm Cá nhân, Chia sẻ cho) · tệp hiện ngay trên tin (màu theo loại tệp) · cảm xúc · Gỡ khỏi nhóm này | 11 | ✓ |
 | 9 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), việc AI đề xuất · **đoạn trích thật** (6f chỉ làm giao diện): bảng `TaskCite` + migration, lưu / sửa / xóa đoạn trích, kiểm `canEditCites`, chỉ trả việc mình xem được, thêm vào việc chưa gắn nguồn thì gắn luôn; chọn trên tệp thật và lấy chữ trong vùng chọn (ảnh: AI đọc chữ); bỏ API demo `dev-cites` · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07, 06 | |
 | 10 | Thông báo | `thong-bao` | Trang Cấu hình › Thông báo · Web Push (service worker, `web-push`) · Google Calendar (lịch Công việc riêng) · giờ yên lặng, gom tin · gửi khi giao việc, chờ duyệt, báo xong, sắp tới hạn / quá hạn (kiểm định kì như thư nhắc hạn của Cổng), hạn đăng kí, tin mới | 12 | |
 
@@ -82,11 +82,11 @@ Nhánh `google-drive`. Làm từng phần như bước 6. Từ 7b: xong phần n
 | # | Phần | Gồm | |
 |---|---|---|---|
 | 7a | Kết nối tài khoản | Bảng `DriveAccount` (theo `sub` của Google, refresh token mã hóa AES-256-GCM như Sao lưu của Cổng) · kết nối trong popup (`/api/drive/callback`, state + PKCE), ngắt kết nối (thu hồi token ở Google) · seed tài khoản của u1, u3 · trang Tôi: mục Google Drive (+ Thêm tài khoản, 🔌 Ngắt kết nối; chưa đếm nguồn) | ✓ |
-| 7b | Tệp Drive của nguồn | Cột Drive của `FileObject` · Google Picker chọn tệp (`GOOGLE_PICKER_API_KEY`), Picker giả · form nguồn Từ máy / Google Drive · máy chủ kiểm tệp bằng token của người gửi, đọc / export (Docs, Sheets, Slides) chuyển tiếp không lưu · Mất tệp / Tệp đã sửa của Drive · nhãn Drive, Mở trên Drive · cột Tệp gốc, lọc Google Drive, thẻ Dung lượng phần Google Drive · seed sd1, sd2 | ✓ chưa duyệt |
-| 7c | Tệp Drive của tổ hợp | Tệp riêng từ Drive (chọn thì thêm vào danh sách) · seed dg5 | ✓ chưa duyệt |
-| 7d | Trang Tôi, rời nhóm | Đếm nguồn, tổ hợp theo nhóm ở mục Google Drive · Ngừng chia sẻ với nhóm · ngắt kết nối thì Mất tệp · rời / bị bỏ khỏi nhóm: chép tệp lên máy chủ (Bản sao từ Drive), hộp Rời nhóm báo trước | ✓ chưa duyệt |
-| 7e | Tệp đính kèm báo cáo tiến độ | Tệp đính kèm ở hộp Thêm báo cáo tiến độ, mục Báo cáo tiến độ (docs 04) | ✓ chưa duyệt |
-| 7f | Bảo mật | Rà 8 điểm Bảo mật của docs 10, test e2e cho từng điểm | ✓ chưa duyệt |
+| 7b | Tệp Drive của nguồn | Cột Drive của `FileObject` · Google Picker chọn tệp (`GOOGLE_PICKER_API_KEY`), Picker giả · form nguồn Từ máy / Google Drive · máy chủ kiểm tệp bằng token của người gửi, đọc / export (Docs, Sheets, Slides) chuyển tiếp không lưu · Mất tệp / Tệp đã sửa của Drive · nhãn Drive, Mở trên Drive · cột Tệp gốc, lọc Google Drive, thẻ Dung lượng phần Google Drive · seed sd1, sd2 | ✓ |
+| 7c | Tệp Drive của tổ hợp | Tệp riêng từ Drive (chọn thì thêm vào danh sách) · seed dg5 | ✓ |
+| 7d | Trang Tôi, rời nhóm | Đếm nguồn, tổ hợp theo nhóm ở mục Google Drive · Ngừng chia sẻ với nhóm · ngắt kết nối thì Mất tệp · rời / bị bỏ khỏi nhóm: chép tệp lên máy chủ (Bản sao từ Drive), hộp Rời nhóm báo trước | ✓ |
+| 7e | Tệp đính kèm báo cáo tiến độ | Tệp đính kèm ở hộp Thêm báo cáo tiến độ, mục Báo cáo tiến độ (docs 04) | ✓ |
+| 7f | Bảo mật | Rà 8 điểm Bảo mật của docs 10, test e2e cho từng điểm | ✓ |
 
 ### Bước 8: Tin tức
 
@@ -96,7 +96,7 @@ Nhánh `tin-tuc`. Làm từng phần như bước 6: mỗi phần đủ `shared`
 |---|---|---|---|
 | 8a | Bảng tin, cảm xúc | `docs/02` (`PostShare`) · bảng `Post`, `PostShare`, `PostFile`, `PostReaction` + migration · seed p1–p5 (tệp pf1–pf4) · hợp đồng `posts.ts`: tin của nhóm (thẻ Tin tức), Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay) · ai xem được tin thì xem được tệp của tin · thẻ Tin tức, trang Tin của tôi: thanh tìm / Lọc, tin (chữ, Xem thêm, ảnh, tệp xem ngay theo màu loại tệp, Phóng to, Tải về), cảm xúc · 390px | ✓ |
 | 8b | Đăng, sửa, xóa tin | Hộp Đăng tin / Sửa tin (Thuộc nhóm, Chia sẻ cho, Nội dung, Tệp đính kèm từ máy; multipart) · Xóa tin, Gỡ khỏi nhóm này · hoàn tác 10 giây (Đang chờ đăng / xóa / gỡ) · xóa nhóm: xóa tin, bỏ khỏi chia sẻ · test e2e |✓ |
-| 8c | Tệp Drive của tin | Google Drive ở hộp Đăng tin (chọn thì thêm vào danh sách) · Mất tệp / Tệp đã sửa / Bản sao từ Drive · trang Tôi đếm cả tin, Ngừng chia sẻ với nhóm, rời nhóm thì chép tệp của tin · test e2e | |
+| 8c | Tệp Drive của tin | Google Drive ở hộp Đăng tin (chọn thì thêm vào danh sách) · Mất tệp / Tệp đã sửa / Bản sao từ Drive · trang Tôi đếm cả tin, Ngừng chia sẻ với nhóm, rời nhóm thì chép tệp của tin · seed p13 (pf24, pf25) · test e2e | ✓ |
 
 ## Giai đoạn 2: Triển khai
 

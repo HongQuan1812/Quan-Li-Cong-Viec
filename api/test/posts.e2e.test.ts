@@ -1,7 +1,7 @@
 /* Test nhóm API posts (8a, 8b): thẻ Tin tức của nhóm, Tin của tôi (tìm, lọc ở máy chủ, mới nhất ở trên), quyền sửa / xóa trên tin, thả cảm xúc;
    tệp của tin chỉ thành viên nhóm sở hữu / nhóm được chia sẻ xem được; người ngoài nhận 404 như không có.
    Đăng / sửa (multipart), xóa tin, gỡ khỏi nhóm nhận theo quyền; xóa nhóm thì xóa tin của nhóm, bỏ nhóm khỏi chia sẻ. Tin đăng trong test xóa ở cuối.
-   Cần database đã migrate và seed (tin mẫu p1–p4, p6–p12 của Phòng Đào tạo t1, p5 của Cộng tác viên t2). Cảm xúc đổi trong test thì trả lại như seed. */
+   Cần database đã migrate và seed (tin mẫu p1–p4, p6–p13 của Phòng Đào tạo t1, p5 của Cộng tác viên t2). Cảm xúc đổi trong test thì trả lại như seed. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -34,7 +34,7 @@ const FIRST_PAGE: ListQuery = { page: 1, pageSize: 100, search: '', sort: [], fi
 const TEST_EMAIL_PREFIX = 'test-8a-';
 
 /** Tin mẫu (seed): còn lại sau test, tin khác là tin đăng trong test. */
-const SEED_POST_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12'];
+const SEED_POST_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13'];
 
 describe('posts', () => {
   let app: INestApplication;
@@ -104,7 +104,7 @@ describe('posts', () => {
 
   it('thẻ Tin tức: tin của nhóm, mới nhất ở trên; quyền sửa / xóa theo nhóm sở hữu', async () => {
     const page = await postsPage(anhCookie, teamPostsPath('t1'));
-    expect(idsOf(page)).toEqual(['p1', 'p2', 'p3', 'p4', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12']);
+    expect(idsOf(page)).toEqual(['p1', 'p2', 'p3', 'p4', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13']);
     const byId = new Map(page.posts.map((post) => [post.id, post]));
 
     // Lê Minh Anh (Trưởng phòng): sửa tin của mình, xóa được tin người khác (Quản lí tin), không sửa tin người khác
@@ -125,7 +125,7 @@ describe('posts', () => {
 
   it('Tin của tôi: tin của mọi nhóm mình ở, lọc theo nhóm', async () => {
     const page = await postsPage(khoaCookie, '/posts/mine');
-    expect(idsOf(page)).toEqual(['p1', 'p2', 'p5', 'p3', 'p4', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12']);
+    expect(idsOf(page)).toEqual(['p1', 'p2', 'p5', 'p3', 'p4', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13']);
     expect(page.posts.every((post) => !post.canUnshare)).toBe(true);
     expect(idsOf(await postsPage(khoaCookie, '/posts/mine', { filters: equalsFilter('team', 't2') }))).toEqual(['p5']);
     expect(page.filterOptions.team!.map((option) => option.value)).toEqual(expect.arrayContaining(['p-u3', 't1', 't2']));
@@ -138,11 +138,11 @@ describe('posts', () => {
     expect(idsOf(await postsPage(anhCookie, path, { search: 'Thu Trang' }))).toEqual(['p2', 'p8']);
     expect(idsOf(await postsPage(khoaCookie, '/posts/mine', { search: 'cong tac vien' }))).toEqual(['p5']);
 
-    expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('attach', 'image') }))).toEqual(['p2', 'p8', 'p9', 'p11', 'p12']);
-    expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('attach', 'file') }))).toEqual(['p1', 'p3', 'p6', 'p7', 'p10', 'p11', 'p12']);
+    expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('attach', 'image') }))).toEqual(['p2', 'p8', 'p9', 'p11', 'p12', 'p13']);
+    expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('attach', 'file') }))).toEqual(['p1', 'p3', 'p6', 'p7', 'p10', 'p11', 'p12', 'p13']);
     expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('attach', 'none') }))).toEqual(['p4']);
     expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('reaction', 'like') }))).toEqual(['p1', 'p2', 'p3']);
-    expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('reaction', 'none') }))).toEqual(['p4', 'p6', 'p7', 'p9', 'p10', 'p11', 'p12']);
+    expect(idsOf(await postsPage(anhCookie, path, { filters: equalsFilter('reaction', 'none') }))).toEqual(['p4', 'p6', 'p7', 'p9', 'p10', 'p11', 'p12', 'p13']);
   });
 
   it('thả, đổi, bỏ cảm xúc: lưu ngay, mỗi người một cảm xúc', async () => {

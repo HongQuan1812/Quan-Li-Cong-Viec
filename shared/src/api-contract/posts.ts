@@ -2,10 +2,12 @@
    Đọc tin, thả cảm xúc: mọi thành viên của nhóm sở hữu hoặc một nhóm được chia sẻ, không cần quyền. Tin Cá nhân (nhóm cá nhân): người đăng và các nhóm được chia sẻ.
    Viết tin, sửa / xóa tin của mình: Đăng tin ở nhóm sở hữu; xóa tin của người khác: Quản lí tin; gỡ tin nhóm khác chia sẻ vào: Quản lí tin ở nhóm nhận.
    Tìm, lọc ở máy chủ, luôn mới nhất ở trên (không có Sắp xếp). Chưa có phân trang (docs 11, mục Thứ tự): giao diện lấy một trang lớn nhất.
-   Đăng / sửa gửi multipart/form-data: trường 'post' là JSON, các trường 'files' là tệp đính kèm mới (tải lên từ máy). */
+   Đăng / sửa gửi multipart/form-data: trường 'post' là JSON, các trường 'files' là tệp đính kèm mới tải lên từ máy; tệp chọn trên Google Drive ở post.driveFiles
+   (tài khoản Drive của chính mình, id tệp), máy chủ kiểm tệp bằng token của người gửi, thêm sau tệp tải lên. */
 import { z } from 'zod';
 import type { TableField } from '../business-rules/lists--query';
 import { previewKindOf } from '../business-rules/sources--transcript';
+import { DriveFileChoiceSchema } from './drive';
 import { sourceFileError, type SourceFileChoice } from './sources';
 import { LIST_PAGE_SIZE_MAX, ListPageMetaSchema, PersonSchema } from './common';
 import { SourceFileSchema } from './files';
@@ -132,17 +134,19 @@ export const POST_FILES_MAX = 20;
 /** Số chữ nhiều nhất của nội dung tin. */
 export const POST_TEXT_MAX = 10000;
 
-/** Các ô sửa được của tin: nội dung (chữ thường), Chia sẻ cho (nhóm mình có Đăng tin, trừ nhóm sở hữu). */
+/** Các ô sửa được của tin: nội dung (chữ thường), Chia sẻ cho (nhóm mình có Đăng tin, trừ nhóm sở hữu), tệp mới chọn trên Google Drive. */
 const postFields = {
   text: z.string().max(POST_TEXT_MAX),
   sharedTeamIds: z.array(z.string()).max(200).default([]),
+  /** tệp mới chọn trên Google Drive, thêm vào sau tệp tải lên */
+  driveFiles: z.array(DriveFileChoiceSchema).max(POST_FILES_MAX).default([]),
 };
 
 /** Trường 'post' của POST /posts. teamId: nhóm ở Thuộc nhóm; null = Cá nhân. Không đổi được sau khi đăng. */
 export const CreatePostRequestSchema = z.object({ teamId: z.string().nullable(), ...postFields });
 export type CreatePostRequest = z.infer<typeof CreatePostRequestSchema>;
 
-/** Trường 'post' của PUT /posts/:postId. keepFileIds: tệp giữ lại theo thứ tự (bỏ là xóa tệp); tệp mới gửi ở 'files', thêm vào cuối.
+/** Trường 'post' của PUT /posts/:postId. keepFileIds: tệp giữ lại theo thứ tự (bỏ là xóa tệp); tệp mới gửi ở 'files', tệp Drive mới ở driveFiles, thêm vào cuối.
     sharedTeamIds: nhóm tích trong ô; nhóm đã chia sẻ mà mình không còn Đăng tin thì giữ (không hiện trong ô). */
 export const EditPostRequestSchema = z.object({ ...postFields, keepFileIds: z.array(z.string()).max(POST_FILES_MAX).default([]) });
 export type EditPostRequest = z.infer<typeof EditPostRequestSchema>;
@@ -152,7 +156,7 @@ export type PostFormErrors = Partial<Record<'text' | 'files', string>>;
 /**
  * Kiểm hộp Đăng tin / Sửa tin như máy chủ: có nội dung hoặc ít nhất một tệp; tệp mới đúng định dạng, không quá cỡ (như tệp gốc); không quá số tệp.
  * @param text   nội dung
- * @param files  tệp sau khi lưu: số tệp giữ lại (đã kiểm lúc đăng nên chỉ đếm), tệp mới (tên, cỡ)
+ * @param files  tệp sau khi lưu: số tệp giữ lại (đã kiểm lúc đăng nên chỉ đếm), tệp mới (tải lên, Drive: tên, cỡ)
  * @returns      lỗi theo ô; rỗng là đúng hết
  */
 export function postFormErrors(text: string, files: { kept: number; added: readonly SourceFileChoice[] }): PostFormErrors {
@@ -249,7 +253,7 @@ export const POST_MESSAGES = {
   /** Ô Chia sẻ cho của hộp Đăng tin */
   shareHint: 'Tin hiện thêm ở Tin tức của các nhóm này. Chỉ gồm nhóm bạn có quyền Đăng tin.',
   /** Ô Tệp đính kèm của hộp Đăng tin */
-  filesHint: 'Ảnh, PDF, Word, Excel, ghi âm hiện ngay trên tin.',
+  filesHint: 'Ảnh, PDF, Word, Excel, ghi âm hiện ngay trên tin. Một tin có thể vừa có tệp từ máy vừa có tệp Drive.',
   posted: 'Đã đăng tin.',
   saved: 'Đã sửa tin.',
   deleted: 'Đã xóa tin.',

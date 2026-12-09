@@ -1,4 +1,4 @@
-/* Hộp hỏi lại khi ngắt kết nối một tài khoản Google Drive (trang Tôi, theo bản mẫu): kèm số nguồn, tổ hợp, số nhóm sẽ thành Mất tệp.
+/* Hộp hỏi lại khi ngắt kết nối một tài khoản Google Drive (trang Tôi, theo bản mẫu): kèm số nguồn, tổ hợp, tin, số nhóm sẽ thành Mất tệp.
    Lưu ngay, không hoàn tác được (docs 06). Tin: bước 8. */
 import { DRIVE_MESSAGES, driveUsesSummary, type DriveAccountUses } from '@qlcv/shared';
 import { useDisconnectDrive } from '../../api/drive';

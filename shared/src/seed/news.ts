@@ -1,8 +1,10 @@
 /* Dữ liệu mẫu: tin tức. p1–p5 theo seed-news.js của bản mẫu (cùng mã tin, mã tệp); p6–p10 không có ở bản mẫu, thêm cho đủ các cách hiện tệp trên tin
    (PDF nhiều trang, ghi âm, ba ảnh, một ảnh, .doc / .xls cũ, Mất tệp). Lúc đăng tính theo ngày seed như việc.
    Tệp đính kèm chép từ api/prisma/seed-files/<mã tệp>.<đuôi>: pf1 biên bản họp (Word, 2 trang), pf2–pf3, pf7–pf10 ảnh, pf4 mẫu báo cáo (Excel, 2 sheet),
-   pf5 lịch thi (PDF, 3 trang), pf6 ghi âm, pf11 .doc, pf12 .xls; pf13 đã mất trên máy chủ (không chép, ghi cỡ). */
+   pf5 lịch thi (PDF, 3 trang), pf6 ghi âm, pf11 .doc, pf12 .xls; pf13 đã mất trên máy chủ (không chép, ghi cỡ).
+   p13: tệp từ Google Drive mẫu của Lê Minh Anh (pf24 ảnh gd5, pf25 Word gd6 đã sửa trên Drive sau khi chọn: Tệp đã sửa). */
 import type { PostReactionKind } from '../api-contract/posts';
+import type { SeedDriveFileRef } from './sources';
 import type { SeedMoment } from './tasks';
 
 export interface SeedPost {
@@ -14,8 +16,8 @@ export interface SeedPost {
   by: string;
   at: SeedMoment;
   text: string;
-  /** tệp đính kèm theo thứ tự; missing: tệp đã mất trên máy chủ (không có tệp để đo, ghi cỡ) */
-  files: { id: string; name: string; size?: number; missing?: true }[];
+  /** tệp đính kèm theo thứ tự; missing: tệp đã mất trên máy chủ (không có tệp để đo, ghi cỡ); drive: tệp trên Google Drive mẫu */
+  files: { id: string; name: string; size?: number; missing?: true; drive?: SeedDriveFileRef }[];
   /** cảm xúc theo người, theo thứ tự thả */
   reactions: [string, PostReactionKind][];
 }
@@ -190,5 +192,18 @@ export const SEED_POSTS: readonly SeedPost[] = [
       { id: 'pf19', name: 'Thong-ke-ho-so-tuyen-sinh.xlsx' },
     ],
     reactions: [],
+  },
+  {
+    id: 'p13',
+    teamId: 't1',
+    shared: [],
+    by: 'u1',
+    at: { day: -9, time: '16:30' },
+    text: 'Gửi mọi người dự thảo kế hoạch đào tạo năm học 2027 và ảnh tin nhắn của Trưởng phòng, tệp để trên Drive của tôi.',
+    files: [
+      { id: 'pf24', name: 'Ảnh tin nhắn Trưởng phòng.jpg', drive: { userId: 'u1', email: 'leminhanh@gmail.com', fileId: 'gd5', modifiedAt: '2026-11-29T20:11' } },
+      { id: 'pf25', name: 'Kế hoạch đào tạo năm học 2027.docx', drive: { userId: 'u1', email: 'leminhanh@gmail.com', fileId: 'gd6', modifiedAt: '2026-12-01T10:00' } },
+    ],
+    reactions: [['u2', 'like']],
   },
 ];

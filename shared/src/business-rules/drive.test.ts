@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRIVE_PICKER_MIME_TYPES, driveFileNameOf, driveUsesSummary, driveUsesText, isDriveLink } from './drive';
+import { DRIVE_PICKER_MIME_TYPES, driveFileNameOf, driveUsesSummary, driveUsesText, hasDriveUses, isDriveLink } from './drive';
 
 describe('driveFileNameOf', () => {
   it('Docs, Slides thêm .pdf, Sheets thêm .xlsx; tệp thường giữ nguyên', () => {
@@ -29,10 +29,13 @@ describe('isDriveLink', () => {
 });
 
 describe('driveUsesText, driveUsesSummary', () => {
-  it('đếm nguồn, tổ hợp, bỏ phần bằng 0; kèm số nhóm', () => {
-    expect(driveUsesText({ sources: 2, groups: 1 })).toBe('2 nguồn, 1 tổ hợp');
-    expect(driveUsesText({ sources: 0, groups: 1 })).toBe('1 tổ hợp');
-    expect(driveUsesSummary([{ sources: 2, groups: 0 }, { sources: 1, groups: 1 }])).toBe('3 nguồn, 1 tổ hợp · 2 nhóm');
+  it('đếm nguồn, tổ hợp, tin, bỏ phần bằng 0; kèm số nhóm', () => {
+    expect(driveUsesText({ sources: 2, groups: 1, posts: 0 })).toBe('2 nguồn, 1 tổ hợp');
+    expect(driveUsesText({ sources: 0, groups: 1, posts: 0 })).toBe('1 tổ hợp');
+    expect(driveUsesText({ sources: 2, groups: 0, posts: 3 })).toBe('2 nguồn, 3 tin');
+    expect(driveUsesSummary([{ sources: 2, groups: 0, posts: 1 }, { sources: 1, groups: 1, posts: 0 }])).toBe('3 nguồn, 1 tổ hợp, 1 tin · 2 nhóm');
+    expect(hasDriveUses({ sources: 0, groups: 0, posts: 1 })).toBe(true);
+    expect(hasDriveUses({ sources: 0, groups: 0, posts: 0 })).toBe(false);
     expect(driveUsesSummary([])).toBe('');
   });
 });

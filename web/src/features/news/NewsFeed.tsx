@@ -13,7 +13,8 @@ import { TableToolbar } from '../../components/table/TableToolbar';
 import { useServerTable } from '../../components/table/useServerTable';
 import tableStyles from '../../components/table/table.module.css';
 import { useHideOnScrollDown } from '../../lib/useHideOnScrollDown';
-import { FilePreview, localFilePreview, type PreviewFile } from '../file-preview/FilePreview';
+import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
+import { newFilePreview } from '../sources/newSourceFile';
 import { PostCard } from './PostCard';
 import { PostFormDialog, type PostFormTarget } from './PostFormDialog';
 import { usePostActions, useWaitingPosts } from './usePostActions';
@@ -86,7 +87,7 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
             query=""
             onOpenFile={() => undefined}
             waitingFiles={files}
-            onOpenLocal={(file) => setPreviewing({ file: localFilePreview(file), postFiles: [] })}
+            onOpenNew={(file) => setPreviewing({ file: newFilePreview(file), postFiles: [] })}
           />
         ))}
         {postsTable.isFirstLoad ? (

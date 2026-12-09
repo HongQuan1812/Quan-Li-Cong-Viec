@@ -1,17 +1,18 @@
 /* Đăng, sửa, xóa tin, gỡ tin khỏi nhóm nhận (docs 11) chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ngoài hộp Đăng tin vì hộp đóng ngay khi bấm Đăng.
    Trong lúc chờ: tin mới hiện mờ ở đầu bảng tin các nhóm của nó, ghi "Đang chờ đăng"; tin đang xóa / gỡ mờ đi, ghi "Đang chờ xóa" / "Đang chờ gỡ". */
 import { useSyncExternalStore } from 'react';
-import { POST_MESSAGES, vietnamNow, type CreatePostRequest, type EditPostRequest, type Post, type TaskTeam } from '@qlcv/shared';
+import { POST_MESSAGES, vietnamNow, type Post, type TaskTeam } from '@qlcv/shared';
 import { useCreatePost, useDeletePost, useUnsharePost, useUpdatePost } from '../../api/posts';
 import { useToast } from '../../components/Toast';
 import { createKeyStore } from '../../lib/keyStore';
 import { useAuth } from '../auth/useAuth';
+import type { NewSourceFile } from '../sources/newSourceFile';
 import { useUndoable } from '../undo/UndoProvider';
 
-/** Tin mới đang chờ đăng: tin dựng tạm để hiện, tệp vừa chọn. */
+/** Tin mới đang chờ đăng: tin dựng tạm để hiện, tệp vừa chọn (từ máy, Drive). */
 export interface WaitingPost {
   post: Post;
-  files: readonly File[];
+  files: readonly NewSourceFile[];
 }
 
 /** Các tin đang chờ đăng, mới nhất ở đầu (ngoài React: hộp đóng rồi vẫn còn). */
@@ -72,8 +73,8 @@ export interface PostFormResult {
   sharedTeams: TaskTeam[];
   /** sửa: tệp giữ lại theo thứ tự */
   keepFileIds: string[];
-  /** tệp mới, thêm vào cuối */
-  files: File[];
+  /** tệp mới (tải lên từ máy hoặc chọn trên Drive), thêm vào cuối */
+  files: NewSourceFile[];
 }
 
 /**
@@ -130,7 +131,7 @@ export function usePostActions() {
     };
     const leave = () => setWaitingPosts(waitingPosts.filter((one) => one !== waiting));
     setWaitingPosts([waiting, ...waitingPosts]);
-    const postInput: CreatePostRequest = { teamId: result.teamId, text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id) };
+    const postInput = { teamId: result.teamId, text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id) };
     undoable.run({
       key,
       message: owner.personal ? 'Đăng tin cá nhân' : `Đăng tin vào ${owner.name}`,
@@ -148,7 +149,7 @@ export function usePostActions() {
    * @param result  những gì hộp gửi
    */
   function scheduleSave(post: Post, result: PostFormResult) {
-    const postInput: EditPostRequest = { text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id), keepFileIds: result.keepFileIds };
+    const postInput = { text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id), keepFileIds: result.keepFileIds };
     undoable.run({
       key: `sua-tin:${post.id}`,
       message: 'Lưu tin đã sửa',

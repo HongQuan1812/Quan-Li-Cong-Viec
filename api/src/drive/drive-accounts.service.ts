@@ -1,6 +1,6 @@
 /* Tài khoản Google Drive đã kết nối của từng người (docs 06, mục Trang Tôi; docs 10, mục Bảo mật): danh sách, kết nối (bản thật: popup Google,
    bản giả dev-google-drive: gõ email), ngắt kết nối (thu hồi token ở Google rồi xóa). Mỗi người nhiều tài khoản, ghi theo mã tài khoản Google (sub).
-   Trang Tôi: số nguồn, tổ hợp đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu; Ngừng chia sẻ với một nhóm. */
+   Trang Tôi: số nguồn, tổ hợp, tin đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu; Ngừng chia sẻ với một nhóm. */
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { DRIVE_MESSAGES, type DriveAccount, type DriveAccountUses, type DriveConnectMode, type DriveTeamUse } from '@qlcv/shared';
@@ -52,7 +52,7 @@ export class DriveAccountsService {
   }
 
   /**
-   * Các tài khoản Drive của một người, theo lúc kết nối, kèm số nguồn, tổ hợp đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu
+   * Các tài khoản Drive của một người, theo lúc kết nối, kèm số nguồn, tổ hợp, tin đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu
    * (tệp đã mất, đã ngừng chia sẻ không đếm).
    * @param userId  người dùng
    * @returns       tài khoản (id, email, các nhóm)
@@ -61,38 +61,39 @@ export class DriveAccountsService {
     const accounts = await this.prisma.driveAccount.findMany({ where: { userId }, orderBy: [{ connectedAt: 'asc' }, { id: 'asc' }] });
     if (!accounts.length) return [];
 
-    // Nguồn, tổ hợp có tệp còn đọc được từ các tài khoản này
+    // Nguồn, tổ hợp, tin có tệp còn đọc được từ các tài khoản này
     const readable = { driveUserId: userId, driveStopped: false, missingAt: null } satisfies Prisma.FileObjectWhereInput;
     const team = { select: { id: true, name: true, personal: true } } as const;
-    const [sources, groups] = await Promise.all([
+    const readableFiles = { where: { file: readable }, select: { file: { select: { driveGoogleSub: true } } } } as const;
+    const [sources, groups, posts] = await Promise.all([
       this.prisma.source.findMany({ where: { file: readable }, select: { team, file: { select: { driveGoogleSub: true } } } }),
-      this.prisma.sourceGroup.findMany({
-        where: { files: { some: { file: readable } } },
-        select: { team, files: { where: { file: readable }, select: { file: { select: { driveGoogleSub: true } } } } },
-      }),
+      this.prisma.sourceGroup.findMany({ where: { files: { some: { file: readable } } }, select: { team, files: readableFiles } }),
+      this.prisma.post.findMany({ where: { files: { some: { file: readable } } }, select: { team, files: readableFiles } }),
     ]);
 
     // Gom theo tài khoản rồi theo nhóm; cá nhân trước, rồi theo tên
     return accounts.map((account) => {
       const teams = new Map<string, DriveTeamUse>();
-      const countIn = (holderTeam: { id: string; name: string; personal: boolean }, kind: 'sources' | 'groups') => {
-        const use = teams.get(holderTeam.id) ?? { teamId: holderTeam.id, name: holderTeam.name, personal: holderTeam.personal, sources: 0, groups: 0 };
+      const countIn = (holderTeam: { id: string; name: string; personal: boolean }, kind: 'sources' | 'groups' | 'posts') => {
+        const use = teams.get(holderTeam.id) ?? { teamId: holderTeam.id, name: holderTeam.name, personal: holderTeam.personal, sources: 0, groups: 0, posts: 0 };
         use[kind] += 1;
         teams.set(holderTeam.id, use);
       };
       for (const source of sources) if (source.file.driveGoogleSub === account.googleSub) countIn(source.team, 'sources');
-      for (const group of groups) if (group.files.some((groupFile) => groupFile.file.driveGoogleSub === account.googleSub)) countIn(group.team, 'groups');
+      const fromAccount = (holder: { files: { file: { driveGoogleSub: string | null } }[] }) => holder.files.some(({ file }) => file.driveGoogleSub === account.googleSub);
+      for (const group of groups) if (fromAccount(group)) countIn(group.team, 'groups');
+      for (const post of posts) if (fromAccount(post)) countIn(post.team, 'posts');
       const ordered = [...teams.values()].sort((first, second) => Number(second.personal) - Number(first.personal) || first.name.localeCompare(second.name, 'vi'));
       return { ...driveAccountOf(account), teams: ordered };
     });
   }
 
   /**
-   * Ngừng chia sẻ một tài khoản của mình với một nhóm: nguồn, tổ hợp của nhóm đó đọc tệp từ tài khoản này thành Mất tệp, lưu ngay; không gọi Google.
+   * Ngừng chia sẻ một tài khoản của mình với một nhóm: nguồn, tổ hợp, tin của nhóm đó đọc tệp từ tài khoản này thành Mất tệp, lưu ngay; không gọi Google.
    * Không cần là thành viên nhóm, không cần quyền: ai cũng tự làm với Drive của mình.
    * @param userId     người đang đăng nhập
    * @param accountId  id tài khoản
-   * @param teamId     nhóm sở hữu nguồn, tổ hợp
+   * @param teamId     nhóm sở hữu nguồn, tổ hợp, tin
    * @throws           404 tài khoản không có, không phải của mình · 422 nhóm cá nhân
    */
   async stopShare(userId: string, accountId: string, teamId: string): Promise<void> {

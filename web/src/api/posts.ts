@@ -1,5 +1,5 @@
 /* Hook gọi API Tin tức (docs 11): bảng tin của thẻ Tin tức, Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay, đổi luôn trên mọi bảng tin đang lưu tạm),
-   đăng / sửa tin (multipart), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin). */
+   đăng / sửa tin (multipart: tệp tải lên ở 'files', tệp chọn trên Drive ở post.driveFiles), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin). */
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
@@ -16,6 +16,7 @@ import {
   type PostReactionKind,
   type PostReactions,
 } from '@qlcv/shared';
+import { driveChoicesOf, uploadsOf, type NewSourceFile } from '../features/sources/newSourceFile';
 import { apiFetch, multipartBody } from './client';
 import { listPath, toListPage, type ListPage, type ListSource } from './lists';
 
@@ -81,14 +82,21 @@ export function useReactToPost(me: Person) {
   });
 }
 
+/** Các ô gửi khi đăng / sửa tin, trừ tệp Drive mới (lấy từ danh sách tệp mới). */
+type PostInput<Request> = Omit<Request, 'driveFiles'>;
+
 /**
  * Body multipart của đăng / sửa tin.
  * @param postInput  trường 'post'
- * @param files      tệp mới
+ * @param files      tệp mới: tệp tải lên gửi kèm, tệp Drive ghi vào post.driveFiles
  * @returns          FormData
  */
-const postFormBody = (postInput: CreatePostRequest | EditPostRequest, files: readonly File[]) =>
-  multipartBody(POST_FORM_PARTS.post, postInput, files.map((file) => [POST_FORM_PARTS.files, file] as const));
+const postFormBody = (postInput: PostInput<CreatePostRequest | EditPostRequest>, files: readonly NewSourceFile[]) =>
+  multipartBody(
+    POST_FORM_PARTS.post,
+    { ...postInput, driveFiles: driveChoicesOf(files) },
+    uploadsOf(files).map((file) => [POST_FORM_PARTS.files, file] as const),
+  );
 
 /**
  * Một thao tác ghi tin; xong thì tải lại mọi bảng tin.
@@ -102,13 +110,13 @@ function usePostMutation<Variables, Result>(mutationFn: (variables: Variables) =
 
 /** Đăng tin: mutateAsync({ postInput, files }) → tin vừa đăng. */
 export const useCreatePost = () =>
-  usePostMutation(({ postInput, files }: { postInput: CreatePostRequest; files: readonly File[] }) =>
+  usePostMutation(({ postInput, files }: { postInput: PostInput<CreatePostRequest>; files: readonly NewSourceFile[] }) =>
     apiFetch<Post>(ENDPOINTS.posts.create, { method: 'POST', body: postFormBody(postInput, files) }),
   );
 
 /** Sửa tin: mutateAsync({ postId, postInput, files }) → tin sau khi sửa. */
 export const useUpdatePost = () =>
-  usePostMutation(({ postId, postInput, files }: { postId: string; postInput: EditPostRequest; files: readonly File[] }) =>
+  usePostMutation(({ postId, postInput, files }: { postId: string; postInput: PostInput<EditPostRequest>; files: readonly NewSourceFile[] }) =>
     apiFetch<Post>(postPath(postId), { method: 'PUT', body: postFormBody(postInput, files) }),
   );
 
