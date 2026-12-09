@@ -4,6 +4,9 @@
 /* một mục bên trái (Nội dung tóm tắt, Tệp gốc) */
 .section{display:grid;gap:18px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px;min-width:0}
 .section h2{margin:0;font-size:17px;font-weight:600}
+/* phần con trong một mục (trang tổ hợp: Nguồn, Tệp riêng trong mục Nguồn và tệp riêng) */
+.subsection{display:grid;gap:10px;min-width:0}
+.subsection h3{margin:0;font-size:14px;font-weight:600;color:var(--muted)}
 @media (max-width:620px){
   .section{padding:20px}
 }
