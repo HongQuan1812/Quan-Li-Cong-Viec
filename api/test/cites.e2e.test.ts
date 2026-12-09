@@ -1,7 +1,7 @@
 /* Test đoạn trích (6f2, 6f5; API demo dev-cites): đoạn trích trong tệp gom theo việc, giới hạn nhóm, việc nhận đoạn trích mới, thêm (gắn nguồn luôn), sửa chữ, xóa,
    đoạn trích của một việc, lưu đoạn trích của form việc, quyền.
    Cần database đã migrate và seed (df1 là tệp của s1, nguồn của Phòng Đào tạo t1; việc 1, 4 trích df1; việc 4 trích thêm df2 của s11; việc 7 chưa gắn nguồn; việc 8 đã xong).
-   Tệp riêng của tổ hợp (6g4): tổ hợp thử của t1 có một tệp riêng PDF, việc 7 tạm vào tổ hợp đó.
+   Tệp riêng của tổ hợp (6g4), Trình Preview của tổ hợp (groupId): tổ hợp thử của t1 gồm s1 và một tệp riêng PDF, việc 7 tạm vào tổ hợp đó.
    Kho đoạn trích là của ứng dụng test, mất khi đóng; dòng gắn s1 vào việc 7, tổ hợp thử thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -176,9 +176,17 @@ describe('cites (dev-cites)', () => {
     expect(opened.targets.linked.map((target) => target.id)).toEqual([7]);
     expect(opened.targets.other).toEqual([]);
     const added = CiteSchema.parse((await call(owner, 'post', taskCitesPath(7)).send({ fileId, place: { page: 1 }, text: 'Trích từ tệp riêng' }).expect(201)).body);
+
+    // Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, đoạn trích của mọi tệp; tệp riêng không gửi groupId vẫn là của tổ hợp
     const listed = FileCitesResponseSchema.parse((await call(owner, 'get', fileCitesPath(fileId)).expect(200)).body);
-    expect(listed.groups.map((group) => group.task.id)).toEqual([7]);
-    expect(listed.files.map((file) => file.name)).toEqual(['chi-dao.pdf']);
+    expect(listed.files.map((file) => file.id)).toEqual(['df1', fileId]);
+    expect(listed.groups.map((group) => group.task.id)).toEqual([1, 4, 7]);
+    const fromSource = FileCitesResponseSchema.parse((await call(owner, 'get', `${fileCitesPath('df1')}?taskId=7&groupId=${created.id}`).expect(200)).body);
+    expect(fromSource.files.map((file) => file.id)).toEqual(['df1', fileId]);
+    expect(fromSource.targets.linked[0]!.id).toBe(7);
+    expect((await call(owner, 'get', `${fileCitesPath('df2')}?groupId=${created.id}`).expect(404)).body.message).toBeDefined();
+    await call(owner, 'get', `${fileCitesPath('df1')}?groupId=khong-co`).expect(404);
+    await call(await loginAs(app, 'u7'), 'get', `${fileCitesPath('df1')}?groupId=${created.id}`).expect(404);
 
     // Form việc lưu đoạn trích của tệp riêng; việc thuộc tổ hợp không là Việc khác của tệp gốc ngoài tổ hợp
     const saved = TaskCitesResponseSchema.parse(

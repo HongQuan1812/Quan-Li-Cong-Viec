@@ -4,7 +4,8 @@
    Tổ hợp nguồn: tìm tổ hợp theo tên; chọn một tổ hợp, nguồn và tệp riêng của tổ hợp hiện bên dưới; + Tạo tổ hợp mở hộp Thêm tổ hợp khóa Thuộc nhóm, tổ hợp mới lưu cùng việc.
    Việc cá nhân: dòng phụ ghi nhóm của nguồn / tổ hợp. Lúc mở: nguồn / tổ hợp đang chọn lên đầu, còn lại mới trước.
    Nguồn đang chọn (và nguồn của tổ hợp đang chọn): nút + Thêm đoạn trích (Mất tệp: khóa) mở Trình Preview ở chế độ Thêm cho việc Đang soạn, số đoạn trích nháp bên dưới;
-   đoạn trích chỉ ghi vào form, lưu cùng việc. Tệp riêng của tổ hợp đã lưu cũng có + Thêm đoạn trích (Trình Preview của tổ hợp, dải tab tệp riêng). */
+   đoạn trích chỉ ghi vào form, lưu cùng việc. Tệp riêng của tổ hợp đã lưu cũng có + Thêm đoạn trích. Tổ hợp đã lưu: + Thêm đoạn trích của nguồn, tệp riêng
+   mở Trình Preview của tổ hợp (dải tab tệp gốc của mọi nguồn rồi tệp riêng); tổ hợp mới chưa lưu: nguồn mở Trình Preview riêng tệp đó. */
 import { useId, useState, type ReactNode } from 'react';
 import {
   SOURCE_GROUP_MESSAGES,
@@ -32,7 +33,7 @@ import { FilePreview } from '../file-preview/FilePreview';
 import type { CiteDraft } from '../file-preview/useCitePreview';
 import { FileStateBadge } from '../files/FileRow';
 import { GroupFileNotes } from '../source-groups/GroupFileNotes';
-import { GroupFilePreview } from '../source-groups/GroupFilePreview';
+import { GroupFilePreview, groupPreviewFiles, type GroupPreviewTarget } from '../source-groups/GroupFilePreview';
 import { SourceGroupFormDialog } from '../source-groups/SourceGroupFormDialog';
 import { pickTeamNote } from '../sources/pickTeamNote';
 import { AddCiteButton, CiteCount } from '../sources/SourceCites';
@@ -61,11 +62,14 @@ type SourceChoice = Pick<SourceSummary, 'id' | 'title' | 'type' | 'date'> & { te
 /** Tệp đang mở ở Trình Preview: nguồn đã lưu, hoặc nguồn mới chưa lưu (xem tệp trong trình duyệt). */
 type CitePreviewTarget = { source: SourceChoice } | { newSource: NonNullable<TaskSourceDraft['newSource']> };
 
-/** Phần chung của hai cách chọn: tên nhóm của việc (ô Thuộc nhóm khóa), cột + Thêm đoạn trích của một nguồn, của một tệp riêng (kèm mọi tệp riêng của tổ hợp). */
+/** Tổ hợp đã lưu ở Trình Preview: id, các tệp (groupPreviewFiles). */
+type PreviewGroup = Pick<GroupPreviewTarget, 'groupId' | 'files'>;
+
+/** Phần chung của hai cách chọn: tên nhóm của việc (ô Thuộc nhóm khóa), cột + Thêm đoạn trích của một nguồn, của một tệp trong tổ hợp đã lưu. */
 interface PickerShared {
   teamName: string;
   citeAside: (source: SourceChoice) => ReactNode;
-  groupFileAside: (file: SourceFile, files: readonly SourceFile[]) => ReactNode;
+  groupFileAside: (file: SourceFile, title: string, group: PreviewGroup) => ReactNode;
 }
 
 /**
@@ -101,7 +105,7 @@ function SourceField({ pick, ...props }: TaskSourceFieldProps & { pick: NonNulla
   const myTeams = useMyTeams().data;
   const teamName = (teamId && myTeams?.find((team) => team.id === teamId)?.name) || SOURCE_MESSAGES.personalTeam;
   const [citing, setCiting] = useState<CitePreviewTarget | null>(null);
-  const [groupCiting, setGroupCiting] = useState<{ files: readonly SourceFile[]; fileId: string } | null>(null);
+  const [groupCiting, setGroupCiting] = useState<(PreviewGroup & { fileId: string }) | null>(null);
   const citeScope = taskId ? { taskId } : teamId ? { teamId } : {};
 
   /**
@@ -139,7 +143,7 @@ function SourceField({ pick, ...props }: TaskSourceFieldProps & { pick: NonNulla
   const shared: PickerShared = {
     teamName,
     citeAside: (source) => citeColumn(source.file.id, source.file.missing, source.title, () => setCiting({ source })),
-    groupFileAside: (file, files) => citeColumn(file.id, file.missing, file.name, () => setGroupCiting({ files, fileId: file.id })),
+    groupFileAside: (file, title, group) => citeColumn(file.id, file.missing, title, () => setGroupCiting({ ...group, fileId: file.id })),
   };
   const newSource = draft.newSource;
 
@@ -464,6 +468,8 @@ function GroupPicker({
   const picked = draft.pickedGroup;
   const pickedGroup = groups.find((group) => group.id === picked);
   const pickedFiles = pickedGroup?.files ?? (picked && picked === currentGroup?.id ? currentGroup.files : []);
+  const pickedSources = pickedGroup?.sources ?? (picked && picked === currentGroup?.id ? current : null);
+  const previewGroup: PreviewGroup | null = picked && pickedSources ? { groupId: picked, files: groupPreviewFiles(pickedSources, pickedFiles) } : null;
   const members: GroupMember[] =
     picked === NEW_GROUP_ID && newGroup
       ? [
@@ -483,6 +489,17 @@ function GroupPicker({
           ? [...current.map(sourceMember), ...currentGroup.files.map((file) => fileMember(file, file.id))]
           : [];
 
+  /**
+   * Cột + Thêm đoạn trích của một dòng: tổ hợp đã lưu mở Trình Preview của tổ hợp; nguồn của tổ hợp mới: Trình Preview riêng nguồn đó.
+   * @param member  dòng nguồn / tệp riêng
+   * @returns       nút và số; tệp mới chưa lưu: không có
+   */
+  const memberAside = (member: GroupMember) => {
+    const file = member.source?.file ?? member.privateFile;
+    if (previewGroup && file) return shared.groupFileAside(file, member.title, previewGroup);
+    return member.source && shared.citeAside(member.source);
+  };
+
   return (
     <>
       <ChoiceList
@@ -501,7 +518,7 @@ function GroupPicker({
                     title={member.title}
                     description={member.description}
                     note={member.file && <FileStateBadge file={member.file} />}
-                    aside={member.source ? shared.citeAside(member.source) : member.privateFile && shared.groupFileAside(member.privateFile, pickedFiles)}
+                    aside={memberAside(member)}
                   />
                 ))}
               </ChoiceRows>

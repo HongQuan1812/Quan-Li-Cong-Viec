@@ -1,6 +1,7 @@
 /* Trang tổ hợp (#/to-hop/<id>; groupPage của bản mẫu, docs 06 mục Tổ hợp).
    Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa (Thêm, sửa nguồn ở nhóm sở hữu).
-   Bên trái: Mô tả · Nguồn trong tổ hợp (bảng như danh sách nguồn: dòng phụ là tên tệp gốc, bấm mở trang nguồn) · Tệp riêng của tổ hợp (bấm mở Trình Preview: đoạn trích của mọi tệp riêng, dải tab tệp;
+   Bên trái: Mô tả · Nguồn trong tổ hợp (bảng như danh sách nguồn: dòng phụ là tên tệp gốc, bấm mở trang nguồn; nút Xem tệp mở Trình Preview của tổ hợp ở tệp đầu) ·
+   Tệp riêng của tổ hợp (bấm mở Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, dải tab tệp, đoạn trích của mọi tệp;
    ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn tổ hợp, kèm đoạn vừa chọn, như trang nguồn) ·
    Công việc của tổ hợp (như Công việc gắn nguồn này; + Thêm việc luôn hiện: mở form Thêm việc chọn sẵn tổ hợp, Thuộc nhóm chọn sẵn nhóm sở hữu).
    Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
@@ -22,7 +23,7 @@ import { Timeline, type TimelineEvent } from '../../components/Timeline';
 import tableStyles from '../../components/table/table.module.css';
 import { FileList, FileRow } from '../../features/files/FileRow';
 import { FolderIcon } from '../../features/source-groups/FolderIcon';
-import { GroupFilePreview, type GroupPreviewTarget } from '../../features/source-groups/GroupFilePreview';
+import { GroupFilePreview, groupPreviewFiles, type GroupPreviewTarget } from '../../features/source-groups/GroupFilePreview';
 import { SourceGroupFormDialog } from '../../features/source-groups/SourceGroupFormDialog';
 import { useSourceGroupActions } from '../../features/source-groups/useSourceGroupActions';
 import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
@@ -37,6 +38,7 @@ import { useTaskListView } from '../../features/tasks/useTaskListView';
 import { TASK_STATUS_COLOR } from '../../features/tasks/taskStatusColor';
 import pageStyles from '../../styles/page.module.css';
 import styles from '../source/SourcePage.module.css';
+import taskStyles from '../task/TaskPage.module.css';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
 const SIDE_PANEL_TITLE = 'Thông tin tổ hợp';
@@ -111,11 +113,11 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
     });
 
   /**
-   * Mở Trình Preview tệp riêng; ＋ Việc mới từ đoạn trích này thì mở form Thêm việc nổi trên nó, kèm đoạn vừa chọn.
-   * @param fileId  tệp riêng mở trước
+   * Mở Trình Preview của tổ hợp (tệp gốc của mọi nguồn rồi tệp riêng); ＋ Việc mới từ đoạn trích này thì mở form Thêm việc nổi trên nó, kèm đoạn vừa chọn.
+   * @param fileId  tệp mở trước
    */
   const openPreview = (fileId: string) =>
-    setPreviewing({ files: group.files, fileId, cites: { onNewTask: (cite, onCreated) => openTaskForm({ cites: [cite], onCreated }) } });
+    setPreviewing({ groupId: group.id, files: groupPreviewFiles(group.sources, group.files), fileId, cites: { onNewTask: (cite, onCreated) => openTaskForm({ cites: [cite], onCreated }) } });
 
   const generalRows: [string, ReactNode][] = [
     ['Trích việc', <SourceExtractPill status={group.extract} />],
@@ -150,7 +152,14 @@ function GroupLoaded({ group, backButton }: { group: SourceGroupDetail; backButt
             {isRichTextEmpty(group.description) ? <p className={styles.muted}>Chưa có mô tả.</p> : <RichTextView value={group.description} />}
           </section>
           <section className={styles.section}>
-            <h2>Nguồn trong tổ hợp</h2>
+            <div className={taskStyles.sectionHeadRow}>
+              <h2>Nguồn trong tổ hợp</h2>
+              {group.sources[0] && (
+                <button type="button" className={taskStyles.sectionAction} onClick={() => openPreview(group.sources[0]!.file.id)}>
+                  Xem tệp
+                </button>
+              )}
+            </div>
             {group.sources.length ? (
               <div className={tableStyles.tableWrap}>
                 <table className={tableStyles.table}>

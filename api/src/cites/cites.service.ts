@@ -2,10 +2,12 @@
    Chỉ việc mình xem được (canSeeTask, như danh sách việc); sửa được đoạn trích: canEditTask (canEditCites của bản mẫu).
    Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn (dòng TaskSource thật, như ô Nguồn của form việc); việc thuộc tổ hợp không gắn thêm nguồn ngoài tổ hợp.
    Tệp riêng của tổ hợp (nguồn ảo gf:<tổ hợp>:<tệp> của bản mẫu): chỉ việc thuộc tổ hợp nhận đoạn trích.
+   Trình Preview của tổ hợp: các tệp là tệp gốc của mọi nguồn trong tổ hợp rồi tệp riêng; xem được tổ hợp thì xem được mọi tệp đó.
    Đoạn trích lưu ở kho tạm của API demo dev-cites (DemoCiteStore); bản thật ở bước 9 thay kho bằng bảng TaskCite, giữ phần kiểm quyền. */
 import { Injectable } from '@nestjs/common';
 import {
   CITE_MESSAGES,
+  SOURCE_GROUP_MESSAGES,
   SOURCE_MESSAGES,
   TEAM_MESSAGES,
   canApproveTask,
@@ -69,14 +71,20 @@ export class CitesService {
    * @param fileId  id tệp
    * @param userId  người đang xem
    * @param taskId  việc đang mở (giới hạn nhóm của việc, việc đó lên đầu); không có: null
-   * @param teamId  nhóm đang xem; không có: null (mọi nhóm)
-   * @returns       theo FileCitesResponseSchema
-   * @throws        ApiException 404 không xem được tệp, việc, nhóm
+   * @param teamId   nhóm đang xem; không có: null (mọi nhóm)
+   * @param groupId  tổ hợp đang xem (Trình Preview của tổ hợp); không có: null (tệp riêng: tổ hợp chứa nó)
+   * @returns        theo FileCitesResponseSchema
+   * @throws         ApiException 404 không xem được tệp, việc, nhóm, tổ hợp; tệp không thuộc tổ hợp
    */
-  async fileCites(fileId: string, userId: string, taskId: number | null, teamId: string | null): Promise<FileCitesResponse> {
+  async fileCites(fileId: string, userId: string, taskId: number | null, teamId: string | null, groupId: string | null): Promise<FileCitesResponse> {
     const source = await this.ownerOfFile(fileId);
     const accessByTeam = await accessByTeamOf(this.prisma, userId);
-    if (!source || !sourceViewFrom(accessByTeam, source.teamId, source.shares)) throw new ApiException(404, SOURCE_MESSAGES[404]);
+    if (!source) throw new ApiException(404, SOURCE_MESSAGES[404]);
+
+    // Các tệp đang xem: tổ hợp (xem được tổ hợp thì xem được mọi tệp của nó), hoặc tệp gốc của nguồn
+    const viewedGroupId = groupId ?? (source.kind === 'group' ? source.id : null);
+    const files = viewedGroupId ? await this.groupFilesOf(viewedGroupId, accessByTeam) : source.files;
+    if (viewedGroupId ? !files.some((file) => file.id === fileId) : !sourceViewFrom(accessByTeam, source.teamId, source.shares)) throw new ApiException(404, SOURCE_MESSAGES[404]);
 
     // Giới hạn nhóm: nhóm của việc đang mở, nhóm đang xem, hoặc mọi nhóm của mình
     const team = await this.scopeTeam(userId, taskId, teamId, accessByTeam);
@@ -93,8 +101,8 @@ export class CitesService {
       .map(({ row, access }) => ({ row, access, canEditCites: canEditCitesOf(row, access, userId) }))
       .sort((first, second) => Number(second.row.id === taskId) - Number(first.row.id === taskId));
 
-    // Gom đoạn trích theo việc (tệp riêng: đoạn trích trong mọi tệp riêng của tổ hợp)
-    const citesOfFile = source.files.flatMap((file) => this.citeStore.ofFile(file.id));
+    // Gom đoạn trích theo việc (tổ hợp: đoạn trích trong mọi tệp của tổ hợp)
+    const citesOfFile = files.flatMap((file) => this.citeStore.ofFile(file.id));
     const people = await this.peopleOf(citesOfFile);
     const now = toVietnamTime(new Date());
     const groups = seenTasks.flatMap(({ row, canEditCites }) => {
@@ -117,7 +125,7 @@ export class CitesService {
       source.kind === 'source' && !row.groupId && canSources(access) && sourceUsableByTask(row.teamId, access.personal ? accessByTeam : null, source);
     return {
       team,
-      files: source.files.map(sourceFileOf),
+      files: files.map(sourceFileOf),
       groups,
       targets: {
         linked: editable.filter((task) => linkedIds.has(task.row.id)).map(target),
@@ -280,6 +288,27 @@ export class CitesService {
     const team = accessByTeam.has(teamId) ? await this.prisma.team.findUnique({ where: { id: teamId }, select: { id: true, name: true, personal: true } }) : null;
     if (!team) throw new ApiException(404, TEAM_MESSAGES[404]);
     return team;
+  }
+
+  /**
+   * Các tệp của tổ hợp ở Trình Preview: tệp gốc của mọi nguồn (theo thứ tự nguồn), rồi tệp riêng.
+   * @param groupId       id tổ hợp
+   * @param accessByTeam  quyền của mình theo nhóm
+   * @returns             các tệp (dòng FileObject)
+   * @throws              ApiException 404 không có tổ hợp, hoặc không xem được
+   */
+  private async groupFilesOf(groupId: string, accessByTeam: ReadonlyMap<string, TeamAccess>) {
+    const group = await this.prisma.sourceGroup.findUnique({
+      where: { id: groupId },
+      select: {
+        teamId: true,
+        shares: { select: { teamId: true } },
+        items: { orderBy: { position: 'asc' }, select: { source: { select: { file: true } } } },
+        files: { orderBy: { position: 'asc' }, select: { file: true } },
+      },
+    });
+    if (!group || !sourceViewFrom(accessByTeam, group.teamId, group.shares.map((share) => share.teamId))) throw new ApiException(404, SOURCE_GROUP_MESSAGES[404]);
+    return [...group.items.map((item) => item.source.file), ...group.files.map((groupFile) => groupFile.file)];
   }
 
   /**

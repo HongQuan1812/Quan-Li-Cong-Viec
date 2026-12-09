@@ -2,7 +2,7 @@
    Trình Preview lấy mọi đoạn trích trong một tệp, gom theo việc, chỉ việc mình xem được (docs 03); kèm các việc nhận được đoạn trích mới.
    Thêm / sửa chữ / xóa đoạn trích lưu ngay, không chờ 10 giây (docs 09); cần sửa được đoạn trích của việc (canEditTask, canEditCites của bản mẫu).
    Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn. Đoạn trích của việc đang soạn ở form việc: ghi ở form, lưu ngay sau khi lưu việc (PUT task).
-   Chưa có ở đây: tệp riêng của tổ hợp (6g). */
+   Trình Preview của tổ hợp (groupId; tệp riêng luôn là của tổ hợp): các tệp là tệp gốc của mọi nguồn trong tổ hợp, rồi tệp riêng. */
 import { z } from 'zod';
 import { SourceFileSchema } from './files';
 import { CitePlaceSchema } from '../aux-schema/cites';
@@ -14,8 +14,10 @@ import { TaskTeamSchema } from './tasks';
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
 export const CITE_ENDPOINTS = {
-  /** GET ?taskId=<việc đang mở> &teamId=<nhóm đang xem> → FileCitesResponse: đoạn trích trong tệp, gom theo việc.
-   *  Giới hạn nhóm: có taskId thì nhóm của việc (việc đó lên đầu); không thì teamId; không có cả hai thì mọi nhóm. Không xem được tệp: 404 */
+  /** GET ?taskId=<việc đang mở> &teamId=<nhóm đang xem> &groupId=<tổ hợp đang xem> → FileCitesResponse: đoạn trích trong tệp, gom theo việc.
+   *  Giới hạn nhóm: có taskId thì nhóm của việc (việc đó lên đầu); không thì teamId; không có cả hai thì mọi nhóm.
+   *  groupId: Trình Preview của tổ hợp (files gồm tệp gốc của mọi nguồn rồi tệp riêng); tệp riêng không gửi groupId thì lấy tổ hợp chứa nó.
+   *  Không xem được tệp, tổ hợp; tệp không thuộc tổ hợp: 404 */
   file: '/files/:fileId/cites',
   /** GET → TaskCitesResponse: đoạn trích của một việc (mục Nguồn ở trang việc, form sửa việc). Không thấy việc: 404 ·
    *  POST CreateCiteRequest → Cite (201): thêm đoạn trích vào việc. Không sửa được đoạn trích: 403 · tệp không dùng được cho việc, vị trí sai loại tệp: 422 ·
@@ -88,12 +90,12 @@ export type CiteTarget = z.infer<typeof CiteTargetSchema>;
 export const FileCitesResponseSchema = z.object({
   /** nhóm đang giới hạn (dòng phụ "Nhóm A" / "Cá nhân"); mọi nhóm: null */
   team: TaskTeamSchema.nullable(),
-  /** các tệp của nguồn / tổ hợp chứa tệp (tệp gốc; tệp riêng của tổ hợp: mọi tệp riêng, dải tab của Trình Preview), theo thứ tự */
+  /** các tệp đang xem, theo thứ tự: tệp gốc của nguồn; Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng (dải tab) */
   files: z.array(SourceFileSchema),
   /** gom theo việc: việc đang mở lên đầu, còn lại theo lúc thêm việc; đoạn trích trong mọi tệp của files; việc không có đoạn trích thì không có */
   groups: z.array(FileCiteGroupSchema),
   /** việc mình sửa được đoạn trích, cùng nhóm: đang gắn nguồn chứa tệp (kể cả việc thuộc tổ hợp chứa nguồn), và việc khác (sẽ gắn thêm nguồn; trừ việc thuộc tổ hợp);
-      tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp, không có việc khác; việc đang mở lên đầu */
+      tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp, không có việc khác; tính theo tệp đang mở (fileId); việc đang mở lên đầu */
   targets: z.object({ linked: z.array(CiteTargetSchema), other: z.array(CiteTargetSchema) }),
 });
 export type FileCitesResponse = z.infer<typeof FileCitesResponseSchema>;

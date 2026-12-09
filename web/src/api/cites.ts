@@ -15,6 +15,8 @@ export interface CiteScope {
   taskId?: number;
   /** nhóm đang xem (không mở từ việc) */
   teamId?: string;
+  /** tổ hợp đang xem (Trình Preview của tổ hợp): các tệp là tệp gốc của mọi nguồn rồi tệp riêng */
+  groupId?: string;
 }
 
 /**
@@ -28,6 +30,7 @@ export function useFileCites(fileId: string, scope: CiteScope, enabled: boolean)
   const query = new URLSearchParams();
   if (scope.taskId) query.set('taskId', String(scope.taskId));
   if (scope.teamId) query.set('teamId', scope.teamId);
+  if (scope.groupId) query.set('groupId', scope.groupId);
   const queryText = query.toString();
   return useQuery({
     queryKey: [...CITES_KEY, 'file', fileId, queryText] as const,

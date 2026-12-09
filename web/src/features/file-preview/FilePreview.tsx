@@ -341,7 +341,7 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
         {withCites && citePreview.panelOpen && <CitePanel preview={citePreview} onLeave={onClose} pickState={pickState} />}
         <div className={styles.stage}>
           {citePreview.files.length > 0 && (
-            <div className={styles.fileTabs} role="tablist" aria-label="Tệp riêng của tổ hợp">
+            <div className={styles.fileTabs} role="tablist" aria-label="Tệp của tổ hợp">
               {citePreview.files.map((tabFile) => (
                 <button
                   key={tabFile.id}

@@ -1,14 +1,17 @@
-/* Trình Preview tệp riêng của tổ hợp (nguồn ảo gf:<tổ hợp>:<tệp> của bản mẫu; docs 06): bảng Đoạn trích gom đoạn trích của mọi tệp riêng,
-   dải tab tệp riêng kèm số đoạn trích khi tổ hợp có nhiều tệp; bấm tab hoặc chọn đoạn ở tệp khác thì chuyển sang tệp đó.
-   Chỉ việc thuộc tổ hợp nhận đoạn trích mới (máy chủ quyết định). Mở từ trang tổ hợp, trang việc, form việc (đoạn trích nháp ghi vào tệp đang xem). */
+/* Trình Preview của tổ hợp (docs 06): các tệp là tệp gốc của mọi nguồn trong tổ hợp rồi tệp riêng (nguồn ảo gf:<tổ hợp>:<tệp> của bản mẫu);
+   bảng Đoạn trích gom đoạn trích của mọi tệp đó, dải tab tệp kèm số đoạn trích khi tổ hợp có từ 2 tệp; bấm tab hoặc chọn đoạn ở tệp khác thì chuyển sang tệp đó.
+   Tổ hợp do chỗ mở đưa vào (tổ hợp đang xem, tổ hợp của việc), không theo đường dẫn. Việc nhận đoạn trích mới tính theo tệp đang xem (máy chủ quyết định):
+   tệp riêng chỉ việc thuộc tổ hợp. Mở từ trang tổ hợp, trang việc, form việc (đoạn trích nháp ghi vào tệp đang xem). */
 import { useState } from 'react';
-import type { SourceFile } from '@qlcv/shared';
+import type { SourceFile, TaskSource } from '@qlcv/shared';
 import { FilePreview } from '../file-preview/FilePreview';
 import type { CitePreviewOptions } from '../file-preview/useCitePreview';
 
-/** Mở tệp riêng nào, mở thế nào. */
+/** Mở tổ hợp nào ở tệp nào, mở thế nào. */
 export interface GroupPreviewTarget {
-  /** mọi tệp riêng của tổ hợp, theo thứ tự (dải tab) */
+  /** tổ hợp */
+  groupId: string;
+  /** các tệp của tổ hợp, theo thứ tự (groupPreviewFiles) */
   files: readonly SourceFile[];
   /** tệp mở trước */
   fileId: string;
@@ -17,7 +20,15 @@ export interface GroupPreviewTarget {
 }
 
 /**
- * Trình Preview tệp riêng của tổ hợp.
+ * Các tệp của tổ hợp ở Trình Preview: tệp gốc của mọi nguồn (theo thứ tự nguồn), rồi tệp riêng.
+ * @param sources  nguồn của tổ hợp
+ * @param files    tệp riêng
+ * @returns        các tệp
+ */
+export const groupPreviewFiles = (sources: readonly Pick<TaskSource, 'file'>[], files: readonly SourceFile[]): SourceFile[] => [...sources.map((source) => source.file), ...files];
+
+/**
+ * Trình Preview của tổ hợp.
  * @param target   tệp đang mở; đóng: null
  * @param onClose  đóng trình xem
  * @returns        trình xem (portal) hoặc không gì cả
@@ -41,6 +52,7 @@ function OpenGroupFilePreview({ target, onClose }: { target: GroupPreviewTarget;
       file={file}
       cites={{
         ...target.cites,
+        groupId: target.groupId,
         selectedCiteId: opened.citeId ?? undefined,
         draft: draft && { ...draft, fileId: opened.fileId },
         onOpenFile: (fileId, citeId) => setOpened({ fileId, citeId }),

@@ -79,7 +79,7 @@ Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** (màn hình r
 | 6g1 | Docs, shared, API | Bảng `SourceGroup`, `SourceGroupItem`, `SourceGroupFile` (tệp riêng), `SourceGroupShare`, cột `Task.groupId` + migration · seed g1–g4 (tệp Drive dg5: bước 7) · hợp đồng `source-groups.ts`: danh sách (Kho nguồn, Nguồn của tôi), trang tổ hợp, thêm / sửa (multipart nhiều tệp riêng), chia sẻ · xem được tổ hợp thì xem được nguồn, tệp trong tổ hợp · thẻ Dung lượng có phần Tổ hợp · lịch sử nguồn: Đưa vào tổ hợp · test e2e · **chưa duyệt** | |
 | 6g2 | Giao diện tổ hợp | Thẻ Nguồn / Tổ hợp nguồn ở Kho nguồn, Nguồn của tôi · lưới thẻ tổ hợp (tìm, lọc, phân trang) · form Thêm / Sửa tổ hợp (Thuộc nhóm, Chia sẻ cho, chọn nguồn, tệp riêng) · trang tổ hợp (mô tả, nguồn, tệp riêng, Thông tin chung, chia sẻ, lịch sử) · trang nguồn: mục Tổ hợp · 390px · **chưa duyệt** (09/12/2026: commit, push theo lời người dùng; người dùng chưa bấm thử) | |
 | 6g3 | Việc thuộc tổ hợp | Form việc: Nguồn riêng lẻ / Tổ hợp nguồn, + Tạo tổ hợp · dòng việc, trang việc (mục Nguồn: tổ hợp, nguồn, tệp riêng) · Công việc của tổ hợp ở trang tổ hợp, + Thêm việc · **chưa duyệt** | |
-| 6g4 | Tệp riêng ở Trình Preview | Trích từ tệp riêng (chỉ việc thuộc tổ hợp), dải tab tệp riêng kèm số đoạn trích · API demo `dev-cites` nhận tệp riêng · **chưa duyệt** | |
+| 6g4 | Tệp riêng ở Trình Preview | Trích từ tệp riêng (chỉ việc thuộc tổ hợp) · Trình Preview của tổ hợp (`groupId`): dải tab tệp gốc của mọi nguồn rồi tệp riêng, kèm số đoạn trích; nút Xem tệp ở trang tổ hợp · API demo `dev-cites` nhận tệp riêng, `groupId` · **chưa duyệt** | |
 
 ## Giai đoạn 2: Triển khai
 

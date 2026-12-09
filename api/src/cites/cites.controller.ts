@@ -49,12 +49,18 @@ export class CitesController {
     private readonly appConfig: AppConfig,
   ) {}
 
-  /** @throws  404 không xem được tệp, việc, nhóm · 422 taskId sai · 501 bản thật chưa làm */
+  /** @throws  404 không xem được tệp, việc, nhóm, tổ hợp; tệp không thuộc tổ hợp · 422 taskId sai · 501 bản thật chưa làm */
   @Get(CITE_ENDPOINTS.file)
   @ApiOkResponse({ schema: openApiSchemaOf(FileCitesResponseSchema) })
-  fileCites(@Param('fileId') fileId: string, @Query('taskId') taskId: string | undefined, @Query('teamId') teamId: string | undefined, @CurrentUser() user: User): Promise<FileCitesResponse> {
+  fileCites(
+    @Param('fileId') fileId: string,
+    @Query('taskId') taskId: string | undefined,
+    @Query('teamId') teamId: string | undefined,
+    @Query('groupId') groupId: string | undefined,
+    @CurrentUser() user: User,
+  ): Promise<FileCitesResponse> {
     this.requireDemo();
-    return this.citesService.fileCites(fileId, user.id, taskId ? parseTaskId(taskId) : null, teamId || null);
+    return this.citesService.fileCites(fileId, user.id, taskId ? parseTaskId(taskId) : null, teamId || null, groupId || null);
   }
 
   /** @throws  404 không thấy việc · 422 taskId sai · 501 */

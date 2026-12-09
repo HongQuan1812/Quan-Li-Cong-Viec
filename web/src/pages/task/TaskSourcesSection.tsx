@@ -3,6 +3,7 @@
    Dưới nguồn: đoạn trích của việc trong tệp gốc (bấm mở Trình Preview chọn sẵn đoạn đó; × xóa, chờ 10 giây); + Thêm đoạn trích mở Trình Preview ở chế độ Thêm
    (khi sửa được đoạn trích của việc). Việc thuộc tổ hợp: dòng tổ hợp đứng đầu (biểu tượng thư mục, tên sang trang tổ hợp, "Tổ hợp · N nguồn · K tệp riêng"),
    rồi các nguồn của tổ hợp, rồi các tệp riêng (bấm tên mở Trình Preview của tổ hợp, không có quyền xem nguồn thì chỉ là chữ; đoạn trích, + Thêm đoạn trích như nguồn).
+   Việc thuộc tổ hợp xem được: đoạn trích, + Thêm đoạn trích của nguồn cũng mở Trình Preview của tổ hợp (dải tab tệp gốc của mọi nguồn rồi tệp riêng).
    Việc không gắn nguồn thì không có mục. */
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -13,7 +14,7 @@ import { useCiteRemover } from '../../features/file-preview/useCiteRemover';
 import type { CitePreviewOptions } from '../../features/file-preview/useCitePreview';
 import { FileStateBadge } from '../../features/files/FileRow';
 import { FolderIcon } from '../../features/source-groups/FolderIcon';
-import { GroupFilePreview, type GroupPreviewTarget } from '../../features/source-groups/GroupFilePreview';
+import { GroupFilePreview, groupPreviewFiles, type GroupPreviewTarget } from '../../features/source-groups/GroupFilePreview';
 import { AddCiteButton, SourceCiteList } from '../../features/sources/SourceCites';
 import { SourceFilePreview, type SourcePreviewTarget } from '../../features/sources/SourceFilePreview';
 import { SourceTypeIcon } from '../../features/sources/SourceTypeIcon';
@@ -38,18 +39,20 @@ export function TaskSourcesSection({ task }: { task: TaskDetail }) {
   const backTo = { label: `Công việc #${task.id}`, path: taskPagePath(task.id) };
 
   /**
-   * Mở Trình Preview tệp gốc của một nguồn, giới hạn nhóm của việc, việc này lên đầu.
+   * Mở Trình Preview của tổ hợp của việc (tệp gốc của mọi nguồn rồi tệp riêng), giới hạn nhóm của việc, việc này lên đầu.
+   * @param fileId   tệp mở trước
+   * @param options  đoạn chọn sẵn, mở sẵn chế độ Thêm
+   */
+  const openGroupFile = (fileId: string, options: CitePreviewOptions) =>
+    group && setGroupPreview({ groupId: group.id, files: groupPreviewFiles(task.sources, group.files), fileId, cites: { taskId: task.id, ...options } });
+
+  /**
+   * Mở Trình Preview tệp gốc của một nguồn, giới hạn nhóm của việc, việc này lên đầu. Việc thuộc tổ hợp xem được: Trình Preview của tổ hợp.
    * @param source   nguồn
    * @param options  đoạn chọn sẵn, mở sẵn chế độ Thêm
    */
-  const open = (source: TaskSource, options: CitePreviewOptions) => setPreview({ sourceId: source.id, file: source.file, cites: { taskId: task.id, ...options } });
-
-  /**
-   * Mở Trình Preview tệp riêng của tổ hợp (dải tab mọi tệp riêng), giới hạn nhóm của việc, việc này lên đầu.
-   * @param fileId   tệp riêng
-   * @param options  đoạn chọn sẵn, mở sẵn chế độ Thêm
-   */
-  const openGroupFile = (fileId: string, options: CitePreviewOptions) => group && setGroupPreview({ files: group.files, fileId, cites: { taskId: task.id, ...options } });
+  const open = (source: TaskSource, options: CitePreviewOptions) =>
+    group?.viewable ? openGroupFile(source.file.id, options) : setPreview({ sourceId: source.id, file: source.file, cites: { taskId: task.id, ...options } });
 
   return (
     <section className={styles.section}>
