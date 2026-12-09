@@ -101,3 +101,20 @@ export function sourceUsableByTask(teamId: string, accessByTeam: ReadonlyMap<str
  */
 export const taskSourceLinks = (sourceIds: readonly string[], userId: string, at: Date): Prisma.TaskSourceCreateManyTaskInput[] =>
   sourceIds.map((sourceId, index) => ({ sourceId, linkedById: userId, linkedAt: new Date(at.getTime() + index) }));
+
+/**
+ * Xóa đoạn trích trên tệp không còn dùng được cho việc (sau khi đổi nguồn của việc, của tổ hợp): tệp không phải tệp gốc của nguồn đang gắn,
+ * cũng không phải tệp riêng của tổ hợp của việc (như form việc của bản mẫu bỏ đoạn trích của nguồn đã bỏ).
+ * @param prisma   kết nối database hoặc giao dịch
+ * @param taskIds  các việc vừa đổi nguồn
+ */
+export async function removeStrayCites(prisma: Prisma.TransactionClient, taskIds: readonly number[]): Promise<void> {
+  const tasks = await prisma.task.findMany({
+    where: { id: { in: [...taskIds] } },
+    select: { id: true, sources: { select: { source: { select: { fileId: true } } } }, group: { select: { files: { select: { fileId: true } } } } },
+  });
+  for (const task of tasks) {
+    const fileIds = [...task.sources.map(({ source }) => source.fileId), ...(task.group?.files ?? []).map((groupFile) => groupFile.fileId)];
+    await prisma.taskCite.deleteMany({ where: { taskId: task.id, fileId: { notIn: fileIds } } });
+  }
+}

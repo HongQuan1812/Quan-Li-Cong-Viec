@@ -1,8 +1,8 @@
-/* Test đoạn trích (6f2, 6f5; API demo dev-cites): đoạn trích trong tệp gom theo việc, giới hạn nhóm, việc nhận đoạn trích mới, thêm (gắn nguồn luôn), sửa chữ, xóa,
+/* Test đoạn trích (bảng TaskCite; 6f5, bước 9): đoạn trích trong tệp gom theo việc, giới hạn nhóm, việc nhận đoạn trích mới, thêm (gắn nguồn luôn), sửa chữ, xóa,
    đoạn trích của một việc, lưu đoạn trích của form việc, quyền.
    Cần database đã migrate và seed (df1 là tệp của s1, nguồn của Phòng Đào tạo t1; việc 1, 4 trích df1; việc 4 trích thêm df2 của s11; việc 7 chưa gắn nguồn; việc 8 đã xong).
    Tệp riêng của tổ hợp (6g4), Trình Preview của tổ hợp (groupId): tổ hợp thử của t1 gồm s1 và một tệp riêng PDF, việc 7 tạm vào tổ hợp đó.
-   Kho đoạn trích là của ứng dụng test, mất khi đóng; dòng gắn s1 vào việc 7, tổ hợp thử thì xóa khi xong. */
+   Đoạn trích trả lại như seed khi xong; dòng gắn s1 vào việc 7, tổ hợp thử thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -22,14 +22,17 @@ import {
 } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { FileStorageService } from '../src/files/file-storage.service';
+import type { Prisma, TaskCite } from '../src/generated/prisma/client';
 import { createTestApp } from './create-test-app';
 import { loginAs } from './test-users';
 
 /** Tên tổ hợp thử (xóa khi xong). */
 const GROUP_TITLE = 'Tổ hợp thử đoạn trích 6g4';
 
-describe('cites (dev-cites)', () => {
+describe('cites', () => {
   let app: INestApplication;
+  /** Đoạn trích lúc bắt đầu (seed), để trả lại khi xong. */
+  let seedCites: TaskCite[] = [];
 
   /**
    * Gọi một API dưới /api.
@@ -42,6 +45,7 @@ describe('cites (dev-cites)', () => {
 
   beforeAll(async () => {
     app = await createTestApp();
+    seedCites = await app.get(PrismaService).taskCite.findMany();
   });
 
   afterAll(async () => {
@@ -52,6 +56,8 @@ describe('cites (dev-cites)', () => {
     await Promise.all(groups.flatMap((group) => group.files.map(({ file }) => app.get(FileStorageService).remove(file.storagePath ?? ''))));
     await prisma.fileObject.deleteMany({ where: { id: { in: groups.flatMap((group) => group.files.map(({ fileId }) => fileId)) } } });
     await prisma.sourceGroup.deleteMany({ where: { id: { in: groups.map((group) => group.id) } } });
+    await prisma.taskCite.deleteMany();
+    await prisma.taskCite.createMany({ data: seedCites.map((cite) => ({ ...cite, place: cite.place as Prisma.InputJsonValue })) });
     await app.close();
   });
 
@@ -95,6 +101,7 @@ describe('cites (dev-cites)', () => {
 
     const edited = CiteSchema.parse((await call(owner, 'put', citePath(added.id)).send({ text: 'Câu đã sửa' }).expect(200)).body);
     expect(edited.text).toBe('Câu đã sửa');
+    expect(await app.get(PrismaService).taskCite.findUnique({ where: { id: added.id } })).toMatchObject({ taskId: 7, fileId: 'df1', place: { page: 2 }, text: 'Câu đã sửa', byId: 'u2' });
     await call(owner, 'delete', citePath(added.id)).expect(204);
     expect((await fileCites(owner, '?taskId=7')).groups.map((group) => group.task.id)).not.toContain(7);
     await call(owner, 'put', citePath(added.id)).send({ text: 'Sửa' }).expect(404);

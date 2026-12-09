@@ -3,7 +3,8 @@
    Thêm vào việc chưa gắn nguồn chứa tệp thì gắn luôn (dòng TaskSource thật, như ô Nguồn của form việc); việc thuộc tổ hợp không gắn thêm nguồn ngoài tổ hợp.
    Tệp riêng của tổ hợp (nguồn ảo gf:<tổ hợp>:<tệp> của bản mẫu): chỉ việc thuộc tổ hợp nhận đoạn trích.
    Trình Preview của tổ hợp: các tệp là tệp gốc của mọi nguồn trong tổ hợp rồi tệp riêng; xem được tổ hợp thì xem được mọi tệp đó.
-   Đoạn trích lưu ở kho tạm của API demo dev-cites (DemoCiteStore); bản thật ở bước 9 thay kho bằng bảng TaskCite, giữ phần kiểm quyền. */
+   Đoạn trích lưu ở bảng TaskCite; thêm đoạn trích cùng dòng TaskSource (gắn nguồn) trong một giao dịch. */
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   CITE_MESSAGES,
@@ -18,6 +19,7 @@ import {
   previewKindOf,
   taskStatusOf,
   type Cite,
+  type CitePlace,
   type CiteTask,
   type CiteTarget,
   type CreateCiteRequest,
@@ -31,12 +33,12 @@ import {
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
+import type { Prisma, TaskCite } from '../generated/prisma/client';
 import { sourceFileOf } from '../files/files.service';
 import { accessByTeamOf, sourceViewFrom } from '../sources/source-access';
 import { TASK_INCLUDE, toTaskSummary, type TaskRow } from '../tasks/task-rows';
 import { checkTaskSources, sourceUsableByTask, taskSourceLinks } from '../tasks/task-sources';
 import { TasksService } from '../tasks/tasks.service';
-import { DemoCiteStore, type StoredCite } from './demo-cite-store';
 
 /** Việc mình xem được trong phạm vi của Trình Preview, kèm quyền ở nhóm của việc. */
 interface SeenTask {
@@ -52,6 +54,9 @@ interface SeenTask {
  * @param userId  người đang xem
  * @returns       true nếu sửa được
  */
+/** Thứ tự đoạn trích: theo lúc thêm. */
+const CITE_ORDER: Prisma.TaskCiteOrderByWithRelationInput[] = [{ at: 'asc' }, { id: 'asc' }];
+
 const canEditCitesOf = (row: TaskRow, access: TeamAccess, userId: string) => canEditTask(canApproveTask(access), toTaskSummary(row, access, userId), userId);
 
 @Injectable()
@@ -59,12 +64,10 @@ export class CitesService {
   /**
    * @param prisma        đọc việc, nguồn; gắn nguồn vào việc
    * @param tasksService  đọc việc mình xem được
-   * @param citeStore     kho đoạn trích tạm (dev-cites)
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly tasksService: TasksService,
-    private readonly citeStore: DemoCiteStore,
   ) {}
 
   /**
@@ -104,7 +107,10 @@ export class CitesService {
       .sort((first, second) => rank(first) - rank(second));
 
     // Gom đoạn trích theo việc (tổ hợp: đoạn trích trong mọi tệp của tổ hợp)
-    const citesOfFile = files.flatMap((file) => this.citeStore.ofFile(file.id));
+    const citesOfFile = await this.prisma.taskCite.findMany({
+      where: { fileId: { in: files.map((file) => file.id) }, taskId: { in: seenTasks.map(({ row }) => row.id) } },
+      orderBy: CITE_ORDER,
+    });
     const people = await this.peopleOf(citesOfFile);
     const now = toVietnamTime(new Date());
     const citeTask = ({ row, canEditCites }: SeenTask): CiteTask => ({
@@ -115,7 +121,7 @@ export class CitesService {
     });
     const groups = seenTasks.flatMap((task) => {
       const cites = citesOfFile.filter((cite) => cite.taskId === task.row.id);
-      return cites.length ? [{ task: citeTask(task), cites: cites.map((cite) => this.toCite(cite, task.row.createdAt, people)) }] : [];
+      return cites.length ? [{ task: citeTask(task), cites: cites.map((cite) => this.toCite(cite, people)) }] : [];
     });
 
     // Việc nhận được đoạn trích mới: đang gắn nguồn (việc thuộc tổ hợp chứa nguồn cũng tính), hoặc gắn thêm được (trừ việc thuộc tổ hợp); tệp riêng: chỉ việc thuộc tổ hợp
@@ -158,18 +164,21 @@ export class CitesService {
     if (!source || (source.kind === 'group' && row.groupId !== source.id)) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
     if (!citePlaceFits(previewKindOf(source.fileName), citeRequest.place)) throw new ApiException(422, CITE_MESSAGES.placeNotFit);
 
-    // Chưa gắn nguồn: kiểm như ô Nguồn của form việc rồi gắn (việc thuộc tổ hợp: nguồn phải ở trong tổ hợp, đã gắn sẵn)
+    // Chưa gắn nguồn: kiểm như ô Nguồn của form việc (việc thuộc tổ hợp: nguồn phải ở trong tổ hợp, đã gắn sẵn)
     const at = new Date();
-    if (source.kind === 'source' && !(await this.prisma.taskSource.findUnique({ where: { taskId_sourceId: { taskId: row.id, sourceId: source.id } }, select: { taskId: true } }))) {
+    const linksSource =
+      source.kind === 'source' && !(await this.prisma.taskSource.findUnique({ where: { taskId_sourceId: { taskId: row.id, sourceId: source.id } }, select: { taskId: true } }));
+    if (linksSource) {
       if (row.groupId) throw new ApiException(422, CITE_MESSAGES.fileNotAllowed);
       await checkTaskSources(this.prisma, row.teamId, access, userId, [source.id]);
-      await this.prisma.taskSource.createMany({ data: taskSourceLinks([source.id], userId, at).map((link) => ({ ...link, taskId: row.id })) });
     }
 
-    /* JUST FOR DEMO: START · lưu vào kho tạm. Bản thật: thêm dòng TaskCite (bước 9) */
-    const cite = this.citeStore.add({ taskId: row.id, fileId: citeRequest.fileId, place: citeRequest.place, text: citeRequest.text, byId: userId, ai: false, at });
-    /* JUST FOR DEMO: END */
-    return this.toCite(cite, row.createdAt, await this.peopleOf([cite]));
+    // Gắn nguồn (nếu chưa) và thêm đoạn trích cùng một giao dịch
+    const cite = await this.prisma.$transaction(async (transaction) => {
+      if (linksSource) await transaction.taskSource.createMany({ data: taskSourceLinks([source.id], userId, at).map((link) => ({ ...link, taskId: row.id })) });
+      return transaction.taskCite.create({ data: { id: randomUUID(), taskId: row.id, fileId: citeRequest.fileId, place: citeRequest.place, text: citeRequest.text, byId: userId, at } });
+    });
+    return this.toCite(cite, await this.peopleOf([cite]));
   }
 
   /**
@@ -207,17 +216,20 @@ export class CitesService {
       if (!citePlaceFits(previewKindOf(fileName), cite.place)) throw new ApiException(422, CITE_MESSAGES.placeNotFit);
     }
 
-    /* JUST FOR DEMO: START · ghi vào kho tạm. Bản thật: thêm / sửa / xóa dòng TaskCite trong một giao dịch (bước 9) */
-    const current = this.citeStore.ofTask(row.id);
-    const keptIds = new Set(saveRequest.cites.flatMap((cite) => (cite.id ? [cite.id] : [])));
-    current.filter((cite) => !keptIds.has(cite.id)).forEach((cite) => this.citeStore.remove(cite.id));
-    const at = new Date();
-    for (const cite of saveRequest.cites) {
-      const stored = cite.id ? current.find((one) => one.id === cite.id) : undefined;
-      if (stored) stored.text = cite.text;
-      else this.citeStore.add({ taskId: row.id, fileId: cite.fileId, place: cite.place, text: cite.text, byId: userId, ai: false, at });
-    }
-    /* JUST FOR DEMO: END */
+    // Một giao dịch: xóa đoạn không gửi, sửa chữ đoạn đã lưu, thêm đoạn mới (id không phải của việc: coi là đoạn mới), theo thứ tự gửi
+    const currentIds = new Set((await this.prisma.taskCite.findMany({ where: { taskId: row.id }, select: { id: true } })).map((cite) => cite.id));
+    const keptIds = saveRequest.cites.flatMap((cite) => (cite.id && currentIds.has(cite.id) ? [cite.id] : []));
+    const at = Date.now();
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.taskCite.deleteMany({ where: { taskId: row.id, id: { notIn: keptIds } } });
+      for (const [position, cite] of saveRequest.cites.entries()) {
+        if (cite.id && keptIds.includes(cite.id)) await transaction.taskCite.update({ where: { id: cite.id }, data: { text: cite.text } });
+        else
+          await transaction.taskCite.create({
+            data: { id: randomUUID(), taskId: row.id, fileId: cite.fileId, place: cite.place, text: cite.text, byId: userId, at: new Date(at + position) },
+          });
+      }
+    });
     return this.taskCitesOf(row, access, userId);
   }
 
@@ -229,11 +241,9 @@ export class CitesService {
    * @returns       quyền sửa, đoạn trích
    */
   private async taskCitesOf(row: TaskRow, access: TeamAccess, userId: string): Promise<TaskCitesResponse> {
-    /* JUST FOR DEMO: START · đọc kho tạm. Bản thật: dòng TaskCite của việc (bước 9) */
-    const stored = this.citeStore.ofTask(row.id);
-    /* JUST FOR DEMO: END */
-    const people = await this.peopleOf(stored);
-    return { canEditCites: canEditCitesOf(row, access, userId), cites: stored.map((cite) => this.toCite(cite, row.createdAt, people)) };
+    const cites = await this.prisma.taskCite.findMany({ where: { taskId: row.id }, orderBy: CITE_ORDER });
+    const people = await this.peopleOf(cites);
+    return { canEditCites: canEditCitesOf(row, access, userId), cites: cites.map((cite) => this.toCite(cite, people)) };
   }
 
   /**
@@ -245,11 +255,9 @@ export class CitesService {
    * @throws        ApiException 404 không có đoạn trích, không thấy việc · 403 không sửa được đoạn trích của việc
    */
   async editCite(citeId: string, userId: string, text: string): Promise<Cite> {
-    const { cite, taskCreatedAt } = await this.editableCite(citeId, userId);
-    /* JUST FOR DEMO: START · sửa trong kho tạm. Bản thật: sửa dòng TaskCite (bước 9) */
-    cite.text = text;
-    /* JUST FOR DEMO: END */
-    return this.toCite(cite, taskCreatedAt, await this.peopleOf([cite]));
+    await this.editableCite(citeId, userId);
+    const cite = await this.prisma.taskCite.update({ where: { id: citeId }, data: { text } });
+    return this.toCite(cite, await this.peopleOf([cite]));
   }
 
   /**
@@ -260,24 +268,20 @@ export class CitesService {
    */
   async removeCite(citeId: string, userId: string): Promise<void> {
     await this.editableCite(citeId, userId);
-    /* JUST FOR DEMO: START · xóa khỏi kho tạm. Bản thật: xóa dòng TaskCite (bước 9) */
-    this.citeStore.remove(citeId);
-    /* JUST FOR DEMO: END */
+    await this.prisma.taskCite.delete({ where: { id: citeId } });
   }
 
   /**
    * Đoạn trích mình sửa được.
    * @param citeId  id đoạn trích
    * @param userId  người sửa
-   * @returns       đoạn trích, lúc thêm việc
    * @throws        ApiException 404 không có đoạn trích, việc chứa nó mình không xem được · 403 không sửa được đoạn trích của việc
    */
-  private async editableCite(citeId: string, userId: string): Promise<{ cite: StoredCite; taskCreatedAt: Date }> {
-    const cite = this.citeStore.find(citeId);
+  private async editableCite(citeId: string, userId: string): Promise<void> {
+    const cite = await this.prisma.taskCite.findUnique({ where: { id: citeId }, select: { taskId: true } });
     const visible = cite && (await this.tasksService.findVisibleTask(cite.taskId, userId).catch(() => null));
     if (!cite || !visible) throw new ApiException(404, CITE_MESSAGES.notFound);
     if (!canEditCitesOf(visible.row, visible.access, userId)) throw new ApiException(403, CITE_MESSAGES.forbidden);
-    return { cite, taskCreatedAt: visible.row.createdAt };
   }
 
   /**
@@ -340,7 +344,7 @@ export class CitesService {
    * @param cites  đoạn trích
    * @returns      người theo id (tài khoản đã xóa: không có)
    */
-  private async peopleOf(cites: readonly StoredCite[]): Promise<Map<string, Person>> {
+  private async peopleOf(cites: readonly Pick<TaskCite, 'byId'>[]): Promise<Map<string, Person>> {
     const userIds = [...new Set(cites.flatMap((cite) => (cite.byId ? [cite.byId] : [])))];
     const users = await this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } });
     return new Map(users.map((user) => [user.id, user]));
@@ -348,20 +352,19 @@ export class CitesService {
 
   /**
    * Đoạn trích theo CiteSchema.
-   * @param cite           đoạn trích trong kho
-   * @param taskCreatedAt  lúc thêm việc (lúc thêm của đoạn trích mẫu)
-   * @param people         người thêm theo id
-   * @returns              đoạn trích
+   * @param cite    dòng TaskCite
+   * @param people  người thêm theo id
+   * @returns       đoạn trích
    */
-  private toCite(cite: StoredCite, taskCreatedAt: Date, people: ReadonlyMap<string, Person>): Cite {
+  private toCite(cite: TaskCite, people: ReadonlyMap<string, Person>): Cite {
     return {
       id: cite.id,
       fileId: cite.fileId,
-      place: cite.place,
+      place: cite.place as CitePlace,
       text: cite.text,
       by: (cite.byId && people.get(cite.byId)) || null,
       ai: cite.ai,
-      at: toVietnamTime(cite.at ?? taskCreatedAt),
+      at: toVietnamTime(cite.at),
     };
   }
 }

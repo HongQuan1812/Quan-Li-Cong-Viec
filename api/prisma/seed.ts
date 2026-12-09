@@ -377,6 +377,20 @@ try {
     ),
   });
 
+  // Đoạn trích mẫu: thêm lúc thêm việc (cách nhau 1 ms để giữ thứ tự của seed), bởi người thêm việc (việc AI đề xuất: AI trích); id c1, c2…
+  const seedCites = SEED_TASKS.flatMap((seedTask) =>
+    (seedTask.cites ?? []).map((seedCite, position) => ({
+      taskId: seedTask.id,
+      fileId: seedCite.file,
+      place: seedCite.place,
+      text: seedCite.text,
+      byId: seedTask.createdBy,
+      ai: seedTask.ai,
+      at: new Date(moment(seedTask.createdAt)!.getTime() + position),
+    })),
+  );
+  await prisma.taskCite.createMany({ data: seedCites.map((cite, index) => ({ id: `c${index + 1}`, ...cite })) });
+
   // Tin mẫu: tệp đính kèm chép từ prisma/seed-files (tệp đã mất: không chép, như tf1 của g4; tệp Drive: trên Drive mẫu); cảm xúc thả sau lúc đăng, theo thứ tự
   for (const seedPost of SEED_POSTS) {
     const postedAt = moment(seedPost.at)!;

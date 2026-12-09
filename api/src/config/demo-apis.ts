@@ -10,8 +10,6 @@ import { ApiException } from '../common/api-exception';
 export const DEMO_APIS = [
   /** đăng nhập thử theo người dùng mẫu (và danh sách tài khoản để chọn) · bản thật: đăng nhập Google (cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) */
   'dev-login',
-  /** đoạn trích (Trình Preview): đoạn trích mẫu của seed, thêm / sửa / xóa ghi tạm trong bộ nhớ (restart api là về seed) · bản thật: bảng TaskCite (bước 9) */
-  'dev-cites',
   /** Google Drive: kết nối tài khoản bằng gõ email (không qua Google, không có refresh token) · bản thật: cửa sổ đăng nhập Google, quyền drive.file,
       refresh token mã hóa (cần GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET) */
   'dev-google-drive',

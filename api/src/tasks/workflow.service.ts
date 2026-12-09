@@ -60,7 +60,7 @@ import { FilesService, type UploadedFile } from '../files/files.service';
 import { Prisma, type FileObject } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
-import { checkTaskSourceChoice, taskSourceLinks } from './task-sources';
+import { checkTaskSourceChoice, removeStrayCites, taskSourceLinks } from './task-sources';
 import { TasksService } from './tasks.service';
 import { WorkGroupsService } from './work-groups.service';
 
@@ -500,7 +500,7 @@ export class WorkflowService {
           ? { group: { connect: { id: checked.groupId } }, groupLinkedAt: now, groupLinkedBy: { connect: { id: userId } } }
           : { group: { disconnect: true }, groupLinkedAt: null, groupLinkedBy: { disconnect: true } };
 
-    return this.changeLockedTask(taskId, userId, (task) => {
+    const detail = await this.changeLockedTask(taskId, userId, (task) => {
       if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
       if (people && !canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
       return {
@@ -513,6 +513,10 @@ export class WorkflowService {
         ...group,
       };
     });
+
+    // Đổi nguồn: bỏ đoạn trích trên tệp của nguồn / tổ hợp đã bỏ
+    if (checked) await removeStrayCites(this.prisma, [taskId]);
+    return detail;
   }
 
   /**

@@ -59,6 +59,8 @@ model User {
   // Tin mình đăng; cảm xúc mình thả
   posts               Post[]
   postReactions       PostReaction[]
+  // Đoạn trích mình thêm
+  taskCites           TaskCite[]
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -401,6 +403,7 @@ model Task {
   registrations TaskRegistration[]
   reads         TaskRead[]
   sources       TaskSource[]
+  cites         TaskCite[]
 
   @@index([teamId])
   @@index([followerId])
@@ -633,6 +636,28 @@ model TaskSource {
   @@index([sourceId])
 }
 
+// Đoạn trích của việc (docs 06, mục Đoạn trích, Trình Preview): một chỗ trên tệp gốc của nguồn đang gắn với việc, hoặc tệp riêng của tổ hợp của việc.
+// Cùng một chỗ trích cho hai việc là hai dòng. Xóa việc, xóa tệp thì xóa đoạn trích; bỏ nguồn khỏi việc / tổ hợp thì xóa đoạn trích trên tệp đó (removeStrayCites)
+model TaskCite {
+  id       String     @id
+  taskId   Int
+  task     Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fileId   String
+  file     FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  // Vị trí trên tệp theo loại tệp (CitePlaceSchema của shared): trang / sheet + vùng ô / mốc giờ / khung ảnh
+  place    Json
+  text     String
+  // Người thêm; AI trích hoặc tài khoản đã xóa: null
+  byId     String?
+  by       User?      @relation(fields: [byId], references: [id], onDelete: SetNull)
+  // AI trích (hiện "AI trích")
+  ai       Boolean    @default(false)
+  at       DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([taskId])
+  @@index([fileId])
+}
+
 model SourceShare {
   sourceId String
   source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
@@ -691,6 +716,8 @@ model FileObject {
   memberInfo   MemberInfo?
   reportFile   TaskReportFile?
   postFile     PostFile?
+  // Đoạn trích trong tệp: không giữ tệp lại (tệp bị xóa, thay thì xóa đoạn trích)
+  cites        TaskCite[]
 }
 
 // Tổ hợp nguồn (docs 06, mục Tổ hợp): gom nhiều nguồn (một nguồn nằm được trong nhiều tổ hợp) và tệp riêng. Nhóm sở hữu không đổi sau khi thêm

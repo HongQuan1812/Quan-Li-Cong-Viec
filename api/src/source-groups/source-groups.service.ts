@@ -36,6 +36,7 @@ import { deleteGroups } from '../sources/source-removal';
 import { TEAM_SELECT, taskTeamIdOf, teamOf, visibleSharedTeams } from '../sources/source-teams';
 import { SourcesService } from '../sources/sources.service';
 import { visibleTasksSql } from '../tasks/task-list-source';
+import { removeStrayCites } from '../tasks/task-sources';
 import { personalTeamId } from '../teams/personal-team';
 import { sourceGroupListSource } from './source-group-list-source';
 
@@ -397,6 +398,7 @@ export class SourceGroupsService {
         data: tasks.flatMap((task) => sourceIds.map((sourceId, index) => ({ taskId: task.id, sourceId, linkedById: userId, linkedAt: new Date(now.getTime() + index) }))),
         skipDuplicates: true,
       });
+      await removeStrayCites(transaction, tasks.map((task) => task.id));
 
       // Tệp riêng: xóa tệp bỏ khỏi danh sách, xếp lại tệp giữ lại, thêm tệp mới vào cuối
       await transaction.fileObject.deleteMany({ where: { id: { in: removedFiles.map((file) => file.id) } } });

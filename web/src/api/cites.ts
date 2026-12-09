@@ -1,5 +1,5 @@
 /* Hook gọi API đoạn trích (Trình Preview, docs 06): đoạn trích trong một tệp gom theo việc, đoạn trích của một việc, thêm, sửa chữ, xóa,
-   lưu đoạn trích của form việc. Lưu ngay, không chờ 10 giây (docs 09). Hiện máy chủ chỉ có API demo dev-cites (ghi tạm trong bộ nhớ). */
+   lưu đoạn trích của form việc. Lưu ngay, không chờ 10 giây (docs 09). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { citePath, fileCitesPath, taskCitesPath, type Cite, type CreateCiteRequest, type FileCitesResponse, type SaveTaskCitesRequest, type TaskCitesResponse } from '@qlcv/shared';
 import { apiFetch } from './client';

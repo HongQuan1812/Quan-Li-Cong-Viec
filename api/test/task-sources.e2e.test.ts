@@ -12,6 +12,7 @@ import {
   SourcePickResponseSchema,
   TASK_MESSAGES,
   TASK_ORIGIN_GROUP,
+  TaskCitesResponseSchema,
   TaskDetailSchema,
   TaskGroupCountsResponseSchema,
   TaskPageResponseSchema,
@@ -19,6 +20,7 @@ import {
   plainTextToRichText,
   sourcePath,
   linkedTasksPaths,
+  taskCitesPath,
   taskPath,
   teamTasksPath,
   type CreateTaskRequest,
@@ -107,7 +109,12 @@ describe('task-sources', () => {
     const edit = (sourceIds: string[] | null) => call(approver, 'put', taskPath(task.id)).send({ ...filledTask('u3', { title: `${TEST_TITLE} sửa` }), people: null, sourceIds });
 
     expect(TaskDetailSchema.parse((await edit(null).expect(200)).body).sources.map((source) => source.id)).toEqual(['s2']);
+
+    // Bỏ nguồn thì bỏ đoạn trích trên tệp của nguồn đó
+    const s2File = (await app.get(PrismaService).source.findUniqueOrThrow({ where: { id: 's2' } })).fileId;
+    await call(approver, 'post', taskCitesPath(task.id)).send({ fileId: s2File, place: { start: '00:00:01', end: '00:00:05' }, text: 'Đoạn trích thử' }).expect(201);
     expect(TaskDetailSchema.parse((await edit(['s3']).expect(200)).body).sources.map((source) => source.id)).toEqual(['s3']);
+    expect(TaskCitesResponseSchema.parse((await call(approver, 'get', taskCitesPath(task.id)).expect(200)).body).cites).toEqual([]);
 
     // Lọc danh sách việc: Loại nguồn Ghi âm không còn việc này; Nguồn gõ tên nguồn
     const page = async (listQuery: Partial<ListQuery>) =>
