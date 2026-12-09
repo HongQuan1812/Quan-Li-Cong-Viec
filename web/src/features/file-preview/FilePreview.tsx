@@ -8,8 +8,9 @@
    Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
    đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn.
    Nhiều tệp cùng chỗ không kèm đoạn trích (tabs, vd tệp của tin): dải tab tệp như tổ hợp, không có số đoạn trích.
+   Nhiều tệp: chuyển tệp bằng tab, mũi tên ‹ › ở giữa hai cạnh tệp (máy tính), vuốt ngang trên tệp (điện thoại, trừ chế độ Thêm); dải tab tự cuộn tới tệp đang mở.
    Chế độ Thêm: bôi đen / kéo vùng / kéo khung trên tệp (trình xem nhận pick), bảng thành 3 bước. */
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CITE_MESSAGES,
@@ -48,6 +49,7 @@ import { PdfView } from './PdfView';
 import { PreviewMessage } from './PreviewMessage';
 import { TranscriptEditor } from './TranscriptEditor';
 import { useCitePreview, type CiteEntry, type CitePreviewOptions } from './useCitePreview';
+import { useSwipeFiles, type FileStep } from './useSwipeFiles';
 import { WordView } from './WordView';
 import styles from './FilePreview.module.css';
 
@@ -122,6 +124,9 @@ export function FilePreview({ file, transcript, cites, tabs, onClose }: FilePrev
   return file ? createPortal(<OpenFilePreview key={file.id ?? file.name} file={file} transcript={transcript} cites={cites} tabs={tabs} onClose={onClose} />, document.body) : null;
 }
 
+/** Vị trí cuộn của dải tab lần trước, theo bộ tệp: chuyển tệp thì trình xem dựng lại, dải tab tiếp từ chỗ cũ thay vì về đầu. */
+let lastTabsScroll: { filesKey: string; left: number } | null = null;
+
 /** Chú thích khi di chuột lên khung tô: việc, vị trí, chỗ hiện (theo khung Trình Preview). */
 interface HitTip {
   entry: CiteEntry;
@@ -141,6 +146,7 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
   const [hitTip, setHitTip] = useState<HitTip | null>(null);
 
   // Trình Preview: đoạn trích của tệp (tệp của nguồn; nguồn mới chưa lưu ở form việc: chỉ đoạn trích nháp)
@@ -223,6 +229,27 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
   const viewing = withCites && citePreview.mode === 'view';
   const picking = withCites && citePreview.mode === 'add' && citePreview.panelOpen && !pickBlocked && editingText === null;
   const pick: PickProps | undefined = picking ? { picked: citePreview.picked?.place ?? null, onPick: citePreview.pick } : undefined;
+
+  // Tệp trước / sau trong dải tab (đầu, cuối: không có); vuốt ngang trên tệp để chuyển, trừ chế độ Thêm
+  const tabIndex = fileTabs.files.findIndex((tabFile) => tabFile.id === file.id);
+  const stepFile = (step: FileStep) => (tabIndex < 0 ? undefined : fileTabs.files[tabIndex + step]);
+  const goToFile = (step: FileStep) => {
+    const target = stepFile(step);
+    if (target) fileTabs.onSelect(target.id);
+  };
+  const swipe = useSwipeFiles(goToFile, fileTabs.files.length > 1 && !(withCites && citePreview.mode === 'add'));
+
+  // Dải tab: tiếp vị trí cuộn cũ (cùng bộ tệp), rồi trượt cho tab đang mở vào giữa; mở lần đầu thì đặt thẳng, không trượt
+  const filesKey = fileTabs.files.map((tabFile) => tabFile.id).join('|');
+  useLayoutEffect(() => {
+    const strip = tabsRef.current;
+    const tab = strip?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!strip || !tab) return;
+    const continues = lastTabsScroll?.filesKey === filesKey;
+    if (continues) strip.scrollLeft = lastTabsScroll!.left;
+    strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2, behavior: continues ? 'smooth' : 'auto' });
+    if (!continues) lastTabsScroll = { filesKey, left: strip.scrollLeft };
+  }, [filesKey]);
   const metaText = [formatFileSize(file.size), file.drive && `Google Drive ${file.drive.email}`, extraMeta, file.note].filter(Boolean).join(' · ');
   const driveUrl = file.drive?.url;
 
@@ -398,7 +425,13 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
             />
           )}
           {fileTabs.files.length > 1 && (
-            <div className={styles.fileTabs} role="tablist" aria-label={fileTabs.label}>
+            <div
+              ref={tabsRef}
+              className={styles.fileTabs}
+              role="tablist"
+              aria-label={fileTabs.label}
+              onScroll={(event) => (lastTabsScroll = { filesKey, left: event.currentTarget.scrollLeft })}
+            >
               {fileTabs.files.map((tabFile) => (
                 <button
                   key={tabFile.id}
@@ -415,19 +448,41 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
               ))}
             </div>
           )}
-          <div
-            ref={bodyRef}
-            className={`${styles.body} ${viewing ? styles.viewing : ''} ${picking ? styles.picking : ''} ${currentId ? styles.hasCurrent : ''}`}
-            onClick={(event) => {
-              const entry = viewing ? entryAt(event.target) : undefined;
-              if (!entry) return;
-              citePreview.setCurrentId(entry.cite.id);
-              citePreview.showPanel(true);
-            }}
-            onPointerMove={viewing ? showHitTip : undefined}
-            onPointerLeave={() => setHitTip(null)}
-          >
-            {renderBody()}
+          <div className={styles.bodyWrap}>
+            <div
+              ref={bodyRef}
+              className={`${styles.body} ${viewing ? styles.viewing : ''} ${picking ? styles.picking : ''} ${currentId ? styles.hasCurrent : ''}`}
+              onClick={(event) => {
+                const entry = viewing ? entryAt(event.target) : undefined;
+                if (!entry) return;
+                citePreview.setCurrentId(entry.cite.id);
+                citePreview.showPanel(true);
+              }}
+              onPointerMove={viewing ? showHitTip : undefined}
+              onPointerLeave={() => setHitTip(null)}
+              {...swipe}
+            >
+              {renderBody()}
+            </div>
+            {([-1, 1] as const).map((step) => {
+              const target = stepFile(step);
+              return (
+                target && (
+                  <button
+                    key={step}
+                    type="button"
+                    className={`${styles.fileNav} ${step < 0 ? styles.fileNavPrev : styles.fileNavNext}`}
+                    aria-label={`${step < 0 ? 'Tệp trước' : 'Tệp sau'}: ${target.name}`}
+                    title={`${step < 0 ? 'Tệp trước' : 'Tệp sau'}: ${target.name}`}
+                    onClick={() => goToFile(step)}
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d={step < 0 ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'} />
+                    </svg>
+                  </button>
+                )
+              );
+            })}
           </div>
         </div>
       </div>

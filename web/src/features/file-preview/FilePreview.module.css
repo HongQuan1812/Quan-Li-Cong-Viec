@@ -35,9 +35,17 @@
 .main{flex:1;min-height:0;display:flex}
 /* cột tệp: dải tab tệp (tổ hợp nhiều tệp riêng) trên phần xem tệp */
 .stage{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
-.stage>.body{min-height:0}
+/* phần xem tệp và mũi tên tệp trước / sau ở giữa hai cạnh (máy tính; điện thoại vuốt ngang nên ẩn) */
+.bodyWrap{flex:1;min-height:0;position:relative;display:flex}
+.bodyWrap>.body{min-height:0}
+.fileNav{position:absolute;top:50%;z-index:3;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(20,24,28,.72);color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.fileNav:hover{background:rgba(40,46,52,.92)}
+.fileNav:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.fileNavPrev{left:14px}
+.fileNavNext{right:24px}
+@media (pointer:coarse){.fileNav{display:none}}
 /* dải tab tệp riêng (.pvFiles của bản mẫu): mỗi tab đuôi tệp, tên, số đoạn trích trong tệp */
-.fileTabs{flex:none;display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:#1E2227;border-bottom:1px solid rgba(255,255,255,.06)}
+.fileTabs{position:relative;flex:none;display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:#1E2227;border-bottom:1px solid rgba(255,255,255,.06)}
 /* dải vàng Tệp đã sửa đầu phần xem (fvEditNote của bản mẫu), nút Đã kiểm tra bên phải; hẹp thì nút xuống hàng */
 .editNote{flex:none;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;padding:9px 16px;background:var(--s-bs-bg);color:var(--s-bs-fg);font-size:13.5px;line-height:1.5}
 .editNoteButton{margin-left:auto;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
