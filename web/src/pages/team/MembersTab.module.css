@@ -27,7 +27,7 @@
 .pill{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .complete{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
-.missing{background:var(--s-bs-bg);color:var(--s-bs-fg)}
+.missing{background:var(--warn-soft);color:var(--warn)}
 /* ô cuối dòng: link Xem / Điền thông tin, nút ⋯ */
 .rowActions{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 
