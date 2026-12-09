@@ -85,7 +85,7 @@ Chia sẻ từ hai nhóm trở lên ghi "chia sẻ cho N nhóm" (di chuột th�
 
 **Phóng to** mở trình xem tệp toàn màn hình, như tệp gốc của nguồn (chưa có đoạn trích).
 
-Tin có từ 2 tệp trở lên (ảnh cũng tính là tệp): trên các tệp ghi "N tệp đính kèm" và nút **Xem tệp** (mở tệp đầu). Trình xem của tin nhiều tệp có dải tab tệp như Trình Preview của tổ hợp, bấm tab để chuyển tệp; Phóng to, bấm ảnh cũng mở kèm dải tab này. Tin có từ 2 tệp không phải ảnh: mỗi tệp chỉ một hàng thanh tên (nhãn đuôi, tên, cỡ, Phóng to, Tải về), không có khung xem trước; ảnh vẫn hiện lưới.
+Tin có từ 2 tệp trở lên (ảnh cũng tính là tệp): trên các tệp ghi "N tệp đính kèm" và nút **Xem tệp** (mở tệp đầu). Trình xem của tin nhiều tệp có dải tab tệp như Trình Preview của tổ hợp, bấm tab để chuyển tệp; Phóng to, bấm ảnh cũng mở kèm dải tab này. Khi đó mỗi tệp không phải ảnh chỉ một hàng, tối đa 3 hàng; quá 3 tệp thì dưới cùng có nút **+N tệp khác** (mở trình xem ở tệp thứ tư, có dải tab mọi tệp) thanh tên (nhãn đuôi, tên, cỡ, Phóng to, Tải về), không có khung xem trước; ảnh vẫn hiện lưới.
 
 Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ, **ghi âm** tím (khung trình phát cũng nhuốm tím nhạt). Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác giữ màu thường.
 

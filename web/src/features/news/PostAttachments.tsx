@@ -31,8 +31,8 @@ const FILE_TONE: Record<string, string | undefined> = {
   ...Object.fromEntries(PREVIEW_EXTENSIONS.audio.map((extension) => [extension, styles.toneAudio])),
 };
 
-/** Số ảnh hiện tối đa trên tin; còn lại gộp vào "+N" ở ảnh cuối. */
-const POST_IMAGES_SHOWN = 3;
+/** Số ảnh, số tệp không phải ảnh hiện tối đa trên tin; còn lại gộp vào "+N". */
+export const POST_ATTACHMENTS_SHOWN = 3;
 
 /** Khoảng trước màn hình bắt đầu tải nội dung tệp. */
 const PRELOAD_MARGIN = '400px';
@@ -57,13 +57,13 @@ function useLazyFileContent(fileId: string) {
 }
 
 /**
- * Ảnh của tin: một ảnh to, nhiều ảnh xếp lưới hai cột, tối đa POST_IMAGES_SHOWN ảnh (ảnh cuối phủ "+N"); ảnh Drive có nhãn ở góc.
+ * Ảnh của tin: một ảnh to, nhiều ảnh xếp lưới hai cột, tối đa POST_ATTACHMENTS_SHOWN ảnh (ảnh cuối phủ "+N"); ảnh Drive có nhãn ở góc.
  * @param files   các ảnh (còn tệp)
  * @param onOpen  bấm một ảnh: xem toàn màn hình
  * @returns       lưới ảnh
  */
 export function PostImages({ files, onOpen }: { files: SourceFile[]; onOpen: (file: SourceFile) => void }) {
-  const shownFiles = files.slice(0, POST_IMAGES_SHOWN);
+  const shownFiles = files.slice(0, POST_ATTACHMENTS_SHOWN);
   const hiddenCount = files.length - shownFiles.length;
   return (
     <div className={`${styles.images} ${styles[`images${shownFiles.length}`]}`}>

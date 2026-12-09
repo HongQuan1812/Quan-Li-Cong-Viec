@@ -31,6 +31,9 @@
 .filesView{flex:none;border:0;background:none;color:var(--accent);font:inherit;font-weight:500;padding:4px 8px;margin-right:-8px;border-radius:8px;cursor:pointer}
 .filesView:hover{background:var(--hover)}
 .filesView:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.filesMore{border:1px dashed var(--line);border-radius:10px;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:500;padding:8px 12px;cursor:pointer;text-align:center}
+.filesMore:hover{background:var(--hover)}
+.filesMore:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 
 /* tệp đính kèm: thanh tên + khung xem trước cuộn được, như khung xem tệp */
 .file{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface);min-width:0}

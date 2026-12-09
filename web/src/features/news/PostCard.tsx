@@ -1,5 +1,5 @@
 /* Một tin ở bảng tin (postCard của bản mẫu, docs 11): người đăng, dòng nhóm (Tin của tôi: nhóm sở hữu; thẻ Tin tức: "Từ …" khi tin chia sẻ vào;
-   kèm "chia sẻ cho …"), lúc đăng, "đã sửa"; nội dung (giữ xuống dòng, đường dẫn bấm được, dài quá 6 dòng thì Xem thêm); ảnh, tệp (nhiều tệp: số tệp, nút Xem tệp; từ 2 tệp không phải ảnh: mỗi tệp một hàng tên); cảm xúc.
+   kèm "chia sẻ cho …"), lúc đăng, "đã sửa"; nội dung (giữ xuống dòng, đường dẫn bấm được, dài quá 6 dòng thì Xem thêm); ảnh, tệp (nhiều tệp: số tệp, nút Xem tệp; tệp không phải ảnh mỗi tệp một hàng tên, tối đa 3 hàng rồi "+N tệp khác"); cảm xúc.
    Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm. Đang tìm thì tô vàng chữ khớp (đường dẫn không bấm được). */
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -7,7 +7,7 @@ import { formatDateTime, isPostImage, type Post, type SourceFile, type TaskTeam 
 import { teamPagePath } from '../../app/paths';
 import { Avatar } from '../../components/Avatar';
 import { Highlight } from '../../components/table/Highlight';
-import { PostFileBox, PostImages } from './PostAttachments';
+import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostImages } from './PostAttachments';
 import { PostReactions } from './PostReactions';
 import styles from './PostCard.module.css';
 
@@ -38,6 +38,8 @@ interface PostCardProps {
 export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile }: PostCardProps) {
   const images = post.files.filter(isPostImage);
   const otherFiles = post.files.filter((file) => !isPostImage(file));
+  const shownFiles = otherFiles.slice(0, POST_ATTACHMENTS_SHOWN);
+  const hiddenFiles = otherFiles.slice(POST_ATTACHMENTS_SHOWN);
   const author = post.by?.name ?? 'Tài khoản đã xóa';
   return (
     <article className={styles.post} aria-label={`Tin của ${author}`}>
@@ -69,9 +71,14 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile }: Pos
         </div>
       )}
       {images.length > 0 && <PostImages files={images} onOpen={onOpenFile} />}
-      {otherFiles.map((file) => (
-        <PostFileBox key={file.id} file={file} query={query} onOpen={() => onOpenFile(file)} compact={otherFiles.length > 1} />
+      {shownFiles.map((file) => (
+        <PostFileBox key={file.id} file={file} query={query} onOpen={() => onOpenFile(file)} compact={post.files.length > 1} />
       ))}
+      {hiddenFiles.length > 0 && (
+        <button type="button" className={styles.filesMore} onClick={() => onOpenFile(hiddenFiles[0]!)}>
+          +{hiddenFiles.length} tệp khác
+        </button>
+      )}
       <PostReactions post={post} />
     </article>
   );
