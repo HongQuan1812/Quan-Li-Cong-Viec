@@ -1,8 +1,8 @@
 /* Đầu trang chi tiết (nhóm; sau này việc, nguồn, tổ hợp), theo detailHead của bản mẫu: nhãn loại trang có màu, tên, các nút bên phải,
    hàng bên dưới tên (vd hàng thẻ của trang nhóm).
    Đầu trang dính dưới thanh menu khi cuộn (máy tính); đã cuộn xuống thì có nút thu gọn còn một dòng tên + nút. Điện thoại: cuộn theo trang, không nút. */
-import type { ReactNode } from 'react';
-import { useStickyHead } from '../lib/stickyHead';
+import { useRef, type ReactNode } from 'react';
+import { useStickyHead, useStickyHeadHeight } from '../lib/stickyHead';
 import styles from './DetailHead.module.css';
 
 /** Loại trang: màu nhãn để trang nhóm, việc, nguồn không lẫn nhau; tổ hợp cùng màu nhóm (kindGrp của bản mẫu). */
@@ -34,9 +34,11 @@ interface DetailHeadProps {
 export function DetailHead({ kind, icon, label, title, afterTitle, actions, below, className = '' }: DetailHeadProps) {
   const { minimized, toggleMinimized } = useStickyHead();
   const minText = minimized ? 'Mở rộng đầu trang' : 'Thu gọn đầu trang';
+  const headRef = useRef<HTMLElement>(null);
+  useStickyHeadHeight(headRef);
 
   return (
-    <header className={`${styles.head} ${below ? styles.hasBelow : ''} ${className}`} data-sticky-head={below ? 'below' : ''}>
+    <header ref={headRef} className={`${styles.head} ${below ? styles.hasBelow : ''} ${className}`} data-sticky-head>
       <div className={styles.kindRow}>
         <p className={`${styles.kind} ${styles[kind]}`}>
           {icon}

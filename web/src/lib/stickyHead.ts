@@ -1,7 +1,11 @@
 /* Đầu trang dính (detail-head.js của bản mẫu): ghi lên <html> hai dấu để CSS đổi đầu trang.
    - data-scrolled: đã cuộn xuống (đầu trang đang dính); quá 120px thì bật, về gần đầu trang (dưới 8px) mới tắt, khoảng giữa giữ nguyên để đầu trang không nháy khi đổi chiều cao
-   - data-headmin: người dùng chọn thu gọn đầu trang; chọn một lần áp cho mọi trang có đầu trang dính, nhớ trên trình duyệt */
-import { useEffect, useState } from 'react';
+   - data-headmin: người dùng chọn thu gọn đầu trang; chọn một lần áp cho mọi trang có đầu trang dính, nhớ trên trình duyệt
+   Và biến CSS --sticky-head-h: chiều cao thật của đầu trang (đổi theo tên xuống dòng, hàng thẻ, thu gọn), để thứ dính dưới nó (khung Thông tin) không bị đè. */
+import { useEffect, useLayoutEffect, useState, type RefObject } from 'react';
+
+/** Biến CSS trên <html>: chiều cao đầu trang dính. */
+export const STICKY_HEAD_HEIGHT_VAR = '--sticky-head-h';
 
 /** Khóa trong localStorage. */
 const HEAD_MIN_STORAGE_KEY = 'qlcv.headMin';
@@ -16,6 +20,26 @@ function readHeadMin(): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Ghi chiều cao thật của đầu trang vào --sticky-head-h trên <html>, cập nhật mỗi khi đầu trang đổi cỡ; rời trang thì bỏ.
+ * @param headRef  đầu trang
+ */
+export function useStickyHeadHeight(headRef: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => {
+    const head = headRef.current;
+    if (!head) return;
+    const root = document.documentElement;
+    const write = () => root.style.setProperty(STICKY_HEAD_HEIGHT_VAR, `${head.offsetHeight}px`);
+    write();
+    const observer = new ResizeObserver(write);
+    observer.observe(head);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty(STICKY_HEAD_HEIGHT_VAR);
+    };
+  }, [headRef]);
 }
 
 /**
