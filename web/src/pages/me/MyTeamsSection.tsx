@@ -1,6 +1,6 @@
 /* Mục Nhóm ở khung Tóm tắt của trang Tôi (docs 08): các nhóm mình đang ở (không có nhóm cá nhân), mỗi nhóm một mục,
    các mục cách nhau bằng đường kẻ ngang, không viền khung. Mỗi mục: tên nhóm (bấm để mở trang nhóm) + nút Xem / đổi · Điền ngay,
-   vai trò của mình, thông tin đã cung cấp cho nhóm: chấm xanh "Đủ N trường bắt buộc" / chấm đỏ "Thiếu <tên các trường>",
+   vai trò của mình, thông tin đã cung cấp cho nhóm: chấm xanh "Đủ N trường bắt buộc" / chấm vàng "Thiếu <tên các trường>",
    "Chưa điền N trường không bắt buộc" (chỉ khi có); nhóm không có trường nào: "Nhóm không yêu cầu thông tin", không có nút. */
 import { useState } from 'react';
 import { missingRequiredInfoFields, type Team } from '@qlcv/shared';

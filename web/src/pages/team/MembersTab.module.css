@@ -23,11 +23,11 @@
 .memberName{display:inline-flex;align-items:center;gap:10px}
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted);white-space:nowrap}
 .foot{margin:0;padding:14px 24px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-/* cột Thông tin: nhãn Đủ (xanh) / Thiếu N (đỏ), có chấm màu (như .pill của bản mẫu) */
+/* cột Thông tin: nhãn Đủ (xanh) / Thiếu N (vàng: nhắc, đỏ dành cho xóa / rời), có chấm màu (như .pill của bản mẫu) */
 .pill{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .complete{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
-.missing{background:var(--s-tc-bg);color:var(--s-tc-fg)}
+.missing{background:var(--s-bs-bg);color:var(--s-bs-fg)}
 /* ô cuối dòng: link Xem / Điền thông tin, nút ⋯ */
 .rowActions{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 
