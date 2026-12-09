@@ -1,4 +1,5 @@
 /* Các trang của ứng dụng: đường dẫn (vd #/viec-cua-toi), tên hiện trên menu, bước của plan.md làm trang đó. */
+import { NOTIFY_PAGE_PATH } from '@qlcv/shared';
 
 /** Trang Đăng nhập, nằm ngoài khung ứng dụng. */
 export const LOGIN_PATH = '/dang-nhap';
@@ -27,7 +28,7 @@ export const PAGE_PATH: Record<Page, string> = {
   settings: '/cau-hinh',
   accounts: '/cau-hinh/tai-khoan',
   appearance: '/cau-hinh/giao-dien',
-  notify: '/cau-hinh/thong-bao',
+  notify: NOTIFY_PAGE_PATH,
 };
 
 export const PAGE_LABEL: Record<Page, string> = {

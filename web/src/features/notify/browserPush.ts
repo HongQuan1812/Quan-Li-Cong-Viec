@@ -1,5 +1,5 @@
 /* Thông báo trên thiết bị, phía trình duyệt (docs 12): quyền thông báo của trình duyệt đang dùng, trình duyệt / thiết bị để hướng dẫn đúng chỗ bấm,
-   gửi thử. Bước 10b: đăng kí Web Push với máy chủ, Gửi thử gửi từ máy chủ. */
+   gửi thử ngay trên trình duyệt khi trình duyệt không có Web Push (đăng kí Web Push: pushDevice.ts). */
 import { useCallback, useEffect, useState } from 'react';
 
 /** Tình trạng thông báo của trình duyệt này: unsupported · ios (iPhone chưa thêm vào màn hình chính) · default (chưa bật) · denied (đang chặn) · granted (đang bật). */
@@ -100,7 +100,7 @@ export function usePushPermission(): [PushPermissionState, () => PushPermissionS
 }
 
 /**
- * Gửi một thông báo thử ngay trên trình duyệt này.
+ * Gửi một thông báo thử ngay trên trình duyệt này (trình duyệt không có Web Push).
  * @returns  true = đã hiện thông báo thật; false = trình duyệt không cho (vd Chrome trên Android chỉ cho qua service worker)
  */
 export function showTestNotice(): boolean {

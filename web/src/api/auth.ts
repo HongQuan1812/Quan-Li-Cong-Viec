@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tansta
 import { ENDPOINTS, type DemoUsersResponse, type LoginRequest, type LoginResponse, type Session } from '@qlcv/shared';
 import { clearTableStates } from '../components/table/tableStateStore';
 import { ApiError, apiFetch } from './client';
+import { forgetThisDevicePush } from './notify';
 
 /** Khóa lưu tạm phiên đăng nhập trong TanStack Query. */
 export const SESSION_KEY = ['session'] as const;
@@ -114,7 +115,11 @@ export function useDemoUsers() {
 export function useLogout() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => apiFetch<void>(ENDPOINTS.auth.logout, { method: 'POST' }),
+    // Thiết bị này thôi nhận thông báo của người đăng xuất (cần cookie nên làm trước), rồi đăng xuất
+    mutationFn: async () => {
+      await forgetThisDevicePush();
+      await apiFetch<void>(ENDPOINTS.auth.logout, { method: 'POST' });
+    },
     // Đánh dấu chưa đăng nhập (trang đang theo dõi phiên thấy ngay và chuyển về Đăng nhập), rồi xóa dữ liệu của người vừa đăng xuất
     onSuccess: () => {
       queryClient.setQueryData(SESSION_KEY, null);

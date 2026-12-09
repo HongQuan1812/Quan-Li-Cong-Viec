@@ -17,6 +17,9 @@ coverage/
 # Uploads (ổ đĩa máy chủ)
 api/uploads/
 
+# Khóa VAPID dev tự tạo (Web Push) khi .env.dev chưa đặt
+api/.vapid-dev.json
+
 # Chứng chỉ HTTPS cho nginx (docker-compose.prod.yml): khóa riêng không lên git
 docker/nginx/certs/
 

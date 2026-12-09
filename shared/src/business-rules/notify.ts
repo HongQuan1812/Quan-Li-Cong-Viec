@@ -61,3 +61,26 @@ export function defaultNotifySettings(): NotifySettings {
     batch: true,
   };
 }
+
+/** Trang Cấu hình › Thông báo (web dùng làm đường dẫn trang; thông báo thử bấm vào mở trang này). */
+export const NOTIFY_PAGE_PATH = '/cau-hinh/thong-bao';
+
+/** Nội dung một thông báo đẩy lên thiết bị; service worker (web/public/sw.js) đọc để hiện, bấm thì mở `url`. */
+export interface PushMessage {
+  /** dòng đậm, vd 'Bạn được giao việc mới' */
+  title: string;
+  /** dòng dưới, vd tên việc và hạn */
+  body: string;
+  /** trang trong app mở khi bấm, vd '/cau-hinh/thong-bao' (app dùng hash router: service worker mở /#<url>) */
+  url: string;
+  /** cùng tag thì thông báo sau thay thông báo trước trên thiết bị */
+  tag: string;
+}
+
+/** Thông báo của nút Gửi thử. */
+export const TEST_PUSH_MESSAGE: PushMessage = {
+  title: 'Thông báo thử',
+  body: 'Máy này đã nhận được thông báo của Quản lí công việc. Bấm để mở trang Thông báo.',
+  url: NOTIFY_PAGE_PATH,
+  tag: 'qlcv-test',
+};

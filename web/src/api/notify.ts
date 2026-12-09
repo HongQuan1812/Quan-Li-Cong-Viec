@@ -1,8 +1,9 @@
-/* Hook gọi API cấu hình thông báo của mình (docs 12). Đổi gì lưu ngay, không chờ 10 giây. */
+/* Hook gọi API thông báo của mình (docs 12): cấu hình (đổi gì lưu ngay, không chờ 10 giây), thiết bị nhận thông báo đẩy, gửi thử. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ENDPOINTS, NOTIFY_MESSAGES, type NotifySettings } from '@qlcv/shared';
+import { ENDPOINTS, NOTIFY_MESSAGES, type NotifySettings, type PushDeviceBody, type PushKeyResponse } from '@qlcv/shared';
 import { useToast } from '../components/Toast';
-import { apiFetch } from './client';
+import { subscribeThisDevice, thisDeviceEndpoint } from '../features/notify/pushDevice';
+import { ApiError, apiFetch } from './client';
 
 /** Khóa lưu tạm cấu hình thông báo trong TanStack Query. */
 export const NOTIFY_SETTINGS_KEY = ['notify', 'settings'] as const;
@@ -44,4 +45,52 @@ export function useSaveNotifySettings() {
     queryClient.setQueryData(NOTIFY_SETTINGS_KEY, settings);
     mutation.mutate({ settings, previous });
   };
+}
+
+/** Khóa lưu tạm đăng kí của thiết bị này với máy chủ. */
+export const PUSH_DEVICE_KEY = ['notify', 'push-device'] as const;
+
+/**
+ * Thiết bị này nhận thông báo của người đang đăng nhập: lấy khóa VAPID, đăng kí với trình duyệt, báo máy chủ.
+ * Chạy mỗi lần mở app khi quyền thông báo đã bật (máy đổi người đăng nhập, máy chủ mất đăng kí thì đăng kí lại).
+ * @param enabled  quyền thông báo của trình duyệt đã bật và trình duyệt hỗ trợ Web Push
+ * @returns        kết quả useQuery; data = địa chỉ nhận của thiết bị này
+ */
+export function usePushDevice(enabled: boolean) {
+  return useQuery({
+    queryKey: PUSH_DEVICE_KEY,
+    enabled,
+    retry: false,
+    staleTime: Infinity,
+    queryFn: async () => {
+      const { publicKey } = await apiFetch<PushKeyResponse>(ENDPOINTS.notify.pushKey);
+      const subscription = await subscribeThisDevice(publicKey);
+      await apiFetch<void>(ENDPOINTS.notify.pushDevices, { method: 'PUT', body: JSON.stringify(subscription) });
+      return subscription.endpoint!;
+    },
+  });
+}
+
+/**
+ * Gửi thử từ máy chủ tới thiết bị này. Máy chủ không còn đăng kí của thiết bị (404 / 410) thì đăng kí lại để lần sau gửi được.
+ * @returns  kết quả useMutation; mutate(endpoint)
+ */
+export function useSendTestPush() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (endpoint: string) => apiFetch<void>(ENDPOINTS.notify.pushTest, { method: 'POST', body: JSON.stringify({ endpoint } satisfies PushDeviceBody) }),
+    onError: (error) => {
+      if (error instanceof ApiError && (error.status === 404 || error.status === 410)) void queryClient.invalidateQueries({ queryKey: PUSH_DEVICE_KEY });
+    },
+  });
+}
+
+/** Đăng xuất: thiết bị này thôi nhận thông báo của người đang đăng nhập (lỗi thì bỏ qua, vẫn đăng xuất). */
+export async function forgetThisDevicePush(): Promise<void> {
+  try {
+    const endpoint = await thisDeviceEndpoint();
+    if (endpoint) await apiFetch<void>(ENDPOINTS.notify.pushDevices, { method: 'DELETE', body: JSON.stringify({ endpoint } satisfies PushDeviceBody) });
+  } catch {
+    // Không xóa được thì máy chủ xóa khi dịch vụ thông báo báo hết hạn, hoặc người khác đăng nhập máy này
+  }
 }

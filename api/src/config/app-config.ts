@@ -43,6 +43,12 @@ const AppEnvSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().trim().default(''),
   // API key (cùng project với OAuth client) cho Google Picker: chọn tệp trên Drive; bỏ trống: chưa chọn được tệp Drive
   GOOGLE_PICKER_API_KEY: z.string().trim().default(''),
+  // Khóa VAPID của Web Push (thông báo trên thiết bị), tạo bằng `npx web-push generate-vapid-keys`; đổi khóa thì mọi thiết bị phải bật lại
+  // Bỏ trống: APP_ENV=dev tự tạo, lưu ở api/.vapid-dev.json · bản thật: chưa bật thông báo trên thiết bị
+  VAPID_PUBLIC_KEY: z.string().trim().default(''),
+  VAPID_PRIVATE_KEY: z.string().trim().default(''),
+  // Liên hệ của chủ máy chủ gửi kèm mỗi thông báo (dịch vụ thông báo của trình duyệt báo khi có sự cố), vd mailto:ban@gmail.com; bỏ trống: địa chỉ của app
+  VAPID_SUBJECT: z.union([z.literal(''), z.string().regex(/^(mailto:|https:\/\/)/, 'phải bắt đầu bằng mailto: hoặc https://')]).default(''),
 });
 
 /** OAuth client của Google. */
@@ -55,6 +61,16 @@ export interface GoogleOAuthConfig {
   driveRedirectUri: string;
   /** API key của Google Picker; chưa có: '' */
   pickerApiKey: string;
+}
+
+/** Khóa VAPID của Web Push đặt trong biến môi trường. */
+export interface VapidEnv {
+  /** VAPID_PUBLIC_KEY; chưa đặt: '' */
+  publicKey: string;
+  /** VAPID_PRIVATE_KEY; chưa đặt: '' */
+  privateKey: string;
+  /** VAPID_SUBJECT, bỏ trống thì địa chỉ của app */
+  subject: string;
 }
 
 /** Đường dẫn (sau địa chỉ gốc của app) Google chuyển về; nginx / Vite chuyển /api sang backend. */
@@ -81,6 +97,8 @@ export class AppConfig {
   readonly webBaseUrl: string;
   /** Đăng nhập Google, kết nối Google Drive; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
   readonly google: GoogleOAuthConfig | null;
+  /** Khóa VAPID của Web Push (chưa đặt thì dev tự tạo, xem notify/vapid-keys.ts). */
+  readonly vapid: VapidEnv;
 
   /**
    * Đọc và kiểm tra biến môi trường.
@@ -109,6 +127,7 @@ export class AppConfig {
             pickerApiKey: parsed.data.GOOGLE_PICKER_API_KEY,
           }
         : null;
+    this.vapid = { publicKey: parsed.data.VAPID_PUBLIC_KEY, privateKey: parsed.data.VAPID_PRIVATE_KEY, subject: parsed.data.VAPID_SUBJECT || this.webBaseUrl };
   }
 
   /**

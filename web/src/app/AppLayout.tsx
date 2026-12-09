@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../api/auth';
+import { usePushDevice } from '../api/notify';
 import { AppMark } from '../components/AppMark';
 import { Avatar } from '../components/Avatar';
 import { CloseIcon } from '../components/CloseIcon';
@@ -16,6 +17,8 @@ import { RefreshButton } from '../components/RefreshButton';
 import { ScrollToTopButton } from '../components/ScrollToTopButton';
 import { DemoUserSwitch } from '../features/auth/DemoUserSwitch';
 import { useLogoutAction } from '../features/auth/useLogoutAction';
+import { pushPermissionState } from '../features/notify/browserPush';
+import { webPushSupported } from '../features/notify/pushDevice';
 import { SHOW_DEMO } from '../lib/env';
 import { useCloseOnEscape } from '../lib/useCloseOnEscape';
 import { AccountMenu } from './AccountMenu';
@@ -34,6 +37,9 @@ export function AppLayout() {
   const session = useSession();
   const logout = useLogoutAction();
   const location = useLocation();
+
+  // Quyền thông báo đã bật trên trình duyệt này: báo máy chủ thiết bị này nhận thông báo của người đang đăng nhập
+  usePushDevice(!!session.data && pushPermissionState() === 'granted' && webPushSupported());
 
   // Menu ngang đang mở menu trượt bằng nút ☰ ở đầu: tạm dùng kiểu menu trượt, đóng thì trả lại menu ngang
   const [drawerForced, setDrawerForced] = useState(false);
