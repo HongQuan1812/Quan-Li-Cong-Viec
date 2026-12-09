@@ -1,5 +1,5 @@
 /* LUẬT thông báo (docs 12): các loại tin, kênh nhận, cấu hình mặc định của mỗi người.
-   Mọi tin vẫn luôn có trong app; cấu hình chỉ chọn tin nào được nhắc thêm ra ngoài (Google Calendar, thiết bị). */
+   Trong app vẫn xem được đủ; cấu hình chỉ chọn những gì được nhắc thêm ra ngoài (Google Calendar, thiết bị). */
 
 /** Mã các loại tin, theo thứ tự trong bảng "Nhận tin gì, qua kênh nào". */
 export const NOTIFY_TYPES = ['assigned', 'approve', 'returned', 'reported', 'dueSoon', 'overdue', 'timeWindow', 'signupClose', 'news'] as const;
@@ -12,17 +12,17 @@ export type NotifyChannel = (typeof NOTIFY_CHANNELS)[number];
 /** Loại tin nhận qua từng kênh. */
 export type NotifyChannelChoice = Record<NotifyChannel, boolean>;
 
-/** Tên, mô tả, có mốc giờ không (chỉ loại có mốc giờ mới ghi được lên Google Calendar), mặc định của từng kênh. */
-export const NOTIFY_TYPE_INFO: Record<NotifyType, { label: string; description: string; timed: boolean; defaults: NotifyChannelChoice }> = {
-  assigned: { label: 'Được giao việc', description: 'Có người giao việc cho bạn, hoặc thêm bạn làm người theo dõi', timed: false, defaults: { calendar: false, push: true } },
-  approve: { label: 'Có việc chờ bạn duyệt', description: 'Thành viên thêm việc, AI đề xuất việc trong nhóm bạn có quyền duyệt', timed: false, defaults: { calendar: false, push: true } },
-  returned: { label: 'Việc bị đổi người hoặc trả lại', description: 'Bạn không còn làm việc đó, hoặc việc được giao lại', timed: false, defaults: { calendar: false, push: true } },
-  reported: { label: 'Người thực hiện báo xong', description: 'Việc bạn theo dõi: có người báo xong phần việc, chờ bạn xác nhận', timed: false, defaults: { calendar: false, push: true } },
-  dueSoon: { label: 'Sắp tới hạn chót', description: 'Việc bạn làm hoặc theo dõi sắp tới hạn', timed: true, defaults: { calendar: true, push: true } },
-  overdue: { label: 'Đã quá hạn', description: 'Việc bạn làm hoặc theo dõi đã quá hạn mà chưa xong', timed: false, defaults: { calendar: false, push: true } },
-  timeWindow: { label: 'Việc có khung thời gian, buổi đã đăng kí', description: 'Ghi lên lịch đúng giờ bắt đầu, kết thúc', timed: true, defaults: { calendar: true, push: false } },
-  signupClose: { label: 'Hạn đăng kí sắp đóng', description: 'Việc tự đăng kí bạn chưa đăng kí', timed: true, defaults: { calendar: false, push: true } },
-  news: { label: 'Tin mới trong nhóm', description: 'Bài đăng mới ở Tin tức của các nhóm bạn ở', timed: false, defaults: { calendar: false, push: false } },
+/** Tên, mô tả, ghi lên Google Calendar được không (timed: lịch của công việc: hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí). */
+export const NOTIFY_TYPE_INFO: Record<NotifyType, { label: string; description: string; timed: boolean }> = {
+  assigned: { label: 'Được giao việc', description: 'Có người giao việc cho bạn, hoặc thêm bạn làm người theo dõi', timed: false },
+  approve: { label: 'Có việc chờ bạn duyệt', description: 'Thành viên thêm việc, AI đề xuất việc trong nhóm bạn có quyền duyệt', timed: false },
+  returned: { label: 'Việc bị đổi người hoặc trả lại', description: 'Bạn không còn làm việc đó, hoặc việc được giao lại', timed: false },
+  reported: { label: 'Người thực hiện báo xong', description: 'Việc bạn theo dõi: có người báo xong phần việc, chờ bạn xác nhận', timed: false },
+  dueSoon: { label: 'Sắp tới hạn chót', description: 'Việc bạn làm hoặc theo dõi sắp tới hạn', timed: true },
+  overdue: { label: 'Đã quá hạn', description: 'Việc bạn làm hoặc theo dõi đã quá hạn mà chưa xong', timed: false },
+  timeWindow: { label: 'Việc có khung thời gian, buổi đã đăng kí', description: 'Ghi lên lịch đúng giờ bắt đầu, kết thúc', timed: true },
+  signupClose: { label: 'Hạn đăng kí sắp đóng', description: 'Việc tự đăng kí bạn chưa đăng kí', timed: true },
+  news: { label: 'Tin mới trong nhóm', description: 'Bài đăng mới ở Tin tức của các nhóm bạn ở', timed: false },
 };
 
 /* Nhắc trước (khung Nhắc hạn chót): mỗi lần nhắc là số phút trước hạn chót / hạn đăng kí.
@@ -90,9 +90,10 @@ export interface NotifySettings {
 export function defaultNotifySettings(): NotifySettings {
   return {
     remind: [24 * 60, 60],
-    types: Object.fromEntries(NOTIFY_TYPES.map((type) => [type, { ...NOTIFY_TYPE_INFO[type].defaults }])) as NotifySettings['types'],
-    quiet: { on: true, from: '18:00', to: '07:30', weekend: true, overdue: false },
-    batch: true,
+    // Mọi loại tin bật cả hai kênh (Google Calendar: chỉ loại ghi lên lịch được)
+    types: Object.fromEntries(NOTIFY_TYPES.map((type) => [type, { calendar: NOTIFY_TYPE_INFO[type].timed, push: true }])) as NotifySettings['types'],
+    quiet: { on: true, from: '18:00', to: '07:30', weekend: true, overdue: true },
+    batch: false,
   };
 }
 

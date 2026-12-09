@@ -1,5 +1,5 @@
 /* Bảng "Nhận tin gì, qua kênh nào" (docs 12): loại tin × kênh, mỗi ô một ô tích, đổi là lưu ngay.
-   Tin không có mốc giờ không ghi lên Google Calendar ("—"). Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ. */
+   Google Calendar chỉ ghi lịch của công việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí); dòng khác "—". Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ. */
 import { NOTIFY_TYPES, NOTIFY_TYPE_INFO, type NotifyChannel, type NotifySettings } from '@qlcv/shared';
 import pageStyles from '../../styles/page.module.css';
 import styles from './Notify.module.css';
@@ -32,7 +32,7 @@ export function NotifyTypeTable({
       <h2 id="notify-types-title" className={styles.cardTitle}>
         Nhận tin gì, qua kênh nào
       </h2>
-      <p className={styles.lead}>Mọi tin vẫn luôn có trong app. Ở đây chỉ chọn tin nào được nhắc thêm ra ngoài. Chỉ tin có mốc giờ mới ghi lên Google Calendar được.</p>
+      <p className={styles.lead}>Tích để nhận loại tin qua kênh đó; bỏ tích thì chỉ xem trong app. Ô "—": loại tin không gửi qua kênh này.</p>
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>
@@ -63,7 +63,7 @@ export function NotifyTypeTable({
                         aria-label={`${label} qua Google Calendar`}
                       />
                     ) : (
-                      <span className={styles.none} title="Tin này không có mốc giờ">
+                      <span className={styles.none} title="Loại tin này không gửi qua Google Calendar">
                         —
                       </span>
                     )}

@@ -1,11 +1,12 @@
 /* Khung "Nhắc hạn chót" (docs 12, mục Nhắc hạn chót): tự đặt các lần nhắc trước hạn (1–3 lần, mỗi lần 5 phút – 7 ngày trước),
-   dùng cho thông báo trên thiết bị và Google Calendar. Đổi là lưu ngay.
-   Ô "Thử xem" cho chọn một hạn chót bất kì rồi hiện từng lần nhắc, kể cả tin bị giờ yên lặng giữ lại tới lúc nào. */
+   nhắc qua kênh đã tích ở bảng "Nhận tin gì". Đổi là lưu ngay.
+   Ô "Thử xem" cho chọn một hạn chót bất kì rồi hiện từng lần nhắc trên thiết bị: tin bị giờ yên lặng giữ lại tới lúc nào, loại tin đã tắt trên thiết bị. */
 import { useState, type FormEvent } from 'react';
 import {
   REMIND_MAX_COUNT,
   REMIND_MAX_MINUTES,
   REMIND_MIN_MINUTES,
+  NOTIFY_TYPE_INFO,
   REMIND_UNITS,
   WEEKDAY_NAMES,
   pushTimeOf,
@@ -57,7 +58,7 @@ export function RemindCard({ settings, onChange }: { settings: NotifySettings; o
       <h2 id="notify-remind-title" className={styles.cardTitle}>
         Nhắc hạn chót
       </h2>
-      <p className={styles.lead}>Nhắc trước hạn chót của việc bạn làm hoặc theo dõi, và trước hạn đăng kí của việc bạn chưa đăng kí. Dùng cho thông báo trên thiết bị và Google Calendar.</p>
+      <p className={styles.lead}>Nhắc trước hạn chót của việc bạn làm hoặc theo dõi, và trước hạn đăng kí của việc bạn chưa đăng kí.</p>
 
       {/* Các lần nhắc: mỗi lần một thẻ, bấm × để bỏ (còn một lần thì không bỏ được) */}
       <div className={styles.remindRow}>
@@ -180,8 +181,9 @@ interface SampleRow {
 }
 
 /**
- * Ô Thử xem: chọn hạn chót (thứ, giờ), hiện từng lần nhắc rồi hạn chót; lần nào rơi vào giờ yên lặng thì ghi lúc thông báo hiện thật.
- * @param settings  cấu hình đang có (Nhắc trước, giờ yên lặng)
+ * Ô Thử xem: chọn hạn chót (thứ, giờ), hiện từng lần nhắc rồi hạn chót theo thông báo trên thiết bị; lần nào rơi vào giờ yên lặng thì ghi lúc
+ * thông báo hiện thật, loại tin đã tắt trên thiết bị thì ghi đã tắt.
+ * @param settings  cấu hình đang có (Nhắc trước, loại tin, giờ yên lặng)
  * @returns         ô ví dụ
  */
 function RemindSample({ settings }: { settings: NotifySettings }) {
@@ -211,6 +213,7 @@ function RemindSample({ settings }: { settings: NotifySettings }) {
       </div>
       <ol className={styles.sampleList}>
         {rows.map((row) => {
+          const pushOn = settings.types[row.type].push;
           const shownAt = pushTimeOf(row.type, settings.quiet, row.at);
           return (
             <li key={row.at} className={row.kind === 'due' ? styles.sampleDue : undefined}>
@@ -231,13 +234,14 @@ function RemindSample({ settings }: { settings: NotifySettings }) {
               </span>
               <b>{sampleTime(row.at, day)}</b>
               <span>{row.kind === 'remind' ? 'Nhắc "Sắp tới hạn chót"' : 'Hạn chót: chưa xong thì báo "Đã quá hạn"'}</span>
-              {shownAt !== row.at && (
+              {!pushOn && <span className={styles.sampleQuiet}>Đã tắt "{NOTIFY_TYPE_INFO[row.type].label}" trên thiết bị</span>}
+              {pushOn && shownAt !== row.at && (
                 <span className={styles.sampleQuiet}>
                   <Icon size={13} strokeWidth={2}>
                     <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
                   </Icon>
                   <span>
-                    Đang giờ yên lặng, thông báo hiện lúc <b>{sampleTime(shownAt, day)}</b>
+                    Thiết bị: đang giờ yên lặng, hiện lúc <b>{sampleTime(shownAt, day)}</b>
                   </span>
                 </span>
               )}
@@ -245,6 +249,7 @@ function RemindSample({ settings }: { settings: NotifySettings }) {
           );
         })}
       </ol>
+      <p className={styles.sampleNote}>Máy chủ kiểm mỗi 10 phút nên tin có thể tới chậm vài phút.</p>
     </div>
   );
 }

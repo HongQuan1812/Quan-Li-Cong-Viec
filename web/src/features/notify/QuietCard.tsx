@@ -30,7 +30,7 @@ export function QuietCard({ settings, onChange }: { settings: NotifySettings; on
         <input type="checkbox" className={styles.checkbox} checked={quiet.on} onChange={(event) => changeQuiet({ on: event.target.checked })} />
         <span>
           <b>Giờ yên lặng</b>
-          <small>Trong khoảng này không đẩy thông báo lên thiết bị, tin được gom lại gửi khi hết giờ.</small>
+          <small>Trong khoảng này không đẩy thông báo lên thiết bị. Hết giờ, các tin đang chờ hiện chung một thông báo. Google Calendar vẫn nhắc đúng giờ.</small>
         </span>
       </label>
       {quiet.on && (
@@ -61,7 +61,7 @@ export function QuietCard({ settings, onChange }: { settings: NotifySettings; on
         <input type="checkbox" className={styles.checkbox} checked={settings.batch} onChange={(event) => onChange({ ...settings, batch: event.target.checked })} />
         <span>
           <b>Gom tin</b>
-          <small>Nhiều tin trong 10 phút thì gửi một thông báo, VD: "3 việc mới được giao cho bạn".</small>
+          <small>Nhiều tin tới liền nhau thì gộp thành một thông báo, VD: "3 việc mới được giao cho bạn". Mỗi 10 phút nhiều nhất một thông báo. Tắt: mỗi tin một thông báo.</small>
         </span>
       </label>
     </section>

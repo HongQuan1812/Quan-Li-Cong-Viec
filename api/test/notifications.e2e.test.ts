@@ -221,12 +221,12 @@ describe('notifications', () => {
 
   it('tin mới: thành viên nhóm nhận (bật loại tin), người đăng không nhận; tin Cá nhân không ai nhận', async () => {
     const { team, owner, first, second } = await teamOfThree();
-    await setSettings(first, (settings) => (settings.types.news.push = true));
+    await setSettings(second, (settings) => (settings.types.news.push = false));
     const post = (teamId: string | null) => sendForm(call(owner.cookie, 'post', '/posts'), POST_FORM_PARTS.post, { teamId, text: 'Họp lúc 9 giờ', sharedTeamIds: [] }, []).expect(201);
 
     await post(team.id);
     expect(await received(first)).toMatchObject([{ title: 'Tin mới ở Nhóm thử thông báo', body: 'Người Thử Nghiệm: Họp lúc 9 giờ', url: '/tin-cua-toi' }]);
-    // Mặc định tắt Tin mới trong nhóm trên thiết bị
+    // Người tắt Tin mới trong nhóm trên thiết bị thì không nhận
     expect(await received(second)).toEqual([]);
     expect(await received(owner)).toEqual([]);
 

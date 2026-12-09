@@ -31,10 +31,10 @@ describe('notify', () => {
 
     const changed = defaultNotifySettings();
     changed.remind = [90, 3 * 1440];
-    changed.types.news.push = true;
+    changed.types.news.push = false;
     changed.types.dueSoon.calendar = false;
-    changed.quiet = { on: false, from: '22:00', to: '06:00', weekend: false, overdue: true };
-    changed.batch = false;
+    changed.quiet = { on: false, from: '22:00', to: '06:00', weekend: false, overdue: false };
+    changed.batch = true;
     // Các lần nhắc lưu sớm trước
     const saved = { ...changed, remind: [3 * 1440, 90] };
     expect((await save(u1, changed).expect(200)).body).toEqual(saved);

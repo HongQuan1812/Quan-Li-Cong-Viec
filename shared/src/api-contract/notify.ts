@@ -56,7 +56,7 @@ const RemindSchema = z
 /** Kênh nhận của một loại tin. */
 const ChannelChoiceSchema = z.strictObject({ calendar: z.boolean(invalid), push: z.boolean(invalid) }, invalid);
 
-/** Cấu hình thông báo: đủ mọi loại tin; loại tin không có mốc giờ thì không ghi lên Google Calendar. */
+/** Cấu hình thông báo: đủ mọi loại tin; loại tin không ghi lên lịch được (timed = false) thì không bật Google Calendar. */
 export const NotifySettingsSchema: z.ZodType<NotifySettings> = z
   .strictObject(
     {

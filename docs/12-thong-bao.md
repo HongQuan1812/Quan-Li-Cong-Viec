@@ -2,7 +2,7 @@
 
 Trang **Cấu hình › Thông báo** (`#cauhinh/thong-bao`). Lối vào: thẻ Thông báo ở trang Cấu hình, hoặc **Cài đặt thông báo ›** trong menu tài khoản.
 
-Nhắc việc **ra ngoài app** qua hai kênh. Mọi tin vẫn luôn có trong app; trang này chỉ chọn tin nào được nhắc thêm ra ngoài. **Mỗi người tự chọn, chỉ áp dụng cho mình.** Đổi gì lưu ngay, không có nút Lưu.
+Nhắc việc **ra ngoài app** qua hai kênh. Trang này chỉ chọn những gì được nhắc thêm ra ngoài app; trong app vẫn xem được đủ. **Mỗi người tự chọn, chỉ áp dụng cho mình.** Đổi gì lưu ngay, không có nút Lưu.
 
 ```
 Thông báo
@@ -17,10 +17,10 @@ Nhận tin gì, qua kênh nào          (bảng loại tin × kênh)
 ┌ Nhắc hạn chót ─────────────────────────┐ ┌ Không làm phiền ──────────────────────┐
 │ Nhắc trước (1 ngày trước ×)(1 giờ trước ×) [+ Thêm lần nhắc] │ ☑ Giờ yên lặng  Từ 18:00 đến 07:30    │
 │                                        │ │   ☑ Cả ngày thứ Bảy, Chủ nhật         │
-│ Thử xem: việc có hạn chót [Thứ Sáu ▾] lúc [08:00] │   ☐ Tin "Đã quá hạn" vẫn gửi ngay     │
-│  🔔 08:00 Thứ Năm  Nhắc "Sắp tới hạn chót" │ │ ☑ Gom tin                             │
+│ Thử xem: việc có hạn chót [Thứ Sáu ▾] lúc [08:00] │   ☑ Tin "Đã quá hạn" vẫn gửi ngay     │
+│  🔔 08:00 Thứ Năm  Nhắc "Sắp tới hạn chót" │ │ ☐ Gom tin                             │
 │  🔔 07:00 Thứ Sáu  Nhắc "Sắp tới hạn chót" │ └───────────────────────────────────────┘
-│     ☾ Đang giờ yên lặng, thông báo hiện lúc 07:30 Thứ Sáu
+│     ☾ Thiết bị: đang giờ yên lặng, hiện lúc 07:30 Thứ Sáu
 │  ⏱ 08:00 Thứ Sáu  Hạn chót: chưa xong thì báo "Đã quá hạn"
 └────────────────────────────────────────┘
 ```
@@ -55,9 +55,9 @@ Việc có hạn chót, khung thời gian, buổi đã đăng kí được ghi t
 
 ## Nhận tin gì, qua kênh nào
 
-Bảng loại tin × kênh, mỗi ô một ô tích. Chỉ tin **có mốc giờ** mới ghi lên Google Calendar được (tin không có mốc giờ ghi "—"). Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ "chưa kết nối" / "chưa bật".
+Bảng loại tin × kênh, mỗi ô một ô tích. Dòng giới thiệu: "Tích để nhận loại tin qua kênh đó; bỏ tích thì chỉ xem trong app. Ô "—": loại tin không gửi qua kênh này." Google Calendar chỉ ghi lịch của công việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí); loại tin khác thì ô Google Calendar ghi "—" (di chuột: "Loại tin này không gửi qua Google Calendar"). Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ "chưa kết nối" / "chưa bật".
 
-| Loại tin | Khi nào | Có mốc giờ | Mặc định Calendar · Thiết bị |
+| Loại tin | Khi nào | Ghi lên lịch | Mặc định Calendar · Thiết bị |
 |---|---|---|---|
 | Được giao việc | Có người giao việc cho bạn, hoặc thêm bạn làm người theo dõi | | — · ✓ |
 | Có việc chờ bạn duyệt | Thành viên thêm việc, AI đề xuất việc trong nhóm bạn có quyền duyệt | | — · ✓ |
@@ -65,9 +65,9 @@ Bảng loại tin × kênh, mỗi ô một ô tích. Chỉ tin **có mốc giờ
 | Người thực hiện báo xong | Việc bạn theo dõi: có người báo xong phần việc, chờ bạn xác nhận | | — · ✓ |
 | Sắp tới hạn chót | Việc bạn làm hoặc theo dõi sắp tới hạn | ✓ | ✓ · ✓ |
 | Đã quá hạn | Việc bạn làm hoặc theo dõi đã quá hạn mà chưa xong | | — · ✓ |
-| Việc có khung thời gian, buổi đã đăng kí | Ghi lên lịch đúng giờ bắt đầu, kết thúc | ✓ | ✓ · ✗ |
-| Hạn đăng kí sắp đóng | Việc tự đăng kí bạn chưa đăng kí | ✓ | ✗ · ✓ |
-| Tin mới trong nhóm | Bài đăng mới ở Tin tức của các nhóm bạn ở | | — · ✗ |
+| Việc có khung thời gian, buổi đã đăng kí | Ghi lên lịch đúng giờ bắt đầu, kết thúc | ✓ | ✓ · ✓ |
+| Hạn đăng kí sắp đóng | Việc tự đăng kí bạn chưa đăng kí | ✓ | ✓ · ✓ |
+| Tin mới trong nhóm | Bài đăng mới ở Tin tức của các nhóm bạn ở | | — · ✓ |
 
 ## Nhắc hạn chót
 
@@ -75,15 +75,15 @@ Khác bản mẫu: bản mẫu chỉ có ô chọn Nhắc trước (15 phút / 1
 
 | Mục | Luật | Mặc định |
 |---|---|---|
-| **Nhắc trước** | Các lần nhắc trước hạn chót của việc mình làm hoặc theo dõi (Sắp tới hạn chót), và trước hạn đăng kí của việc mình chưa đăng kí (Hạn đăng kí sắp đóng). Mỗi lần một thẻ, bấm × để bỏ (còn một lần thì không bỏ được); bấm **+ Thêm lần nhắc** (cuối hàng thẻ) mới hiện khung: Nhắc [số] [ngày / giờ / phút ▾] trước · **Thêm** · **Hủy** (Esc cũng hủy); thêm xong khung đóng lại. **1–3 lần**, mỗi lần từ **5 phút tới 7 ngày** trước, không trùng ("Chọn từ 5 phút tới 7 ngày trước." / "Đã có lần nhắc này."). Dùng cho thông báo trên thiết bị và sự kiện trên Google Calendar | 1 ngày trước, 1 giờ trước |
-| **Thử xem** | Chọn thứ, giờ của một hạn chót thử (mặc định thứ Sáu 08:00) → hiện từng lần nhắc rồi hạn chót ("chưa xong thì báo Đã quá hạn"). Lần nào rơi vào giờ yên lặng thì ghi thêm "Đang giờ yên lặng, thông báo hiện lúc …" theo khung Không làm phiền đang đặt | |
+| **Nhắc trước** | Các lần nhắc trước hạn chót của việc mình làm hoặc theo dõi (Sắp tới hạn chót), và trước hạn đăng kí của việc mình chưa đăng kí (Hạn đăng kí sắp đóng). Mỗi lần một thẻ, bấm × để bỏ (còn một lần thì không bỏ được); bấm **+ Thêm lần nhắc** (cuối hàng thẻ) mới hiện khung: Nhắc [số] [ngày / giờ / phút ▾] trước · **Thêm** · **Hủy** (Esc cũng hủy); thêm xong khung đóng lại. **1–3 lần**, mỗi lần từ **5 phút tới 7 ngày** trước, không trùng ("Chọn từ 5 phút tới 7 ngày trước." / "Đã có lần nhắc này."). Chỉ nhắc qua kênh đã tích ở bảng Nhận tin gì (thông báo trên thiết bị, sự kiện trên Google Calendar) | 1 ngày trước, 1 giờ trước |
+| **Thử xem** | Chọn thứ, giờ của một hạn chót thử (mặc định thứ Sáu 08:00) → hiện từng lần nhắc rồi hạn chót ("chưa xong thì báo Đã quá hạn"), theo thông báo trên thiết bị. Lần nào rơi vào giờ yên lặng thì ghi thêm "Thiết bị: đang giờ yên lặng, hiện lúc …" theo khung Không làm phiền đang đặt; loại tin đã tắt trên thiết bị (Sắp tới hạn chót, Đã quá hạn) thì ghi "Đã tắt trên thiết bị". Dòng cuối: "Máy chủ kiểm mỗi 10 phút nên tin có thể tới chậm vài phút." | |
 
 ## Không làm phiền
 
 | Mục | Luật | Mặc định |
 |---|---|---|
-| **Giờ yên lặng** | Trong khoảng này không đẩy thông báo lên thiết bị; tin được gom lại gửi khi hết giờ. Chọn Từ, Đến, **Cả ngày thứ Bảy, Chủ nhật** và **Tin "Đã quá hạn" vẫn gửi ngay** (khác bản mẫu: bản mẫu luôn gửi tin quá hạn) | Bật, 18:00–07:30, cả cuối tuần; tin quá hạn chờ như tin khác |
-| **Gom tin** | Nhiều tin trong 10 phút thì gửi một thông báo, VD "3 việc mới được giao cho bạn" | Bật |
+| **Giờ yên lặng** | Trong khoảng này không đẩy thông báo lên thiết bị; hết giờ, các tin đang chờ hiện chung một thông báo (bật hay tắt Gom tin cũng vậy). Không áp dụng cho Google Calendar (Google nhắc đúng giờ của sự kiện). Chọn Từ, Đến, **Cả ngày thứ Bảy, Chủ nhật** và **Tin "Đã quá hạn" vẫn gửi ngay** (khác bản mẫu: bản mẫu luôn gửi tin quá hạn) | Bật, 18:00–07:30, cả cuối tuần, tin quá hạn vẫn gửi ngay |
+| **Gom tin** | Nhiều tin tới liền nhau thì gộp thành một thông báo, VD "3 việc mới được giao cho bạn". Mỗi 10 phút nhiều nhất một thông báo. Tắt: mỗi tin một thông báo. Chỉ áp dụng cho thông báo trên thiết bị | Tắt |
 
 ## Gửi tin
 
