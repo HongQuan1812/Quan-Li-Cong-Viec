@@ -1,13 +1,14 @@
 /* Danh sách nguồn đọc thẳng từ database (cột theo SOURCE_LIST_QUERY_FIELDS của shared): Kho nguồn của một nhóm, Nguồn của tôi (mọi nhóm mình vào được Kho nguồn);
    gồm cả nguồn nhóm khác chia sẻ cho các nhóm đó.
    Tìm cả trong nội dung tóm tắt (sources() của bản mẫu tìm theo tên, nội dung, chủ thể, người tạo, tổ hợp).
-   Cột Tệp gốc lọc theo Mất tệp đã ghi ở FileObject (FilesService.checkMissing chạy trước khi hỏi danh sách). */
+   Cột Tệp gốc: nơi lưu (Tải lên / Google Drive), lọc theo Mất tệp đã ghi ở FileObject (FilesService.checkMissing chạy trước khi hỏi danh sách). */
 import {
   SOURCE_EXTRACT_LABEL,
   SOURCE_EXTRACT_STATUSES,
   SOURCE_LIST_DEFAULT_SORTING,
   SOURCE_MESSAGES,
   SOURCE_OWNER_OPTIONS,
+  SOURCE_STORE_DRIVE,
   SOURCE_STORE_OPTIONS,
   SOURCE_STORE_UPLOAD,
   SOURCE_TYPES,
@@ -21,13 +22,17 @@ import { personalTeamId } from '../teams/personal-team';
 /** Đuôi tệp gốc f của nguồn, in hoa (fileExtLabel của shared, trừ tệp không đuôi: NULL). */
 const extensionSql = Prisma.sql`upper(substring(f.name FROM '\\.([^.]+)$'))`;
 
+/** Nơi lưu tệp gốc f: 'drive' / 'upload'. */
+const storeSql = Prisma.sql`(CASE WHEN f."driveFileId" IS NOT NULL THEN ${SOURCE_STORE_DRIVE} ELSE ${SOURCE_STORE_UPLOAD} END)::text`;
+
 /**
- * Điều kiện lọc cột Tệp gốc: Tải lên (kể cả đã mất tệp), Mất tệp, Tệp đã sửa (mất tệp thì không tính đã sửa).
+ * Điều kiện lọc cột Tệp gốc: Tải lên, Google Drive (kể cả đã mất tệp), Mất tệp, Tệp đã sửa (mất tệp thì không tính đã sửa).
  * @param value  lựa chọn lọc (SOURCE_STORE_OPTIONS)
  * @returns      biểu thức SQL
  */
 function storeMatches(value: string): Prisma.Sql {
-  if (value === SOURCE_STORE_UPLOAD) return Prisma.sql`TRUE`;
+  if (value === SOURCE_STORE_UPLOAD) return Prisma.sql`f."driveFileId" IS NULL`;
+  if (value === SOURCE_STORE_DRIVE) return Prisma.sql`f."driveFileId" IS NOT NULL`;
   if (value === 'lost') return Prisma.sql`f."missingAt" IS NOT NULL`;
   if (value === 'edited') return Prisma.sql`(f."missingAt" IS NULL AND f."changedAt" IS NOT NULL)`;
   return Prisma.sql`FALSE`;
@@ -96,7 +101,14 @@ export function sourceListSource(teamIds: readonly string[], viewTeamId: string 
       order: sqlCase(Prisma.sql`s.type::text`, Object.fromEntries(SOURCE_TYPES.map((type, index) => [type, index]))),
     },
     { key: 'extension', type: 'text', value: extensionSql },
-    { key: 'store', type: 'select', value: Prisma.sql`${SOURCE_STORE_UPLOAD}::text`, label: Prisma.sql`${SOURCE_STORE_OPTIONS[0].label}::text`, hasValue: storeMatches, searchable: false },
+    {
+      key: 'store',
+      type: 'select',
+      value: storeSql,
+      label: sqlCase(storeSql, Object.fromEntries(SOURCE_STORE_OPTIONS.map((option) => [option.value, option.label]))),
+      hasValue: storeMatches,
+      searchable: false,
+    },
     { key: 'issuer', type: 'text', value: Prisma.sql`s.issuer` },
     { key: 'date', type: 'datetime', value: vietnamTimeSql(Prisma.sql`s.date`) },
     {

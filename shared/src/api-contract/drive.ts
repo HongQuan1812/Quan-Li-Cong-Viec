@@ -1,8 +1,10 @@
 /* HỢP ĐỒNG nhóm API Google Drive (docs 06, mục Tệp gốc từ Google Drive, Trang Tôi; docs 10, mục Bảo mật): tài khoản Drive đã kết nối của mình,
    kết nối thêm tài khoản, ngắt kết nối. Chép từ nơi lưu Google Drive ở trang Sao lưu của Cổng xử lí đơn.
    Mỗi người kết nối được nhiều tài khoản Google, không cần trùng email đăng nhập; máy chủ ghi theo mã tài khoản Google (sub), giữ refresh token đã mã hóa,
-   giao diện chỉ thấy email. Chưa có ở đây: chọn tệp, đọc tệp (7b), đếm nguồn, Ngừng chia sẻ (7d). */
+   giao diện chỉ thấy email. Chọn tệp: Google Picker (bản giả: danh sách tệp Drive mẫu); tệp đã chọn gửi kèm nguồn (DriveFileChoice),
+   máy chủ kiểm bằng token của chính người gửi, đọc tệp qua máy chủ (files.ts). Chưa có ở đây: đếm nguồn, Ngừng chia sẻ (7d). */
 import { z } from 'zod';
+import { DRIVE_EXPORT_MAX_MB } from '../business-rules/drive';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -17,7 +19,28 @@ export const DRIVE_ENDPOINTS = {
   callback: '/drive/callback',
   /** DELETE → 204: ngắt kết nối một tài khoản của mình (bản thật: thu hồi token ở Google rồi xóa); không phải của mình: 404 */
   account: '/drive/accounts/:accountId',
+  /** GET → DrivePickerResponse: mở Google Picker cho một tài khoản của mình: access token ngắn hạn (drive.file), API key, appId;
+      tài khoản bản giả: danh sách tệp Drive mẫu. Không phải của mình: 404 · chưa có GOOGLE_PICKER_API_KEY: 503 · Google từ chối cấp token: 409 */
+  picker: '/drive/accounts/:accountId/picker',
+  /** GET → nội dung tệp (không phải JSON): xem trước tệp vừa chọn trên Drive ở form (chưa lưu), đọc bằng token của chính mình.
+      Docs, Sheets, Slides: bản export. Không đọc được: 404 */
+  file: '/drive/accounts/:accountId/files/:driveFileId',
 } as const;
+
+/**
+ * Đường dẫn API mở Picker của một tài khoản.
+ * @param accountId  id tài khoản Drive
+ * @returns          vd '/drive/accounts/da-1/picker'
+ */
+export const drivePickerPath = (accountId: string) => DRIVE_ENDPOINTS.picker.replace(':accountId', encodeURIComponent(accountId));
+
+/**
+ * Đường dẫn API nội dung một tệp vừa chọn trên Drive (xem trước ở form).
+ * @param choice  tài khoản, id tệp trên Drive
+ * @returns       vd '/drive/accounts/da-1/files/1AbC'
+ */
+export const driveFilePath = (choice: DriveFileChoice) =>
+  DRIVE_ENDPOINTS.file.replace(':accountId', encodeURIComponent(choice.accountId)).replace(':driveFileId', encodeURIComponent(choice.fileId));
 
 /**
  * Đường dẫn API của một tài khoản Drive đã kết nối.
@@ -89,6 +112,50 @@ export const DriveConnectMessageSchema = z.discriminatedUnion('ok', [
 ]);
 export type DriveConnectMessage = z.infer<typeof DriveConnectMessageSchema>;
 
+/** Tệp chọn trên Drive, gửi kèm nguồn / tổ hợp: tài khoản của chính người gửi, id tệp. Tên, cỡ, lần sửa, đường dẫn máy chủ lấy từ Google. */
+export const DriveFileChoiceSchema = z.object({ accountId: z.string().min(1).max(100), fileId: z.string().min(1).max(200) });
+export type DriveFileChoice = z.infer<typeof DriveFileChoiceSchema>;
+
+/* JUST FOR DEMO: START · bản giả dev-google-drive: Picker giả lập liệt kê tệp Drive mẫu (gd1–gd8 của bản mẫu). Bản thật: Google Picker */
+/** Một tệp Drive mẫu ở Picker giả lập. */
+export const DemoDriveFileSchema = z.object({
+  id: z.string(),
+  /** tên như khi xem trong app */
+  name: z.string(),
+  size: z.number().int().min(0),
+  /** thư mục, vd 'My Drive › Phòng Đào tạo' */
+  folder: z.string(),
+  /** lần sửa cuối trên Drive, giờ Việt Nam */
+  modifiedAt: z.string(),
+});
+export type DemoDriveFile = z.infer<typeof DemoDriveFileSchema>;
+/* JUST FOR DEMO: END */
+
+/** Trả về từ GET /drive/accounts/:accountId/picker: mở Google Picker, hoặc Picker giả lập (tài khoản bản giả). */
+export const DrivePickerResponseSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('google'), accessToken: z.string(), apiKey: z.string(), appId: z.string() }),
+  /* JUST FOR DEMO: START · tài khoản bản giả: tệp Drive mẫu. Bản thật: chỉ 'google' */
+  z.object({ kind: z.literal('demo'), files: z.array(DemoDriveFileSchema) }),
+  /* JUST FOR DEMO: END */
+]);
+export type DrivePickerResponse = z.infer<typeof DrivePickerResponseSchema>;
+
+/** Vì sao không đọc được tệp Drive (Mất tệp): tệp đã xóa / bỏ vào thùng rác, người chọn tệp đã ngắt kết nối tài khoản,
+    Google thu hồi quyền / token hết hạn, người chọn tệp ngừng chia sẻ với nhóm (7d). */
+export const DRIVE_LOST_REASONS = ['deleted', 'disconnected', 'revoked', 'stopped'] as const;
+export type DriveLostReason = (typeof DRIVE_LOST_REASONS)[number];
+
+/** Phần Drive của một tệp (SourceFileSchema): tài khoản, đường dẫn Mở trên Drive (tệp đã xóa trên Drive: null), lí do mất tệp. */
+export const SourceFileDriveSchema = z.object({
+  /** email tài khoản Google của người chọn tệp */
+  email: z.string(),
+  /** webViewLink lấy từ Google (chỉ drive.google.com, docs.google.com); tệp đã xóa trên Drive: null */
+  url: z.string().nullable(),
+  /** mất tệp: lí do; đọc được: null */
+  lostReason: z.enum(DRIVE_LOST_REASONS).nullable(),
+});
+export type SourceFileDrive = z.infer<typeof SourceFileDriveSchema>;
+
 /* ---------- Câu thông báo ---------- */
 
 export const DRIVE_MESSAGES = {
@@ -108,6 +175,33 @@ export const DRIVE_MESSAGES = {
   popupBlocked: 'Trình duyệt đã chặn cửa sổ đăng nhập Google. Cho phép cửa sổ bật lên rồi thử lại.',
   /** Đóng popup trước khi xong */
   popupClosed: 'Chưa kết nối: cửa sổ Google đã đóng.',
+  /** Mở Picker khi máy chủ chưa có GOOGLE_PICKER_API_KEY (503) */
+  pickerUnavailable: 'Ứng dụng chưa bật chọn tệp trên Google Drive. Hãy báo quản trị viên.',
+  /** Mở Picker khi Google từ chối cấp token (409): tài khoản đã thu hồi quyền / hết hạn */
+  accountRevoked: (email: string) => `Google Drive ${email} đã thu hồi quyền hoặc hết hạn. Ngắt kết nối ở trang Tôi rồi thêm lại tài khoản.`,
+  /** Không tải được thư viện Google Picker */
+  pickerLoadFailed: 'Không mở được Google Picker, thử lại.',
+  /** Lưu nguồn với tệp Drive mình không đọc được (422): tài khoản không phải của mình, chưa chọn tệp bằng Picker, tệp đã xóa */
+  fileUnreadable: 'Không đọc được tệp đã chọn trên Google Drive, chọn lại tệp.',
+  /** Google Docs, Sheets, Slides quá cỡ export (422) */
+  exportTooBig: (name: string) => `Google chỉ cho xuất tệp tối đa ${DRIVE_EXPORT_MAX_MB} MB, ${name} lớn hơn.`,
+  /** Google không trả lời / lỗi (502) */
+  googleFailed: 'Google Drive đang không trả lời, thử lại sau.',
+  /** Dưới khung Google Drive của form (như bản mẫu) */
+  paneHint: 'Tệp vẫn nằm trên Drive của bạn, không tải lên máy chủ. Ứng dụng chỉ đọc tệp bạn chọn.',
+  /** Nhãn Drive ở dòng tệp: di chuột */
+  storedOn: (email: string) => `Trên Google Drive của ${email}. Không lưu ở máy chủ.`,
+  /** Nút Mở trên Drive: di chuột */
+  openOn: (email: string) => `Mở trên Google Drive (Drive của ${email}). Cần quyền xem tệp trên Drive.`,
+  /** Nhãn Mất tệp của tệp Drive: di chuột */
+  lost: {
+    deleted: 'Không đọc được tệp trên Google Drive: tệp đã bị xóa hoặc bỏ vào thùng rác.',
+    disconnected: 'Không đọc được tệp trên Google Drive: người thêm đã ngắt kết nối tài khoản Drive này.',
+    revoked: 'Không đọc được tệp trên Google Drive: tài khoản Google đã thu hồi quyền hoặc hết hạn.',
+    stopped: 'Không đọc được tệp trên Google Drive: người thêm đã ngừng chia sẻ với nhóm.',
+  } satisfies Record<DriveLostReason, string>,
+  /** Nhãn Tệp đã sửa của tệp Drive: di chuột */
+  edited: (at: string) => `Tệp đã sửa trên Google Drive lúc ${at}, sau khi thêm. Đoạn trích có thể lệch.`,
   /** Lỗi khi kết nối (tin từ trang callback trong popup) */
   connectError: {
     denied: 'Bạn chưa cho phép ứng dụng đọc Google Drive.',

@@ -27,6 +27,7 @@ import { useCreateGroupFromForm } from '../source-groups/useSourceGroupActions';
 import { useUndoable } from '../undo/UndoProvider';
 import { taskKey } from './taskKey';
 import { saveTaskSources, taskCiteInputsOf, type TaskSourceDraft } from './taskSourceDraft';
+import { createSourceInputOf } from '../sources/newSourceFile';
 
 /**
  * Tên hộp chờ từ câu báo xong (như change() của bản mẫu): bỏ chữ "Đã" đầu câu.
@@ -136,7 +137,7 @@ export function useTaskActions() {
     scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest, sourceDraft: TaskSourceDraft | null) =>
       schedule(task, TASK_MESSAGES.saved, async () => {
         // Nguồn mới lưu trước; sửa việc xong thì lưu đoạn trích nháp (chỉ đoạn của nguồn việc gắn)
-        const saved = sourceDraft && (await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(newSource), createGroup: createGroup.create }));
+        const saved = sourceDraft && (await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(createSourceInputOf(newSource)), createGroup: createGroup.create }));
         const edited = await editTask.mutateAsync({ taskId: task.id, taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null, groupId: saved?.groupId ?? null } });
         const cites = sourceDraft && saved && taskCiteInputsOf(sourceDraft, saved);
         if (cites) await saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } });

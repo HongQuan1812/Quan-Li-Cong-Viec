@@ -1,0 +1,273 @@
+/* Test tệp gốc từ Google Drive (7b): Picker (bản giả: tệp Drive mẫu; bản thật: token cho Google Picker), thêm / sửa nguồn với tệp Drive,
+   đọc tệp qua máy chủ (export Google Docs), Mất tệp / Tệp đã sửa của Drive, cột Tệp gốc, thẻ Dung lượng, Bảo mật (docs 10, điểm 1, 4).
+   Cần database đã migrate và seed (sd1: tệp đã sửa trên Drive, sd2: tệp đã xóa khỏi Drive). Tài khoản, nguồn tạo trong test xóa khi xong. */
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import {
+  DRIVE_MESSAGES,
+  DrivePickerResponseSchema,
+  EMPTY_RICH_TEXT_DOC,
+  SOURCE_FORM_PARTS,
+  SourceDetailSchema,
+  SourcePageResponseSchema,
+  SourceStorageResponseSchema,
+  driveFilePath,
+  drivePickerPath,
+  fileContentPath,
+  listQueryParams,
+  sourcePath,
+  teamSourcesPath,
+  teamSourcesStoragePath,
+  type CreateSourceRequest,
+  type DriveFileChoice,
+} from '@qlcv/shared';
+import { PrismaService } from '../src/common/prisma.service';
+import { encryptToken } from '../src/drive/drive-token';
+import { personalTeamId } from '../src/teams/personal-team';
+import { FilesService } from '../src/files/files.service';
+import { createTestApp } from './create-test-app';
+import { TEST_GOOGLE_CLIENT_ID, TEST_GOOGLE_CLIENT_SECRET, useRealGoogle } from './google-test-helpers';
+import { createTestUser, deleteTestUsers, loginAs } from './test-users';
+
+/** Email của các tài khoản test (xóa khi xong). */
+const TEST_EMAIL_PREFIX = 'thu-drive-tep-';
+
+/** Các ô của một nguồn thêm vào nhóm cá nhân, tệp từ Drive. */
+const sourceInputOf = (drive: DriveFileChoice | null): CreateSourceRequest => ({
+  teamId: null,
+  sharedTeamIds: [],
+  title: 'Nguồn thử Drive',
+  issuer: 'Phòng Đào tạo',
+  date: '2026-12-05T09:00',
+  summary: EMPTY_RICH_TEXT_DOC,
+  transcript: '',
+  drive,
+});
+
+/**
+ * Gửi form thêm / sửa nguồn (multipart, không kèm tệp tải lên trừ khi có upload).
+ * @param app     ứng dụng
+ * @param cookie  cookie người gửi
+ * @param method  post / put
+ * @param path    '/sources' hoặc đường dẫn một nguồn
+ * @param body    các ô
+ * @param upload  tệp tải lên [tên, nội dung]; không gửi: null
+ * @returns       request Supertest
+ */
+function sendSource(app: INestApplication, cookie: string, method: 'post' | 'put', path: string, body: object, upload: [string, string] | null = null) {
+  const sending = request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie).field(SOURCE_FORM_PARTS.source, JSON.stringify(body));
+  return upload ? sending.attach(SOURCE_FORM_PARTS.file, Buffer.from(upload[1]), upload[0]) : sending;
+}
+
+/**
+ * Một người thử đã kết nối một tài khoản Drive bản giả.
+ * @param app  ứng dụng
+ * @returns    cookie, id người dùng, id tài khoản
+ */
+async function userWithDrive(app: INestApplication) {
+  const user = await createTestUser(app, TEST_EMAIL_PREFIX);
+  const connected = await request(app.getHttpServer()).post('/api/drive/connect').set('Cookie', user.cookie).send({ email: 'thu.drive@gmail.com' }).expect(200);
+  return { ...user, accountId: connected.body.account.id as string };
+}
+
+describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
+  let app: INestApplication;
+  const call = (cookie: string, path: string) => request(app.getHttpServer()).get(`/api${path}`).set('Cookie', cookie);
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await deleteTestUsers(app, TEST_EMAIL_PREFIX);
+    await app.get(FilesService).removeUnused();
+    await app.close();
+  });
+
+  it('dữ liệu mẫu: sd1 tệp Drive đã sửa, sd2 tệp đã xóa khỏi Drive (Mất tệp, không có Mở trên Drive)', async () => {
+    const viewer = await loginAs(app, 'u4');
+    const page = SourcePageResponseSchema.parse(
+      (await call(viewer, `${teamSourcesPath('t1')}?${new URLSearchParams(listQueryParams({ page: 1, pageSize: 50, search: '', sort: [], filters: { join: 'and', children: [{ fieldKey: 'store', operator: 'equals', value: 'drive', from: '', to: '' }] } }))}`).expect(200)).body,
+    );
+    const byId = new Map(page.sources.map((source) => [source.id, source.file]));
+    expect([...byId.keys()].sort()).toEqual(['sd1', 'sd2']);
+    expect(byId.get('sd1')).toMatchObject({ missing: false, changedAt: '2026-12-04T16:10', drive: { email: 'leminhanh@gmail.com', url: 'https://drive.google.com/file/d/gd6/view', lostReason: null } });
+    expect(byId.get('sd2')).toMatchObject({ missing: true, changedAt: null, drive: { email: 'nguyenvankhoa@gmail.com', url: null, lostReason: 'deleted' } });
+
+    // Đọc tệp qua máy chủ; tệp đã xóa: 404 kèm lí do
+    const content = await call(viewer, fileContentPath('dg6')).expect(200);
+    expect(content.headers['content-type']).toBe('application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    expect((await call(viewer, fileContentPath('dg8')).expect(404)).body.message).toBe(DRIVE_MESSAGES.lost.deleted);
+
+    // Thẻ Dung lượng: phần Google Drive chỉ tính tệp còn đọc được, không vào loại; tổng gồm cả Drive
+    const storage = SourceStorageResponseSchema.parse((await call(viewer, teamSourcesStoragePath('t1')).expect(200)).body);
+    expect(storage.drive.files).toBe(1);
+    expect(storage.totalSize).toBe(storage.size + storage.drive.size);
+  });
+
+  it('Picker giả lập: tệp Drive mẫu trừ tệp đã xóa; tài khoản của người khác: 404', async () => {
+    const owner = await userWithDrive(app);
+    const picker = DrivePickerResponseSchema.parse((await call(owner.cookie, drivePickerPath(owner.accountId)).expect(200)).body);
+    expect(picker.kind === 'demo' && picker.files.map((file) => file.id)).toEqual(['gd1', 'gd2', 'gd3', 'gd4', 'gd5', 'gd6', 'gd7']);
+    const other = await createTestUser(app, TEST_EMAIL_PREFIX);
+    expect((await call(other.cookie, drivePickerPath(owner.accountId)).expect(404)).body.message).toBe(DRIVE_MESSAGES.accountNotFound);
+  });
+
+  it('thêm nguồn với tệp Drive: tên, cỡ lấy từ Drive; xem trước tệp vừa chọn; chỉ tài khoản của mình (Bảo mật điểm 1)', async () => {
+    const owner = await userWithDrive(app);
+    const choice = { accountId: owner.accountId, fileId: 'gd1' };
+
+    // Xem trước ở form: chính mình đọc được, người khác 404
+    expect((await call(owner.cookie, driveFilePath(choice)).expect(200)).headers['content-type']).toBe('application/pdf');
+    const other = await createTestUser(app, TEST_EMAIL_PREFIX);
+    await call(other.cookie, driveFilePath(choice)).expect(404);
+
+    // Người khác mượn tài khoản Drive: 422; tệp đã xóa khỏi Drive: 422; gửi cả tệp tải lên lẫn tệp Drive: 422
+    expect((await sendSource(app, other.cookie, 'post', '/sources', sourceInputOf(choice)).expect(422)).body.message).toBe(DRIVE_MESSAGES.fileUnreadable);
+    expect((await sendSource(app, owner.cookie, 'post', '/sources', sourceInputOf({ ...choice, fileId: 'gd8' })).expect(422)).body.message).toBe(DRIVE_MESSAGES.fileUnreadable);
+    await sendSource(app, owner.cookie, 'post', '/sources', sourceInputOf(choice), ['a.pdf', 'x']).expect(422);
+
+    const created = SourceDetailSchema.parse((await sendSource(app, owner.cookie, 'post', '/sources', sourceInputOf(choice)).expect(201)).body);
+    expect(created.file).toMatchObject({ name: 'Kết luận giao ban tuần 48.pdf', missing: false, changedAt: null, drive: { email: 'thu.drive@gmail.com', lostReason: null } });
+    expect(created.file.size).toBeGreaterThan(0);
+    expect(created.type).toBe('text');
+    expect((await call(owner.cookie, fileContentPath(created.file.id)).expect(200)).headers['content-type']).toBe('application/pdf');
+
+    // Sửa không gửi tệp: giữ tệp Drive cũ; chọn tệp Drive khác: thay tệp, loại theo tệp mới
+    const kept = SourceDetailSchema.parse((await sendSource(app, owner.cookie, 'put', sourcePath(created.id), { ...sourceInputOf(null), title: 'Nguồn thử Drive đã sửa' }).expect(200)).body);
+    expect(kept.file.id).toBe(created.file.id);
+    const replaced = SourceDetailSchema.parse((await sendSource(app, owner.cookie, 'put', sourcePath(created.id), sourceInputOf({ ...choice, fileId: 'gd3' })).expect(200)).body);
+    expect([replaced.type, replaced.file.name]).toEqual(['audio', 'Ghi âm họp phòng 27-11.m4a']);
+    expect(await app.get(PrismaService).fileObject.count({ where: { id: created.file.id } })).toBe(0);
+  });
+
+  it('ngắt kết nối: tệp thành Mất tệp (ngắt kết nối); kết nối lại: đọc được', async () => {
+    const owner = await userWithDrive(app);
+    const created = SourceDetailSchema.parse((await sendSource(app, owner.cookie, 'post', '/sources', sourceInputOf({ accountId: owner.accountId, fileId: 'gd5' })).expect(201)).body);
+    await request(app.getHttpServer()).delete(`/api/drive/accounts/${owner.accountId}`).set('Cookie', owner.cookie).expect(204);
+
+    const mine = (cookie: string) => call(cookie, `/sources/mine?${new URLSearchParams(listQueryParams({ page: 1, pageSize: 50, search: '', sort: [], filters: { join: 'and', children: [] } }))}`);
+    const lost = SourcePageResponseSchema.parse((await mine(owner.cookie).expect(200)).body).sources.find((source) => source.id === created.id)!;
+    expect(lost.file).toMatchObject({ missing: true, drive: { lostReason: 'disconnected' } });
+    expect((await call(owner.cookie, fileContentPath(created.file.id)).expect(404)).body.message).toBe(DRIVE_MESSAGES.lost.disconnected);
+
+    await request(app.getHttpServer()).post('/api/drive/connect').set('Cookie', owner.cookie).send({ email: 'thu.drive@gmail.com' }).expect(200);
+    const back = SourcePageResponseSchema.parse((await mine(owner.cookie).expect(200)).body).sources.find((source) => source.id === created.id)!;
+    expect(back.file).toMatchObject({ missing: false, drive: { lostReason: null } });
+  });
+});
+
+describe('Tệp Drive của nguồn, bản thật (giả lập phản hồi của Google)', () => {
+  let app: INestApplication;
+  let restoreEnv: () => void;
+  const originalPickerKey = process.env['GOOGLE_PICKER_API_KEY'];
+
+  beforeAll(async () => {
+    restoreEnv = useRealGoogle(TEST_GOOGLE_CLIENT_ID, TEST_GOOGLE_CLIENT_SECRET, 'dev-google-drive');
+    process.env['GOOGLE_PICKER_API_KEY'] = 'khoa-picker-thu';
+    app = await createTestApp();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  afterAll(async () => {
+    await deleteTestUsers(app, TEST_EMAIL_PREFIX);
+    await app.get(FilesService).removeUnused();
+    await app.close();
+    restoreEnv();
+    if (originalPickerKey === undefined) delete process.env['GOOGLE_PICKER_API_KEY'];
+    else process.env['GOOGLE_PICKER_API_KEY'] = originalPickerKey;
+  });
+
+  /**
+   * Một người thử đã kết nối tài khoản Google thật (refresh token mã hóa).
+   * @returns  cookie, id tài khoản
+   */
+  async function userWithGoogle() {
+    const user = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const account = await app.get(PrismaService).driveAccount.create({
+      data: {
+        id: `da-thu-${user.userId}`,
+        userId: user.userId,
+        googleSub: 'sub-thu',
+        email: 'that@gmail.com',
+        encryptedRefreshToken: encryptToken('refresh-thu', TEST_GOOGLE_CLIENT_SECRET),
+      },
+    });
+    return { ...user, accountId: account.id };
+  }
+
+  /**
+   * Giả lập Google: cấp token, thông tin tệp, nội dung (export).
+   * @param file  thông tin tệp Drive trả về
+   * @returns     spy của fetch
+   */
+  function mockGoogle(file: object) {
+    return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.startsWith('https://oauth2.googleapis.com/token')) return Response.json({ access_token: 'access-thu', expires_in: 3600 });
+      if (url.includes('/export?')) return new Response('%PDF-1.4 thu', { status: 200 });
+      if (url.includes('?alt=media')) return new Response('noi-dung', { status: 200 });
+      return Response.json(file);
+    });
+  }
+
+  it('Picker: access token ngắn hạn, API key, appId là phần đầu client id', async () => {
+    const owner = await userWithGoogle();
+    mockGoogle({});
+    const picker = await request(app.getHttpServer()).get(`/api${drivePickerPath(owner.accountId)}`).set('Cookie', owner.cookie).expect(200);
+    expect(picker.body).toEqual({ kind: 'google', accessToken: 'access-thu', apiKey: 'khoa-picker-thu', appId: 'test' });
+  });
+
+  it('Google Docs: tên thêm .pdf, đọc bằng export; đường dẫn lạ không nhận (Bảo mật điểm 4); Google thu hồi quyền: Mất tệp', async () => {
+    const owner = await userWithGoogle();
+    const fetchSpy = mockGoogle({ id: 'doc1', name: 'Kế hoạch', mimeType: 'application/vnd.google-apps.document', modifiedTime: '2026-12-05T02:00:00Z', webViewLink: 'https://evil.example.com/x' });
+    const created = SourceDetailSchema.parse(
+      (await sendSource(app, owner.cookie, 'post', '/sources', sourceInputOf({ accountId: owner.accountId, fileId: 'doc1' })).expect(201)).body,
+    );
+    expect(created.file).toMatchObject({ name: 'Kế hoạch.pdf', size: 0, drive: { email: 'that@gmail.com', url: null } });
+
+    const content = await request(app.getHttpServer()).get(`/api${fileContentPath(created.file.id)}`).set('Cookie', owner.cookie).expect(200);
+    expect(content.headers['content-type']).toBe('application/pdf');
+    expect(fetchSpy.mock.calls.some(([input]) => String(input).includes('/files/doc1/export?mimeType=application%2Fpdf'))).toBe(true);
+
+    // Sửa trên Drive sau khi chọn: Tệp đã sửa
+    vi.restoreAllMocks();
+    mockGoogle({ id: 'doc1', name: 'Kế hoạch', mimeType: 'application/vnd.google-apps.document', modifiedTime: '2026-12-06T03:00:00Z', webViewLink: 'https://docs.google.com/document/d/doc1/edit' });
+    const edited = SourceDetailSchema.parse((await request(app.getHttpServer()).get(`/api${sourcePath(created.id)}`).set('Cookie', owner.cookie).expect(200)).body);
+    expect(edited.file).toMatchObject({ changedAt: '2026-12-06T10:00', drive: { url: 'https://docs.google.com/document/d/doc1/edit' } });
+
+  });
+
+  it('Google từ chối refresh token: tệp thành Mất tệp (thu hồi quyền), Picker báo 409', async () => {
+    const owner = await userWithGoogle();
+    const prisma = app.get(PrismaService);
+    const sourceId = `thu-thu-hoi-${owner.userId}`;
+    await prisma.source.create({
+      data: {
+        id: sourceId,
+        team: { connect: { id: personalTeamId(owner.userId) } },
+        title: 'Nguồn thử thu hồi',
+        type: 'text',
+        issuer: 'Phòng Đào tạo',
+        date: new Date(),
+        summary: { type: 'doc' },
+        createdBy: { connect: { id: owner.userId } },
+        file: {
+          create: { id: `tep-${sourceId}`, name: 'a.pdf', sizeBytes: 1, driveFileId: 'x1', driveUserId: owner.userId, driveGoogleSub: 'sub-thu', driveEmail: 'that@gmail.com', driveMimeType: 'application/pdf', driveModifiedAt: new Date() },
+        },
+      },
+    });
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"error":"invalid_grant"}', { status: 400 }));
+    const read = await request(app.getHttpServer()).get(`/api${fileContentPath(`tep-${sourceId}`)}`).set('Cookie', owner.cookie).expect(404);
+    expect(read.body.message).toBe(DRIVE_MESSAGES.lost.revoked);
+    const detail = SourceDetailSchema.parse((await request(app.getHttpServer()).get(`/api${sourcePath(sourceId)}`).set('Cookie', owner.cookie).expect(200)).body);
+    expect(detail.file).toMatchObject({ missing: true, drive: { lostReason: 'revoked' } });
+    expect((await request(app.getHttpServer()).get(`/api${drivePickerPath(owner.accountId)}`).set('Cookie', owner.cookie).expect(409)).body.message).toBe(
+      DRIVE_MESSAGES.accountRevoked('that@gmail.com'),
+    );
+  });
+});

@@ -1,9 +1,10 @@
 /* HỢP ĐỒNG nhóm API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm (kèm thẻ Dung lượng nguồn), trang nguồn, thêm, sửa, chia sẻ nguồn, chủ thể ban hành gợi ý; tệp gốc.
    Chia sẻ: nhóm được chia sẻ xem, gắn vào việc, trích được; không sửa, xóa, chia sẻ tiếp được. Tên nhóm riêng tư mình không ở không trả về.
-   Thêm / sửa nguồn gửi multipart/form-data: trường 'source' là JSON (CreateSourceRequest / EditSourceRequest), trường 'file' là tệp gốc (sửa: không gửi thì giữ tệp cũ).
+   Thêm / sửa nguồn gửi multipart/form-data: trường 'source' là JSON (CreateSourceRequest / EditSourceRequest), trường 'file' là tệp gốc từ máy;
+   tệp từ Google Drive gửi ở source.drive (không kèm 'file'). Sửa: không gửi tệp nào thì giữ tệp cũ (kể cả tài khoản Drive cũ).
    Trạng thái trích việc, số việc, Lịch sử chỉ tính việc mình xem được (docs 03). Ô Nguồn của form việc lấy danh sách nguồn chọn được ở pick.
    Tổ hợp: source-groups.ts (thẻ Dung lượng nguồn ở đây có phần Tổ hợp; trang nguồn có mục Tổ hợp, Lịch sử có Đưa vào tổ hợp).
-   Chưa có ở đây: xóa (6h), tệp Google Drive (bước 7). */
+   Thẻ Dung lượng nguồn: các loại chỉ tính tệp tải lên, tệp trên Drive gom vào phần Google Drive. */
 import { z } from 'zod';
 import { RichTextDocSchema } from '../aux-schema/rich-text';
 import { SOURCE_EXTRACT_LABEL, SOURCE_EXTRACT_STATUSES, SOURCE_TYPES, SOURCE_TYPE_LABEL, type SourceType } from '../aux-schema/sources';
@@ -13,6 +14,7 @@ import type { TableField } from '../business-rules/lists--query';
 import { SOURCE_FILE_HINT, SOURCE_FILE_MAX_MB, fileExtension, sourceTypeOf } from '../business-rules/sources';
 import { TRANSCRIPT_MAX_LENGTH } from '../business-rules/sources--transcript';
 import { ListPageMetaSchema, PersonSchema } from './common';
+import { DriveFileChoiceSchema } from './drive';
 import { SourceFileSchema } from './files';
 import { TaskTeamSchema, isVietnamTime } from './tasks';
 
@@ -154,12 +156,18 @@ export type SourcePageResponse = z.infer<typeof SourcePageResponseSchema>;
 /** Dung lượng một loại nguồn: số nguồn, dung lượng (byte). */
 const StorageTypeSchema = z.object({ sources: z.number().int().min(0), size: z.number().int().min(0) });
 
-/** Trả về từ GET thẻ Dung lượng nguồn (sourceStorageOf của shared): theo loại, phần Tổ hợp (tệp riêng), tổng tải lên, số nguồn, số tổ hợp, số tệp, số tệp mất. */
+/** Trả về từ GET thẻ Dung lượng nguồn (sourceStorageOf của shared): theo loại, phần Tổ hợp (tệp riêng), phần Google Drive, tổng tải lên, tổng gồm Drive,
+    số nguồn, số tổ hợp, số tệp, số tệp mất. Các loại, phần Tổ hợp chỉ tính tệp tải lên. */
 export const SourceStorageResponseSchema = z.object({
   types: z.object(Object.fromEntries(SOURCE_TYPES.map((type) => [type, StorageTypeSchema])) as Record<SourceType, typeof StorageTypeSchema>),
   /** phần Tổ hợp: số tệp riêng, dung lượng (tệp của nguồn trong tổ hợp đã tính ở loại của nguồn đó) */
   groupFiles: z.object({ files: z.number().int().min(0), size: z.number().int().min(0) }),
+  /** phần Google Drive: tệp trên Drive còn đọc được (tệp gốc, tệp riêng), cỡ theo Drive */
+  drive: z.object({ files: z.number().int().min(0), size: z.number().int().min(0) }),
+  /** dung lượng tải lên (chiếm máy chủ) */
   size: z.number().int().min(0),
+  /** tổng, gồm cả Google Drive */
+  totalSize: z.number().int().min(0),
   sourceCount: z.number().int().min(0),
   groupCount: z.number().int().min(0),
   fileCount: z.number().int().min(0),
@@ -203,6 +211,8 @@ const sourceFields = {
   summary: RichTextDocSchema,
   /** transcript của ghi âm (ô Transcript); '' = không có. Tệp gốc không phải ghi âm thì máy chủ bỏ qua */
   transcript: z.string().max(TRANSCRIPT_MAX_LENGTH).default(''),
+  /** tệp gốc chọn trên Google Drive (thay tệp); tệp từ máy hoặc giữ tệp cũ: null */
+  drive: DriveFileChoiceSchema.nullable().default(null),
 };
 
 /** Trường 'source' của POST /sources. teamId: nhóm ở Thuộc nhóm; null = nhóm cá nhân. Không đổi được sau khi thêm.
@@ -269,15 +279,24 @@ export const SOURCE_LIST_QUERY_FIELDS = [
   { key: 'group', type: 'text' },
 ] as const;
 
-/** Cột Tệp gốc: nơi lưu (giá trị của ô, sắp xếp theo đây). Google Drive: bước 7. */
+/** Cột Tệp gốc: nơi lưu (giá trị của ô, sắp xếp theo đây). */
 export const SOURCE_STORE_UPLOAD = 'upload';
+export const SOURCE_STORE_DRIVE = 'drive';
 
-/** Lựa chọn lọc cột Tệp gốc: Tải lên (kể cả nguồn đã mất tệp), Mất tệp, Tệp đã sửa (docs 06). Google Drive: bước 7. */
+/** Lựa chọn lọc cột Tệp gốc: Tải lên, Google Drive (cả hai tính nguồn đã mất tệp theo cách lưu), Mất tệp, Tệp đã sửa (docs 06). */
 export const SOURCE_STORE_OPTIONS = [
   { value: SOURCE_STORE_UPLOAD, label: 'Tải lên' },
+  { value: SOURCE_STORE_DRIVE, label: 'Google Drive' },
   { value: 'lost', label: 'Mất tệp' },
   { value: 'edited', label: 'Tệp đã sửa' },
 ] as const;
+
+/**
+ * Nơi lưu tệp gốc của một nguồn (ô Tệp gốc).
+ * @param source  nguồn
+ * @returns       lựa chọn Tải lên / Google Drive
+ */
+export const storeOptionOf = (source: Pick<SourceSummary, 'file'>) => SOURCE_STORE_OPTIONS[source.file.drive ? 1 : 0];
 
 /** Lựa chọn lọc Thuộc ở Kho nguồn (bản mẫu): nguồn của nhóm, nguồn nhóm khác chia sẻ. */
 export const SOURCE_OWNER_OPTIONS = [
@@ -310,8 +329,8 @@ export function sourceListFields(viewTeamId: string | null): TableField<SourceSu
       key: 'store',
       label: 'Tệp gốc',
       type: 'select',
-      getValue: () => SOURCE_STORE_UPLOAD,
-      getLabel: () => SOURCE_STORE_OPTIONS[0].label,
+      getValue: (source) => storeOptionOf(source).value,
+      getLabel: (source) => storeOptionOf(source).label,
       options: SOURCE_STORE_OPTIONS,
     },
     { key: 'issuer', label: 'Chủ thể ban hành', type: 'text', getValue: (source) => source.issuer },

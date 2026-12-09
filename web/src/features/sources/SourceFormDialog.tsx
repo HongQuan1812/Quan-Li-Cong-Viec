@@ -1,11 +1,13 @@
 /* Hộp Thêm nguồn / Sửa nguồn (openSrcForm của bản mẫu, docs 06 mục Thêm, sửa nguồn).
    Thông tin nguồn: Tên nguồn, Thuộc nhóm (chỉ khi thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn),
    Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có) ·
-   Tệp gốc: mỗi nguồn một tệp, từ máy (kéo thả, chọn tệp), bấm tên tệp để xem; Transcript (tệp ghi âm); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
+   Tệp gốc: mỗi nguồn một tệp, Từ máy (kéo thả, chọn tệp) / Google Drive (chọn tệp trên Drive của mình; sửa nguồn có tệp Drive thì mở sẵn thẻ Google Drive),
+   đổi qua lại thì tệp đã chọn giữ nguyên, chọn tệp mới ở bên nào cũng thay tệp cũ; bấm tên tệp để xem;
+   Transcript (tệp ghi âm); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
    Thêm từ form việc, form tổ hợp (+ Thêm nguồn ở ô Nguồn): Thuộc nhóm khóa theo nhóm của việc / tổ hợp, tên điền sẵn; nguồn lưu cùng lúc với việc / tổ hợp
    (form giữ nguồn mới).
-   Chưa có ở đây: Google Drive (bước 7), Tạo transcript bằng AI, Tóm tắt bằng AI (bước 9). */
+   Chưa có ở đây: Tạo transcript bằng AI, Tóm tắt bằng AI (bước 9). */
 import { useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
@@ -36,7 +38,10 @@ import { OwnerTeamField } from '../teams/OwnerTeamField';
 import { useAuth } from '../auth/useAuth';
 import { SuggestInput } from '../../components/SuggestInput';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
+import { DriveFilePane } from '../drive/DriveFilePane';
 import { FileList, FileRow } from '../files/FileRow';
+import { Segmented } from '../../components/Segmented';
+import { newFileInfo, newFilePreview, type NewSourceFile } from './newSourceFile';
 import { FilePreview } from '../file-preview/FilePreview';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 import { ShareTeamChoices } from './ShareTeamChoices';
@@ -46,7 +51,7 @@ import { Form } from '../../components/Form';
 /** Nguồn thêm trong form việc / form tổ hợp, chưa lưu: các ô của hộp Thêm nguồn (Thuộc nhóm: nhóm của việc / tổ hợp), tệp gốc. Lưu cùng lúc với việc / tổ hợp. */
 export interface NewSourceDraft {
   sourceInput: CreateSourceRequest;
-  file: File;
+  file: NewSourceFile;
 }
 
 /** Nhóm sở hữu, nhóm được chia sẻ của nguồn mới (ô Thuộc nhóm, Chia sẻ cho). */
@@ -66,8 +71,8 @@ interface SourceFormDialogProps {
   /** đang mở; đóng: null */
   target: SourceFormTarget | null;
   onClose: () => void;
-  /** bấm Lưu nguồn (đã kiểm): các ô, Thuộc nhóm (Cá nhân: null) và Chia sẻ cho (thêm), tệp gốc mới (sửa mà giữ tệp cũ: null) */
-  onSubmit: (sourceInput: EditSourceRequest, placement: SourcePlacement, file: File | null) => void;
+  /** bấm Lưu nguồn (đã kiểm): các ô (tệp Drive: sourceInput.drive), Thuộc nhóm (Cá nhân: null) và Chia sẻ cho (thêm), tệp gốc mới (sửa mà giữ tệp cũ: null) */
+  onSubmit: (sourceInput: EditSourceRequest, placement: SourcePlacement, file: NewSourceFile | null) => void;
 }
 
 /**
@@ -107,14 +112,15 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   const [issuer, setIssuer] = useState(editing?.issuer ?? '');
   const [date, setDate] = useState(() => dateTimeValueOf(editing?.date ?? vietnamNow()));
   const [summary, setSummary] = useState<RichTextDoc | null>(editing?.summary ?? null);
-  // Tệp gốc: tệp vừa chọn; sửa nguồn thì tệp cũ còn giữ cho tới khi gỡ hoặc chọn tệp khác
-  const [file, setFile] = useState<File | null>(null);
+  // Tệp gốc: lấy từ máy / Google Drive; tệp vừa chọn; sửa nguồn thì tệp cũ còn giữ cho tới khi gỡ hoặc chọn tệp khác
+  const [fileFrom, setFileFrom] = useState<'device' | 'drive'>(editing?.file.drive ? 'drive' : 'device');
+  const [file, setFile] = useState<NewSourceFile | null>(null);
   const [keptFile, setKeptFile] = useState(editing?.file ?? null);
   const [previewing, setPreviewing] = useState(false);
   const [transcript, setTranscript] = useState(editing?.transcript ?? '');
   const [errors, setErrors] = useState<SourceFormErrors>({});
   // Tệp đang hiện ở Tệp gốc (tệp vừa chọn xem từ trình duyệt); ghi âm thì có ô Transcript
-  const shownFile = file ? { name: file.name, size: file.size, content: file } : keptFile;
+  const shownFile = file ? newFilePreview(file) : keptFile;
   const isAudio = !!shownFile && sourceTypeOf(shownFile.name) === 'audio';
 
   /**
@@ -124,12 +130,11 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   const clearError = (field: keyof SourceFormErrors) => setErrors((current) => ({ ...current, [field]: undefined }));
 
   /**
-   * Chọn tệp gốc: mỗi nguồn một tệp, chọn tệp khác là thay; tệp sai định dạng, quá cỡ thì báo, giữ tệp đang có.
-   * @param chosenFiles  các tệp vừa chọn / kéo thả (lấy tệp đầu)
+   * Chọn tệp gốc (từ máy hoặc Drive): mỗi nguồn một tệp, chọn tệp khác là thay; tệp sai định dạng, quá cỡ thì báo, giữ tệp đang có.
+   * @param chosen  tệp vừa chọn
    */
-  function pickFile(chosenFiles: FileList) {
-    const chosen = chosenFiles[0]!;
-    const error = sourceFileError(chosen);
+  function pickFile(chosen: NewSourceFile) {
+    const error = sourceFileError(newFileInfo(chosen));
     setErrors((current) => ({ ...current, file: error }));
     if (error) return;
     setFile(chosen);
@@ -142,8 +147,9 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
    */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: isAudio ? transcript : '' };
-    const found = sourceFormErrors(sourceInput, file, !keptFile);
+    const drive = file?.kind === 'drive' ? file.picked.choice : null;
+    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: isAudio ? transcript : '', drive };
+    const found = sourceFormErrors(sourceInput, file && newFileInfo(file), !keptFile);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     onClose();
@@ -175,7 +181,27 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
 
       <FieldGroup title="Tệp gốc" required>
         <Field label="Tệp gốc" hideLabel hint="Mỗi nguồn một tệp." error={errors.file} tag="div">
-          <FileDropZone accept={SOURCE_FILE_ACCEPT} hint={SOURCE_FILE_HINT} multiple={false} invalid={!!errors.file} onFiles={pickFile} />
+          <Segmented
+            name="source-file-from"
+            label="Lấy tệp từ"
+            options={[
+              ['device', 'Từ máy'],
+              ['drive', 'Google Drive'],
+            ]}
+            value={fileFrom}
+            onChange={setFileFrom}
+          />
+          {fileFrom === 'device' ? (
+            <FileDropZone
+              accept={SOURCE_FILE_ACCEPT}
+              hint={SOURCE_FILE_HINT}
+              multiple={false}
+              invalid={!!errors.file}
+              onFiles={(chosenFiles) => pickFile({ kind: 'upload', upload: chosenFiles[0]! })}
+            />
+          ) : (
+            <DriveFilePane onPick={(picked) => pickFile({ kind: 'drive', picked })} />
+          )}
           {shownFile && (
             <FileList label="Tệp đã chọn">
               <FileRow

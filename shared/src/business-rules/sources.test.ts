@@ -47,23 +47,36 @@ describe('sourceFormErrors', () => {
 describe('sourceStorageOf, formatStorageSize', () => {
   it('đếm theo loại; tệp đã mất không tính dung lượng, chỉ đếm số tệp mất', () => {
     const storage = sourceStorageOf([
-      { type: 'text', size: 1000, missing: false },
-      { type: 'text', size: 500, missing: true },
-      { type: 'audio', size: 2000, missing: false },
+      { type: 'text', size: 1000, missing: false, drive: false },
+      { type: 'text', size: 500, missing: true, drive: false },
+      { type: 'audio', size: 2000, missing: false, drive: false },
     ], { groupCount: 0, files: [] });
     expect(storage.types).toEqual({ text: { sources: 2, size: 1000 }, audio: { sources: 1, size: 2000 }, image: { sources: 0, size: 0 } });
     expect(storage).toMatchObject({ size: 3000, sourceCount: 3, groupCount: 0, fileCount: 3, lostCount: 1, groupFiles: { files: 0, size: 0 } });
   });
 
   it('phần Tổ hợp tính tệp riêng của tổ hợp, cộng vào tổng, số tệp, số tệp mất', () => {
-    const storage = sourceStorageOf([{ type: 'text', size: 1000, missing: false }], {
+    const storage = sourceStorageOf([{ type: 'text', size: 1000, missing: false, drive: false }], {
       groupCount: 2,
       files: [
-        { size: 300, missing: false },
-        { size: 700, missing: true },
+        { size: 300, missing: false, drive: false },
+        { size: 700, missing: true, drive: false },
       ],
     });
     expect(storage).toMatchObject({ size: 1300, sourceCount: 1, groupCount: 2, fileCount: 3, lostCount: 1, groupFiles: { files: 2, size: 300 } });
+  });
+
+  it('tệp trên Drive gom vào phần Google Drive, không tính vào loại, tổ hợp; tổng gồm cả Drive', () => {
+    const storage = sourceStorageOf(
+      [
+        { type: 'text', size: 1000, missing: false, drive: false },
+        { type: 'text', size: 400, missing: false, drive: true },
+        { type: 'text', size: 900, missing: true, drive: true },
+      ],
+      { groupCount: 1, files: [{ size: 200, missing: false, drive: true }] },
+    );
+    expect(storage.types.text).toEqual({ sources: 1, size: 1000 });
+    expect(storage).toMatchObject({ size: 1000, totalSize: 1600, drive: { files: 2, size: 600 }, groupFiles: { files: 0, size: 0 }, sourceCount: 3, fileCount: 4, lostCount: 1 });
   });
 
   it('dung lượng: 0 KB, MB, GB', () => {

@@ -18,7 +18,6 @@ import {
   normalizeText,
   sourceFileError,
   sourceGroupFormErrors,
-  sourceTypeOf,
   teamAccessOf,
   type EditSourceGroupRequest,
   type RichTextDoc,
@@ -44,6 +43,7 @@ import { FileList, FileRow, FileStateBadge } from '../files/FileRow';
 import { pickTeamNote } from '../sources/pickTeamNote';
 import { ShareTeamChoices } from '../sources/ShareTeamChoices';
 import { SourceFormDialog, type NewSourceDraft, type SourceLockedOwner } from '../sources/SourceFormDialog';
+import { newSourceDescription } from '../sources/newSourceFile';
 import { OwnerTeamField } from '../teams/OwnerTeamField';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 
@@ -149,7 +149,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
   const drafts: SourceChoice[] = newSources.map((draft, index) => ({
     id: `${NEW_SOURCE_PREFIX}${index}`,
     title: draft.sourceInput.title.trim(),
-    description: `${SOURCE_TYPE_LABEL[sourceTypeOf(draft.file.name) ?? 'text']} · ${formatDateTime(draft.sourceInput.date)}`,
+    description: newSourceDescription(draft),
     file: null,
     isNew: true,
   }));

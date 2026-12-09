@@ -132,7 +132,7 @@ function useSourceMutation<Variables>(request: (variables: Variables) => Promise
 
 /** Thêm nguồn. */
 export const useCreateSource = () =>
-  useSourceMutation(({ sourceInput, file }: { sourceInput: CreateSourceRequest; file: File }) =>
+  useSourceMutation(({ sourceInput, file }: { sourceInput: CreateSourceRequest; file: File | null }) =>
     apiFetch<SourceDetail>(ENDPOINTS.sources.create, { method: 'POST', body: sourceFormData(sourceInput, file) }),
   );
 

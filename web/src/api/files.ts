@@ -1,18 +1,18 @@
 /* Hook gọi API tệp (files.ts của Cổng xử lí đơn): nội dung tệp đã lưu ở máy chủ, để xem trong trình xem, tải về; tải lên tệp của trường kiểu Tệp. */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ENDPOINTS, fileContentPath, type SourceFile } from '@qlcv/shared';
+import { ENDPOINTS, type SourceFile } from '@qlcv/shared';
 import { apiFetch, fetchFile } from './client';
 
 /**
- * Nội dung một tệp đã lưu ở máy chủ. Chỉ tải khi trình xem đang mở.
- * @param fileId   id tệp ở máy chủ
+ * Nội dung một tệp để xem: tệp đã lưu (đọc qua máy chủ, kể cả tệp trên Drive), hoặc tệp vừa chọn trên Drive ở form. Chỉ tải khi trình xem đang mở.
+ * @param path     đường dẫn API nội dung (fileContentPath, driveFilePath)
  * @param enabled  true: tải (trình xem đang mở)
  * @returns        kết quả useQuery; data = nội dung tệp (Blob)
  */
-export function useFileContent(fileId: string, enabled: boolean) {
+export function useFileContent(path: string, enabled: boolean) {
   return useQuery({
-    queryKey: ['files', 'content', fileId] as const,
-    queryFn: async () => (await fetchFile(fileContentPath(fileId))).content,
+    queryKey: ['files', 'content', path] as const,
+    queryFn: async () => (await fetchFile(path)).content,
     enabled,
     gcTime: 0, // không giữ nội dung tệp (có thể lớn) sau khi đóng trình xem
   });

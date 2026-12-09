@@ -38,9 +38,9 @@ export function useSourceActions() {
   /**
    * Thêm nguồn; thêm xong thì mở trang nguồn (như tạo nhóm).
    * @param sourceInput  các ô, nhóm ở Thuộc nhóm
-   * @param file         tệp gốc
+   * @param file         tệp gốc tải lên; tệp từ Drive (sourceInput.drive): null
    */
-  const scheduleCreate = (sourceInput: CreateSourceRequest, file: File) =>
+  const scheduleCreate = (sourceInput: CreateSourceRequest, file: File | null) =>
     undoable.run({
       key: `them-nguon:${Date.now()}`,
       message: `Thêm nguồn ${sourceInput.title.trim()}`,

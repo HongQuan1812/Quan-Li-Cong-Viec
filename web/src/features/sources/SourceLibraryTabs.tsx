@@ -10,7 +10,7 @@ import { MY_SOURCE_GROUPS_PATH, PAGE_LABEL, PAGE_PATH, teamPagePath, teamSourceG
 import { TabBar } from '../../components/TabBar';
 import { presetQuickFilter } from '../../components/table/tableStateStore';
 import type { BackTarget } from '../tasks/taskBack';
-import type { StoragePart } from './SourceStorageCard';
+import { sourceFilterOfPart, type StoragePart } from './SourceStorageCard';
 
 /** Một thẻ của kho: bảng, đường dẫn, nút ‹ Quay lại của trang mở từ đây. */
 interface LibraryTab<Row> {
@@ -69,7 +69,8 @@ export function useOpenOtherTab(library: SourceLibrary) {
       presetQuickFilter(library.groups.tableId, 'files', 'has');
       navigate(library.groups.path);
     } else {
-      presetQuickFilter(library.sources.tableId, 'type', part);
+      const { fieldKey, value } = sourceFilterOfPart(part);
+      presetQuickFilter(library.sources.tableId, fieldKey, value);
       navigate(library.sources.path);
     }
   };

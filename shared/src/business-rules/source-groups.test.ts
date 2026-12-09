@@ -9,6 +9,7 @@ const file = (id: string, state: 'ok' | 'lost' | 'edited' = 'ok'): SourceFile =>
   size: 1,
   missing: state === 'lost',
   changedAt: state === 'edited' ? '2026-11-26T09:12' : null,
+  drive: null,
 });
 
 describe('groupFileNotes, groupCountTexts', () => {

@@ -40,6 +40,7 @@ import { AddCiteButton, CiteCount } from '../sources/SourceCites';
 import { SourceFilePreview } from '../sources/SourceFilePreview';
 import { SourceFormDialog } from '../sources/SourceFormDialog';
 import { NEW_GROUP_ID, NEW_SOURCE_FILE_ID, NEW_SOURCE_ID, type TaskSourceDraft, type TaskSourceMode } from './taskSourceDraft';
+import { newFileInfo, newFilePreview, newSourceDescription } from '../sources/newSourceFile';
 
 interface TaskSourceFieldProps {
   /** nhóm của việc; việc cá nhân: null */
@@ -180,7 +181,7 @@ function SourceField({ pick, ...props }: TaskSourceFieldProps & { pick: NonNulla
         onClose={() => setCiting(null)}
       />
       <FilePreview
-        file={citing && 'newSource' in citing ? { name: citing.newSource.file.name, size: citing.newSource.file.size, content: citing.newSource.file } : null}
+        file={citing && 'newSource' in citing ? newFilePreview(citing.newSource.file) : null}
         transcript={
           citing && 'newSource' in citing ? { text: citing.newSource.sourceInput.transcript || null, canEdit: false, save: async () => undefined, remove: async () => undefined } : undefined
         }
@@ -262,7 +263,7 @@ function SourcePicker({
   const words = normalizeText(query.trim());
   const matches = (title: string, type: SourceSummary['type']) => normalizeText(`${title} ${SOURCE_TYPE_LABEL[type]}`).includes(words);
   const newSource = draft.newSource;
-  const newType = newSource && sourceTypeOf(newSource.file.name);
+  const newType = newSource && sourceTypeOf(newFileInfo(newSource.file).name);
   const shown = choices.filter((source) => matches(source.title, source.type));
   const showsNew = !!newSource && !!newType && matches(newSource.sourceInput.title, newType);
 
@@ -477,7 +478,7 @@ function GroupPicker({
           ...newGroup.newSources.map(({ draft: sourceDraft }, index) => ({
             key: `new:${index}`,
             title: sourceDraft.sourceInput.title.trim(),
-            description: `${SOURCE_TYPE_LABEL[sourceTypeOf(sourceDraft.file.name) ?? 'text']} · ${formatDateTime(sourceDraft.sourceInput.date)}`,
+            description: newSourceDescription(sourceDraft),
             file: null,
             source: null,
           })),

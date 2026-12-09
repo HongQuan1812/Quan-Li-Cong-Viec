@@ -1,8 +1,9 @@
-/* Dòng tệp (fileRow của bản mẫu): nhãn đuôi tệp, tên (bấm để mở trình xem tệp), cỡ, nhãn Mất tệp / Tệp đã sửa, nút gỡ (form).
-   Dùng ở trang nguồn (mục Tệp gốc) và form Thêm / sửa nguồn. */
+/* Dòng tệp (fileRow của bản mẫu): nhãn đuôi tệp, tên (bấm để mở trình xem tệp), cỡ, nhãn nơi lưu Drive, nhãn Mất tệp / Tệp đã sửa,
+   nút ↗ Mở trên Drive, nút gỡ (form). Dùng ở trang nguồn (mục Tệp gốc) và form Thêm / sửa nguồn, tổ hợp. */
 import type { ReactNode } from 'react';
-import { fileExtLabel, formatDateTime, formatFileSize } from '@qlcv/shared';
+import { DRIVE_MESSAGES, fileExtLabel, formatDateTime, formatFileSize, type SourceFileDrive } from '@qlcv/shared';
 import { CloseIcon } from '../../components/CloseIcon';
+import { DriveFileTag, DriveOpenButton } from '../drive/DriveFileTag';
 import styles from './FileRow.module.css';
 
 /** Một tệp để hiện. */
@@ -11,6 +12,8 @@ export interface FileRowFile {
   size: number;
   missing?: boolean;
   changedAt?: string | null;
+  /** tệp trên Google Drive: tài khoản, Mở trên Drive, lí do mất tệp */
+  drive?: SourceFileDrive | null;
 }
 
 /**
@@ -27,9 +30,24 @@ export function FileList({ label, children }: { label: string; children: ReactNo
   );
 }
 
-/** Lí do khi di chuột lên nhãn Mất tệp / Tệp đã sửa của một tệp tải lên. */
+/** Lí do khi di chuột lên nhãn Mất tệp / Tệp đã sửa của một tệp tải lên (tệp Drive: câu của DRIVE_MESSAGES). */
 const LOST_REASON = 'Không còn tệp trên máy chủ.';
 const editedReason = (changedAt: string) => `Tệp đã sửa trên máy chủ lúc ${formatDateTime(changedAt)}, sau khi thêm. Đoạn trích có thể lệch.`;
+
+/**
+ * Lí do Mất tệp của một tệp.
+ * @param file  tệp mất
+ * @returns     câu lí do
+ */
+const lostReasonOf = (file: Pick<FileRowFile, 'drive'>) => (file.drive?.lostReason ? DRIVE_MESSAGES.lost[file.drive.lostReason] : LOST_REASON);
+
+/**
+ * Lí do Tệp đã sửa của một tệp.
+ * @param file  tệp đã sửa
+ * @returns     câu lí do
+ */
+const editedReasonOf = (file: Pick<FileRowFile, 'drive'> & { changedAt: string }) =>
+  file.drive ? DRIVE_MESSAGES.edited(formatDateTime(file.changedAt)) : editedReason(file.changedAt);
 
 /**
  * Nhãn tình trạng tệp: Mất tệp đỏ, Tệp đã sửa vàng (lostBadge, editedBadge của bản mẫu).
@@ -51,26 +69,26 @@ export function FileStateLabel({ kind, children, title }: { kind: 'lost' | 'edit
  * @param file  tệp mất / đã sửa
  * @returns     câu lí do
  */
-export function fileStateReason(file: Pick<FileRowFile, 'missing' | 'changedAt'>): string {
-  return file.missing || !file.changedAt ? LOST_REASON : editedReason(file.changedAt);
+export function fileStateReason(file: Pick<FileRowFile, 'missing' | 'changedAt' | 'drive'>): string {
+  return file.missing || !file.changedAt ? lostReasonOf(file) : editedReasonOf({ ...file, changedAt: file.changedAt });
 }
 
 /**
- * Nhãn Mất tệp (đỏ) hoặc Tệp đã sửa (vàng) của tệp tải lên; bình thường: không có.
+ * Nhãn Mất tệp (đỏ) hoặc Tệp đã sửa (vàng) của một tệp; bình thường: không có.
  * @param file  tệp
  * @returns     <span> hoặc null
  */
-export function FileStateBadge({ file }: { file: Pick<FileRowFile, 'missing' | 'changedAt'> }) {
+export function FileStateBadge({ file }: { file: Pick<FileRowFile, 'missing' | 'changedAt' | 'drive'> }) {
   if (file.missing) {
     return (
-      <FileStateLabel kind="lost" title={LOST_REASON}>
+      <FileStateLabel kind="lost" title={lostReasonOf(file)}>
         Mất tệp
       </FileStateLabel>
     );
   }
   if (file.changedAt) {
     return (
-      <FileStateLabel kind="edited" title={editedReason(file.changedAt)}>
+      <FileStateLabel kind="edited" title={editedReasonOf({ ...file, changedAt: file.changedAt })}>
         Tệp đã sửa
       </FileStateLabel>
     );
@@ -93,7 +111,9 @@ export function FileRow({ file, onOpen, onRemove }: { file: FileRowFile; onOpen:
         {file.name}
       </button>
       <span className={styles.size}>{formatFileSize(file.size)}</span>
+      {file.drive && <DriveFileTag drive={file.drive} />}
       <FileStateBadge file={file} />
+      {file.drive && <DriveOpenButton drive={file.drive} fileName={file.name} />}
       {onRemove && (
         <button type="button" className={styles.remove} aria-label={`Gỡ tệp ${file.name}`} title="Gỡ tệp" onClick={onRemove}>
           <CloseIcon size={18} strokeWidth={1.8} />

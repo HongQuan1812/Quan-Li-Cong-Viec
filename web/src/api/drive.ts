@@ -1,5 +1,5 @@
 /* Hook gọi API Google Drive: tài khoản Drive đã kết nối của mình, kết nối thêm (bản thật: cửa sổ popup sang Google, chép từ Sao lưu của Cổng xử lí đơn;
-   bản giả dev-google-drive: gõ email), ngắt kết nối. Kết nối, ngắt kết nối lưu ngay, không chờ hoàn tác (docs 09). */
+   bản giả dev-google-drive: gõ email), ngắt kết nối, mở Google Picker. Kết nối, ngắt kết nối lưu ngay, không chờ hoàn tác (docs 09). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DRIVE_CONNECT_CHANNEL,
@@ -7,10 +7,12 @@ import {
   DriveConnectMessageSchema,
   ENDPOINTS,
   driveAccountPath,
+  drivePickerPath,
   type ConnectDriveRequest,
   type ConnectDriveResponse,
   type DriveAccount,
   type DriveAccountsResponse,
+  type DrivePickerResponse,
 } from '@qlcv/shared';
 import { apiFetch } from './client';
 
@@ -106,4 +108,14 @@ export function useDisconnectDrive() {
     mutationFn: (account: DriveAccount) => apiFetch<void>(driveAccountPath(account.id), { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: DRIVE_ACCOUNTS_KEY }),
   });
+}
+
+/**
+ * Mở Picker cho một tài khoản: máy chủ trả access token ngắn hạn cho Google Picker (bản giả: tệp Drive mẫu). Gọi mỗi lần bấm Chọn tệp, không lưu tạm.
+ * @param accountId  id tài khoản
+ * @returns          DrivePickerResponse
+ * @throws           ApiError 404 / 409 / 503
+ */
+export function fetchDrivePicker(accountId: string): Promise<DrivePickerResponse> {
+  return apiFetch<DrivePickerResponse>(drivePickerPath(accountId));
 }

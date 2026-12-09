@@ -77,13 +77,14 @@ export function formatStorageSize(bytes: number): string {
   return bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(2)} GB` : formatFileSize(bytes);
 }
 
-/** Một tệp khi đếm dung lượng: cỡ, mất tệp không. */
+/** Một tệp khi đếm dung lượng: cỡ, mất tệp không, ở Google Drive không. */
 export interface StorageFileItem {
   size: number;
   missing: boolean;
+  drive: boolean;
 }
 
-/** Một nguồn khi đếm dung lượng: loại, cỡ tệp gốc, mất tệp không. */
+/** Một nguồn khi đếm dung lượng: loại, cỡ tệp gốc, mất tệp không, ở Drive không. */
 export interface SourceStorageItem extends StorageFileItem {
   type: SourceType;
 }
@@ -96,24 +97,32 @@ export interface GroupStorageItems {
 
 /**
  * Đếm dung lượng nguồn (storageCard của bản mẫu): mỗi nguồn một tệp; phần Tổ hợp tính tệp riêng của tổ hợp (tệp của nguồn trong tổ hợp đã tính ở loại của nguồn đó).
- * Tệp đã mất không còn chiếm chỗ nên không tính dung lượng, chỉ đếm số tệp mất. Chưa có ở đây: phần Google Drive (bước 7).
+ * Các loại, phần Tổ hợp chỉ tính tệp tải lên; tệp trên Google Drive gom vào phần Google Drive (cỡ theo Drive).
+ * Tệp đã mất không còn chiếm chỗ nên không tính dung lượng (kể cả tệp Drive), chỉ đếm số tệp mất.
  * @param items   các nguồn của danh sách
  * @param groups  các tổ hợp của danh sách
- * @returns       theo SourceStorageResponseSchema: dung lượng theo loại, phần Tổ hợp, tổng, số nguồn, số tổ hợp, số tệp, số tệp mất
+ * @returns       theo SourceStorageResponseSchema
  */
 export function sourceStorageOf(items: readonly SourceStorageItem[], groups: GroupStorageItems): SourceStorageResponse {
+  const uploadedSize = (file: StorageFileItem) => (file.missing || file.drive ? 0 : file.size);
   const types = Object.fromEntries(SOURCE_TYPES.map((type) => [type, { sources: 0, size: 0 }])) as SourceStorageResponse['types'];
   for (const item of items) {
+    if (item.drive) continue;
     types[item.type].sources += 1;
-    if (!item.missing) types[item.type].size += item.size;
+    types[item.type].size += uploadedSize(item);
   }
-  const sizeOf = (files: readonly StorageFileItem[]) => files.reduce((sum, file) => sum + (file.missing ? 0 : file.size), 0);
-  const groupFiles = { files: groups.files.length, size: sizeOf(groups.files) };
+  const groupFiles = groups.files.filter((file) => !file.drive);
+  const groupPart = { files: groupFiles.length, size: groupFiles.reduce((sum, file) => sum + uploadedSize(file), 0) };
   const allFiles = [...items, ...groups.files];
+  const driveFiles = allFiles.filter((file) => file.drive && !file.missing);
+  const drive = { files: driveFiles.length, size: driveFiles.reduce((sum, file) => sum + file.size, 0) };
+  const size = SOURCE_TYPES.reduce((sum, type) => sum + types[type].size, 0) + groupPart.size;
   return {
     types,
-    groupFiles,
-    size: SOURCE_TYPES.reduce((sum, type) => sum + types[type].size, 0) + groupFiles.size,
+    groupFiles: groupPart,
+    drive,
+    size,
+    totalSize: size + drive.size,
     sourceCount: items.length,
     groupCount: groups.groupCount,
     fileCount: allFiles.length,

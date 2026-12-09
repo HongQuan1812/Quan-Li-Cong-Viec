@@ -1,0 +1,57 @@
+/* Luật của tệp lấy từ Google Drive (docs 06, mục Tệp gốc từ Google Drive, Google Docs, Sheets, Slides; docs 10, mục Bảo mật):
+   tên tệp sau khi export, các loại tệp Picker cho chọn, đường dẫn Mở trên Drive hợp lệ. */
+import { SOURCE_FILE_EXTENSIONS, SOURCE_TYPES } from '../aux-schema/sources';
+
+/** Google Docs, Sheets, Slides: Drive không có bản tệp thật, máy chủ gọi export ra định dạng này (docs 06). */
+export const DRIVE_EXPORT_FORMATS: Readonly<Record<string, { mimeType: string; extension: string }>> = {
+  'application/vnd.google-apps.document': { mimeType: 'application/pdf', extension: 'pdf' },
+  'application/vnd.google-apps.spreadsheet': { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', extension: 'xlsx' },
+  'application/vnd.google-apps.presentation': { mimeType: 'application/pdf', extension: 'pdf' },
+};
+
+/** Google chỉ export tệp tối đa chừng này MB. */
+export const DRIVE_EXPORT_MAX_MB = 10;
+
+/** Kiểu MIME của các đuôi tệp nguồn nhận (Picker chỉ hiện các loại này). */
+const MIME_TYPES_BY_EXTENSION: Readonly<Record<string, readonly string[]>> = {
+  pdf: ['application/pdf'],
+  doc: ['application/msword'],
+  docx: ['application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  xls: ['application/vnd.ms-excel'],
+  xlsx: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  mp3: ['audio/mpeg', 'audio/mp3'],
+  m4a: ['audio/mp4', 'audio/x-m4a', 'audio/m4a'],
+  wav: ['audio/wav', 'audio/x-wav', 'audio/wave'],
+  png: ['image/png'],
+  jpg: ['image/jpeg'],
+  jpeg: ['image/jpeg'],
+};
+
+/** Các kiểu MIME Google Picker cho chọn: định dạng của nguồn, và Google Docs, Sheets, Slides. */
+export const DRIVE_PICKER_MIME_TYPES: readonly string[] = [
+  ...new Set([...SOURCE_TYPES.flatMap((type) => SOURCE_FILE_EXTENSIONS[type].flatMap((extension) => MIME_TYPES_BY_EXTENSION[extension] ?? [])), ...Object.keys(DRIVE_EXPORT_FORMATS)]),
+];
+
+/**
+ * Tên tệp như khi xem trong app: Google Docs, Sheets, Slides thêm đuôi của bản export (để biết loại nguồn, trình xem).
+ * @param name      tên trên Drive, vd 'Kế hoạch đào tạo'
+ * @param mimeType  kiểu MIME trên Drive
+ * @returns         vd 'Kế hoạch đào tạo.pdf'; tệp thường: giữ nguyên
+ */
+export function driveFileNameOf(name: string, mimeType: string): string {
+  const exported = DRIVE_EXPORT_FORMATS[mimeType];
+  if (!exported || name.toLowerCase().endsWith(`.${exported.extension}`)) return name;
+  return `${name}.${exported.extension}`;
+}
+
+/** Đường dẫn Mở trên Drive được nhận: https, tên miền drive.google.com / docs.google.com (docs 10, Bảo mật điểm 4). */
+const DRIVE_LINK_PATTERN = /^https:\/\/(drive|docs)\.google\.com(\/|$)/;
+
+/**
+ * Đường dẫn Mở trên Drive có đúng của Google không.
+ * @param url  webViewLink
+ * @returns    true = mở được
+ */
+export function isDriveLink(url: string): boolean {
+  return DRIVE_LINK_PATTERN.test(url);
+}

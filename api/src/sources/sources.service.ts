@@ -2,7 +2,8 @@
    Trạng thái trích việc, số việc, Lịch sử (gắn vào việc) chỉ tính việc mình xem được (visibleTasksSql; docs 03).
    Quyền: xem khi có một trong ba quyền nguồn ở nhóm sở hữu hoặc một nhóm được chia sẻ (sourceViewFrom); thêm, sửa khi có Thêm, sửa nguồn,
    chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu. Xem được tổ hợp thì xem được nguồn trong tổ hợp. Tên nhóm riêng tư mình không ở không trả về.
-   Trang nguồn có mục Tổ hợp (tổ hợp mình xem được chứa nguồn), Lịch sử có Đưa vào tổ hợp; thẻ Dung lượng nguồn có phần Tổ hợp (tệp riêng). */
+   Trang nguồn có mục Tổ hợp (tổ hợp mình xem được chứa nguồn), Lịch sử có Đưa vào tổ hợp; thẻ Dung lượng nguồn có phần Tổ hợp (tệp riêng), phần Google Drive.
+   Tệp gốc tải lên từ máy, hoặc chọn trên Google Drive (kiểm bằng token của chính người gửi, docs 10); sửa mà không gửi tệp thì giữ tệp cũ. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
@@ -21,7 +22,7 @@ import {
   type ListQuery,
   type SourceDetail,
   type SourceEvent,
-  type SourceFile,
+  type SourceFileChoice,
   type SourceIssuersResponse,
   type SourcePageResponse,
   type SourcePickResponse,
@@ -34,7 +35,8 @@ import { findListPage, sortByIds } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
-import { FilesService, type UploadedFile } from '../files/files.service';
+import { DriveFilesService } from '../drive/drive-files.service';
+import { FilesService, type NewFile, type UploadedFile } from '../files/files.service';
 import { visibleTasksSql } from '../tasks/task-list-source';
 import { personalTeamId } from '../teams/personal-team';
 import { deleteSources } from './source-removal';
@@ -66,10 +68,12 @@ export class SourcesService {
   /**
    * @param prisma        đọc, ghi nguồn
    * @param filesService  lưu, đọc tệp gốc
+   * @param driveFiles    kiểm tệp chọn trên Google Drive
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly filesService: FilesService,
+    private readonly driveFiles: DriveFilesService,
   ) {}
 
   /**
@@ -81,7 +85,7 @@ export class SourcesService {
    * @param extracted  có việc mình xem được gắn nguồn (Đã trích việc)
    * @returns          nguồn ở danh sách
    */
-  private toSummary(row: SourceRow, view: SourceView, file: SourceFile, viewer: Viewer, extracted: boolean): SourceSummary {
+  private toSummary(row: SourceRow, view: SourceView, file: SourceSummary['file'], viewer: Viewer, extracted: boolean): SourceSummary {
     return {
       id: row.id,
       team: teamOf(row.team, viewer),
@@ -190,12 +194,17 @@ export class SourcesService {
    */
   private async storage(teamIds: string[]): Promise<SourceStorageResponse> {
     await this.checkFiles(teamIds);
-    const fileSelect = { select: { sizeBytes: true, missingAt: true } } as const;
+    const fileSelect = { select: { sizeBytes: true, missingAt: true, driveFileId: true } } as const;
     const rows = await this.prisma.source.findMany({ where: sourcesOfTeams(teamIds), select: { type: true, file: fileSelect } });
     const groups = await this.prisma.sourceGroup.findMany({ where: groupsOfTeams(teamIds), select: { files: { select: { file: fileSelect } } } });
+    const itemOf = (file: { sizeBytes: number; missingAt: Date | null; driveFileId: string | null }) => ({
+      size: file.sizeBytes,
+      missing: !!file.missingAt,
+      drive: !!file.driveFileId,
+    });
     return sourceStorageOf(
-      rows.map((row) => ({ type: row.type, size: row.file.sizeBytes, missing: !!row.file.missingAt })),
-      { groupCount: groups.length, files: groups.flatMap((group) => group.files.map(({ file }) => ({ size: file.sizeBytes, missing: !!file.missingAt }))) },
+      rows.map((row) => ({ type: row.type, ...itemOf(row.file) })),
+      { groupCount: groups.length, files: groups.flatMap((group) => group.files.map(({ file }) => itemOf(file))) },
     );
   }
 
@@ -328,7 +337,7 @@ export class SourcesService {
    * @returns       theo SourceDetailSchema
    */
   private async toDetail(row: SourceRow, view: SourceView, viewer: Viewer): Promise<SourceDetail> {
-    const { file } = await this.filesService.read(row.file);
+    const file = await this.filesService.inspect(row.file);
     const taskIds = (await this.visibleLinks([row.id], viewer)).map((link) => link.taskId);
     const links = await this.prisma.taskSource.findMany({
       where: { sourceId: row.id, taskId: { in: taskIds } },
@@ -424,37 +433,57 @@ export class SourcesService {
   }
 
   /**
+   * Tệp gốc mới gửi kèm: tệp chọn trên Drive (kiểm bằng token của chính người gửi; tên, cỡ lấy từ Google), hoặc tệp tải lên.
+   * @param sourceInput  các ô (source.drive)
+   * @param upload       tệp tải lên; không gửi: null
+   * @param userId       người gửi
+   * @returns            tệp mới; giữ tệp cũ: null
+   * @throws             ApiException 422 gửi cả hai, tài khoản Drive không phải của mình, không đọc được tệp · 502 Google lỗi
+   */
+  private async newFileOf(sourceInput: EditSourceRequest, upload: UploadedFile | null, userId: string): Promise<NewFile | null> {
+    if (!sourceInput.drive) return upload && { upload };
+    if (upload) throw new ApiException(422, SOURCE_MESSAGES[422]);
+    return { drive: await this.driveFiles.choose(userId, sourceInput.drive) };
+  }
+
+  /**
    * Kiểm các ô như form, và tệp gốc.
    * @param sourceInput  các ô
-   * @param upload       tệp gốc mới; không đổi: null
+   * @param newFile      tệp gốc mới; không đổi: null
    * @param fileRequired thêm nguồn
    * @throws             ApiException 422 kèm câu báo của ô đầu tiên sai
    */
-  private check(sourceInput: EditSourceRequest, upload: UploadedFile | null, fileRequired: boolean): void {
-    const errors = sourceFormErrors(sourceInput, upload && { name: upload.name, size: upload.content.byteLength }, fileRequired);
+  private check(sourceInput: EditSourceRequest, newFile: NewFile | null, fileRequired: boolean): void {
+    const choice: SourceFileChoice | null = !newFile
+      ? null
+      : 'upload' in newFile
+        ? { name: newFile.upload.name, size: newFile.upload.content.byteLength }
+        : { name: newFile.drive.meta.name, size: newFile.drive.meta.size };
+    const errors = sourceFormErrors(sourceInput, choice, fileRequired);
     const first = Object.values(errors).find(Boolean);
     if (first) throw new ApiException(422, first);
   }
 
   /**
    * Thêm nguồn vào nhóm ở Thuộc nhóm (null: nhóm cá nhân).
-   * @param sourceInput  các ô
-   * @param upload       tệp gốc
+   * @param sourceInput  các ô (tệp từ Drive: source.drive)
+   * @param upload       tệp gốc tải lên
    * @param userId       người thêm
    * @returns            nguồn vừa thêm
-   * @throws             ApiException 422 ô sai · 403 không có Thêm, sửa nguồn ở nhóm, hoặc chọn Chia sẻ cho mà không có Chia sẻ nguồn (không ở nhóm: 404)
+   * @throws             ApiException 422 ô sai, tệp Drive không đọc được · 403 không có Thêm, sửa nguồn ở nhóm, hoặc chọn Chia sẻ cho mà không có Chia sẻ nguồn (không ở nhóm: 404)
    */
   async create(sourceInput: CreateSourceRequest, upload: UploadedFile | null, userId: string): Promise<SourceDetail> {
-    this.check(sourceInput, upload, true);
+    this.check(sourceInput, upload && { upload }, !sourceInput.drive);
     const teamId = sourceInput.teamId ?? personalTeamId(userId);
     const access = (await this.viewerOf(userId)).accessByTeam.get(teamId);
     if (!access || !canSources(access)) throw new ApiException(404, SOURCE_MESSAGES[404]);
     if (!canEditSources(access)) throw new ApiException(403, SOURCE_MESSAGES[403]);
     if (sourceInput.sharedTeamIds.length && !canShareSources(access)) throw new ApiException(403, SOURCE_MESSAGES.shareForbidden);
     const sharedTeamIds = await this.nextShares(teamId, sourceInput.sharedTeamIds, [], userId);
+    const newFile = (await this.newFileOf(sourceInput, upload, userId))!;
+    this.check(sourceInput, newFile, true);
 
-    const sourceId = await this.filesService.withStored([upload!], async (transaction, [stored]) => {
-      const file = stored!;
+    const sourceId = await this.filesService.withNewFile(newFile, async (transaction, file) => {
       const created = await transaction.source.create({
         data: {
           id: randomUUID(),
@@ -476,18 +505,21 @@ export class SourcesService {
   }
 
   /**
-   * Sửa nguồn; gửi tệp gốc mới thì thay tệp (xóa tệp cũ), loại nguồn tính lại theo tệp mới.
+   * Sửa nguồn; gửi tệp gốc mới (tải lên hoặc từ Drive) thì thay tệp (xóa tệp cũ), loại nguồn tính lại theo tệp mới.
+   * Không gửi tệp thì giữ tệp cũ, kể cả tài khoản Drive cũ (docs 10, Bảo mật điểm 1).
    * @param sourceId     id nguồn
-   * @param sourceInput  các ô
-   * @param upload       tệp gốc mới; giữ tệp cũ: null
+   * @param sourceInput  các ô (tệp từ Drive: source.drive)
+   * @param upload       tệp gốc tải lên; giữ tệp cũ: null
    * @param userId       người sửa
    * @returns            nguồn sau khi sửa
-   * @throws             ApiException 404 không xem được · 403 không có Thêm, sửa nguồn · 422 ô sai
+   * @throws             ApiException 404 không xem được · 403 không có Thêm, sửa nguồn · 422 ô sai, tệp Drive không đọc được
    */
   async update(sourceId: string, sourceInput: EditSourceRequest, upload: UploadedFile | null, userId: string): Promise<SourceDetail> {
     const { row, view } = await this.findVisible(sourceId, userId);
     if (!view.ownerAccess || !canEditSources(view.ownerAccess)) throw new ApiException(403, SOURCE_MESSAGES[403]);
-    this.check(sourceInput, upload, false);
+    this.check(sourceInput, upload && { upload }, false);
+    const newFile = await this.newFileOf(sourceInput, upload, userId);
+    this.check(sourceInput, newFile, false);
 
     const fields = {
       title: sourceInput.title.trim(),
@@ -495,14 +527,13 @@ export class SourcesService {
       date: fromVietnamTime(sourceInput.date),
       summary: sourceInput.summary as unknown as Prisma.InputJsonValue,
     };
-    if (!upload) {
+    if (!newFile) {
       await this.prisma.source.update({ where: { id: sourceId }, data: { ...fields, transcript: transcriptFor(row.file.name, sourceInput.transcript) } });
       return this.get(sourceId, userId);
     }
 
-    // Thay tệp: nguồn trỏ sang tệp mới, xóa dòng tệp cũ rồi xóa tệp cũ trên ổ đĩa
-    await this.filesService.withStored([upload], async (transaction, [stored]) => {
-      const file = stored!;
+    // Thay tệp: nguồn trỏ sang tệp mới, xóa dòng tệp cũ rồi xóa tệp cũ trên ổ đĩa (tệp Drive cũ: không có gì trên ổ đĩa)
+    await this.filesService.withNewFile(newFile, async (transaction, file) => {
       await transaction.source.update({ where: { id: sourceId }, data: { ...fields, type: sourceTypeOf(file.name)!, transcript: transcriptFor(file.name, sourceInput.transcript), fileId: file.id } });
       await transaction.fileObject.delete({ where: { id: row.fileId } });
       return sourceId;

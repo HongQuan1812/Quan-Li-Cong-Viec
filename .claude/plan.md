@@ -77,12 +77,12 @@ Trình Preview = trình xem tệp (6d) + bảng **Đoạn trích** (màn hình r
 
 ### Bước 7: Google Drive
 
-Nhánh `google-drive`. Làm từng phần như bước 6. Mỗi phần có bản thật (OAuth Google, Drive API) và bản giả `dev-google-drive` (kết nối bằng gõ email, Picker giả lập với tệp Drive mẫu gd1–gd8 của bản mẫu `js/data/drive-mock.js`, nội dung lưu ở máy chủ).
+Nhánh `google-drive`. Làm từng phần như bước 6. Từ 7b: xong phần nào commit phần đó, đánh dấu "✓ chưa duyệt" (cậu bấm thử sau). Mỗi phần có bản thật (OAuth Google, Drive API) và bản giả `dev-google-drive` (kết nối bằng gõ email, Picker giả lập với tệp Drive mẫu gd1–gd8 của bản mẫu `js/data/drive-mock.js`, nội dung lưu ở máy chủ).
 
 | # | Phần | Gồm | |
 |---|---|---|---|
 | 7a | Kết nối tài khoản | Bảng `DriveAccount` (theo `sub` của Google, refresh token mã hóa AES-256-GCM như Sao lưu của Cổng) · kết nối trong popup (`/api/drive/callback`, state + PKCE), ngắt kết nối (thu hồi token ở Google) · seed tài khoản của u1, u3 · trang Tôi: mục Google Drive (+ Thêm tài khoản, 🔌 Ngắt kết nối; chưa đếm nguồn) | ✓ |
-| 7b | Tệp Drive của nguồn | Cột Drive của `FileObject` · Google Picker chọn tệp (`GOOGLE_PICKER_API_KEY`), Picker giả · form nguồn Từ máy / Google Drive · máy chủ kiểm tệp bằng token của người gửi, đọc / export (Docs, Sheets, Slides) chuyển tiếp không lưu · Mất tệp / Tệp đã sửa của Drive · nhãn Drive, Mở trên Drive · cột Tệp gốc, lọc Google Drive, thẻ Dung lượng phần Google Drive · seed sd1, sd2 | |
+| 7b | Tệp Drive của nguồn | Cột Drive của `FileObject` · Google Picker chọn tệp (`GOOGLE_PICKER_API_KEY`), Picker giả · form nguồn Từ máy / Google Drive · máy chủ kiểm tệp bằng token của người gửi, đọc / export (Docs, Sheets, Slides) chuyển tiếp không lưu · Mất tệp / Tệp đã sửa của Drive · nhãn Drive, Mở trên Drive · cột Tệp gốc, lọc Google Drive, thẻ Dung lượng phần Google Drive · seed sd1, sd2 | ✓ chưa duyệt |
 | 7c | Tệp Drive của tổ hợp | Tệp riêng từ Drive (chọn thì thêm vào danh sách) · seed dg5 | |
 | 7d | Trang Tôi, rời nhóm | Đếm nguồn, tổ hợp theo nhóm ở mục Google Drive · Ngừng chia sẻ với nhóm · ngắt kết nối thì Mất tệp · rời / bị bỏ khỏi nhóm: chép tệp lên máy chủ (Bản sao từ Drive), hộp Rời nhóm báo trước | |
 | 7e | Tệp đính kèm báo cáo tiến độ | Tệp đính kèm ở hộp Thêm báo cáo tiến độ, mục Báo cáo tiến độ (docs 04) | |

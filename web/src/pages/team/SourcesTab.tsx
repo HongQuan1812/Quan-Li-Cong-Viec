@@ -12,6 +12,7 @@ import { SourceFormDialog, type SourceFormTarget } from '../../features/sources/
 import { SourceListCard } from '../../features/sources/SourceListCard';
 import { useSourceActions } from '../../features/sources/useSourceActions';
 import { useTeamOutlet } from './teamOutlet';
+import { uploadOf } from '../../features/sources/newSourceFile';
 
 /**
  * Thẻ Kho nguồn.
@@ -56,7 +57,7 @@ export function SourcesTab({ tab }: { tab: 'sources' | 'groups' }) {
       <SourceFormDialog
         target={sourceForm}
         onClose={() => setSourceForm(null)}
-        onSubmit={(sourceInput, placement, file) => sourceActions.scheduleCreate({ ...sourceInput, ...placement }, file!)}
+        onSubmit={(sourceInput, placement, file) => sourceActions.scheduleCreate({ ...sourceInput, ...placement }, uploadOf(file))}
       />
       <SourceGroupFormDialog target={groupForm} onClose={() => setGroupForm(null)} onSubmit={groupActions.scheduleCreate} />
     </>

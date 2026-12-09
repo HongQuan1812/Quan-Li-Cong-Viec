@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import {
   DEFAULT_INFO_FILE_ACCEPT,
   DEFAULT_INFO_FILE_MAX_MB,
+  DEMO_DRIVE_FILES,
   SEED_DRIVE_ACCOUNTS,
   SEED_PROFILES,
   SEED_SOURCE_GROUPS,
@@ -25,6 +26,7 @@ import {
 } from '@qlcv/shared';
 import { createDatabaseAdapter } from '../src/common/database-adapter';
 import { DEFAULT_UPLOAD_DIR } from '../src/config/app-config';
+import { demoDrivePath } from '../src/drive/demo-drive';
 import { fromVietnamTime, toVietnamTime } from '../src/common/vietnam-time';
 import { loadDevEnvFile } from '../src/config/env-file';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client';
@@ -240,9 +242,48 @@ try {
       });
     }
   }
-  // Nguồn mẫu: tệp gốc chép từ prisma/seed-files (tệp thật theo nội dung mô phỏng của bản mẫu); s10 mất tệp (không có tệp, không ghi lên ổ đĩa), s11 tệp đã sửa (mã băm khác lúc tải lên)
+  /* JUST FOR DEMO: START · Drive mẫu của bản giả dev-google-drive: chép nội dung tệp Drive mẫu lên thư mục tệp của máy chủ (demo-drive/). Bản thật: tệp nằm trên Google Drive */
+  const demoDriveSizes = new Map<string, number>();
+  for (const demoFile of DEMO_DRIVE_FILES) {
+    if (!demoFile.content) continue;
+    const content = await readFile(join(SEED_FILES_DIR, demoFile.content));
+    await mkdir(join(uploadDir, 'demo-drive'), { recursive: true });
+    await writeFile(join(uploadDir, demoDrivePath(demoFile)), content);
+    demoDriveSizes.set(demoFile.id, content.byteLength);
+  }
+  /* JUST FOR DEMO: END */
+
+  // Nguồn mẫu: tệp gốc chép từ prisma/seed-files (tệp thật theo nội dung mô phỏng của bản mẫu); s10 mất tệp (không có tệp, không ghi lên ổ đĩa), s11 tệp đã sửa (mã băm khác lúc tải lên).
+  // sd1, sd2: tệp trên Drive mẫu (như kết quả lần đọc gần nhất): sd1 Drive báo sửa sau lần sửa lúc chọn (Tệp đã sửa), sd2 tệp đã xóa khỏi Drive (Mất tệp)
+  for (const seedSource of SEED_SOURCES.filter((one) => one.file.drive)) {
+    const { drive, ...file } = seedSource.file;
+    const demoFile = DEMO_DRIVE_FILES.find((one) => one.id === drive!.fileId)!;
+    const pickedAt = fromVietnamTime(drive!.modifiedAt);
+    const driveModifiedAt = fromVietnamTime(demoFile.modifiedAt);
+    await prisma.fileObject.create({
+      data: {
+        id: file.id,
+        name: file.name,
+        sizeBytes: file.size ?? demoDriveSizes.get(demoFile.id) ?? 0,
+        uploadedAt: fromVietnamTime(seedSource.createdAt),
+        missingAt: file.missing ? fromVietnamTime(seedSource.createdAt) : null,
+        changedAt: !file.missing && driveModifiedAt > pickedAt ? driveModifiedAt : null,
+        driveFileId: demoFile.id,
+        driveUserId: drive!.userId,
+        driveGoogleSub: `demo:${drive!.email}`,
+        driveEmail: drive!.email,
+        driveMimeType: demoFile.mimeType,
+        driveModifiedAt: pickedAt,
+        driveWebViewLink: `https://drive.google.com/file/d/${demoFile.id}/view`,
+        driveLostReason: file.missing ? 'deleted' : null,
+      },
+    });
+  }
   for (const seedSource of SEED_SOURCES) {
-    const { storagePath, content } = seedSource.file.missing
+    const driveFile = seedSource.file.drive ? { connect: { id: seedSource.file.id } } : null;
+    const { storagePath, content } = driveFile
+      ? { storagePath: null, content: Buffer.alloc(0) }
+      : seedSource.file.missing
       ? { storagePath: `seed/${seedSource.file.id}.${fileExtension(seedSource.file.name)}`, content: Buffer.alloc(0) }
       : await storeSeedFile(seedSource.file.id, seedSource.file.name);
     await prisma.source.create({
@@ -255,7 +296,7 @@ try {
         date: fromVietnamTime(seedSource.date),
         summary: plainTextToRichText(seedSource.summary),
         transcript: seedSource.transcript ?? null,
-        file: {
+        file: driveFile ?? {
           create: {
             id: seedSource.file.id,
             name: seedSource.file.name,

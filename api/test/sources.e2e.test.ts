@@ -82,8 +82,8 @@ describe('sources', () => {
   it('Kho nguồn: nguồn của nhóm, ngày ban hành mới trước; tìm trong tóm tắt, theo đuôi tệp; lọc theo loại; không có quyền nguồn thì 403', async () => {
     const viewer = await loginAs(app, 'u4');
     const page = await sourcesPage(viewer, teamSourcesPath('t1'));
-    expect(page.total).toBe(13);
-    expect(page.sources[0]!.id).toBe('s13');
+    expect(page.total).toBe(15);
+    expect(page.sources[0]!.id).toBe('sd1');
     expect(page.sources.every((source) => source.team.id === 't1' && !source.canEdit)).toBe(true);
     // Mất tệp (s10); Tệp đã sửa (s11) đã ghi từ trước
     expect(page.sources.find((source) => source.id === 's10')!.file.missing).toBe(true);
@@ -99,15 +99,16 @@ describe('sources', () => {
       (await sourcesPage(viewer, teamSourcesPath('t1'), { filters: { join: 'and', children: [{ fieldKey: 'store', operator: 'equals', value, from: '', to: '' }] } })).sources.map(
         (source) => source.id,
       );
-    expect(await byStore('lost')).toEqual(['s10']);
-    expect(await byStore('edited')).toEqual(['s11']);
+    expect((await byStore('lost')).sort()).toEqual(['s10', 'sd2']);
+    expect((await byStore('edited')).sort()).toEqual(['s11', 'sd1']);
     expect(await byStore('upload')).toHaveLength(13);
+    expect((await byStore('drive')).sort()).toEqual(['sd1', 'sd2']);
     expect((await sourcesPage(viewer, teamSourcesPath('t1'), { search: 'tải lên' })).total).toBe(0);
-    expect((await sourcesPage(viewer, teamSourcesPath('t1'), { sort: [{ id: 'store', desc: false }] })).total).toBe(13);
+    expect((await sourcesPage(viewer, teamSourcesPath('t1'), { sort: [{ id: 'store', desc: false }] })).total).toBe(15);
 
     // Thẻ Dung lượng nguồn: tệp mất không tính dung lượng, chỉ đếm; tính cả tệp riêng của tổ hợp (g4: tf1 đã mất)
     const storage = SourceStorageResponseSchema.parse((await call(viewer, 'get', teamSourcesStoragePath('t1')).expect(200)).body);
-    expect(storage).toMatchObject({ sourceCount: 13, groupCount: 4, fileCount: 14, lostCount: 2 });
+    expect(storage).toMatchObject({ sourceCount: 15, groupCount: 4, fileCount: 16, lostCount: 3 });
     expect(storage.types.audio.sources).toBe(5);
     expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size + storage.groupFiles.size);
     await call(await loginAs(app, 'u7'), 'get', teamSourcesStoragePath('t2')).expect(403);
@@ -139,7 +140,7 @@ describe('sources', () => {
 
   it('thêm, sửa nguồn: kiểm ô, quyền Thêm, sửa nguồn; loại theo tệp; thay tệp; chủ thể gợi ý', async () => {
     const editor = await loginAs(app, 'u3');
-    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử'), transcript: '' };
+    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử'), transcript: '', drive: null };
 
     // Thiếu tệp, tệp sai định dạng: 422; Chuyên viên (chỉ Xem nguồn): 403; nhóm không có quyền nguồn: 404
     expect((await sendSource(editor, 'post', '/sources', sourceInput, null).expect(422)).body.message).toBe(SOURCE_MESSAGES.fileRequired);
@@ -254,7 +255,7 @@ describe('sources', () => {
     expect(SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s12')).expect(200)).body).transcript).toBeNull();
 
     // Thêm: ghi âm giữ transcript (bỏ khoảng trắng hai đầu), tệp khác bỏ transcript
-    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: ' [00:00:01] Chào. ' };
+    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: ' [00:00:01] Chào. ', drive: null };
     const audio = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['hop.m4a', 'x']).expect(201)).body);
     const text = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['a.pdf', 'x']).expect(201)).body);
     expect([audio.transcript, text.transcript]).toEqual(['[00:00:01] Chào.', null]);

@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+import { DRIVE_PICKER_MIME_TYPES, driveFileNameOf, isDriveLink } from './drive';
+
+describe('driveFileNameOf', () => {
+  it('Docs, Slides thêm .pdf, Sheets thêm .xlsx; tệp thường giữ nguyên', () => {
+    expect(driveFileNameOf('Kế hoạch', 'application/vnd.google-apps.document')).toBe('Kế hoạch.pdf');
+    expect(driveFileNameOf('Bảng điểm', 'application/vnd.google-apps.spreadsheet')).toBe('Bảng điểm.xlsx');
+    expect(driveFileNameOf('Trình chiếu.pdf', 'application/vnd.google-apps.presentation')).toBe('Trình chiếu.pdf');
+    expect(driveFileNameOf('a.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('a.docx');
+  });
+
+  it('Picker nhận định dạng của nguồn và Google Docs, không có thư mục', () => {
+    expect(DRIVE_PICKER_MIME_TYPES).toContain('application/pdf');
+    expect(DRIVE_PICKER_MIME_TYPES).toContain('audio/mp4');
+    expect(DRIVE_PICKER_MIME_TYPES).toContain('application/vnd.google-apps.document');
+    expect(DRIVE_PICKER_MIME_TYPES).not.toContain('application/vnd.google-apps.folder');
+  });
+});
+
+describe('isDriveLink', () => {
+  it('chỉ nhận https drive.google.com, docs.google.com', () => {
+    expect(isDriveLink('https://drive.google.com/file/d/1/view')).toBe(true);
+    expect(isDriveLink('https://docs.google.com/document/d/1/edit')).toBe(true);
+    expect(isDriveLink('http://drive.google.com/file/d/1/view')).toBe(false);
+    expect(isDriveLink('https://drive.google.com.evil.com/x')).toBe(false);
+    expect(isDriveLink('javascript:alert(1)')).toBe(false);
+    expect(isDriveLink('không phải link')).toBe(false);
+  });
+});

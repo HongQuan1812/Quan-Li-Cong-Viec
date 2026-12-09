@@ -3,8 +3,8 @@
    Ghi âm s2, s5, s7 có transcript (lời thoại của bản mẫu); s12, s13 chưa có.
    s10: tệp đã mất trên máy chủ (Mất tệp) · s11: tệp trên máy chủ đã sửa sau khi thêm (Tệp đã sửa).
    s4 chia sẻ cho Cộng tác viên (như bản mẫu).
-   Chưa có ở đây: nguồn AI tạo (s4, s10: bước 9; tạm ghi người yêu cầu là người thêm),
-   nguồn có tệp trên Google Drive (sd1, sd2: bước 7). */
+   sd1, sd2: tệp gốc trên Google Drive mẫu (bản giả dev-google-drive): sd1 tệp đã sửa trên Drive sau khi thêm, sd2 tệp đã bị xóa khỏi Drive (Mất tệp).
+   Chưa có ở đây: nguồn AI tạo (s4, s10: bước 9; tạm ghi người yêu cầu là người thêm). */
 
 export interface SeedSource {
   id: string;
@@ -25,6 +25,8 @@ export interface SeedSource {
     missing?: true;
     /** tệp trên máy chủ đã sửa sau khi thêm */
     changed?: true;
+    /** tệp trên Google Drive mẫu (DEMO_DRIVE_FILES): người chọn tệp, tài khoản (SEED_DRIVE_ACCOUNTS), id tệp trên Drive, lần sửa lúc chọn */
+    drive?: { userId: string; email: string; fileId: string; modifiedAt: string };
   };
   /** transcript của ghi âm, mỗi dòng một câu có mốc giờ [HH:mm:ss] */
   transcript?: string;
@@ -199,5 +201,30 @@ export const SEED_SOURCES: SeedSource[] = [
     file: { id: 'df14', name: 'phan-cong-truc-tu-van-tuyen-sinh-thang-12.docx' },
     summary:
       'Nhóm cộng tác viên trực tư vấn tuyển sinh văn bằng 2:\n1. Trực fanpage, trả lời tin nhắn trong ngày.\n2. Trực bàn tư vấn tại sảnh A các buổi sáng thứ Bảy.\n3. Tổng hợp câu hỏi thường gặp gửi Phòng Đào tạo cuối mỗi tuần.',
-  },
+  },  ofTraining({
+    id: 'sd1',
+    issuer: 'Phòng Đào tạo',
+    createdBy: 'u1',
+    createdAt: '2026-12-02T10:00',
+    title: 'Kế hoạch đào tạo năm học 2027',
+    date: '2026-12-02T09:00',
+    file: { id: 'dg6', name: 'Kế hoạch đào tạo năm học 2027.docx', drive: { userId: 'u1', email: 'leminhanh@gmail.com', fileId: 'gd6', modifiedAt: '2026-12-02T09:30' } },
+    summary: 'Dự thảo kế hoạch đào tạo năm học 2027: lịch học kỳ, đợt thi, mốc xét tốt nghiệp.',
+  }),
+  ofTraining({
+    id: 'sd2',
+    issuer: 'Khoa Luật Dân sự',
+    createdBy: 'u3',
+    createdAt: '2026-11-21T08:15',
+    title: 'Biên bản họp khoa Luật Dân sự ngày 20/11',
+    date: '2026-11-20T14:00',
+    file: {
+      id: 'dg8',
+      name: 'Biên bản họp khoa Luật Dân sự 20-11.pdf',
+      size: 164000,
+      missing: true,
+      drive: { userId: 'u3', email: 'nguyenvankhoa@gmail.com', fileId: 'gd8', modifiedAt: '2026-11-20T17:30' },
+    },
+    summary: 'Khoa đề nghị Phòng Đào tạo điều chỉnh lịch thi học phần Luật Dân sự 2 và bổ sung giảng viên hướng dẫn khóa luận.',
+  }),
 ];

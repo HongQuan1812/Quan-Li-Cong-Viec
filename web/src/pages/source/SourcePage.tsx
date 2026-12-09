@@ -46,6 +46,7 @@ import { useTaskListFields } from '../../features/tasks/useTaskListFields';
 import { useTaskListView } from '../../features/tasks/useTaskListView';
 import pageStyles from '../../styles/page.module.css';
 import styles from './SourcePage.module.css';
+import { uploadOf } from '../../features/sources/newSourceFile';
 
 /** Tên khung bên phải, cũng là chữ trên nút mở khung. */
 const SIDE_PANEL_TITLE = 'Thông tin nguồn';
@@ -202,7 +203,7 @@ function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; 
       <SourceFormDialog
         target={editing ? { kind: 'edit', source } : null}
         onClose={() => setEditing(false)}
-        onSubmit={(sourceInput, _placement, file) => scheduleSave(source.id, sourceInput, file)}
+        onSubmit={(sourceInput, _placement, file) => scheduleSave(source.id, sourceInput, uploadOf(file))}
       />
       <SourceFilePreview target={preview} onClose={() => setPreview(null)} />
       <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />

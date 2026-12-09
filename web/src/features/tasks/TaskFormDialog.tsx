@@ -46,6 +46,7 @@ import { TaskTextFields } from './TaskTextFields';
 import { TaskWorkGroupField } from './TaskWorkGroupField';
 import styles from './TaskFormDialog.module.css';
 import { Form } from '../../components/Form';
+import { createSourceInputOf } from '../sources/newSourceFile';
 
 /** Mở hộp: ô Thuộc nhóm chọn sẵn (Cá nhân: null), khung thời gian, nguồn chọn sẵn, đoạn trích nháp. */
 export interface TaskFormTarget {
@@ -194,7 +195,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     try {
-      const saved = await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(newSource), createGroup: createGroup.create });
+      const saved = await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(createSourceInputOf(newSource)), createGroup: createGroup.create });
       const cites = taskCiteInputsOf(sourceDraft, saved);
       taskInput.sourceIds = saved.sourceIds;
       taskInput.groupId = saved.groupId;

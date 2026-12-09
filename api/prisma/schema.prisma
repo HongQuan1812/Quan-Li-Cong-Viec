@@ -629,10 +629,10 @@ model FileObject {
   id           String    @id
   name         String
   sizeBytes    Int
-  // Đường dẫn tương đối trong thư mục UPLOAD_DIR
-  storagePath  String
-  // Mã băm SHA-256 lúc tải lên, để biết tệp trên máy chủ đã bị sửa (Tệp đã sửa)
-  sha256       String
+  // Đường dẫn tương đối trong thư mục UPLOAD_DIR; tệp trên Google Drive: null
+  storagePath  String?
+  // Mã băm SHA-256 lúc tải lên, để biết tệp trên máy chủ đã bị sửa (Tệp đã sửa); tệp Drive: null
+  sha256       String?
   // Lúc máy chủ thấy tệp khác mã băm lúc tải lên; chưa thấy: null
   changedAt    DateTime? @db.Timestamptz(3)
   // Lúc máy chủ thấy không còn tệp trên ổ đĩa (Mất tệp); thấy lại tệp: null. Kiểm lúc mở danh sách, trang nguồn, đọc tệp
@@ -640,6 +640,22 @@ model FileObject {
   uploadedAt   DateTime  @default(now()) @db.Timestamptz(3)
   // Người tải lên tệp của trường kiểu Tệp (POST /files/info); tệp của nguồn, tổ hợp: null
   uploadedById String?
+
+  // Tệp trên Google Drive (docs 06, mục Tệp gốc từ Google Drive): không lưu trên ổ đĩa, máy chủ đọc bằng token của người chọn tệp mỗi lần cần.
+  // Tệp tải lên: các cột drive* đều null
+  driveFileId      String?
+  // Người chọn tệp và tài khoản Google của người đó (DriveAccount theo userId + googleSub); tài khoản đã ngắt kết nối thì Mất tệp
+  driveUserId      String?
+  driveGoogleSub   String?
+  driveEmail       String?
+  // Kiểu MIME trên Drive: Google Docs / Sheets / Slides thì đọc bằng export
+  driveMimeType    String?
+  // Lần sửa cuối trên Drive lúc chọn tệp (hoặc lúc bấm Đã kiểm tra); Drive báo mới hơn thì Tệp đã sửa
+  driveModifiedAt  DateTime?        @db.Timestamptz(3)
+  // webViewLink lấy từ Google (chỉ drive.google.com, docs.google.com), nút Mở trên Drive
+  driveWebViewLink String?
+  // Mất tệp Drive: vì sao (cùng lúc với missingAt)
+  driveLostReason  DriveLostReason?
 
   // Tệp gốc của một nguồn, tệp riêng của một tổ hợp, giá trị kiểu Tệp ở trang Tôi, hoặc câu tự điền kiểu Tệp cho nhóm.
   // Không thuộc chỗ nào (tải lên chưa lưu quá 1 giờ, hoặc đã thay / xóa) thì máy chủ xóa (FilesService.removeUnused)
@@ -650,6 +666,14 @@ model FileObject {
 }
 
 // Tổ hợp nguồn (docs 06, mục Tổ hợp): gom nhiều nguồn (một nguồn nằm được trong nhiều tổ hợp) và tệp riêng. Nhóm sở hữu không đổi sau khi thêm
+// Vì sao không đọc được tệp Drive (DRIVE_LOST_REASONS của shared)
+enum DriveLostReason {
+  deleted
+  disconnected
+  revoked
+  stopped
+}
+
 model SourceGroup {
   id          String             @id
   teamId      String

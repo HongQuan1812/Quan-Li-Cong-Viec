@@ -49,7 +49,7 @@ describe('cites (dev-cites)', () => {
     await prisma.taskSource.deleteMany({ where: { taskId: 7, sourceId: 's1' } });
     await prisma.task.update({ where: { id: 7 }, data: { groupId: null } });
     const groups = await prisma.sourceGroup.findMany({ where: { title: GROUP_TITLE }, include: { files: { include: { file: true } } } });
-    await Promise.all(groups.flatMap((group) => group.files.map(({ file }) => app.get(FileStorageService).remove(file.storagePath))));
+    await Promise.all(groups.flatMap((group) => group.files.map(({ file }) => app.get(FileStorageService).remove(file.storagePath ?? ''))));
     await prisma.fileObject.deleteMany({ where: { id: { in: groups.flatMap((group) => group.files.map(({ fileId }) => fileId)) } } });
     await prisma.sourceGroup.deleteMany({ where: { id: { in: groups.map((group) => group.id) } } });
     await app.close();

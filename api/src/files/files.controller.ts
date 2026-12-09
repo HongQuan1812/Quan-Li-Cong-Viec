@@ -13,7 +13,22 @@ import { openApiSchemaOf } from '../common/swagger';
 import { accessByTeamOf, groupViewById, sourceViewById } from '../sources/source-access';
 import { memberInfoAccessOf } from '../teams/member-info-access';
 import { contentTypeOf } from './file-content-type';
-import { FilesService } from './files.service';
+import { FilesService, type FileContent } from './files.service';
+
+/**
+ * Trả nội dung tệp cho trình duyệt (không phải JSON): Content-Type theo đuôi tệp, tên tệp trong Content-Disposition.
+ * Dùng cho tệp đã lưu và tệp vừa chọn trên Drive (xem trước ở form).
+ * @param response  để đặt header
+ * @param fileName  tên tệp
+ * @param content   nội dung
+ * @returns         StreamableFile
+ */
+export function sendFile(response: Response, fileName: string, content: FileContent): StreamableFile {
+  response.setHeader('Content-Type', contentTypeOf(fileName));
+  response.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(fileName)}`);
+  if (content.size !== null) response.setHeader('Content-Length', String(content.size));
+  return Buffer.isBuffer(content.body) ? new StreamableFile(content.body) : new StreamableFile(content.body);
+}
 
 /** Tệp multer đưa vào bộ nhớ (chỉ các trường dùng tới), như sources.controller. */
 interface MulterFile {
@@ -47,7 +62,8 @@ export class FilesController {
    * @param fileId    id tệp
    * @param response  để đặt Content-Type và Content-Disposition
    * @returns         nội dung tệp
-   * @throws          404 không có tệp, không được xem (không nói rõ để không lộ tệp của người khác), hoặc mất tệp trên máy chủ
+   * @throws          404 không có tệp, không được xem (không nói rõ để không lộ tệp của người khác), hoặc mất tệp (tệp Drive: kèm lí do) ·
+   *                  422 tệp Google quá cỡ export · 502 Google Drive lỗi
    */
   @Get(FILE_ENDPOINTS.content)
   @RequireLogin()
@@ -56,11 +72,7 @@ export class FilesController {
     const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: FILE_OWNERS_INCLUDE });
     if (!file || !(await this.canView(file, viewer.id))) throw new ApiException(404, FILE_MESSAGES.notFound);
 
-    const { content } = await this.filesService.read(file);
-    if (!content) throw new ApiException(404, FILE_MESSAGES.missing);
-    response.setHeader('Content-Type', contentTypeOf(file.name));
-    response.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(file.name)}`);
-    return new StreamableFile(content);
+    return sendFile(response, file.name, await this.filesService.open(file));
   }
 
   /**

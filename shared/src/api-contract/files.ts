@@ -1,6 +1,7 @@
 /* HỢP ĐỒNG nhóm API tệp (files.ts của Cổng xử lí đơn): lấy nội dung một tệp đã lưu ở máy chủ, để xem, tải về; tải lên tệp của trường kiểu Tệp.
    Tệp của nguồn, tổ hợp tải lên đi chung với nguồn (sources.ts), tổ hợp (source-groups.ts). Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
 import { z } from 'zod';
+import { SourceFileDriveSchema } from './drive';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -29,7 +30,7 @@ export function fileContentPath(fileId: string): string {
 export const FILE_MESSAGES = {
   /** GET /files/:fileId khi không có tệp, hoặc không được xem (404; không nói rõ để không lộ tệp của người khác) */
   notFound: 'Không có tệp này, hoặc bạn không có quyền xem.',
-  /** GET /files/:fileId khi tệp đã mất trên máy chủ (404) */
+  /** GET /files/:fileId khi tệp đã mất trên máy chủ (404; tệp Drive: câu của DRIVE_MESSAGES.lost) */
   missing: 'Không còn tệp trên máy chủ.',
   /** POST /files/info không có tệp (422) */
   uploadMissing: 'Chọn tệp.',
@@ -37,15 +38,17 @@ export const FILE_MESSAGES = {
   uploadGone: 'Tệp đã chọn không còn, chọn lại tệp.',
 } as const;
 
-/** Tệp gốc của nguồn. Mất tệp, Tệp đã sửa máy chủ biết khi đọc tệp (docs 06, mục Mất tệp, tệp đã sửa). */
+/** Tệp gốc của nguồn, tệp riêng của tổ hợp, tệp kiểu Tệp. Mất tệp, Tệp đã sửa máy chủ biết khi đọc tệp (docs 06, mục Mất tệp, tệp đã sửa). */
 export const SourceFileSchema = z.object({
   id: z.string(),
   name: z.string(),
-  /** số byte lúc tải lên */
+  /** số byte lúc tải lên; tệp Drive: cỡ theo Drive (Docs, Sheets, Slides: 0) */
   size: z.number().int().min(0),
-  /** không còn tệp trên máy chủ */
+  /** không còn tệp trên máy chủ; tệp Drive: không đọc được (drive.lostReason) */
   missing: z.boolean(),
   /** tệp trên máy chủ đã khác lúc tải lên: lúc thấy khác (giờ Việt Nam); chưa thấy: null */
   changedAt: z.string().nullable(),
+  /** tệp trên Google Drive (không lưu ở máy chủ): tài khoản, Mở trên Drive, lí do mất tệp; tệp tải lên: null */
+  drive: SourceFileDriveSchema.nullable(),
 });
 export type SourceFile = z.infer<typeof SourceFileSchema>;

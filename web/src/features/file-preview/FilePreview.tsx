@@ -1,7 +1,8 @@
 /* Trình xem tệp toàn màn hình (FilePreview của Cổng xử lí đơn, openFilePreview của bản mẫu): PDF, Word, Excel, ảnh, ghi âm.
    Thanh trên: tên tệp, cỡ (PDF: số trang), Sửa / Xóa transcript (ghi âm có transcript, người sửa được nguồn), Tải về
    (ghi âm có transcript: menu chọn tệp ghi âm hay transcript .txt), nút ×. Esc hoặc × để đóng.
-   Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo, không có Tải về.
+   Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo (tệp Drive: lí do), không có Tải về.
+   Tệp trên Google Drive: thanh trên ghi "Google Drive <email>", nút Mở trên Drive cạnh Tải về (tệp đã xóa trên Drive: không có).
    Transcript: lưu ngay, không chờ 10 giây (docs 09); xóa xong có dòng báo kèm Hoàn tác (như bản mẫu).
    Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
    đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn.
@@ -10,7 +11,9 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSPrope
 import { createPortal } from 'react-dom';
 import {
   CITE_MESSAGES,
+  DRIVE_MESSAGES,
   FILE_MESSAGES,
+  fileContentPath,
   SOURCE_MESSAGES,
   citePickHint,
   citePlaceText,
@@ -19,6 +22,7 @@ import {
   parseTranscript,
   previewKindOf,
   transcriptFileName,
+  type SourceFileDrive,
 } from '@qlcv/shared';
 import { useFileContent } from '../../api/files';
 import { CloseIcon } from '../../components/CloseIcon';
@@ -27,6 +31,7 @@ import { useToast } from '../../components/Toast';
 import { useModalStackPosition } from '../../lib/modalStack';
 import { saveToDevice } from '../../lib/saveToDevice';
 import { useCloseOnEscape } from '../../lib/useCloseOnEscape';
+import { openOnDrive } from '../drive/DriveFileTag';
 import { AudioView } from './AudioView';
 import { CitePanel } from './CitePanel';
 import { CITE_ICONS } from './citeIcons';
@@ -52,8 +57,12 @@ export interface PreviewFile {
   content?: Blob;
   /** ghi chú sau cỡ tệp, vd "Xem trước gần đúng, chỉ hiện chữ trong ô" */
   note?: string;
-  /** mất tệp trên máy chủ */
+  /** mất tệp trên máy chủ (tệp Drive: không đọc được) */
   missing?: boolean;
+  /** tệp trên Google Drive: tài khoản, Mở trên Drive, lí do mất tệp */
+  drive?: SourceFileDrive | null;
+  /** đường dẫn API nội dung khi không phải tệp đã lưu (tệp vừa chọn trên Drive ở form: driveFilePath); mặc định theo id */
+  contentPath?: string;
 }
 
 /** Transcript của ghi âm đang xem (tệp gốc của nguồn). */
@@ -121,7 +130,8 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
   const [busy, setBusy] = useState(false);
 
   // Nội dung có sẵn, hoặc tải từ máy chủ
-  const contentQuery = useFileContent(file.id ?? '', !file.content && !file.missing && !!file.id);
+  const contentPath = file.contentPath ?? (file.id ? fileContentPath(file.id) : '');
+  const contentQuery = useFileContent(contentPath, !file.content && !file.missing && !!contentPath);
   const content = file.content ?? contentQuery.data;
 
   // Mở: khóa cuộn trang, đưa con trỏ vào nút ×; đóng: trả lại. Esc để đóng
@@ -179,7 +189,8 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
   const viewing = withCites && citePreview.mode === 'view';
   const picking = withCites && citePreview.mode === 'add' && citePreview.panelOpen && !pickBlocked && editingText === null;
   const pick: PickProps | undefined = picking ? { picked: citePreview.picked?.place ?? null, onPick: citePreview.pick } : undefined;
-  const metaText = [formatFileSize(file.size), extraMeta, file.note].filter(Boolean).join(' · ');
+  const metaText = [formatFileSize(file.size), file.drive && `Google Drive ${file.drive.email}`, extraMeta, file.note].filter(Boolean).join(' · ');
+  const driveUrl = file.drive?.url;
 
   /**
    * Chạy một thao tác transcript: khóa nút khi đang gửi, lỗi thì báo.
@@ -253,7 +264,7 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
     if (file.missing) {
       return (
         <div className={styles.lostWrap}>
-          <PreviewMessage title="Mất tệp">{FILE_MESSAGES.missing}</PreviewMessage>
+          <PreviewMessage title="Mất tệp">{file.drive?.lostReason ? DRIVE_MESSAGES.lost[file.drive.lostReason] : FILE_MESSAGES.missing}</PreviewMessage>
           {withCites && shownEntries.length > 0 && (
             <div className={styles.lostCites}>
               {shownEntries.map(({ cite, group }) => (
@@ -318,6 +329,11 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
               Sửa transcript
             </button>
           </>
+        )}
+        {driveUrl && (
+          <button type="button" className={styles.barButton} title={DRIVE_MESSAGES.openOn(file.drive!.email)} onClick={() => openOnDrive(driveUrl)}>
+            Mở trên Drive
+          </button>
         )}
         {content && !file.missing && <DownloadButton fileName={file.name} size={file.size} content={content} transcriptText={transcriptText} />}
         {withCites && (

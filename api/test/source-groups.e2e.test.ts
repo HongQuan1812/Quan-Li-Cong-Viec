@@ -84,7 +84,7 @@ describe('source-groups', () => {
     const prisma = app.get(PrismaService);
     const groups = await prisma.sourceGroup.findMany({ where: { title: { startsWith: TEST_TITLE } }, include: { files: { include: { file: true } } } });
     const storage = app.get(FileStorageService);
-    await Promise.all(groups.flatMap((group) => group.files.map(({ file }) => storage.remove(file.storagePath))));
+    await Promise.all(groups.flatMap((group) => group.files.map(({ file }) => storage.remove(file.storagePath ?? ''))));
     await prisma.fileObject.deleteMany({ where: { id: { in: groups.flatMap((group) => group.files.map(({ fileId }) => fileId)) } } });
     await prisma.sourceGroup.deleteMany({ where: { id: { in: groups.map((group) => group.id) } } });
     await deleteTestUsers(app, TEST_EMAIL_PREFIX);

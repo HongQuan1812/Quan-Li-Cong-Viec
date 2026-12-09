@@ -8,6 +8,7 @@ import { sourceGroupPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { useUndoable } from '../undo/UndoProvider';
 import type { NewSourceDraft } from '../sources/SourceFormDialog';
+import { createSourceInputOf } from '../sources/newSourceFile';
 import type { SourceGroupFormResult } from './SourceGroupFormDialog';
 
 /**
@@ -18,7 +19,7 @@ export function useCreateGroupFromForm() {
   const createSource = useCreateSource();
   const createGroup = useCreateSourceGroup();
   const create = async (result: SourceGroupFormResult) => {
-    const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync({ sourceInput: draft.sourceInput, file: draft.file }));
+    const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync(createSourceInputOf(draft)));
     return createGroup.mutateAsync({ groupInput: { ...result.groupInput, ...result.placement, sourceIds }, files: result.files });
   };
   return { create, isPending: createSource.isPending || createGroup.isPending };
@@ -91,7 +92,7 @@ export function useSourceGroupActions() {
       message: `Lưu tổ hợp ${result.groupInput.title.trim()}`,
       perform: async () => {
         await send(async () => {
-          const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync({ sourceInput: draft.sourceInput, file: draft.file }));
+          const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync(createSourceInputOf(draft)));
           return updateGroup.mutateAsync({ groupId, groupInput: { ...result.groupInput, sourceIds }, files: result.files });
         }, SOURCE_GROUP_MESSAGES.saved);
       },

@@ -19,11 +19,12 @@ import { TableToolbar } from '../../components/table/TableToolbar';
 import { quickFilterValue, toggleQuickFilter } from '../../components/table/tableTools';
 import { useServerTable } from '../../components/table/useServerTable';
 import { EMPTY_TEXT } from '../../lib/format';
+import { DriveFileTag } from '../drive/DriveFileTag';
 import { FileStateBadge } from '../files/FileRow';
 import tableStyles from '../../components/table/table.module.css';
 import { SourceExtractPill } from './SourceExtractPill';
 import { SourceLibraryTabs, useOpenOtherTab, type SourceLibrary } from './SourceLibraryTabs';
-import { SourceStorageCard, type StoragePart } from './SourceStorageCard';
+import { SourceStorageCard, selectedSourcePart, sourceFilterOfPart, type StoragePart } from './SourceStorageCard';
 import { SourceTypePill } from './SourceTypePill';
 import { useItemDelete, useItemDeleting } from './useItemDelete';
 import styles from './SourceListCard.module.css';
@@ -61,11 +62,15 @@ export function SourceListCard({ library, addButton }: SourceListCardProps) {
    * Bấm một phần của thẻ Dung lượng: loại nguồn lọc bảng này; Tổ hợp sang thẻ Tổ hợp nguồn.
    * @param part  phần vừa bấm
    */
-  const togglePart = (part: StoragePart) => (part === 'group' ? openOtherTab(part) : sourcesTable.setFilters(toggleQuickFilter(filters, 'type', part)));
+  const togglePart = (part: StoragePart) => {
+    if (part === 'group') return openOtherTab(part);
+    const { fieldKey, value } = sourceFilterOfPart(part);
+    sourcesTable.setFilters(toggleQuickFilter(filters, fieldKey, value));
+  };
 
   return (
     <>
-      <SourceStorageCard path={library.storagePath} selected={(quickFilterValue(filters, 'type') as StoragePart | null | undefined) ?? null} onToggle={togglePart} />
+      <SourceStorageCard path={library.storagePath} selected={selectedSourcePart((fieldKey) => quickFilterValue(filters, fieldKey))} onToggle={togglePart} />
       <ListCard
         tabs={<SourceLibraryTabs library={library} />}
         title="Danh sách nguồn"
@@ -196,7 +201,7 @@ export function SourceRow({
       </td>
       <td>
         <span className={styles.storeCell}>
-          <span className={styles.where}>{SOURCE_STORE_OPTIONS[0].label}</span>
+          {source.file.drive ? <DriveFileTag drive={source.file.drive} /> : <span className={styles.where}>{SOURCE_STORE_OPTIONS[0].label}</span>}
           <FileStateBadge file={source.file} />
         </span>
       </td>
