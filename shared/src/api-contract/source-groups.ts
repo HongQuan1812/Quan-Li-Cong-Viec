@@ -2,7 +2,8 @@
    Tổ hợp gom nhiều nguồn (một nguồn nằm được trong nhiều tổ hợp) và tệp riêng (chỉ thuộc tổ hợp, không vào Kho nguồn).
    Quyền như nguồn: xem khi có một trong ba quyền nguồn ở nhóm sở hữu hoặc một nhóm được chia sẻ; thêm, sửa cần Thêm, sửa nguồn, chia sẻ cần Chia sẻ nguồn ở nhóm sở hữu.
    Xem được tổ hợp thì xem được mọi nguồn, tệp trong tổ hợp. Thêm / sửa gửi multipart/form-data: trường 'group' là JSON, các trường 'files' là tệp riêng mới.
-   Trạng thái trích việc, số việc, Lịch sử chỉ tính việc mình xem được (docs 03). Chưa có ở đây: xóa (6h), tệp Google Drive (bước 7). */
+   Tệp riêng từ Google Drive: trường driveFiles của 'group' (tài khoản Drive của chính mình, id tệp); máy chủ kiểm tệp bằng token của người gửi.
+   Trạng thái trích việc, số việc, Lịch sử chỉ tính việc mình xem được (docs 03). */
 import { z } from 'zod';
 import { RichTextDocSchema } from '../aux-schema/rich-text';
 import { SOURCE_EXTRACT_LABEL, SOURCE_EXTRACT_STATUSES } from '../aux-schema/sources';
@@ -10,6 +11,7 @@ import { TASK_STATUSES } from '../aux-schema/tasks--status';
 import type { ListSortRule } from '../aux-schema/lists';
 import type { TableField } from '../business-rules/lists--query';
 import { ListPageMetaSchema, PersonSchema } from './common';
+import { DriveFileChoiceSchema } from './drive';
 import { SourceFileSchema } from './files';
 import { SOURCE_OWNER_OPTIONS, SourceSummarySchema, sourceFileError, type SourceFileChoice } from './sources';
 import { TaskTeamSchema } from './tasks';
@@ -143,6 +145,8 @@ const groupFields = {
   description: RichTextDocSchema,
   /** ô Nguồn: các nguồn của tổ hợp, theo thứ tự */
   sourceIds: z.array(z.string()).max(SOURCE_GROUP_SOURCES_MAX).default([]),
+  /** tệp riêng mới chọn trên Google Drive, thêm vào sau tệp tải lên */
+  driveFiles: z.array(DriveFileChoiceSchema).max(SOURCE_GROUP_FILES_MAX).default([]),
 };
 
 /** Trường 'group' của POST /source-groups. teamId: nhóm ở Thuộc nhóm; null = nhóm cá nhân. Không đổi được sau khi thêm.
@@ -150,7 +154,7 @@ const groupFields = {
 export const CreateSourceGroupRequestSchema = z.object({ teamId: z.string().nullable(), sharedTeamIds: z.array(z.string()).max(200).default([]), ...groupFields });
 export type CreateSourceGroupRequest = z.infer<typeof CreateSourceGroupRequestSchema>;
 
-/** Trường 'group' của PUT /source-groups/:groupId. keepFileIds: tệp riêng giữ lại (bỏ khỏi danh sách là xóa tệp); tệp mới gửi ở 'files'. */
+/** Trường 'group' của PUT /source-groups/:groupId. keepFileIds: tệp riêng giữ lại (bỏ khỏi danh sách là xóa tệp); tệp mới gửi ở 'files', tệp Drive mới ở driveFiles. */
 export const EditSourceGroupRequestSchema = z.object({ ...groupFields, keepFileIds: z.array(z.string()).max(SOURCE_GROUP_FILES_MAX).default([]) });
 export type EditSourceGroupRequest = z.infer<typeof EditSourceGroupRequestSchema>;
 
@@ -159,7 +163,7 @@ export type SourceGroupFormErrors = Partial<Record<'title' | 'files', string>>;
 /**
  * Kiểm form Thêm / sửa tổ hợp như máy chủ: tên bắt buộc; tệp riêng đúng định dạng, không quá cỡ, không quá số tệp.
  * @param groupInput  các ô
- * @param files       tệp riêng sau khi lưu: tệp giữ lại và tệp mới (tên, cỡ); tệp giữ lại đã kiểm lúc tải lên nên chỉ đếm
+ * @param files       tệp riêng sau khi lưu: tệp giữ lại và tệp mới (tải lên, Drive: tên, cỡ); tệp giữ lại đã kiểm lúc thêm nên chỉ đếm
  * @returns           lỗi theo ô; rỗng là đúng hết
  */
 export function sourceGroupFormErrors(groupInput: Pick<EditSourceGroupRequest, 'title'>, files: { kept: number; added: readonly SourceFileChoice[] }): SourceGroupFormErrors {

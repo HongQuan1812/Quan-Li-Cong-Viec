@@ -2,8 +2,8 @@
    Thông tin tổ hợp: Tên tổ hợp, Thuộc nhóm, Chia sẻ cho (chỉ khi thêm, như form Thêm nguồn), Mô tả ·
    Nguồn: tìm, tích nhiều nguồn; danh sách là nguồn nhóm sở hữu dùng được (Cá nhân: Nguồn của tôi), đổi Thuộc nhóm thì danh sách đổi theo,
    nguồn đang tích còn trong danh sách mới thì giữ; + Thêm nguồn (Thêm, sửa nguồn ở nhóm sở hữu) mở hộp Thêm nguồn khóa Thuộc nhóm, nguồn mới lưu cùng tổ hợp ·
-   + Tạo tổ hợp ở form việc: Thuộc nhóm khóa theo nhóm của việc, tên điền sẵn. Tệp riêng của tổ hợp: từ máy (kéo thả, chọn nhiều tệp), bấm tên tệp để xem, gỡ tệp.
-   Bấm Lưu tổ hợp: đóng hộp, trang chờ 10 giây hoàn tác rồi gửi. Chưa có ở đây: tệp riêng từ Google Drive (bước 7). */
+   + Tạo tổ hợp ở form việc: Thuộc nhóm khóa theo nhóm của việc, tên điền sẵn. Tệp riêng của tổ hợp: Từ máy (kéo thả, chọn nhiều tệp) / Google Drive
+   (chọn trên Drive thì thêm vào danh sách), bấm tên tệp để xem, gỡ tệp. Bấm Lưu tổ hợp: đóng hộp, trang chờ 10 giây hoàn tác rồi gửi. */
 import { useId, useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
@@ -36,14 +36,16 @@ import { FileDropZone } from '../../components/FileDropZone';
 import { Form } from '../../components/Form';
 import { Modal } from '../../components/Modal';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
+import { Segmented } from '../../components/Segmented';
 import { SearchField } from '../../components/table/SearchField';
 import { useAuth } from '../auth/useAuth';
+import { DriveFilePane } from '../drive/DriveFilePane';
 import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { FileList, FileRow, FileStateBadge } from '../files/FileRow';
 import { pickTeamNote } from '../sources/pickTeamNote';
 import { ShareTeamChoices } from '../sources/ShareTeamChoices';
 import { SourceFormDialog, type NewSourceDraft, type SourceLockedOwner } from '../sources/SourceFormDialog';
-import { newSourceDescription } from '../sources/newSourceFile';
+import { newFileInfo, newFilePreview, newSourceDescription, type NewSourceFile } from '../sources/newSourceFile';
 import { OwnerTeamField } from '../teams/OwnerTeamField';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 
@@ -52,14 +54,14 @@ const NEW_SOURCE_PREFIX = '_new:';
 
 /** Những gì form gửi cho trang: các ô, Thuộc nhóm / Chia sẻ cho (thêm), nguồn mới chưa lưu, tệp riêng mới. */
 export interface SourceGroupFormResult {
-  /** các ô; sourceIds: nguồn đã có (theo thứ tự tích), keepFileIds: tệp riêng giữ lại (sửa) */
-  groupInput: EditSourceGroupRequest;
+  /** các ô; sourceIds: nguồn đã có (theo thứ tự tích), keepFileIds: tệp riêng giữ lại (sửa); tệp Drive mới ở files */
+  groupInput: Omit<EditSourceGroupRequest, 'driveFiles'>;
   /** thêm: nhóm sở hữu (Cá nhân: null), các nhóm được chia sẻ */
   placement: { teamId: string | null; sharedTeamIds: string[] };
   /** nguồn mới thêm trong form, lưu trước tổ hợp; position: chỗ trong danh sách nguồn của tổ hợp */
   newSources: { draft: NewSourceDraft; position: number }[];
-  /** tệp riêng mới */
-  files: File[];
+  /** tệp riêng mới: tải lên từ máy hoặc chọn trên Drive */
+  files: NewSourceFile[];
 }
 
 /** Mở hộp: thêm tổ hợp (chọn sẵn nhóm ở Thuộc nhóm; Cá nhân: null; + Tạo tổ hợp ở form việc: locked) hoặc sửa một tổ hợp. */
@@ -130,9 +132,10 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
   const [query, setQuery] = useState('');
   const [addingSource, setAddingSource] = useState(false);
 
-  // Tệp riêng: tệp đang có giữ lại (sửa), tệp mới chọn
+  // Tệp riêng: lấy từ máy / Google Drive; tệp đang có giữ lại (sửa), tệp mới chọn
+  const [fileFrom, setFileFrom] = useState<'device' | 'drive'>('device');
   const [keptFiles, setKeptFiles] = useState<SourceFile[]>(editing?.files ?? []);
-  const [newFiles, setNewFiles] = useState<File[]>([]);
+  const [newFiles, setNewFiles] = useState<NewSourceFile[]>([]);
   const [previewing, setPreviewing] = useState<PreviewFile | null>(null);
 
   /**
@@ -164,14 +167,13 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
   const toggle = (id: string) => setChecked((list) => (list.includes(id) ? list.filter((one) => one !== id) : [...list, id]));
 
   /**
-   * Chọn tệp riêng: thêm vào cuối danh sách; tệp sai định dạng, quá cỡ thì báo, không thêm.
-   * @param chosenFiles  các tệp vừa chọn / kéo thả
+   * Chọn tệp riêng (từ máy hoặc Drive): thêm vào cuối danh sách; tệp sai định dạng, quá cỡ thì báo, không thêm.
+   * @param chosen  các tệp vừa chọn / kéo thả
    */
-  function pickFiles(chosenFiles: FileList) {
-    const chosen = [...chosenFiles];
-    const error = chosen.map(sourceFileError).find(Boolean);
-    setErrors((now) => ({ ...now, files: error }));
-    setNewFiles((files) => [...files, ...chosen.filter((file) => !sourceFileError(file))]);
+  function pickFiles(chosen: NewSourceFile[]) {
+    const fileError = (file: NewSourceFile) => sourceFileError(newFileInfo(file));
+    setErrors((now) => ({ ...now, files: chosen.map(fileError).find(Boolean) }));
+    setNewFiles((files) => [...files, ...chosen.filter((file) => !fileError(file))]);
   }
 
   /**
@@ -180,7 +182,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
    */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const found = sourceGroupFormErrors({ title }, { kept: keptFiles.length, added: newFiles });
+    const found = sourceGroupFormErrors({ title }, { kept: keptFiles.length, added: newFiles.map(newFileInfo) });
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
 
@@ -269,7 +271,26 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
 
       <FieldGroup title="Tệp riêng của tổ hợp">
         <Field label="Tệp riêng của tổ hợp" hideLabel hint={SOURCE_GROUP_MESSAGES.filesHint} error={errors.files} tag="div">
-          <FileDropZone accept={SOURCE_FILE_ACCEPT} hint={SOURCE_FILE_HINT} invalid={!!errors.files} onFiles={pickFiles} />
+          <Segmented
+            name="group-file-from"
+            label="Lấy tệp từ"
+            options={[
+              ['device', 'Từ máy'],
+              ['drive', 'Google Drive'],
+            ]}
+            value={fileFrom}
+            onChange={setFileFrom}
+          />
+          {fileFrom === 'device' ? (
+            <FileDropZone
+              accept={SOURCE_FILE_ACCEPT}
+              hint={SOURCE_FILE_HINT}
+              invalid={!!errors.files}
+              onFiles={(chosenFiles) => pickFiles([...chosenFiles].map((upload) => ({ kind: 'upload', upload })))}
+            />
+          ) : (
+            <DriveFilePane onPick={(picked) => pickFiles([{ kind: 'drive', picked }])} />
+          )}
           {keptFiles.length + newFiles.length > 0 && (
             <FileList label="Tệp riêng đã chọn">
               {keptFiles.map((file) => (
@@ -277,9 +298,9 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
               ))}
               {newFiles.map((file, index) => (
                 <FileRow
-                  key={`${file.name}:${index}`}
-                  file={file}
-                  onOpen={() => setPreviewing({ name: file.name, size: file.size, content: file })}
+                  key={`${newFileInfo(file).name}:${index}`}
+                  file={newFilePreview(file)}
+                  onOpen={() => setPreviewing(newFilePreview(file))}
                   onRemove={() => setNewFiles((files) => files.filter((one) => one !== file))}
                 />
               ))}

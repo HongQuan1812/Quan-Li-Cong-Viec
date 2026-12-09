@@ -482,7 +482,7 @@ function GroupPicker({
             file: null,
             source: null,
           })),
-          ...newGroup.files.map((file, index) => fileMember(file, `newfile:${index}`)),
+          ...newGroup.files.map((file, index) => fileMember(newFileInfo(file), `newfile:${index}`)),
         ]
       : pickedGroup
         ? [...pickedGroup.sources.map(sourceMember), ...pickedGroup.files.map((file) => fileMember(file, file.id))]

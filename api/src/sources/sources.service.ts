@@ -22,7 +22,6 @@ import {
   type ListQuery,
   type SourceDetail,
   type SourceEvent,
-  type SourceFileChoice,
   type SourceIssuersResponse,
   type SourcePageResponse,
   type SourcePickResponse,
@@ -36,7 +35,7 @@ import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { DriveFilesService } from '../drive/drive-files.service';
-import { FilesService, type NewFile, type UploadedFile } from '../files/files.service';
+import { FilesService, newFileChoice, type NewFile, type UploadedFile } from '../files/files.service';
 import { visibleTasksSql } from '../tasks/task-list-source';
 import { personalTeamId } from '../teams/personal-team';
 import { deleteSources } from './source-removal';
@@ -454,12 +453,7 @@ export class SourcesService {
    * @throws             ApiException 422 kèm câu báo của ô đầu tiên sai
    */
   private check(sourceInput: EditSourceRequest, newFile: NewFile | null, fileRequired: boolean): void {
-    const choice: SourceFileChoice | null = !newFile
-      ? null
-      : 'upload' in newFile
-        ? { name: newFile.upload.name, size: newFile.upload.content.byteLength }
-        : { name: newFile.drive.meta.name, size: newFile.drive.meta.size };
-    const errors = sourceFormErrors(sourceInput, choice, fileRequired);
+    const errors = sourceFormErrors(sourceInput, newFile && newFileChoice(newFile), fileRequired);
     const first = Object.values(errors).find(Boolean);
     if (first) throw new ApiException(422, first);
   }

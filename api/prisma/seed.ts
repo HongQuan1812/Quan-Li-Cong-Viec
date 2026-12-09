@@ -21,6 +21,7 @@ import {
   taskSpanDue,
   teamNameTagKey,
   workGroupNameKey,
+  type SeedDriveFileRef,
   type SeedMoment,
   type SeedTask,
 } from '@qlcv/shared';
@@ -255,29 +256,37 @@ try {
 
   // Nguồn mẫu: tệp gốc chép từ prisma/seed-files (tệp thật theo nội dung mô phỏng của bản mẫu); s10 mất tệp (không có tệp, không ghi lên ổ đĩa), s11 tệp đã sửa (mã băm khác lúc tải lên).
   // sd1, sd2: tệp trên Drive mẫu (như kết quả lần đọc gần nhất): sd1 Drive báo sửa sau lần sửa lúc chọn (Tệp đã sửa), sd2 tệp đã xóa khỏi Drive (Mất tệp)
+  /**
+   * Dữ liệu dòng tệp của một tệp trên Drive mẫu, như kết quả lần đọc gần nhất: Drive sửa sau lần sửa lúc chọn thì Tệp đã sửa; missing: đã xóa khỏi Drive (Mất tệp).
+   * @param file   tệp mẫu (id, tên, cỡ khi đã mất, missing)
+   * @param drive  tệp trên Drive mẫu
+   * @param at     lúc chọn tệp (thêm nguồn / tổ hợp)
+   * @returns      dữ liệu tạo FileObject
+   */
+  const seedDriveFile = (file: { id: string; name: string; size?: number; missing?: true }, drive: SeedDriveFileRef, at: Date): Prisma.FileObjectCreateInput => {
+    const demoFile = DEMO_DRIVE_FILES.find((one) => one.id === drive.fileId)!;
+    const pickedAt = fromVietnamTime(drive.modifiedAt);
+    const driveModifiedAt = fromVietnamTime(demoFile.modifiedAt);
+    return {
+      id: file.id,
+      name: file.name,
+      sizeBytes: file.size ?? demoDriveSizes.get(demoFile.id) ?? 0,
+      uploadedAt: at,
+      missingAt: file.missing ? at : null,
+      changedAt: !file.missing && driveModifiedAt > pickedAt ? driveModifiedAt : null,
+      driveFileId: demoFile.id,
+      driveUserId: drive.userId,
+      driveGoogleSub: `demo:${drive.email}`,
+      driveEmail: drive.email,
+      driveMimeType: demoFile.mimeType,
+      driveModifiedAt: pickedAt,
+      driveWebViewLink: `https://drive.google.com/file/d/${demoFile.id}/view`,
+      driveLostReason: file.missing ? 'deleted' : null,
+    };
+  };
   for (const seedSource of SEED_SOURCES.filter((one) => one.file.drive)) {
     const { drive, ...file } = seedSource.file;
-    const demoFile = DEMO_DRIVE_FILES.find((one) => one.id === drive!.fileId)!;
-    const pickedAt = fromVietnamTime(drive!.modifiedAt);
-    const driveModifiedAt = fromVietnamTime(demoFile.modifiedAt);
-    await prisma.fileObject.create({
-      data: {
-        id: file.id,
-        name: file.name,
-        sizeBytes: file.size ?? demoDriveSizes.get(demoFile.id) ?? 0,
-        uploadedAt: fromVietnamTime(seedSource.createdAt),
-        missingAt: file.missing ? fromVietnamTime(seedSource.createdAt) : null,
-        changedAt: !file.missing && driveModifiedAt > pickedAt ? driveModifiedAt : null,
-        driveFileId: demoFile.id,
-        driveUserId: drive!.userId,
-        driveGoogleSub: `demo:${drive!.email}`,
-        driveEmail: drive!.email,
-        driveMimeType: demoFile.mimeType,
-        driveModifiedAt: pickedAt,
-        driveWebViewLink: `https://drive.google.com/file/d/${demoFile.id}/view`,
-        driveLostReason: file.missing ? 'deleted' : null,
-      },
-    });
+    await prisma.fileObject.create({ data: seedDriveFile(file, drive!, fromVietnamTime(seedSource.createdAt)) });
   }
   for (const seedSource of SEED_SOURCES) {
     const driveFile = seedSource.file.drive ? { connect: { id: seedSource.file.id } } : null;
@@ -314,7 +323,7 @@ try {
     });
   }
 
-  // Tổ hợp mẫu: nguồn đưa vào lúc tạo tổ hợp, bởi người tạo; tệp riêng tf1 của g4 đã mất (không ghi lên ổ đĩa)
+  // Tổ hợp mẫu: nguồn đưa vào lúc tạo tổ hợp, bởi người tạo; tệp riêng tf1 của g4 đã mất (không ghi lên ổ đĩa), dg5 trên Drive mẫu
   for (const seedGroup of SEED_SOURCE_GROUPS) {
     const createdAt = fromVietnamTime(seedGroup.createdAt);
     await prisma.sourceGroup.create({
@@ -331,7 +340,11 @@ try {
             position,
             addedAt: createdAt,
             addedBy: { connect: { id: seedGroup.createdBy } },
-            file: { create: { id: file.id, name: file.name, sizeBytes: file.size ?? 0, storagePath: `seed/${file.id}.${fileExtension(file.name)}`, sha256: '', uploadedAt: createdAt } },
+            file: {
+              create: file.drive
+                ? seedDriveFile(file, file.drive, createdAt)
+                : { id: file.id, name: file.name, sizeBytes: file.size ?? 0, storagePath: `seed/${file.id}.${fileExtension(file.name)}`, sha256: '', uploadedAt: createdAt },
+            },
           })),
         },
       },

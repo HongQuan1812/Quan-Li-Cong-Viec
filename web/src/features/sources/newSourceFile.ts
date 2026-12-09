@@ -1,6 +1,6 @@
-/* Tệp gốc mới chọn ở form nguồn: tải lên từ máy (gửi ở phần 'file' của multipart) hoặc chọn trên Google Drive (gửi ở source.drive, máy chủ đọc từ Drive).
-   Dùng ở form nguồn và nơi giữ nguồn mới chưa lưu (form việc, form tổ hợp). */
-import { SOURCE_TYPE_LABEL, driveFilePath, formatDateTime, sourceTypeOf, type CreateSourceRequest } from '@qlcv/shared';
+/* Tệp mới chọn ở form nguồn (tệp gốc) và form tổ hợp (tệp riêng): tải lên từ máy (gửi kèm multipart) hoặc chọn trên Google Drive
+   (gửi lựa chọn trong source.drive / group.driveFiles, máy chủ đọc từ Drive). Dùng ở form và nơi giữ nguồn, tổ hợp mới chưa lưu (form việc, form tổ hợp). */
+import { SOURCE_TYPE_LABEL, driveFilePath, formatDateTime, sourceTypeOf, type CreateSourceRequest, type DriveFileChoice } from '@qlcv/shared';
 import type { DriveFilePick } from '../drive/DriveFilePane';
 import type { PreviewFile } from '../file-preview/FilePreview';
 
@@ -13,6 +13,20 @@ export type NewSourceFile = { kind: 'upload'; upload: File } | { kind: 'drive'; 
  * @returns     File; không có: null
  */
 export const uploadOf = (file: NewSourceFile | null): File | null => (file?.kind === 'upload' ? file.upload : null);
+
+/**
+ * Các tệp tải lên trong danh sách tệp mới (tệp riêng của tổ hợp).
+ * @param files  tệp mới
+ * @returns      File, theo thứ tự
+ */
+export const uploadsOf = (files: readonly NewSourceFile[]): File[] => files.flatMap((file) => (file.kind === 'upload' ? [file.upload] : []));
+
+/**
+ * Lựa chọn trên Drive trong danh sách tệp mới (tệp riêng của tổ hợp).
+ * @param files  tệp mới
+ * @returns      tài khoản, id tệp, theo thứ tự
+ */
+export const driveChoicesOf = (files: readonly NewSourceFile[]): DriveFileChoice[] => files.flatMap((file) => (file.kind === 'drive' ? [file.picked.choice] : []));
 
 /**
  * Tên, cỡ của tệp mới (kiểm định dạng, loại nguồn, hiện ở dòng tệp).

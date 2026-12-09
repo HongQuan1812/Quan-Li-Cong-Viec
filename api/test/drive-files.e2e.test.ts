@@ -1,6 +1,6 @@
-/* Test tệp gốc từ Google Drive (7b): Picker (bản giả: tệp Drive mẫu; bản thật: token cho Google Picker), thêm / sửa nguồn với tệp Drive,
+/* Test tệp gốc của nguồn (7b), tệp riêng của tổ hợp (7c) từ Google Drive: Picker (bản giả: tệp Drive mẫu; bản thật: token cho Google Picker), thêm / sửa nguồn với tệp Drive,
    đọc tệp qua máy chủ (export Google Docs), Mất tệp / Tệp đã sửa của Drive, cột Tệp gốc, thẻ Dung lượng, Bảo mật (docs 10, điểm 1, 4).
-   Cần database đã migrate và seed (sd1: tệp đã sửa trên Drive, sd2: tệp đã xóa khỏi Drive). Tài khoản, nguồn tạo trong test xóa khi xong. */
+   Cần database đã migrate và seed (sd1: tệp đã sửa trên Drive, sd2: tệp đã xóa khỏi Drive, g4: tệp riêng dg5 trên Drive). Tài khoản, nguồn tạo trong test xóa khi xong. */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
@@ -9,6 +9,8 @@ import {
   DrivePickerResponseSchema,
   EMPTY_RICH_TEXT_DOC,
   SOURCE_FORM_PARTS,
+  SOURCE_GROUP_FORM_PARTS,
+  SourceGroupDetailSchema,
   SourceDetailSchema,
   SourcePageResponseSchema,
   SourceStorageResponseSchema,
@@ -16,6 +18,7 @@ import {
   drivePickerPath,
   fileContentPath,
   listQueryParams,
+  sourceGroupPath,
   sourcePath,
   teamSourcesPath,
   teamSourcesStoragePath,
@@ -102,7 +105,7 @@ describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
 
     // Thẻ Dung lượng: phần Google Drive chỉ tính tệp còn đọc được, không vào loại; tổng gồm cả Drive
     const storage = SourceStorageResponseSchema.parse((await call(viewer, teamSourcesStoragePath('t1')).expect(200)).body);
-    expect(storage.drive.files).toBe(1);
+    expect(storage.drive.files).toBe(2);
     expect(storage.totalSize).toBe(storage.size + storage.drive.size);
   });
 
@@ -155,6 +158,50 @@ describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
     await request(app.getHttpServer()).post('/api/drive/connect').set('Cookie', owner.cookie).send({ email: 'thu.drive@gmail.com' }).expect(200);
     const back = SourcePageResponseSchema.parse((await mine(owner.cookie).expect(200)).body).sources.find((source) => source.id === created.id)!;
     expect(back.file).toMatchObject({ missing: false, drive: { lostReason: null } });
+  });
+  it('tổ hợp: tệp riêng mẫu dg5 trên Drive; thêm / sửa tổ hợp với tệp riêng từ Drive (tải lên trước, Drive sau), chỉ tài khoản của mình', async () => {
+    const g4 = SourceGroupDetailSchema.parse((await call(await loginAs(app, 'u4'), sourceGroupPath('g4')).expect(200)).body);
+    expect(g4.files.map((file) => [file.id, file.missing, file.drive?.email ?? null])).toEqual([
+      ['tf1', true, null],
+      ['dg5', false, 'leminhanh@gmail.com'],
+    ]);
+
+    const owner = await userWithDrive(app);
+    const other = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const sendGroup = (cookie: string, method: 'post' | 'put', path: string, groupInput: object, upload: [string, string] | null = null) => {
+      const sending = request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie).field(SOURCE_GROUP_FORM_PARTS.group, JSON.stringify(groupInput));
+      return upload ? sending.attach(SOURCE_GROUP_FORM_PARTS.files, Buffer.from(upload[1]), upload[0]) : sending;
+    };
+    const groupInput = { teamId: null, sharedTeamIds: [], title: 'Tổ hợp thử Drive', description: EMPTY_RICH_TEXT_DOC, sourceIds: [] };
+    const choice = (fileId: string) => ({ accountId: owner.accountId, fileId });
+
+    // Người khác mượn tài khoản Drive, tệp đã xóa khỏi Drive: 422
+    expect((await sendGroup(other.cookie, 'post', '/source-groups', { ...groupInput, driveFiles: [choice('gd1')] }).expect(422)).body.message).toBe(DRIVE_MESSAGES.fileUnreadable);
+    expect((await sendGroup(owner.cookie, 'post', '/source-groups', { ...groupInput, driveFiles: [choice('gd8')] }).expect(422)).body.message).toBe(DRIVE_MESSAGES.fileUnreadable);
+
+    const created = SourceGroupDetailSchema.parse(
+      (await sendGroup(owner.cookie, 'post', '/source-groups', { ...groupInput, driveFiles: [choice('gd5'), choice('gd2')] }, ['ghi-chu.pdf', 'pdf']).expect(201)).body,
+    );
+    expect(created.files.map((file) => [file.name, file.drive?.email ?? null])).toEqual([
+      ['ghi-chu.pdf', null],
+      ['Ảnh tin nhắn Trưởng phòng.jpg', 'thu.drive@gmail.com'],
+      ['Phân công tuần 48.xlsx', 'thu.drive@gmail.com'],
+    ]);
+    const driveFile = created.files[1]!;
+    expect((await call(owner.cookie, fileContentPath(driveFile.id)).expect(200)).headers['content-type']).toBe('image/jpeg');
+
+    // Sửa: bỏ tệp Drive thì chỉ xóa dòng tệp; thêm tệp Drive mới vào cuối
+    const edited = SourceGroupDetailSchema.parse(
+      (
+        await sendGroup(owner.cookie, 'put', sourceGroupPath(created.id), {
+          ...groupInput,
+          keepFileIds: [created.files[0]!.id, created.files[2]!.id],
+          driveFiles: [choice('gd4')],
+        }).expect(200)
+      ).body,
+    );
+    expect(edited.files.map((file) => file.name)).toEqual(['ghi-chu.pdf', 'Phân công tuần 48.xlsx', 'Kết luận công tác học vụ.docx']);
+    expect(await app.get(PrismaService).fileObject.count({ where: { id: driveFile.id } })).toBe(0);
   });
 });
 

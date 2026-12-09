@@ -108,7 +108,7 @@ describe('sources', () => {
 
     // Thẻ Dung lượng nguồn: tệp mất không tính dung lượng, chỉ đếm; tính cả tệp riêng của tổ hợp (g4: tf1 đã mất)
     const storage = SourceStorageResponseSchema.parse((await call(viewer, 'get', teamSourcesStoragePath('t1')).expect(200)).body);
-    expect(storage).toMatchObject({ sourceCount: 15, groupCount: 4, fileCount: 16, lostCount: 3 });
+    expect(storage).toMatchObject({ sourceCount: 15, groupCount: 4, fileCount: 17, lostCount: 3 });
     expect(storage.types.audio.sources).toBe(5);
     expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size + storage.groupFiles.size);
     await call(await loginAs(app, 'u7'), 'get', teamSourcesStoragePath('t2')).expect(403);

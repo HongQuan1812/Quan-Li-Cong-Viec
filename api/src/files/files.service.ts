@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import { Injectable } from '@nestjs/common';
-import { DRIVE_MESSAGES, FILE_MESSAGES, PROFILE_FILE_RULE, infoFileError, type SourceFile } from '@qlcv/shared';
+import { DRIVE_MESSAGES, FILE_MESSAGES, PROFILE_FILE_RULE, infoFileError, type SourceFile, type SourceFileChoice } from '@qlcv/shared';
 import { DriveFilesService, DriveLostError, type DriveFileMeta } from '../drive/drive-files.service';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
@@ -22,6 +22,15 @@ export interface UploadedFile {
 
 /** Tệp mới của nguồn / tổ hợp: tải lên từ máy, hoặc tệp chọn trên Drive (đã kiểm bằng DriveFilesService.choose). */
 export type NewFile = { upload: UploadedFile } | { drive: { account: DriveAccount; meta: DriveFileMeta } };
+
+/**
+ * Tên, cỡ của một tệp mới để kiểm như form (định dạng, cỡ tối đa).
+ * @param newFile  tệp mới
+ * @returns        tên, cỡ (tệp Drive: theo Google)
+ */
+export function newFileChoice(newFile: NewFile): SourceFileChoice {
+  return 'upload' in newFile ? { name: newFile.upload.name, size: newFile.upload.content.byteLength } : { name: newFile.drive.meta.name, size: newFile.drive.meta.size };
+}
 
 /** Các cột của dòng tệp đủ để trả SourceFileSchema. */
 type FileView = Pick<FileObject, 'id' | 'name' | 'sizeBytes' | 'missingAt' | 'changedAt' | 'driveFileId' | 'driveEmail' | 'driveWebViewLink' | 'driveLostReason'>;
@@ -117,14 +126,29 @@ export class FilesService {
   }
 
   /**
-   * Ghi một tệp mới (tải lên hoặc từ Drive) rồi ghi phần còn lại trong một giao dịch (như withStored).
+   * Ghi các tệp mới (tải lên hoặc từ Drive) rồi ghi phần còn lại trong một giao dịch (như withStored).
+   * @param newFiles  tệp mới
+   * @param write     ghi nguồn / tổ hợp, nhận các dòng tệp vừa ghi theo thứ tự newFiles
+   * @returns         giá trị write trả về
+   */
+  withNewFiles<Result>(newFiles: readonly NewFile[], write: (transaction: Prisma.TransactionClient, files: FileObject[]) => Promise<Result>): Promise<Result> {
+    const uploads = newFiles.flatMap((newFile) => ('upload' in newFile ? [newFile.upload] : []));
+    return this.withStored(uploads, async (transaction, stored) => {
+      const files: FileObject[] = [];
+      let uploadIndex = 0;
+      for (const newFile of newFiles) files.push('upload' in newFile ? stored[uploadIndex++]! : await this.createDrive(transaction, newFile.drive.account, newFile.drive.meta));
+      return write(transaction, files);
+    });
+  }
+
+  /**
+   * Ghi một tệp mới (tải lên hoặc từ Drive) rồi ghi phần còn lại trong một giao dịch (như withNewFiles).
    * @param newFile  tệp mới
-   * @param write    ghi nguồn / tổ hợp, nhận dòng tệp vừa ghi
+   * @param write    ghi nguồn, nhận dòng tệp vừa ghi
    * @returns        giá trị write trả về
    */
   withNewFile<Result>(newFile: NewFile, write: (transaction: Prisma.TransactionClient, file: FileObject) => Promise<Result>): Promise<Result> {
-    if ('upload' in newFile) return this.withStored([newFile.upload], (transaction, [stored]) => write(transaction, stored!));
-    return this.withStored([], async (transaction) => write(transaction, await this.createDrive(transaction, newFile.drive.account, newFile.drive.meta)));
+    return this.withNewFiles([newFile], (transaction, [file]) => write(transaction, file!));
   }
 
   /**

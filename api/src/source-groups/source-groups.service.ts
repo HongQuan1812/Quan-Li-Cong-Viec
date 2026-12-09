@@ -29,7 +29,8 @@ import { findListPage, sortByIds } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
-import { FilesService, type UploadedFile } from '../files/files.service';
+import { DriveFilesService } from '../drive/drive-files.service';
+import { FilesService, newFileChoice, type NewFile, type UploadedFile } from '../files/files.service';
 import { groupsOfTeams, sourceViewFrom, sourcesOfTeams, type SourceView, type Viewer } from '../sources/source-access';
 import { deleteGroups } from '../sources/source-removal';
 import { TEAM_SELECT, taskTeamIdOf, teamOf, visibleSharedTeams } from '../sources/source-teams';
@@ -60,11 +61,13 @@ export class SourceGroupsService {
    * @param prisma          đọc, ghi tổ hợp
    * @param filesService    lưu, đọc, xóa tệp riêng
    * @param sourcesService  nguồn trong tổ hợp (theo SourceSummarySchema), nhóm chia sẻ được, phạm vi Nguồn của tôi
+   * @param driveFiles      kiểm tệp riêng chọn trên Drive bằng token của người gửi
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly filesService: FilesService,
     private readonly sourcesService: SourcesService,
+    private readonly driveFiles: DriveFilesService,
   ) {}
 
   /**
@@ -284,13 +287,32 @@ export class SourceGroupsService {
    * Kiểm các ô như form, và tệp riêng.
    * @param groupInput  các ô
    * @param kept        số tệp riêng giữ lại
-   * @param uploads     tệp riêng mới
+   * @param newFiles    tệp riêng mới
    * @throws            ApiException 422 kèm câu báo của ô đầu tiên sai
    */
-  private check(groupInput: Pick<EditSourceGroupRequest, 'title'>, kept: number, uploads: readonly UploadedFile[]): void {
-    const errors = sourceGroupFormErrors(groupInput, { kept, added: uploads.map((upload) => ({ name: upload.name, size: upload.content.byteLength })) });
+  private check(groupInput: Pick<EditSourceGroupRequest, 'title'>, kept: number, newFiles: readonly NewFile[]): void {
+    const errors = sourceGroupFormErrors(groupInput, { kept, added: newFiles.map(newFileChoice) });
     const first = Object.values(errors).find(Boolean);
     if (first) throw new ApiException(422, first);
+  }
+
+  /**
+   * Tệp riêng mới: tệp tải lên, rồi tệp chọn trên Drive (kiểm bằng token của người gửi: chỉ tài khoản Drive của chính mình; tên, cỡ lấy từ Google).
+   * Kiểm trước các ô và tệp tải lên (số tệp tính cả tệp Drive) để không gọi Google khi form sai.
+   * @param groupInput  các ô (driveFiles)
+   * @param kept        số tệp riêng giữ lại
+   * @param uploads     tệp tải lên
+   * @param userId      người gửi
+   * @returns           tệp riêng mới theo thứ tự lưu
+   * @throws            ApiException 422 ô sai, tệp Drive không đọc được
+   */
+  private async newFilesOf(groupInput: CreateSourceGroupRequest | EditSourceGroupRequest, kept: number, uploads: readonly UploadedFile[], userId: string): Promise<NewFile[]> {
+    this.check(groupInput, kept + groupInput.driveFiles.length, uploads.map((upload) => ({ upload })));
+    const chosen: NewFile[] = [];
+    for (const choice of groupInput.driveFiles) chosen.push({ drive: await this.driveFiles.choose(userId, choice) });
+    const newFiles: NewFile[] = [...uploads.map((upload) => ({ upload })), ...chosen];
+    this.check(groupInput, kept, newFiles);
+    return newFiles;
   }
 
   /**
@@ -302,7 +324,6 @@ export class SourceGroupsService {
    * @throws            ApiException 422 ô sai, nguồn không dùng được · 403 không có Thêm, sửa nguồn ở nhóm, hoặc chọn Chia sẻ cho mà không có Chia sẻ nguồn (không ở nhóm: 404)
    */
   async create(groupInput: CreateSourceGroupRequest, uploads: readonly UploadedFile[], userId: string): Promise<SourceGroupDetail> {
-    this.check(groupInput, 0, uploads);
     const teamId = groupInput.teamId ?? personalTeamId(userId);
     const viewer = await this.sourcesService.viewerOf(userId);
     const access = viewer.accessByTeam.get(teamId);
@@ -311,9 +332,10 @@ export class SourceGroupsService {
     if (groupInput.sharedTeamIds.length && !canShareSources(access)) throw new ApiException(403, SOURCE_MESSAGES.shareForbidden);
     const sharedTeamIds = await this.sourcesService.nextShares(teamId, groupInput.sharedTeamIds, [], userId);
     const sourceIds = await this.checkSources(teamId, groupInput.sourceIds, viewer);
+    const newFiles = await this.newFilesOf(groupInput, 0, uploads, userId);
 
     const now = new Date();
-    const groupId = await this.filesService.withStored(uploads, async (transaction, files) => {
+    const groupId = await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
       const created = await transaction.sourceGroup.create({
         data: {
           id: randomUUID(),
@@ -346,13 +368,13 @@ export class SourceGroupsService {
     const currentFileIds = row.files.map(({ fileId }) => fileId);
     const keepFileIds = [...new Set(groupInput.keepFileIds)];
     if (keepFileIds.some((fileId) => !currentFileIds.includes(fileId))) throw new ApiException(422, SOURCE_GROUP_MESSAGES.fileNotInGroup);
-    this.check(groupInput, keepFileIds.length, uploads);
     const currentSourceIds = row.items.map((item) => item.sourceId);
     const sourceIds = await this.checkSources(row.teamId, groupInput.sourceIds, viewer, currentSourceIds);
+    const newFiles = await this.newFilesOf(groupInput, keepFileIds.length, uploads, userId);
     const removedFiles = row.files.filter(({ fileId }) => !keepFileIds.includes(fileId)).map(({ file }) => file);
 
     const now = new Date();
-    await this.filesService.withStored(uploads, async (transaction, files) => {
+    await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
       await transaction.sourceGroup.update({
         where: { id: groupId },
         data: { title: groupInput.title.trim(), description: groupInput.description as unknown as Prisma.InputJsonValue },

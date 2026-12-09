@@ -6,6 +6,14 @@
    sd1, sd2: tệp gốc trên Google Drive mẫu (bản giả dev-google-drive): sd1 tệp đã sửa trên Drive sau khi thêm, sd2 tệp đã bị xóa khỏi Drive (Mất tệp).
    Chưa có ở đây: nguồn AI tạo (s4, s10: bước 9; tạm ghi người yêu cầu là người thêm). */
 
+/** Tệp trên Google Drive mẫu (DEMO_DRIVE_FILES) của tệp gốc / tệp riêng mẫu: người chọn tệp, tài khoản (SEED_DRIVE_ACCOUNTS), id tệp trên Drive, lần sửa lúc chọn. */
+export interface SeedDriveFileRef {
+  userId: string;
+  email: string;
+  fileId: string;
+  modifiedAt: string;
+}
+
 export interface SeedSource {
   id: string;
   /** nhóm sở hữu, mặc định Phòng Đào tạo */
@@ -25,8 +33,8 @@ export interface SeedSource {
     missing?: true;
     /** tệp trên máy chủ đã sửa sau khi thêm */
     changed?: true;
-    /** tệp trên Google Drive mẫu (DEMO_DRIVE_FILES): người chọn tệp, tài khoản (SEED_DRIVE_ACCOUNTS), id tệp trên Drive, lần sửa lúc chọn */
-    drive?: { userId: string; email: string; fileId: string; modifiedAt: string };
+    /** tệp trên Google Drive mẫu */
+    drive?: SeedDriveFileRef;
   };
   /** transcript của ghi âm, mỗi dòng một câu có mốc giờ [HH:mm:ss] */
   transcript?: string;

@@ -98,7 +98,7 @@ describe('source-groups', () => {
     expect(page.groups.every((group) => group.team.id === 't1' && !group.canEdit && !group.viaShare)).toBe(true);
     const g3 = page.groups.find((group) => group.id === 'g3')!;
     expect(g3.sources.map((source) => source.id)).toEqual(['s5', 's1', 's11']);
-    expect(page.groups.find((group) => group.id === 'g4')!.files).toEqual([expect.objectContaining({ id: 'tf1', missing: true })]);
+    expect(page.groups.find((group) => group.id === 'g4')!.files).toEqual([expect.objectContaining({ id: 'tf1', missing: true }), expect.objectContaining({ id: 'dg5', missing: false })]);
 
     expect((await groupsPage(viewer, teamSourceGroupsPath('t1'), { search: 'phân công tuần 48' })).groups.map((group) => group.id)).toEqual(['g3', 'g1']);
     expect((await groupsPage(viewer, teamSourceGroupsPath('t1'), { filters: equals('files', 'lost') })).groups.map((group) => group.id)).toEqual(['g4']);
