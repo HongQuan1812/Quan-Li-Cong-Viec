@@ -14,6 +14,11 @@ export const FILE_ENDPOINTS = {
   /** POST multipart (phần 'file') → SourceFile (201): tải lên tệp cho trường kiểu Tệp (trang Tôi, điền thông tin cho nhóm), mọi định dạng của nguồn, tối đa 50 MB.
       Gửi id tệp khi lưu giá trị / câu trả lời; tệp chưa lưu vào đâu sau 1 giờ thì máy chủ xóa */
   infoUpload: '/files/info',
+  /** Đã kiểm tra tệp đã sửa (docs 06, mục Mất tệp, tệp đã sửa): GET → FileCheckState (bấm được Đã kiểm tra không);
+      PUT → SourceFile: bỏ cảnh báo Tệp đã sửa (tệp tải lên: lưu mã băm mới; tệp Drive: ghi lần sửa mới). Lưu ngay, không chờ 10 giây (docs 09).
+      Chỉ người sửa được nguồn chứa tệp gốc / tổ hợp chứa tệp riêng (Thêm, sửa nguồn ở nhóm sở hữu).
+      Không có tệp, không được xem: 404 · không sửa được: 403 · mất tệp: 404 (tệp Drive: kèm lí do) · Google lỗi: 502 */
+  check: '/files/:fileId/check',
 } as const;
 
 /**
@@ -24,6 +29,22 @@ export const FILE_ENDPOINTS = {
 export function fileContentPath(fileId: string): string {
   return FILE_ENDPOINTS.content.replace(':fileId', encodeURIComponent(fileId));
 }
+
+/**
+ * Đường dẫn API Đã kiểm tra tệp đã sửa.
+ * @param fileId  id tệp
+ * @returns       vd '/files/f-3f2c…/check'
+ */
+export function fileCheckPath(fileId: string): string {
+  return FILE_ENDPOINTS.check.replace(':fileId', encodeURIComponent(fileId));
+}
+
+/** GET /files/:fileId/check: người xem bấm được Đã kiểm tra không. */
+export const FileCheckStateSchema = z.object({
+  /** sửa được nguồn chứa tệp gốc / tổ hợp chứa tệp riêng */
+  canCheck: z.boolean(),
+});
+export type FileCheckState = z.infer<typeof FileCheckStateSchema>;
 
 /* ---------- Câu thông báo ---------- */
 
@@ -36,6 +57,14 @@ export const FILE_MESSAGES = {
   uploadMissing: 'Chọn tệp.',
   /** Lưu giá trị / câu trả lời với id tệp không phải tệp mình vừa tải lên, hoặc tệp đã bị xóa vì quá 1 giờ (422) */
   uploadGone: 'Tệp đã chọn không còn, chọn lại tệp.',
+  /** PUT /files/:fileId/check khi không sửa được nguồn / tổ hợp chứa tệp (403) */
+  checkForbidden: 'Bạn không sửa được nguồn chứa tệp này.',
+  /** Đã kiểm tra xong */
+  checked: 'Đã bỏ cảnh báo tệp đã sửa.',
+  /** Đã kiểm tra lỗi (lỗi mạng, máy chủ) */
+  checkFailed: 'Chưa bỏ được cảnh báo. Kiểm tra kết nối mạng rồi thử lại.',
+  /** title của nút Đã kiểm tra */
+  checkHint: 'Đã xem lại đoạn trích, bỏ cảnh báo',
 } as const;
 
 /** Tệp gốc của nguồn, tệp riêng của tổ hợp, tệp kiểu Tệp. Mất tệp, Tệp đã sửa máy chủ biết khi đọc tệp (docs 06, mục Mất tệp, tệp đã sửa). */

@@ -38,6 +38,11 @@
 .stage>.body{min-height:0}
 /* dải tab tệp riêng (.pvFiles của bản mẫu): mỗi tab đuôi tệp, tên, số đoạn trích trong tệp */
 .fileTabs{flex:none;display:flex;gap:6px;padding:10px 16px;overflow-x:auto;background:#1E2227;border-bottom:1px solid rgba(255,255,255,.06)}
+/* dải vàng Tệp đã sửa đầu phần xem (fvEditNote của bản mẫu), nút Đã kiểm tra bên phải; hẹp thì nút xuống hàng */
+.editNote{flex:none;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;padding:9px 16px;background:var(--s-bs-bg);color:var(--s-bs-fg);font-size:13.5px;line-height:1.5}
+.editNoteButton{margin-left:auto;padding:4px 10px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;font:inherit;font-size:12.5px;cursor:pointer}
+.editNoteButton:hover:not(:disabled){background:color-mix(in srgb,currentColor 10%,transparent)}
+.editNoteButton:disabled{opacity:.6;cursor:wait}
 .fileTab{flex:none;display:inline-flex;align-items:center;gap:8px;max-width:260px;min-height:32px;padding:0 12px 0 6px;border-radius:8px;border:1px solid transparent;background:none;color:#C6CFCB;font:inherit;font-size:13px;cursor:pointer}
 .fileTab:hover{background:rgba(255,255,255,.06)}
 .fileTab[aria-selected=true]{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#fff}

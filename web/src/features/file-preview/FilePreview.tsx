@@ -2,6 +2,7 @@
    Thanh trên: tên tệp, cỡ (PDF: số trang), Sửa / Xóa transcript (ghi âm có transcript, người sửa được nguồn), Tải về
    (ghi âm có transcript: menu chọn tệp ghi âm hay transcript .txt), nút ×. Esc hoặc × để đóng.
    Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo (tệp Drive: lí do), không có Tải về.
+   Tệp đã sửa sau khi thêm: dải vàng đầu phần xem, nút Đã kiểm tra (EditedFileNote).
    Tệp trên Google Drive: thanh trên ghi "Google Drive <email>", nút Mở trên Drive cạnh Tải về (tệp đã xóa trên Drive: không có).
    Transcript: lưu ngay, không chờ 10 giây (docs 09); xóa xong có dòng báo kèm Hoàn tác (như bản mẫu).
    Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
@@ -34,6 +35,7 @@ import { useCloseOnEscape } from '../../lib/useCloseOnEscape';
 import { openOnDrive } from '../drive/DriveFileTag';
 import { AudioView } from './AudioView';
 import { CitePanel } from './CitePanel';
+import { EditedFileNote } from './EditedFileNote';
 import { CITE_ICONS } from './citeIcons';
 import type { CitePickState } from './CiteCompose';
 import { hitStyle, type CiteHits } from './citeHits';
@@ -61,6 +63,8 @@ export interface PreviewFile {
   missing?: boolean;
   /** tệp trên Google Drive: tài khoản, Mở trên Drive, lí do mất tệp */
   drive?: SourceFileDrive | null;
+  /** tệp đã sửa sau khi thêm (tệp đã lưu): lúc thấy khác; dải vàng Tệp đã sửa, nút Đã kiểm tra */
+  changedAt?: string | null;
   /** đường dẫn API nội dung khi không phải tệp đã lưu (tệp vừa chọn trên Drive ở form: driveFilePath); mặc định theo id */
   contentPath?: string;
 }
@@ -128,6 +132,8 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
   const [editingText, setEditingText] = useState<string | null>(null);
   const [removedText, setRemovedText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Tệp đã bấm Đã kiểm tra trong lần mở này (dải tab của tổ hợp: quay lại tệp đó không hiện dải vàng nữa)
+  const [checkedIds, setCheckedIds] = useState<ReadonlySet<string>>(new Set());
 
   // Nội dung có sẵn, hoặc tải từ máy chủ
   const contentPath = file.contentPath ?? (file.id ? fileContentPath(file.id) : '');
@@ -356,6 +362,13 @@ function OpenFilePreview({ file, transcript, cites, onClose }: FilePreviewProps 
       <div className={styles.main}>
         {withCites && citePreview.panelOpen && <CitePanel preview={citePreview} onLeave={onClose} pickState={pickState} />}
         <div className={styles.stage}>
+          {file.id && file.changedAt && !file.missing && !checkedIds.has(file.id) && (
+            <EditedFileNote
+              key={file.id}
+              file={{ id: file.id, changedAt: file.changedAt, drive: file.drive }}
+              onChecked={() => setCheckedIds((ids) => new Set(ids).add(file.id!))}
+            />
+          )}
           {citePreview.files.length > 0 && (
             <div className={styles.fileTabs} role="tablist" aria-label="Tệp của tổ hợp">
               {citePreview.files.map((tabFile) => (

@@ -1,7 +1,10 @@
-/* Hook gọi API tệp (files.ts của Cổng xử lí đơn): nội dung tệp đã lưu ở máy chủ, để xem trong trình xem, tải về; tải lên tệp của trường kiểu Tệp. */
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { ENDPOINTS, type SourceFile } from '@qlcv/shared';
+/* Hook gọi API tệp (files.ts của Cổng xử lí đơn): nội dung tệp đã lưu ở máy chủ, để xem trong trình xem, tải về; tải lên tệp của trường kiểu Tệp;
+   Đã kiểm tra tệp đã sửa. */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ENDPOINTS, fileCheckPath, type FileCheckState, type SourceFile } from '@qlcv/shared';
 import { apiFetch, fetchFile } from './client';
+import { SOURCES_KEY } from './sources';
+import { TASKS_KEY } from './tasks';
 
 /**
  * Nội dung một tệp để xem: tệp đã lưu (đọc qua máy chủ, kể cả tệp trên Drive), hoặc tệp vừa chọn trên Drive ở form. Chỉ tải khi trình xem đang mở.
@@ -27,3 +30,22 @@ export const useUploadInfoFile = () =>
       return apiFetch<SourceFile>(ENDPOINTS.files.infoUpload, { method: 'POST', body });
     },
   });
+
+/**
+ * Bấm được Đã kiểm tra tệp đã sửa không (sửa được nguồn / tổ hợp chứa tệp). Chỉ hỏi khi trình xem mở một tệp đã sửa.
+ * @param fileId   id tệp
+ * @param enabled  true: hỏi
+ * @returns        kết quả useQuery; data = { canCheck }
+ */
+export function useFileCheckState(fileId: string, enabled: boolean) {
+  return useQuery({ queryKey: ['files', 'check', fileId] as const, queryFn: () => apiFetch<FileCheckState>(fileCheckPath(fileId)), enabled });
+}
+
+/** Đã kiểm tra tệp đã sửa: bỏ cảnh báo (lưu ngay); xong thì tải lại nguồn, tổ hợp, việc để nhãn Tệp đã sửa mất ở mọi chỗ. */
+export function useMarkFileChecked() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (fileId: string) => apiFetch<SourceFile>(fileCheckPath(fileId), { method: 'PUT' }),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: SOURCES_KEY }), queryClient.invalidateQueries({ queryKey: TASKS_KEY })]),
+  });
+}

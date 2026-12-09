@@ -1,9 +1,9 @@
 /* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp, tệp của trường kiểu Tệp để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
-   tải lên tệp cho trường kiểu Tệp. */
-import { Controller, Get, HttpCode, Param, Post, Res, StreamableFile, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
+   tải lên tệp cho trường kiểu Tệp; Đã kiểm tra tệp đã sửa (người sửa được nguồn / tổ hợp chứa tệp). */
+import { Controller, Get, HttpCode, Param, Post, Put, Res, StreamableFile, UploadedFile as UploadedPart, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { FILE_ENDPOINTS, FILE_MESSAGES, INFO_FILE_MAX_MB_LIMIT, SourceFileSchema, type SourceFile } from '@qlcv/shared';
+import { FILE_ENDPOINTS, FILE_MESSAGES, FileCheckStateSchema, INFO_FILE_MAX_MB_LIMIT, SourceFileSchema, canEditSources, type FileCheckState, type SourceFile } from '@qlcv/shared';
 import type { Response } from 'express';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { ApiException } from '../common/api-exception';
@@ -69,9 +69,7 @@ export class FilesController {
   @RequireLogin()
   @ApiOkResponse({ description: 'Nội dung tệp', content: { 'application/octet-stream': { schema: { type: 'string', format: 'binary' } } } })
   async content(@CurrentUser() viewer: User, @Param('fileId') fileId: string, @Res({ passthrough: true }) response: Response): Promise<StreamableFile> {
-    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: FILE_OWNERS_INCLUDE });
-    if (!file || !(await this.canView(file, viewer.id))) throw new ApiException(404, FILE_MESSAGES.notFound);
-
+    const file = await this.viewableFile(fileId, viewer.id);
     return sendFile(response, file.name, await this.filesService.open(file));
   }
 
@@ -91,6 +89,65 @@ export class FilesController {
     if (!part) throw new ApiException(422, FILE_MESSAGES.uploadMissing);
     // Multer đọc tên tệp theo latin1; trình duyệt gửi UTF-8
     return this.filesService.createInfoUpload(viewer.id, { name: Buffer.from(part.originalname, 'latin1').toString('utf8'), content: part.buffer });
+  }
+
+  /**
+   * Người xem bấm được Đã kiểm tra tệp đã sửa không.
+   * @param viewer  người đang đăng nhập
+   * @param fileId  id tệp
+   * @returns       { canCheck }
+   * @throws        404 không có tệp, không được xem
+   */
+  @Get(FILE_ENDPOINTS.check)
+  @RequireLogin()
+  @ApiOkResponse({ schema: openApiSchemaOf(FileCheckStateSchema) })
+  async checkState(@CurrentUser() viewer: User, @Param('fileId') fileId: string): Promise<FileCheckState> {
+    const file = await this.viewableFile(fileId, viewer.id);
+    return { canCheck: await this.canCheck(file, viewer.id) };
+  }
+
+  /**
+   * Đã kiểm tra tệp đã sửa: bỏ cảnh báo Tệp đã sửa (lưu ngay, docs 09).
+   * @param viewer  người đang đăng nhập
+   * @param fileId  id tệp
+   * @returns       tệp sau khi bỏ cảnh báo
+   * @throws        404 không có tệp, không được xem, mất tệp (tệp Drive: kèm lí do) · 403 không sửa được nguồn / tổ hợp chứa tệp · 502 Google lỗi
+   */
+  @Put(FILE_ENDPOINTS.check)
+  @RequireLogin()
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceFileSchema) })
+  async check(@CurrentUser() viewer: User, @Param('fileId') fileId: string): Promise<SourceFile> {
+    const file = await this.viewableFile(fileId, viewer.id);
+    if (!(await this.canCheck(file, viewer.id))) throw new ApiException(403, FILE_MESSAGES.checkForbidden);
+    return this.filesService.markChecked(file);
+  }
+
+  /**
+   * Tệp kèm chỗ chứa, người xem xem được.
+   * @param fileId    id tệp
+   * @param viewerId  người xem
+   * @returns         tệp kèm chỗ chứa
+   * @throws          404 không có tệp, không được xem
+   */
+  private async viewableFile(fileId: string, viewerId: string) {
+    const file = await this.prisma.fileObject.findUnique({ where: { id: fileId }, include: FILE_OWNERS_INCLUDE });
+    if (!file || !(await this.canView(file, viewerId))) throw new ApiException(404, FILE_MESSAGES.notFound);
+    return file;
+  }
+
+  /**
+   * Người xem bấm được Đã kiểm tra không: sửa được nguồn chứa tệp gốc / tổ hợp chứa tệp riêng (Thêm, sửa nguồn ở nhóm sở hữu); tệp kiểu Tệp: không.
+   * @param file      tệp kèm chỗ chứa
+   * @param viewerId  người xem
+   * @returns         true = bấm được
+   */
+  private async canCheck(file: Prisma.FileObjectGetPayload<{ include: typeof FILE_OWNERS_INCLUDE }>, viewerId: string): Promise<boolean> {
+    const view = file.source
+      ? await sourceViewById(this.prisma, file.source.id, viewerId)
+      : file.groupFile
+        ? await groupViewById(this.prisma, file.groupFile.groupId, viewerId)
+        : null;
+    return !!view?.ownerAccess && canEditSources(view.ownerAccess);
   }
 
   /**

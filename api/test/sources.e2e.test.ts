@@ -1,4 +1,4 @@
-/* Test nhóm API sources, files (6a, 6b, 6c, 6d): Kho nguồn, Nguồn của tôi (cột Tệp gốc, thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa, chia sẻ nguồn, transcript.
+/* Test nhóm API sources, files (6a, 6b, 6c, 6d): Kho nguồn, Nguồn của tôi (cột Tệp gốc, thẻ Dung lượng nguồn), trang nguồn, thêm, sửa nguồn (multipart), tệp gốc, Mất tệp, Tệp đã sửa (Đã kiểm tra), chia sẻ nguồn, transcript.
    Cần database đã migrate và seed (nguồn mẫu của Phòng Đào tạo t1, Cộng tác viên t2). Nguồn thêm trong test thì xóa khi xong. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -14,7 +14,10 @@ import {
   SourceShareTeamsResponseSchema,
   SourceStorageResponseSchema,
   TEAM_PERMISSION_MESSAGES,
+  fileCheckPath,
   fileContentPath,
+  FileCheckStateSchema,
+  SourceFileSchema,
   listQueryParams,
   plainTextToRichText,
   sourcePath,
@@ -27,7 +30,7 @@ import {
 } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
-import { loginAs } from './test-users';
+import { createTestUser, deleteTestUsers, loginAs } from './test-users';
 
 /** Lần hỏi trang mặc định: trang 1, chưa tìm, sắp xếp, lọc. */
 const FIRST_PAGE: ListQuery = { page: 1, pageSize: 50, search: '', sort: [], filters: { join: 'and', children: [] } };
@@ -76,6 +79,7 @@ describe('sources', () => {
     await prisma.fileObject.deleteMany({ where: { id: { in: added.map((source) => source.fileId) } } });
     await prisma.team.deleteMany({ where: { id: PRIVATE_TEAM_ID } });
     await prisma.sourceShare.deleteMany({ where: { sourceId: 's1' } });
+    await deleteTestUsers(app, 'thu-kiem-tra-tep-');
     await app.close();
   });
 
@@ -267,5 +271,32 @@ describe('sources', () => {
     expect((await call(editor, 'put', sourceTranscriptPath(text.id)).send({ transcript: '[00:00:02] Mới.' }).expect(422)).body.message).toBe(SOURCE_MESSAGES.transcriptNotAudio);
     expect(SourceDetailSchema.parse((await call(editor, 'put', path).send({ transcript: '[00:00:02] Mới.' }).expect(200)).body).transcript).toBe('[00:00:02] Mới.');
     expect(SourceDetailSchema.parse((await call(editor, 'delete', path).expect(200)).body).transcript).toBeNull();
+  });
+
+  it('Đã kiểm tra tệp đã sửa: người sửa được nguồn bỏ cảnh báo (lưu mã băm mới); chỉ xem 403; không xem được 404; mất tệp 404', async () => {
+    const editor = await loginAs(app, 'u3');
+    const viewer = await loginAs(app, 'u4');
+    const outsider = (await createTestUser(app, 'thu-kiem-tra-tep-')).cookie;
+    const prisma = app.get(PrismaService);
+    const fileId = SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s11')).expect(200)).body).file.id;
+    const before = await prisma.fileObject.findUniqueOrThrow({ where: { id: fileId } });
+    try {
+      // Bấm được không: người sửa được nguồn có, Chuyên viên không; người ngoài 404
+      expect(FileCheckStateSchema.parse((await call(editor, 'get', fileCheckPath(fileId)).expect(200)).body).canCheck).toBe(true);
+      expect(FileCheckStateSchema.parse((await call(viewer, 'get', fileCheckPath(fileId)).expect(200)).body).canCheck).toBe(false);
+      expect((await call(viewer, 'put', fileCheckPath(fileId)).expect(403)).body.message).toBe(FILE_MESSAGES.checkForbidden);
+      expect((await call(outsider, 'put', fileCheckPath(fileId)).expect(404)).body.message).toBe(FILE_MESSAGES.notFound);
+
+      // Bỏ cảnh báo; đọc lại tệp không báo Tệp đã sửa nữa
+      expect(SourceFileSchema.parse((await call(editor, 'put', fileCheckPath(fileId)).expect(200)).body).changedAt).toBeNull();
+      await call(viewer, 'get', fileContentPath(fileId)).expect(200);
+      expect(SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s11')).expect(200)).body).file.changedAt).toBeNull();
+
+      // Mất tệp (s10): 404
+      const lostId = SourceDetailSchema.parse((await call(editor, 'get', sourcePath('s10')).expect(200)).body).file.id;
+      expect((await call(editor, 'put', fileCheckPath(lostId)).expect(404)).body.message).toBe(FILE_MESSAGES.missing);
+    } finally {
+      await prisma.fileObject.update({ where: { id: fileId }, data: { sha256: before.sha256, changedAt: before.changedAt } });
+    }
   });
 });

@@ -259,9 +259,10 @@ export class FilesService {
    * Ghi lại kết quả đọc một tệp Drive: mất tệp (lí do), hoặc còn (cỡ, đường dẫn mới; Drive báo sửa sau lần sửa lúc chọn thì Tệp đã sửa).
    * @param file     dòng tệp
    * @param outcome  thông tin tệp, hoặc lỗi không đọc được
+   * @param extra    cột ghi thêm (Đã kiểm tra: lần sửa mới làm mốc)
    * @returns        dòng tệp sau khi ghi
    */
-  private async recordDrive(file: FileObject, outcome: DriveFileMeta | DriveLostError): Promise<FileObject> {
+  private async recordDrive(file: FileObject, outcome: DriveFileMeta | DriveLostError, extra: Prisma.FileObjectUpdateInput = {}): Promise<FileObject> {
     const data: Prisma.FileObjectUpdateInput =
       outcome instanceof DriveLostError
         ? { missingAt: file.missingAt ?? new Date(), driveLostReason: outcome.reason }
@@ -272,7 +273,7 @@ export class FilesService {
             driveWebViewLink: outcome.webViewLink ?? file.driveWebViewLink,
             changedAt: file.driveModifiedAt && outcome.modifiedAt > file.driveModifiedAt ? outcome.modifiedAt : null,
           };
-    return this.prisma.fileObject.update({ where: { id: file.id }, data });
+    return this.prisma.fileObject.update({ where: { id: file.id }, data: { ...data, ...extra } });
   }
 
   /**
@@ -317,6 +318,35 @@ export class FilesService {
       const { meta, content } = await this.driveFiles.open(file);
       await this.recordDrive(file, meta);
       return content;
+    } catch (error) {
+      if (!(error instanceof DriveLostError)) throw error;
+      await this.recordDrive(file, error);
+      throw new ApiException(404, DRIVE_MESSAGES.lost[error.reason]);
+    }
+  }
+
+  /**
+   * Đã kiểm tra tệp đã sửa: bỏ cảnh báo Tệp đã sửa, lần sau chỉ báo khi tệp lại khác bản hiện tại.
+   * Tệp tải lên: lưu mã băm của bản hiện tại. Tệp Drive: hỏi Google, ghi lần sửa mới làm mốc.
+   * @param file  dòng tệp
+   * @returns     tệp theo SourceFileSchema sau khi ghi
+   * @throws      404 mất tệp (tệp Drive: kèm lí do) · 502 Google lỗi
+   */
+  async markChecked(file: FileObject): Promise<SourceFile> {
+    // Tệp tải lên: mã băm bản hiện tại
+    if (!file.driveFileId) {
+      const content = file.storagePath ? await this.storage.read(file.storagePath) : null;
+      if (!content) {
+        await this.readStored(file);
+        throw new ApiException(404, FILE_MESSAGES.missing);
+      }
+      return sourceFileOf(await this.prisma.fileObject.update({ where: { id: file.id }, data: { sha256: sha256Of(content), changedAt: null, missingAt: null } }));
+    }
+
+    // Tệp Drive: lần sửa mới trên Drive
+    try {
+      const meta = await this.driveFiles.inspect(file);
+      return sourceFileOf(await this.recordDrive({ ...file, driveModifiedAt: meta.modifiedAt }, meta, { driveModifiedAt: meta.modifiedAt }));
     } catch (error) {
       if (!(error instanceof DriveLostError)) throw error;
       await this.recordDrive(file, error);

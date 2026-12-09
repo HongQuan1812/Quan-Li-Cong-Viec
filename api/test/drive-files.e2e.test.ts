@@ -15,6 +15,8 @@ import {
   SourcePageResponseSchema,
   SourceStorageResponseSchema,
   driveFilePath,
+  fileCheckPath,
+  SourceFileSchema,
   drivePickerPath,
   fileContentPath,
   listQueryParams,
@@ -107,6 +109,22 @@ describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
     const storage = SourceStorageResponseSchema.parse((await call(viewer, teamSourcesStoragePath('t1')).expect(200)).body);
     expect(storage.drive.files).toBe(2);
     expect(storage.totalSize).toBe(storage.size + storage.drive.size);
+  });
+
+  it('Đã kiểm tra tệp Drive đã sửa (sd1): ghi lần sửa mới trên Drive làm mốc, hết cảnh báo; tệp đã xóa khỏi Drive (sd2): 404 kèm lí do', async () => {
+    const editor = await loginAs(app, 'u3');
+    const prisma = app.get(PrismaService);
+    const fileId = SourceDetailSchema.parse((await call(editor, sourcePath('sd1')).expect(200)).body).file.id;
+    const lostId = SourceDetailSchema.parse((await call(editor, sourcePath('sd2')).expect(200)).body).file.id;
+    const before = await prisma.fileObject.findUniqueOrThrow({ where: { id: fileId } });
+    try {
+      const checked = SourceFileSchema.parse((await request(app.getHttpServer()).put(`/api${fileCheckPath(fileId)}`).set('Cookie', editor).expect(200)).body);
+      expect(checked).toMatchObject({ missing: false, changedAt: null });
+      expect(SourceDetailSchema.parse((await call(editor, sourcePath('sd1')).expect(200)).body).file.changedAt).toBeNull();
+      expect((await request(app.getHttpServer()).put(`/api${fileCheckPath(lostId)}`).set('Cookie', editor).expect(404)).body.message).toBe(DRIVE_MESSAGES.lost.deleted);
+    } finally {
+      await prisma.fileObject.update({ where: { id: fileId }, data: { driveModifiedAt: before.driveModifiedAt, changedAt: before.changedAt } });
+    }
   });
 
   it('Picker giả lập: tệp Drive mẫu trừ tệp đã xóa; tài khoản của người khác: 404', async () => {
