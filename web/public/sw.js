@@ -18,7 +18,7 @@ self.addEventListener('push', (event) => {
     // Nội dung không phải JSON: hiện tiêu đề mặc định
   }
   event.waitUntil(
-    self.registration.showNotification(message.title, { body: message.body, tag: message.tag, icon: '/favicon.svg', data: { url: message.url } }),
+    self.registration.showNotification(message.title, { body: message.body, tag: message.tag, icon: '/icon-192.png', data: { url: message.url } }),
   );
 });
 
