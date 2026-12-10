@@ -12,6 +12,7 @@ import {
   VALIDATION_MESSAGES,
   type MyProfile,
 } from '@qlcv/shared';
+import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
 import { sendForm } from './send-form';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
@@ -67,6 +68,26 @@ describe('profile', () => {
     expect(SessionSchema.parse(saved.body).user.name).toBe('Lê Hồng Quân');
     const invalid = await call(cookie, 'put', '/name').send({ name: 'Quân' }).expect(422);
     expect(invalid.body.message).toBe(VALIDATION_MESSAGES.fullName);
+  });
+
+  it('Bổ sung thông tin: lưu họ tên, SĐT, CCCD thành giá trị chính, đánh dấu đã bổ sung; bỏ trống thì giữ giá trị cũ; sai dạng 422', async () => {
+    const { cookie, userId } = await newUser();
+    const prisma = app.get(PrismaService);
+    await prisma.user.update({ where: { id: userId }, data: { completed: false } });
+    const before = await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie).expect(200);
+    expect(SessionSchema.parse(before.body).profileCompleted).toBe(false);
+
+    // Họ tên, SĐT mới; CCCD bỏ trống: giữ số Admin đã nhập
+    const saved = await call(cookie, 'put', '/onboarding').send({ name: ' Trần   Thu Hà ', cccd: '', phone: '0987.654.321' }).expect(200);
+    expect(SessionSchema.parse(saved.body)).toMatchObject({ user: { name: 'Trần Thu Hà' }, profileCompleted: true });
+    const cccds = Object.values((await call(cookie, 'get', '/cccds').expect(200)).body.values);
+    expect(cccds).toEqual(['079204011111']);
+    const { fields } = profileOf((await call(cookie, 'get', '').expect(200)).body);
+    expect(fields[0]!.values[0]!.value).toBe('0987654321');
+
+    // Sai dạng: không lưu gì
+    const invalid = await call(cookie, 'put', '/onboarding').send({ name: 'Hà', cccd: '123', phone: '' }).expect(422);
+    expect(invalid.body.message).toBeTruthy();
   });
 
   it('thêm trường: kèm giá trị đầu tiên; tên trùng (cùng ý) 422; giá trị sai kiểu 422; trường Tệp chưa có tệp thì chưa có giá trị', async () => {

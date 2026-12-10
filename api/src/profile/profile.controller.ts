@@ -5,6 +5,7 @@ import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   CreateProfileFieldRequestSchema,
   MyProfileSchema,
+  OnboardingRequestSchema,
   PROFILE_ENDPOINTS,
   PROFILE_FILE_RULE,
   PROFILE_FORM_PARTS,
@@ -15,6 +16,7 @@ import {
   UpdateNameRequestSchema,
   UpdateProfileFieldRequestSchema,
   type MyProfile,
+  type OnboardingRequest,
   type ProfileCccdsResponse,
   type Session,
   type UpdateNameRequest,
@@ -88,6 +90,20 @@ export class ProfileController {
   @ApiOkResponse({ schema: openApiSchemaOf(SessionSchema) })
   async updateName(@CurrentUser() user: User, @Body(bodyOf(UpdateNameRequestSchema)) nameInput: UpdateNameRequest): Promise<Session> {
     return this.authService.toSession(await this.profileService.updateName(user.id, nameInput.name));
+  }
+
+  /**
+   * Lưu màn Bổ sung thông tin (lần đầu đăng nhập, docs 10): họ tên, CCCD, SĐT; đánh dấu đã bổ sung.
+   * @returns  phiên mới (họ tên mới, đã bổ sung thông tin)
+   * @throws   422 họ tên chưa đủ, CCCD / SĐT sai định dạng
+   */
+  @Put(PROFILE_ENDPOINTS.onboarding)
+  @ApiOkResponse({ schema: openApiSchemaOf(SessionSchema) })
+  async completeOnboarding(
+    @CurrentUser() user: User,
+    @Body(bodyOf(OnboardingRequestSchema)) onboardingInput: OnboardingRequest,
+  ): Promise<Session> {
+    return this.authService.toSession(await this.profileService.completeOnboarding(user.id, onboardingInput));
   }
 
   /** @returns hồ sơ sau khi thêm trường · 422 tên trùng, giá trị đầu tiên sai */

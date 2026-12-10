@@ -121,10 +121,11 @@ describe('accounts', () => {
     await request(app.getHttpServer()).get('/api/accounts/cccds').set('Cookie', adminCookie).expect(422);
   });
 
-  it('tạo: email đổi về chữ thường, SĐT bỏ khoảng trắng, có hai trường cố định trong hồ sơ, có nhóm cá nhân', async () => {
+  it('tạo: email đổi về chữ thường, SĐT bỏ khoảng trắng, có hai trường cố định trong hồ sơ, có nhóm cá nhân, chưa bổ sung thông tin', async () => {
     const created = await createTestAccount({ email: `${TEST_EMAIL_PREFIX}HOA@Gmail.com`, phone: '028 3829 1234', cccd: '079204099999' });
     expect(created).toMatchObject({ email: `${TEST_EMAIL_PREFIX}hoa@gmail.com`, phone: '02838291234', maskedCccd: '••••••••9999', role: 'user' });
     const prisma = app.get(PrismaService);
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: created.id } })).completed).toBe(false);
     const fields = await prisma.profileField.findMany({ where: { userId: created.id }, orderBy: { position: 'asc' } });
     expect(fields.map((field) => field.fixedKey)).toEqual(['phone', 'cccd']);
     const personalTeam = await prisma.team.findUnique({ where: { id: `p-${created.id}` }, include: { members: true } });

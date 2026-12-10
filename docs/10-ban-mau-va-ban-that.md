@@ -6,7 +6,7 @@
 |---|---|
 | Dữ liệu ở `localStorage`, mỗi trình duyệt một bản riêng | Database (PostgreSQL), mọi người dùng chung |
 | Ô **đổi người dùng** trong menu (`js/core/demo-user-switch.js`) | Đăng nhập Google (như Cổng xử lí đơn) |
-| 16 người dùng cố định (`USERS`), email ghép từ họ tên | Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản: email Google, họ tên theo tên tài khoản Google (không có thì phần trước @; sửa ở trang Tôi), vai trò Người dùng, kèm nhóm cá nhân. Email đã có tài khoản (Admin tạo sẵn) thì vào đúng tài khoản đó |
+| 16 người dùng cố định (`USERS`), email ghép từ họ tên | Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản: email Google, họ tên để trống (không lấy từ Google), vai trò Người dùng, kèm nhóm cá nhân. Email đã có tài khoản (Admin tạo sẵn) thì vào đúng tài khoản đó. Tài khoản chưa **bổ sung thông tin** (tự tạo, hoặc Admin tạo sẵn) thì vào màn **Bổ sung thông tin** trước (như Cổng xử lí đơn, mục Bổ sung thông tin dưới đây) |
 | Mời theo Gmail: chỉ người đã có trong danh sách | Mời được cả người chưa đăng nhập lần nào (lời mời chờ theo email) |
 | Nút **Khôi phục dữ liệu mẫu** (menu tài khoản, trang Phân công) | Bỏ |
 | Chuyển dữ liệu cũ khi mở (`load()` trong `js/core/storage.js`) | Migration của database |
@@ -20,6 +20,27 @@
 | AI giả (`js/data/ai-mock.js`) | Xem [07](07-ai.md), mục Bản mẫu làm gì |
 | Trạng thái Sắp tới hạn / Quá hạn tính lúc vẽ trang | Tính ở máy chủ mỗi lần trả việc (như hạn xử lí đơn của cổng) |
 | Lịch sử dựng từ các mốc thời gian | Bảng sự kiện |
+
+
+## Bổ sung thông tin
+
+Chép Cổng xử lí đơn. Màn hiện một lần, ngay sau khi đăng nhập, với tài khoản chưa bổ sung thông tin (tự tạo khi đăng nhập Google lần đầu, Admin tạo ở Quản lí tài khoản, Admin đầu tiên của bản thật không đặt họ tên). Chưa lưu thì không vào được trang nào khác; có nút Đăng xuất.
+
+```
+(✓) Đăng nhập   (2) Bổ sung thông tin   (3) Bắt đầu sử dụng
+┌ Bổ sung thông tin ───────────────────────────────────────┐
+│ Lần đầu đăng nhập, bạn cần xác nhận họ và tên. CCCD và    │
+│ số điện thoại có thể bổ sung sau ở trang Tôi.             │
+│ Email *            (khóa: lấy từ tài khoản Google)        │
+│ Họ và tên *        Ghi đầy đủ, có dấu, đúng như trên CCCD │
+│ Số CCCD            │ Số điện thoại                        │
+│                          [Đăng xuất] [Lưu và tiếp tục]    │
+└───────────────────────────────────────────────────────────┘
+```
+
+- **Họ và tên** bắt buộc (ít nhất 2 chữ, như trang Tôi); điền sẵn họ tên đang có (Admin đã nhập; tự tạo thì trống).
+- **Số CCCD** (12 chữ số), **Số điện thoại**: không bắt buộc, có nhập thì đúng định dạng như Quản lí tài khoản; lưu thành giá trị chính của trường Số điện thoại, CCCD ở trang Tôi. Bỏ trống thì giữ giá trị đang có (Admin đã nhập), không xóa.
+- Lưu ngay (không chờ 10 giây hoàn tác: chưa vào app thì chưa có gì để hoàn tác), xong vào trang định mở.
 
 ## Máy chủ phải kiểm lại
 

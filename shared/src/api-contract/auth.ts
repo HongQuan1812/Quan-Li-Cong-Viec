@@ -30,10 +30,12 @@ export const SessionUserSchema = z.object({
 });
 export type SessionUser = z.infer<typeof SessionUserSchema>;
 
-/** Phiên đăng nhập: ai đang dùng, vai trò ứng dụng. Trả về từ GET /auth/me, POST /auth/login. */
+/** Phiên đăng nhập: ai đang dùng, vai trò ứng dụng, đã bổ sung thông tin chưa. Trả về từ GET /auth/me, POST /auth/login. */
 export const SessionSchema = z.object({
   user: SessionUserSchema,
   role: z.enum(APP_ROLE_IDS),
+  /** false: chưa qua màn Bổ sung thông tin (docs 10), giao diện chỉ cho vào màn đó */
+  profileCompleted: z.boolean(),
 });
 export type Session = z.infer<typeof SessionSchema>;
 

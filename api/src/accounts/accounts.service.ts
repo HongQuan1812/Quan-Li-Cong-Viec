@@ -1,6 +1,5 @@
 /* Quản lí tài khoản: danh sách phân trang, CCCD đầy đủ, tạo, sửa. Chỉ làm việc với database; kiểm tra Admin nằm ở controller.
    SĐT, CCCD = giá trị đầu tiên (giá trị chính ★) của trường cố định ở hồ sơ Tôi. */
-import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   ACCOUNT_LIST_DEFAULT_SORTING,
@@ -23,7 +22,7 @@ import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
 import { Prisma, type User } from '../generated/prisma/client';
 import { createUser } from '../users/create-user';
-import { fixedProfileFieldsInput } from '../users/fixed-profile-fields';
+import { setMainFixedValue } from '../users/fixed-profile-fields';
 
 /** Đọc người dùng kèm giá trị chính của hai trường cố định. */
 const WITH_FIXED_VALUES = {
@@ -125,6 +124,7 @@ export class AccountsService {
 
   /**
    * Tạo tài khoản mới, kèm hai trường cố định của hồ sơ (SĐT, CCCD nếu có nhập) và nhóm cá nhân.
+   * Chưa bổ sung thông tin: lần đầu đăng nhập, người được tạo xác nhận ở màn Bổ sung thông tin (như Cổng xử lí đơn, docs 10).
    * @param accountInput  dữ liệu đã kiểm tra (email chữ thường); cccd, phone rỗng = chưa có
    * @returns             tài khoản vừa tạo
    * @throws              409 email đã có tài khoản
@@ -137,7 +137,7 @@ export class AccountsService {
     // Ghi; hai người tạo cùng lúc thì ràng buộc duy nhất của database chặn người đến sau
     try {
       const user = await this.prisma.$transaction(async (transaction) => {
-        const userId = await createUser(transaction, accountInput);
+        const userId = await createUser(transaction, { ...accountInput, completed: false });
         return transaction.user.findUniqueOrThrow({ where: { id: userId }, include: WITH_FIXED_VALUES });
       });
       return this.toAccount(user);
@@ -165,47 +165,11 @@ export class AccountsService {
 
       // Họ tên, vai trò; SĐT, CCCD là giá trị chính của trường cố định
       await transaction.user.update({ where: { id: userId }, data: { name: accountInput.name, role: accountInput.role } });
-      await this.setMainFixedValue(transaction, userId, 'phone', accountInput.phone);
-      await this.setMainFixedValue(transaction, userId, 'cccd', accountInput.cccd);
+      await setMainFixedValue(transaction, userId, 'phone', accountInput.phone);
+      await setMainFixedValue(transaction, userId, 'cccd', accountInput.cccd);
 
       const updated = await transaction.user.findUniqueOrThrow({ where: { id: userId }, include: WITH_FIXED_VALUES });
       return this.toAccount(updated);
     });
-  }
-
-  /**
-   * Ghi giá trị chính của một trường cố định: có giá trị chính thì sửa, chưa có thì thêm; xóa trống thì bỏ giá trị chính,
-   * giá trị kế tiếp (nếu có) thành giá trị chính.
-   * Giá trị đang cung cấp cho nhóm thì không bỏ (docs 08).
-   * @param transaction  transaction đang chạy
-   * @param userId       id tài khoản
-   * @param fixedKey     'phone' | 'cccd'
-   * @param newValue     giá trị mới đã chuẩn hóa; '' = xóa
-   */
-  private async setMainFixedValue(
-    transaction: Prisma.TransactionClient,
-    userId: string,
-    fixedKey: FixedProfileFieldKey,
-    newValue: string,
-  ): Promise<void> {
-    // Trường cố định (tài khoản cũ thiếu thì tạo), giá trị chính hiện tại
-    const existingField = await transaction.profileField.findUnique({ where: { userId_fixedKey: { userId, fixedKey } } });
-    const field =
-      existingField ??
-      (await transaction.profileField.create({
-        data: { ...fixedProfileFieldsInput(userId).find((fieldInput) => fieldInput.fixedKey === fixedKey)!, user: { connect: { id: userId } } },
-      }));
-    const fieldId = field.id;
-    const mainValue = await transaction.profileValue.findFirst({ where: { fieldId }, orderBy: { position: 'asc' } });
-
-    // Sửa, thêm, hoặc bỏ
-    if (newValue && mainValue) {
-      if (mainValue.value !== newValue) await transaction.profileValue.update({ where: { id: mainValue.id }, data: { value: newValue } });
-    } else if (newValue) {
-      await transaction.profileValue.create({ data: { id: `v-${randomUUID()}`, fieldId, value: newValue, position: 0 } });
-    } else if (mainValue && !(await transaction.memberInfo.count({ where: { profileValueId: mainValue.id } }))) {
-      await transaction.profileValue.delete({ where: { id: mainValue.id } });
-      await transaction.profileValue.updateMany({ where: { fieldId }, data: { position: { decrement: 1 } } });
-    }
   }
 }

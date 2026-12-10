@@ -24,6 +24,8 @@ model User {
   name      String
   role      AppRole  @default(user)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
+  // Đã qua màn Bổ sung thông tin chưa (docs 10): tự tạo khi đăng nhập Google lần đầu, Admin tạo thì false
+  completed Boolean  @default(true)
 
   authSessions        AuthSession[]
   profileFields       ProfileField[]

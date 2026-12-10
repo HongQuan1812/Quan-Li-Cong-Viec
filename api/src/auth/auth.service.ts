@@ -18,16 +18,16 @@ export class AuthService {
   /**
    * Đổi một người dùng trong database thành phiên theo hợp đồng AUTH.
    * @param user  dòng User
-   * @returns     người dùng, vai trò ứng dụng
+   * @returns     người dùng, vai trò ứng dụng, đã bổ sung thông tin chưa
    */
   toSession(user: User): Session {
-    return { user: { id: user.id, email: user.email, name: user.name }, role: user.role };
+    return { user: { id: user.id, email: user.email, name: user.name }, role: user.role, profileCompleted: user.completed };
   }
 
   /**
-   * Tìm tài khoản theo email Google; chưa có thì tạo (docs 10): họ tên theo tên tài khoản Google (không có thì phần trước @),
-   * vai trò Người dùng, kèm hai trường cố định của hồ sơ và nhóm cá nhân.
-   * @param identity  email Google đã xác minh (viết thường), tên tài khoản
+   * Tìm tài khoản theo email Google; chưa có thì tạo (docs 10): họ tên để trống, chưa bổ sung thông tin (người dùng tự nhập
+   * ở màn Bổ sung thông tin), vai trò Người dùng, kèm hai trường cố định của hồ sơ và nhóm cá nhân.
+   * @param identity  email Google đã xác minh (viết thường)
    * @returns         tài khoản đã có (Admin tạo sẵn, hoặc đã đăng nhập trước đó), hoặc vừa tạo
    */
   async findOrCreateGoogleUser(identity: GoogleIdentity): Promise<User> {
@@ -35,9 +35,10 @@ export class AuthService {
     if (existing) return existing;
 
     // Hai lần đăng nhập cùng lúc với cùng email: ràng buộc duy nhất chặn lần sau, lần sau dùng tài khoản lần trước vừa tạo
-    const name = identity.name || identity.email.split('@')[0]!;
     try {
-      const userId = await this.prisma.$transaction((transaction) => createUser(transaction, { email: identity.email, name, role: 'user' }));
+      const userId = await this.prisma.$transaction((transaction) =>
+        createUser(transaction, { email: identity.email, name: '', role: 'user', completed: false }),
+      );
       return await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;

@@ -1,4 +1,6 @@
-/* Kiểm tra dữ liệu tài khoản, hồ sơ: họ tên, CCCD, số điện thoại, email; che CCCD. */
+/* Kiểm tra dữ liệu tài khoản, hồ sơ: họ tên, CCCD, số điện thoại, email; che CCCD.
+   Ô họ tên, CCCD, SĐT (schema Zod) dùng chung cho Quản lí tài khoản, trang Tôi, màn Bổ sung thông tin. */
+import { z } from 'zod';
 
 /** Câu báo lỗi khi họ tên, CCCD, số điện thoại, email không hợp lệ (hiện dưới ô nhập). */
 export const VALIDATION_MESSAGES = {
@@ -40,3 +42,22 @@ export function maskCccd(cccd: string | null): string | null {
   if (!cccd) return null;
   return '•'.repeat(Math.max(0, cccd.length - 4)) + cccd.slice(-4);
 }
+
+/** Ô họ tên: bắt buộc, ít nhất 2 chữ, gộp khoảng trắng thừa. */
+export const FullNameInputSchema = z
+  .string()
+  .trim()
+  .transform((name) => name.replace(/\s+/g, ' '))
+  .refine(isFullName, VALIDATION_MESSAGES.fullName);
+
+/** Ô CCCD không bắt buộc: bỏ khoảng trắng; "" = không có, có nhập thì đúng định dạng. */
+export const OptionalCccdInputSchema = z
+  .string()
+  .transform((cccdText) => cccdText.replace(/\s/g, ''))
+  .refine((cccdText) => cccdText === '' || CCCD_PATTERN.test(cccdText), VALIDATION_MESSAGES.cccd);
+
+/** Ô số điện thoại không bắt buộc: bỏ khoảng trắng, dấu chấm; "" = không có, có nhập thì đúng định dạng. */
+export const OptionalPhoneInputSchema = z
+  .string()
+  .transform(normalizePhone)
+  .refine((phoneText) => phoneText === '' || PHONE_PATTERN.test(phoneText), VALIDATION_MESSAGES.phone);

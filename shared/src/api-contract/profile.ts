@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { FIXED_PROFILE_FIELD_KEYS, PROFILE_FIELD_KINDS } from '../aux-schema/profile--fields';
 import { PROFILE_FIELD_MESSAGES } from '../business-rules/profile--fields';
 import { SourceFileSchema } from './files';
-import { VALIDATION_MESSAGES, isFullName } from '../validators/profile';
+import { FullNameInputSchema, OptionalCccdInputSchema, OptionalPhoneInputSchema } from '../validators/profile';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -13,6 +13,8 @@ export const PROFILE_ENDPOINTS = {
   me: '/profile/me',
   /** PUT UpdateNameRequest → Session: đổi họ tên của mình */
   name: '/profile/me/name',
+  /** PUT OnboardingRequest → Session: lưu màn Bổ sung thông tin (họ tên, CCCD, SĐT), đánh dấu đã bổ sung */
+  onboarding: '/profile/me/onboarding',
   /** GET → ProfileCccdsResponse: CCCD đầy đủ của mình (bấm "Hiện", hoặc mở hộp Sửa giá trị CCCD) */
   cccds: '/profile/me/cccds',
   /** POST multipart (PROFILE_FORM_PARTS: CreateProfileFieldRequest, tệp của giá trị đầu tiên nếu trường Tệp) → MyProfile: thêm trường (kèm giá trị đầu tiên nếu có) */
@@ -101,14 +103,15 @@ export const ProfileCccdsResponseSchema = z.object({ values: z.record(z.string()
 export type ProfileCccdsResponse = z.infer<typeof ProfileCccdsResponseSchema>;
 
 /** Body của PUT /profile/me/name: họ tên ít nhất 2 chữ, gộp khoảng trắng thừa. */
-export const UpdateNameRequestSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .transform((name) => name.replace(/\s+/g, ' '))
-    .refine(isFullName, VALIDATION_MESSAGES.fullName),
-});
+export const UpdateNameRequestSchema = z.object({ name: FullNameInputSchema });
 export type UpdateNameRequest = z.input<typeof UpdateNameRequestSchema>;
+
+/**
+ * Body của PUT /profile/me/onboarding (màn Bổ sung thông tin, docs 10): họ tên bắt buộc; CCCD, SĐT không bắt buộc,
+ * có nhập thì đúng định dạng như Quản lí tài khoản, "" = giữ giá trị đang có.
+ */
+export const OnboardingRequestSchema = z.object({ name: FullNameInputSchema, cccd: OptionalCccdInputSchema, phone: OptionalPhoneInputSchema });
+export type OnboardingRequest = z.input<typeof OnboardingRequestSchema>;
 
 /** Tên trường: bắt buộc, cắt khoảng trắng. */
 const fieldLabel = z.string().trim().min(1, PROFILE_FIELD_MESSAGES.emptyLabel);
@@ -138,6 +141,8 @@ export type UpdateProfileFieldRequest = z.input<typeof UpdateProfileFieldRequest
 
 export const PROFILE_MESSAGES = {
   nameSaved: 'Đã lưu họ tên.',
+  /** Lưu màn Bổ sung thông tin */
+  onboardingSaved: 'Đã lưu thông tin. Chào mừng bạn!',
   fieldAdded: (label: string) => `Đã thêm trường “${label}” vào trang Tôi.`,
   fieldSaved: 'Đã lưu trường.',
   fieldDeleted: (label: string) => `Đã xóa trường “${label}”.`,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { OnboardingRequestSchema } from '../api-contract/profile';
 import { CCCD_PATTERN, PHONE_PATTERN, isFullName, maskCccd, normalizePhone } from './profile';
 
 describe('kiểm tra tài khoản', () => {
@@ -24,5 +25,18 @@ describe('kiểm tra tài khoản', () => {
   it('che CCCD: chỉ hiện 4 số cuối', () => {
     expect(maskCccd('079204010137')).toBe('••••••••0137');
     expect(maskCccd(null)).toBeNull();
+  });
+});
+
+describe('màn Bổ sung thông tin', () => {
+  it('họ tên bắt buộc, gộp khoảng trắng; CCCD, SĐT bỏ trống được', () => {
+    expect(OnboardingRequestSchema.parse({ name: '  Lê   Hồng Quân ', cccd: '', phone: '' })).toEqual({ name: 'Lê Hồng Quân', cccd: '', phone: '' });
+    expect(OnboardingRequestSchema.safeParse({ name: 'Quân', cccd: '', phone: '' }).success).toBe(false);
+  });
+
+  it('CCCD, SĐT có nhập thì đúng định dạng (bỏ khoảng trắng, dấu chấm)', () => {
+    expect(OnboardingRequestSchema.parse({ name: 'Lê Quân', cccd: '0792 0401 0137', phone: '0901.234.567' })).toMatchObject({ cccd: '079204010137', phone: '0901234567' });
+    expect(OnboardingRequestSchema.safeParse({ name: 'Lê Quân', cccd: '12345', phone: '' }).success).toBe(false);
+    expect(OnboardingRequestSchema.safeParse({ name: 'Lê Quân', cccd: '', phone: '12' }).success).toBe(false);
   });
 });

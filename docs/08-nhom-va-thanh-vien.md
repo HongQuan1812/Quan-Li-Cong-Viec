@@ -195,7 +195,7 @@ Trang **Cấu hình › Quản lí tài khoản** (`#cauhinh/tai-khoan`; đườ
 | Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, CCCD; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo họ tên A → Z |
 | SĐT, CCCD | Giá trị đầu tiên của trường Số điện thoại, CCCD ở hồ sơ Tôi |
 | **Hiện CCCD** | CCCD mặc định che, chỉ hiện 4 số cuối; bấm để hiện đủ (tìm được theo CCCD khi đang hiện), bấm lại **Ẩn CCCD** |
-| **+ Tạo tài khoản** | Hộp **Tạo tài khoản mới**: Họ và tên (bắt buộc, "Ghi đầy đủ, có dấu, đúng như trên CCCD"), Email (bắt buộc, không trùng tài khoản khác, không đổi được sau khi tạo), Số CCCD (12 chữ số), Số điện thoại (không bắt buộc), Vai trò (mặc định Người dùng) |
+| **+ Tạo tài khoản** | Hộp **Tạo tài khoản mới**: Họ và tên (bắt buộc, "Ghi đầy đủ, có dấu, đúng như trên CCCD"), Email (bắt buộc, không trùng tài khoản khác, không đổi được sau khi tạo), Số CCCD (12 chữ số), Số điện thoại (không bắt buộc), Vai trò (mặc định Người dùng). Lần đầu đăng nhập, người được tạo vẫn qua màn Bổ sung thông tin để xác nhận ([10](10-ban-mau-va-ban-that.md)) |
 | Nút **Sửa** cuối dòng | Hộp **Sửa thông tin tài khoản**: như trên; email khóa ("Lấy từ tài khoản Google, không sửa được"). Vai trò khóa khi là tài khoản của mình, hoặc là Admin cuối cùng (ghi lí do dưới ô) |
 | Lưu | 10 giây hoàn tác. Xóa SĐT / CCCD: bỏ giá trị đầu ở hồ sơ, trừ khi giá trị đó đang cung cấp cho nhóm |
 | Không phải Admin | Không thấy thẻ ở Cấu hình; mở thẳng đường dẫn thì báo "Chỉ Admin xem được trang này." |

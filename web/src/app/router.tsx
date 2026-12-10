@@ -6,6 +6,7 @@ import { BackupsPage } from '../pages/backups/BackupsPage';
 import { AppearancePage } from '../pages/appearance/AppearancePage';
 import { NotifyPage } from '../pages/notify/NotifyPage';
 import { LoginPage } from '../pages/login/LoginPage';
+import { OnboardingPage } from '../pages/onboarding/OnboardingPage';
 import { MePage } from '../pages/me/MePage';
 import { MyTasksPage } from '../pages/my-tasks/MyTasksPage';
 import { SettingsPage } from '../pages/settings/SettingsPage';
@@ -25,6 +26,7 @@ import { AppLayout } from './AppLayout';
 import {
   HOME_PATH,
   LOGIN_PATH,
+  ONBOARDING_PATH,
   MY_SOURCE_GROUPS_PATH,
   PAGE_PATH,
   SOURCE_GROUP_ROUTE,
@@ -38,6 +40,7 @@ import {
 
 export const router = createHashRouter([
   { path: LOGIN_PATH, element: <LoginPage /> },
+  { path: ONBOARDING_PATH, element: <OnboardingPage /> },
   {
     element: <AppLayout />,
     children: [

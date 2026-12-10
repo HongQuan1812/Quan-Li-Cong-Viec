@@ -16,6 +16,7 @@ import {
   type CreateProfileFieldRequest,
   type FixedProfileFieldKey,
   type MyProfile,
+  type OnboardingRequest,
   type ProfileCccdsResponse,
   type ProfileValueRequest,
   type UpdateProfileFieldRequest,
@@ -24,6 +25,7 @@ import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import { FilesService, sourceFileOf, type UploadedFile } from '../files/files.service';
 import type { FileObject, Prisma, ProfileField, User } from '../generated/prisma/client';
+import { setMainFixedValue } from '../users/fixed-profile-fields';
 
 /** Đọc trường kèm giá trị theo thứ tự. */
 const WITH_VALUES = { values: { orderBy: { position: 'asc' } } } satisfies Prisma.ProfileFieldInclude;
@@ -105,6 +107,21 @@ export class ProfileService {
    */
   updateName(userId: string, name: string): Promise<User> {
     return this.prisma.user.update({ where: { id: userId }, data: { name } });
+  }
+
+  /**
+   * Lưu màn Bổ sung thông tin (docs 10): họ tên; CCCD, SĐT có nhập thì thành giá trị chính của trường cố định,
+   * bỏ trống thì giữ giá trị đang có (Admin đã nhập); đánh dấu đã bổ sung thông tin.
+   * @param userId           id người dùng
+   * @param onboardingInput  họ tên, CCCD, SĐT đã kiểm tra, chuẩn hóa ('' = không nhập)
+   * @returns                người dùng sau khi lưu
+   */
+  completeOnboarding(userId: string, onboardingInput: OnboardingRequest): Promise<User> {
+    return this.prisma.$transaction(async (transaction) => {
+      if (onboardingInput.phone) await setMainFixedValue(transaction, userId, 'phone', onboardingInput.phone);
+      if (onboardingInput.cccd) await setMainFixedValue(transaction, userId, 'cccd', onboardingInput.cccd);
+      return transaction.user.update({ where: { id: userId }, data: { name: onboardingInput.name, completed: true } });
+    });
   }
 
   /**

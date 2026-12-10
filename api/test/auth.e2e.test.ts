@@ -84,6 +84,7 @@ describe('auth', () => {
     expect(SessionSchema.parse(response.body)).toEqual({
       user: { id: ADMIN_ID, email: 'leminhanh@gmail.com', name: 'Lê Minh Anh' },
       role: 'admin',
+      profileCompleted: true,
     });
   });
 

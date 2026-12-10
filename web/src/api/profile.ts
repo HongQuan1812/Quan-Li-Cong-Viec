@@ -9,6 +9,7 @@ import {
   profileValuePath,
   type CreateProfileFieldRequest,
   type MyProfile,
+  type OnboardingRequest,
   type ProfileCccdsResponse,
   type ProfileValueRequest,
   type Session,
@@ -129,6 +130,23 @@ export function useUpdateMyName() {
     mutationFn: (nameInput: UpdateNameRequest) => apiFetch<Session>(ENDPOINTS.profile.name, { method: 'PUT', body: JSON.stringify(nameInput) }),
     onSuccess: (session) => {
       queryClient.setQueryData(SESSION_KEY, session);
+      void queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
+    },
+  });
+}
+
+/**
+ * Lưu màn Bổ sung thông tin (lần đầu đăng nhập): lưu phiên mới (đã bổ sung, AppLayout cho vào app), hồ sơ và bảng tài khoản tải lại khi mở.
+ * @returns  kết quả useMutation; gọi mutateAsync({ name, cccd, phone })
+ */
+export function useCompleteOnboarding() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (onboardingInput: OnboardingRequest) =>
+      apiFetch<Session>(ENDPOINTS.profile.onboarding, { method: 'PUT', body: JSON.stringify(onboardingInput) }),
+    onSuccess: (session) => {
+      queryClient.setQueryData(SESSION_KEY, session);
+      void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
       void queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
     },
   });

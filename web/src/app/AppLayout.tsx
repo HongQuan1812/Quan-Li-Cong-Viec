@@ -3,7 +3,7 @@
    thanh trên cùng thiếu chỗ thì ẩn dải icon, rồi ẩn tên ứng dụng.
    Chỉ xét theo chỗ trống, không theo bề rộng màn hình cố định.
    Mục Cấu hình chỉ nằm trong menu trượt: menu ngang và dải icon không có; menu ngang có nút ☰ ở đầu để mở menu trượt.
-   Chưa đăng nhập thì chuyển về trang Đăng nhập. Cuối menu: menu tài khoản (avatar), tên, email, đăng xuất. */
+   Chưa đăng nhập thì chuyển về trang Đăng nhập; chưa bổ sung thông tin thì sang màn Bổ sung thông tin. Cuối menu: menu tài khoản (avatar), tên, email, đăng xuất. */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
@@ -25,7 +25,7 @@ import { UnreadPostsCount } from '../features/news/UnreadPostsCount';
 import { AccountMenu } from './AccountMenu';
 import { takeWelcome, WelcomeSplash } from './WelcomeSplash';
 import { Icon, PAGE_ICON } from './pageIcons';
-import { BAR_PAGES, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, type Page } from './paths';
+import { BAR_PAGES, LOGIN_PATH, ONBOARDING_PATH, PAGE_LABEL, PAGE_PATH, type Page } from './paths';
 import styles from './AppLayout.module.css';
 
 /**
@@ -85,6 +85,9 @@ export function AppLayout() {
     const from = logout.isIdle ? location.pathname : undefined;
     return <Navigate to={LOGIN_PATH} replace state={from ? { from } : null} />;
   }
+
+  // Chưa bổ sung thông tin (lần đầu đăng nhập, docs 10): sang màn Bổ sung thông tin, nhớ trang đang mở để vào sau khi lưu
+  if (!session.data.profileCompleted) return <Navigate to={ONBOARDING_PATH} replace state={{ from: location.pathname }} />;
   const { user } = session.data;
 
   // Menu ngang: các trang "của tôi" và Tôi; menu trượt thêm Cấu hình ở cuối

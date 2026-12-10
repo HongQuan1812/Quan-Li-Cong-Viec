@@ -34,8 +34,6 @@ export interface GoogleIdentity {
   sub: string;
   /** email đã được Google xác minh, viết thường */
   email: string;
-  /** tên tài khoản Google (họ tên khi tạo tài khoản lần đầu); không có thì '' */
-  name: string;
 }
 
 /**
@@ -79,8 +77,8 @@ export function buildGoogleAuthorizeUrl(google: GoogleOAuthConfig, loginState: G
     client_id: google.clientId,
     redirect_uri: google.redirectUri,
     response_type: 'code',
-    // profile: lấy tên tài khoản Google làm họ tên khi tạo tài khoản lần đầu
-    scope: 'openid email profile',
+    // Chỉ cần email: họ tên người dùng tự nhập ở màn Bổ sung thông tin (docs 10), không lấy tên Google
+    scope: 'openid email',
     state: loginState.state,
     code_challenge: pkceChallengeOf(loginState.codeVerifier),
     code_challenge_method: 'S256',
@@ -153,6 +151,5 @@ export function readGoogleIdToken(idToken: string, clientId: string, now: Date):
   // Email phải có và đã được Google xác minh
   if (typeof claims['email'] !== 'string' || claims['email_verified'] !== true) return null;
   if (typeof claims['sub'] !== 'string' || !claims['sub']) return null;
-  const name = typeof claims['name'] === 'string' ? claims['name'].trim() : '';
-  return { sub: claims['sub'], email: claims['email'].toLowerCase(), name };
+  return { sub: claims['sub'], email: claims['email'].toLowerCase() };
 }

@@ -13,7 +13,6 @@ import { TEST_GOOGLE_CLIENT_ID, cookiesOf, fakeIdToken, useRealGoogle } from './
 /** Email chưa có tài khoản: lần đầu đăng nhập sẽ tạo tài khoản mới. */
 const NEW_EMAIL = 'google.test.moi@gmail.com';
 /** Email chưa có tài khoản, Google không gửi tên. */
-const NO_NAME_EMAIL = 'khong.ten.google@gmail.com';
 /** Tài khoản mẫu đã có (u1, Admin). */
 const EXISTING_EMAIL = 'leminhanh@gmail.com';
 
@@ -40,7 +39,7 @@ describe('đăng nhập Google, đã cấu hình OAuth client', () => {
 
   /** Xóa tài khoản test tạo ra (nhóm cá nhân trước, vì nhóm trỏ tới người tạo / chủ nhóm). */
   async function removeCreatedUsers(): Promise<void> {
-    const created = await prisma.user.findMany({ where: { email: { in: [NEW_EMAIL, NO_NAME_EMAIL] } } });
+    const created = await prisma.user.findMany({ where: { email: { in: [NEW_EMAIL] } } });
     await prisma.team.deleteMany({ where: { id: { in: created.map((user) => personalTeamId(user.id)) } } });
     await prisma.user.deleteMany({ where: { id: { in: created.map((user) => user.id) } } });
   }
@@ -105,7 +104,7 @@ describe('đăng nhập Google, đã cấu hình OAuth client', () => {
     expect(stateCookie).toContain('Path=/api/auth/google');
   });
 
-  it('email chưa có tài khoản: tạo tài khoản Người dùng, họ tên theo Google, kèm nhóm cá nhân; về trang cần mở', async () => {
+  it('email chưa có tài khoản: tạo tài khoản Người dùng, họ tên trống, chưa bổ sung thông tin, kèm nhóm cá nhân; về trang cần mở', async () => {
     const { callback, fetchSpy } = await loginThroughGoogle(Response.json({ id_token: fakeIdToken(NEW_EMAIL) }));
 
     // Đã đổi code với Google bằng mã PKCE
@@ -116,18 +115,13 @@ describe('đăng nhập Google, đã cấu hình OAuth client', () => {
     // Về đúng trang trong giao diện, có phiên, có nhóm cá nhân
     expect(callback.headers['location']).toMatch(/\/#\/viec-cua-toi$/);
     const session = await sessionOf(callback);
-    expect(session).toMatchObject({ user: { email: NEW_EMAIL, name: 'Người Thử Google' }, role: 'user' });
+    expect(session).toMatchObject({ user: { email: NEW_EMAIL, name: '' }, role: 'user', profileCompleted: false });
     expect(await prisma.team.findUnique({ where: { id: personalTeamId(session.user.id) } })).not.toBeNull();
-  });
-
-  it('Google không gửi tên: họ tên là phần trước @', async () => {
-    const { callback } = await loginThroughGoogle(Response.json({ id_token: fakeIdToken(NO_NAME_EMAIL, null) }));
-    expect((await sessionOf(callback)).user.name).toBe('khong.ten.google');
   });
 
   it('email đã có tài khoản: đăng nhập vào đúng tài khoản đó, giữ họ tên, vai trò', async () => {
     const { callback } = await loginThroughGoogle(Response.json({ id_token: fakeIdToken(EXISTING_EMAIL, 'Tên Khác') }));
-    expect(await sessionOf(callback)).toMatchObject({ user: { id: 'u1', name: 'Lê Minh Anh' }, role: 'admin' });
+    expect(await sessionOf(callback)).toMatchObject({ user: { id: 'u1', name: 'Lê Minh Anh' }, role: 'admin', profileCompleted: true });
   });
 
   it('Google từ chối đổi code: về trang Đăng nhập kèm loginError=failed, không có phiên', async () => {

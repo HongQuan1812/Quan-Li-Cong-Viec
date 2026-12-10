@@ -6,6 +6,9 @@ export { taskPagePath } from '@qlcv/shared';
 /** Trang Đăng nhập, nằm ngoài khung ứng dụng. */
 export const LOGIN_PATH = '/dang-nhap';
 
+/** Màn Bổ sung thông tin lần đầu đăng nhập (docs 10), nằm ngoài khung ứng dụng. */
+export const ONBOARDING_PATH = '/bo-sung-thong-tin';
+
 /** Mã các trang. Thứ tự = thứ tự trên menu. */
 export const PAGES = ['myNews', 'myTasks', 'myTeams', 'mySources', 'me', 'settings', 'accounts', 'backups', 'appearance', 'notify'] as const;
 export type Page = (typeof PAGES)[number];

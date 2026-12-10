@@ -23,6 +23,7 @@ Thời gian ghi dạng `YYYY-MM-DDTHH:mm`, giờ Việt Nam. Bản thật nên l
 | `id` | chuỗi | |
 | `name` | chuỗi | Họ tên |
 | email | | Bản mẫu ghép từ họ tên (`userEmail`); bản thật lấy email Google |
+| `completed` | đúng / sai | Bản thật: đã qua màn Bổ sung thông tin chưa ([10](10-ban-mau-va-ban-that.md), mục Bổ sung thông tin). Tài khoản tự tạo khi đăng nhập Google lần đầu, Admin tạo: sai |
 
 `db.admins`: danh sách mã người dùng là **Admin** của ứng dụng. Luôn còn ít nhất một Admin.
 

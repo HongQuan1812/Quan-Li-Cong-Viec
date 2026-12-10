@@ -81,7 +81,7 @@ describe('state trong cookie', () => {
 });
 
 describe('buildGoogleAuthorizeUrl', () => {
-  it('gửi đủ client, redirect URI, scope, state, PKCE S256; scope có profile; không gửi hd', () => {
+  it('gửi đủ client, redirect URI, scope, state, PKCE S256; scope chỉ openid email (không xin profile: họ tên tự nhập); không gửi hd', () => {
     const loginState = createGoogleLoginState('/');
     const url = new URL(buildGoogleAuthorizeUrl(GOOGLE, loginState));
     expect(url.origin + url.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth');
@@ -89,7 +89,7 @@ describe('buildGoogleAuthorizeUrl', () => {
       client_id: GOOGLE.clientId,
       redirect_uri: GOOGLE.redirectUri,
       response_type: 'code',
-      scope: 'openid email profile',
+      scope: 'openid email',
       state: loginState.state,
       code_challenge: createHash('sha256').update(loginState.codeVerifier).digest('base64url'),
       code_challenge_method: 'S256',
@@ -99,9 +99,8 @@ describe('buildGoogleAuthorizeUrl', () => {
 });
 
 describe('readGoogleIdToken', () => {
-  it('token hợp lệ: email viết thường, tên tài khoản; không có tên thì chuỗi rỗng', () => {
-    expect(readGoogleIdToken(fakeIdToken(VALID_CLAIMS), GOOGLE.clientId, NOW)).toEqual({ sub: '108234567890', email: 'le.minh.anh@gmail.com', name: 'Nguyễn Văn An' });
-    expect(readGoogleIdToken(fakeIdToken({ ...VALID_CLAIMS, name: undefined }), GOOGLE.clientId, NOW)?.name).toBe('');
+  it('token hợp lệ: mã tài khoản, email viết thường; không lấy tên tài khoản', () => {
+    expect(readGoogleIdToken(fakeIdToken(VALID_CLAIMS), GOOGLE.clientId, NOW)).toEqual({ sub: '108234567890', email: 'le.minh.anh@gmail.com' });
   });
 
   it('từ chối: sai người phát hành, sai client, hết hạn, email chưa xác minh, thiếu email, thiếu sub, token hỏng', () => {

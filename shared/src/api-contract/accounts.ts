@@ -5,7 +5,7 @@ import { APP_ROLE_IDS, APP_ROLE_LABEL } from '../aux-schema/accounts--roles';
 import type { ListSortRule } from '../aux-schema/lists';
 import { formatPhone } from '../business-rules/lists--display-text';
 import type { TableField } from '../business-rules/lists--query';
-import { CCCD_PATTERN, PHONE_PATTERN, VALIDATION_MESSAGES, isFullName, normalizePhone } from '../validators/profile';
+import { FullNameInputSchema, OptionalCccdInputSchema, OptionalPhoneInputSchema, VALIDATION_MESSAGES } from '../validators/profile';
 import { ListPageMetaSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -77,19 +77,9 @@ export const ACCOUNT_LIST_DEFAULT_SORTING: ListSortRule[] = [{ id: 'name', desc:
 /* Các ô dùng chung cho tạo và sửa: họ tên bắt buộc (ít nhất 2 chữ, gộp khoảng trắng thừa); CCCD và SĐT không bắt buộc
    (gửi "" nếu không có), có nhập thì phải đúng định dạng; SĐT bỏ khoảng trắng, dấu chấm trước khi kiểm tra. */
 const accountFields = {
-  name: z
-    .string()
-    .trim()
-    .transform((name) => name.replace(/\s+/g, ' '))
-    .refine(isFullName, VALIDATION_MESSAGES.fullName),
-  cccd: z
-    .string()
-    .transform((cccdText) => cccdText.replace(/\s/g, ''))
-    .refine((cccdText) => cccdText === '' || CCCD_PATTERN.test(cccdText), VALIDATION_MESSAGES.cccd),
-  phone: z
-    .string()
-    .transform(normalizePhone)
-    .refine((phoneText) => phoneText === '' || PHONE_PATTERN.test(phoneText), VALIDATION_MESSAGES.phone),
+  name: FullNameInputSchema,
+  cccd: OptionalCccdInputSchema,
+  phone: OptionalPhoneInputSchema,
   role: z.enum(APP_ROLE_IDS),
 };
 
