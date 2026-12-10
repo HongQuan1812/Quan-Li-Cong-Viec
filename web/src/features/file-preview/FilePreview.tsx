@@ -8,7 +8,7 @@
    Tệp của nguồn (cites): thành Trình Preview (docs 06): bảng Đoạn trích bên trái tệp (≤ 720px: tấm dưới), nút Đoạn trích ở thanh trên,
    đoạn trích tô trên tệp theo màu của việc; di chuột lên khung tô hiện việc, bấm thì chọn.
    Nhiều tệp cùng chỗ không kèm đoạn trích (tabs, vd tệp của tin): dải tab tệp như tổ hợp, không có số đoạn trích.
-   Nhiều tệp: chuyển tệp bằng tab, mũi tên ‹ › ở giữa hai cạnh tệp (máy tính), vuốt ngang trên tệp (điện thoại, trừ chế độ Thêm); dải tab tự cuộn tới tệp đang mở.
+   Nhiều tệp: chuyển tệp bằng tab, mũi tên ‹ › ở giữa hai cạnh tệp (máy tính), vuốt ngang trên tệp (điện thoại, trừ chế độ Thêm); dải tab tự cuộn tới tệp đang mở; tải sẵn theo trang 3 tệp (trang đang xem, trang sau, trang trước) để chuyển sang là hiện ngay.
    Chế độ Thêm: bôi đen / kéo vùng / kéo khung trên tệp (trình xem nhận pick), bảng thành 3 bước. */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
@@ -28,7 +28,7 @@ import {
   type SourceFileCopied,
   type SourceFileDrive,
 } from '@qlcv/shared';
-import { useFileContent } from '../../api/files';
+import { useFileContent, usePrefetchFileContents } from '../../api/files';
 import { CloseIcon } from '../../components/CloseIcon';
 import { LoadError } from '../../components/LoadError';
 import { useToast } from '../../components/Toast';
@@ -123,6 +123,9 @@ export interface PreviewTabs {
 export function FilePreview({ file, transcript, cites, tabs, onClose }: FilePreviewProps) {
   return file ? createPortal(<OpenFilePreview key={file.id ?? file.name} file={file} transcript={transcript} cites={cites} tabs={tabs} onClose={onClose} />, document.body) : null;
 }
+
+/** Số tệp một trang của dải tab khi tải sẵn: đang xem trang nào thì tải sẵn cả trang đó, trang sau, trang trước. */
+const FILE_PAGE_SIZE = 3;
 
 /** Vị trí cuộn của dải tab lần trước, theo bộ tệp: chuyển tệp thì trình xem dựng lại, dải tab tiếp từ chỗ cũ thay vì về đầu. */
 let lastTabsScroll: { filesKey: string; left: number } | null = null;
@@ -238,6 +241,17 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
     if (target) fileTabs.onSelect(target.id);
   };
   const swipe = useSwipeFiles(goToFile, fileTabs.files.length > 1 && !(withCites && citePreview.mode === 'add'));
+  // Tải sẵn theo trang của dải tab (mỗi trang FILE_PAGE_SIZE tệp): trang đang xem, trang sau, trang trước;
+  // chuyển sang là hiện ngay, không qua "Đang tải tệp…" rồi mới nhảy ra
+  const filePage = Math.floor(Math.max(tabIndex, 0) / FILE_PAGE_SIZE);
+  usePrefetchFileContents(
+    tabIndex < 0
+      ? []
+      : fileTabs.files
+          .slice(Math.max(0, (filePage - 1) * FILE_PAGE_SIZE), (filePage + 2) * FILE_PAGE_SIZE)
+          .filter((tabFile) => tabFile.id !== file.id)
+          .map((tabFile) => fileContentPath(tabFile.id)),
+  );
 
   // Dải tab: tiếp vị trí cuộn cũ (cùng bộ tệp), rồi trượt cho tab đang mở vào giữa; mở lần đầu thì đặt thẳng, không trượt
   const filesKey = fileTabs.files.map((tabFile) => tabFile.id).join('|');

@@ -1,6 +1,6 @@
 /* Hook gọi API tệp (files.ts của Cổng xử lí đơn): nội dung tệp đã lưu ở máy chủ, để xem trong trình xem, tải về; Đã kiểm tra tệp đã sửa.
    Tệp mới gửi cùng thứ chứa nó lúc bấm lưu (multipartBody), không có lệnh tải lên riêng. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { fileCheckPath, type FileCheckState, type SourceFile } from '@qlcv/shared';
 import { apiFetch, fetchFile } from './client';
 import { SOURCES_KEY } from './sources';
@@ -13,12 +13,31 @@ import { TASKS_KEY } from './tasks';
  * @returns        kết quả useQuery; data = nội dung tệp (Blob)
  */
 export function useFileContent(path: string, enabled: boolean) {
-  return useQuery({
+  return useQuery(fileContentQuery(path, enabled));
+}
+
+/**
+ * Tải sẵn nội dung các tệp sắp xem (vd các trang tệp kề bên ở trình xem nhiều tệp), để chuyển sang là hiện ngay, không nhảy.
+ * Giữ trong lúc còn gọi hook này; không gọi nữa thì bỏ như useFileContent.
+ * @param paths  đường dẫn API nội dung các tệp
+ */
+export function usePrefetchFileContents(paths: string[]) {
+  useQueries({ queries: paths.map((path) => fileContentQuery(path, true)) });
+}
+
+/**
+ * Cấu hình tải nội dung một tệp, dùng chung cho useFileContent, usePrefetchFileContents (cùng khóa nên tải sẵn rồi thì không tải lại).
+ * @param path     đường dẫn API nội dung
+ * @param enabled  true: tải
+ * @returns        tham số cho useQuery
+ */
+function fileContentQuery(path: string, enabled: boolean) {
+  return {
     queryKey: ['files', 'content', path] as const,
     queryFn: async () => (await fetchFile(path)).content,
     enabled,
     gcTime: 0, // không giữ nội dung tệp (có thể lớn) sau khi đóng trình xem
-  });
+  };
 }
 
 /**
