@@ -1,10 +1,10 @@
-/* Trang Đăng nhập (chép từ Cổng xử lí đơn: một khung ở giữa, nút Google; không có logo, tên trường). */
+/* Trang Đăng nhập (chép từ Cổng xử lí đơn: một khung ở giữa, nút Google; logo Done của app, không có logo, tên trường). */
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useLocation, useSearchParams } from 'react-router';
 import { AUTH_MESSAGES, GOOGLE_LOGIN_ERRORS, GOOGLE_LOGIN_ERROR_PARAM, type GoogleLoginError } from '@qlcv/shared';
 import { useDemoUsers, useLogin, useSession } from '../../api/auth';
 import { HOME_PATH } from '../../app/paths';
-import { AppMark } from '../../components/AppMark';
+import { AppLogo } from '../../components/AppLogo';
 import { useToast } from '../../components/Toast';
 import { SHOW_DEMO } from '../../lib/env';
 import styles from './LoginPage.module.css';
@@ -77,7 +77,7 @@ export function LoginPage() {
     <main className={styles.login}>
       <section className={styles.signin}>
         <span className={styles.logo}>
-          <AppMark size={56} />
+          <AppLogo height={56} />
         </span>
         <h1>Quản lý công việc</h1>
         <p className={styles.lead}>Đăng nhập để xem việc, lịch và tin của các nhóm bạn tham gia.</p>

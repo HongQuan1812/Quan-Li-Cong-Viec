@@ -18,13 +18,11 @@ let welcomePending: boolean | undefined;
 
 /**
  * Có chào không: chưa chào ở thẻ này và máy không đặt giảm chuyển động.
+ * Chỉ hỏi, chưa đánh dấu: chưa đăng nhập thì sang trang Đăng nhập (đăng nhập Google tải lại trang), vào lại app vẫn chào.
  * @returns  true thì hiện màn chào
  */
 export function takeWelcome(): boolean {
-  if (welcomePending === undefined) {
-    welcomePending = !sessionStorage.getItem(WELCOME_SHOWN_KEY) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    sessionStorage.setItem(WELCOME_SHOWN_KEY, '1');
-  }
+  welcomePending ??= !sessionStorage.getItem(WELCOME_SHOWN_KEY) && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   return welcomePending;
 }
 
@@ -60,10 +58,11 @@ export function WelcomeSplash({ getTarget, onDone }: { getTarget: () => Element 
     setLeaving('fly');
   }
 
-  // Vẽ xong dấu tích thì bay (đếm từ lúc hiện, AppLayout vẽ lại cũng không đếm lại)
+  // Hiện ra thì đánh dấu thẻ này đã chào; vẽ xong dấu tích thì bay (đếm từ lúc hiện, AppLayout vẽ lại cũng không đếm lại)
   const leaveRef = useRef(leave);
   leaveRef.current = leave;
   useEffect(() => {
+    sessionStorage.setItem(WELCOME_SHOWN_KEY, '1');
     const timer = window.setTimeout(() => leaveRef.current(), FLY_AT_MS);
     return () => window.clearTimeout(timer);
   }, []);
