@@ -33,7 +33,7 @@ Chi tiết những gì đã làm của từng bước: xem git log và code.
 | 10 | Thông báo | `thong-bao` | Trang Cấu hình › Thông báo · Web Push (service worker, `web-push`) · Google Calendar (lịch Công việc riêng) · giờ yên lặng, gom tin · gửi khi giao việc, chờ duyệt, báo xong, sắp tới hạn / quá hạn (kiểm định kì như thư nhắc hạn của Cổng), hạn đăng kí, tin mới | 12 | ✓ |
 | 11 | AI | `ai` | Tóm tắt nguồn, tạo transcript ghi âm, trích việc từ nguồn (2 cách), việc AI đề xuất · ảnh: chọn vùng nào thì AI đọc chữ vùng đó (không đọc cả ảnh từ đầu) · gọi mô hình ngôn ngữ và dịch vụ chuyển giọng nói thành chữ từ backend (khóa API ở máy chủ) · việc dài chạy nền | 07, 06 | |
 
-Chưa có trong bản mẫu, làm sau khi đủ các bước trên (hỏi lại trước khi làm): ngày nghỉ khi tính hạn, AI trích việc qua MCP.
+Chưa có trong bản mẫu, làm sau khi đủ các bước trên (hỏi lại trước khi làm): AI trích việc qua MCP.
 
 ### Bước 6: Nguồn, tổ hợp
 
