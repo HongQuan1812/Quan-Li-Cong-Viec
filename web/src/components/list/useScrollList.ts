@@ -1,10 +1,10 @@
-/* Danh sách cuộn tới đâu tải tới đó (docs 09): danh sách việc, khung Chờ xử lí, kết quả tìm nhóm công khai.
+/* Danh sách cuộn tới đâu tải tới đó (docs 09): danh sách việc, khung Chờ xử lí, kết quả tìm nhóm công khai, bảng tin.
    Gọi API y như bảng phân trang (ListSource, mỗi lần một trang, lưu tạm theo trang, xem xong trang nào thì tải trước trang sau: api/lists.ts);
    chỉ khác cách hiện: các trang đã tải nối liền nhau, cuộn gần hết (LoadMore) thì hiện thêm một trang.
    Đổi chữ tìm, lọc, sắp xếp thì về trang 1; trong lúc chờ vẫn hiện kết quả cũ cho khỏi nháy. */
 import { useState } from 'react';
 import { keepPreviousData, useQueries } from '@tanstack/react-query';
-import type { ListQuery } from '@qlcv/shared';
+import type { FieldOption, ListQuery } from '@qlcv/shared';
 import { pageQueryOptions, usePrefetchNextPage, type ListPage, type ListSource } from '../../api/lists';
 import type { LoadResult } from '../LoadError';
 
@@ -33,6 +33,8 @@ export interface ScrollList<Row> {
   rows: Row[];
   /** Số dòng khớp (tất cả các trang); chưa tải: undefined */
   total: number | undefined;
+  /** Lựa chọn lọc của các cột select không có lựa chọn cố định (theo trang 1); chưa tải: undefined */
+  filterOptions: Record<string, FieldOption[]> | undefined;
   /** Còn trang chưa hiện */
   hasMore: boolean;
   /** Hiện thêm một trang (LoadMore gọi khi cuộn gần hết); trang cuối đang hiện chưa tải xong thì chưa thêm */
@@ -86,6 +88,7 @@ export function useScrollList<Row>({ source, criteria, pageSize, getRowId, enabl
   return {
     rows,
     total: lastPage?.total,
+    filterOptions: loadedPages[0]?.filterOptions,
     hasMore,
     loadMore: () => {
       if (hasMore && isLastLoaded) setShown({ pageCount: pageCount + 1, criteriaKey });

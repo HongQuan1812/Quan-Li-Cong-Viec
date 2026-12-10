@@ -9,7 +9,7 @@ import type { TableField } from '../business-rules/lists--query';
 import { previewKindOf } from '../business-rules/sources--transcript';
 import { DriveFileChoiceSchema } from './drive';
 import { sourceFileError, type SourceFileChoice } from './sources';
-import { LIST_PAGE_SIZE_MAX, ListPageMetaSchema, PersonSchema } from './common';
+import { ListPageMetaSchema, PersonSchema } from './common';
 import { SourceFileSchema } from './files';
 import { TaskTeamSchema } from './tasks';
 
@@ -120,8 +120,8 @@ export type Post = z.infer<typeof PostSchema>;
 export const PostPageResponseSchema = ListPageMetaSchema.extend({ posts: z.array(PostSchema) });
 export type PostPageResponse = z.infer<typeof PostPageResponseSchema>;
 
-/** Số tin mỗi lần lấy: chưa có phân trang (docs 11), lấy một trang lớn nhất máy chủ chịu trả. */
-export const POST_PAGE_SIZE = LIST_PAGE_SIZE_MAX;
+/** Số tin mỗi lần tải khi cuộn (docs 11): tin có ảnh, tệp xem ngay nên cao, tải ít hơn danh sách việc. */
+export const POST_PAGE_SIZE = 10;
 
 /* ---------- Đăng, sửa tin ---------- */
 

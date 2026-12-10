@@ -2,16 +2,20 @@
    Thanh trên cùng dùng lại thanh công cụ của bảng, không có Sắp xếp (luôn mới nhất ở trên): ô tìm, Lọc, + Đăng tin (khi đăng được).
    Thanh dính trên cùng khi cuộn: cuộn xuống thì ẩn, cuộn lên là hiện lại ngay (useHideOnScrollDown).
    Tìm, lọc ở máy chủ, nhớ theo bảng (mỗi nhóm một bảng: đổi nhóm thì tìm, lọc về ban đầu). Tin đang chờ đăng luôn ở đầu, không theo tìm / lọc.
+   Cuộn tới đâu tải tới đó, mỗi lần POST_PAGE_SIZE tin (useScrollList, docs 09, 11).
    Bấm ảnh, Phóng to: trình xem tệp toàn màn hình. Sửa, xóa, gỡ tin: chờ 10 giây hoàn tác (usePostActions). */
-import { useMemo, useState } from 'react';
-import { POST_MESSAGES, POST_PAGE_SIZE, postListFields, type Post, type SourceFile } from '@qlcv/shared';
+import { useEffect, useMemo, useState } from 'react';
+import { POST_MESSAGES, POST_PAGE_SIZE, postListFields, type FieldOption, type Post, type SourceFile } from '@qlcv/shared';
 import type { ListSource } from '../../api/lists';
 import { useMyTeams } from '../../api/teams';
 import { Button } from '../../components/Button';
-import { LoadError } from '../../components/LoadError';
+import { LoadMore } from '../../components/list/LoadMore';
+import { useScrollList } from '../../components/list/useScrollList';
+import { LoadError, loadErrorMessage } from '../../components/LoadError';
+import { readTableState, saveTableState } from '../../components/table/tableStateStore';
 import { TableToolbar } from '../../components/table/TableToolbar';
-import { useServerTable } from '../../components/table/useServerTable';
-import tableStyles from '../../components/table/table.module.css';
+import { createFilterGroup, isFilterActive, toListFilters, type FilterGroup } from '../../components/table/tableTools';
+import { useSearchText } from '../../components/table/useSearchText';
 import { useHideOnScrollDown } from '../../lib/useHideOnScrollDown';
 import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { newFilePreview } from '../sources/newSourceFile';
@@ -32,14 +36,33 @@ interface NewsFeedProps {
   viewTeamName?: string;
 }
 
+/** Giá trị rỗng dùng chung khi chưa tải xong, để thanh Lọc không bị tính lại mỗi lần vẽ. */
+const NO_FILTER_OPTIONS: Record<string, FieldOption[]> = {};
+
 /**
  * Bảng tin.
  * @param props  xem NewsFeedProps
  * @returns      thanh tìm / lọc, các tin
  */
 export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = '' }: NewsFeedProps) {
-  const postsTable = useServerTable({ tableId, source, pageSize: POST_PAGE_SIZE });
-  const { searchText, hasCriteria, isPageLoading, errorMessage } = postsTable;
+  // Tìm, lọc: bắt đầu từ cách xem đã nhớ, đổi thì nhớ lại (không có trang: luôn từ tin mới nhất)
+  const [saved] = useState(() => readTableState(tableId));
+  const { query, setQuery, searchText } = useSearchText(saved?.query ?? '');
+  const [filters, setFilters] = useState<FilterGroup>(() => saved?.filters ?? createFilterGroup());
+  useEffect(() => {
+    saveTableState(tableId, { query, sorting: [], filters, pageIndex: 0 });
+  }, [tableId, query, filters]);
+  const hasCriteria = searchText.trim() !== '' || isFilterActive(filters);
+
+  // Tải tin theo tìm, lọc, cuộn gần hết thì tải thêm
+  const postsList = useScrollList({
+    source,
+    criteria: { search: searchText.trim(), sort: [], filters: toListFilters(filters) },
+    pageSize: POST_PAGE_SIZE,
+    getRowId: (post) => post.id,
+  });
+  const errorMessage = loadErrorMessage(postsList.query);
+  const filterOptions = postsList.filterOptions ?? NO_FILTER_OPTIONS;
   const myTeamsQuery = useMyTeams();
   const myTeamIds = useMemo(() => new Set((myTeamsQuery.data ?? []).map((team) => team.id)), [myTeamsQuery.data]);
   // Tệp đang xem và các tệp của tin chứa nó (tin nhiều tệp: dải tab tệp; tin chờ đăng: tệp vừa chọn, không có dải tab)
@@ -58,13 +81,13 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
       <div ref={toolsBar.stickRef} className={`${styles.tools} ${toolsBar.hidden ? styles.toolsHidden : ''}`}>
         <TableToolbar
           fields={postListFields(viewTeamId)}
-          filterOptions={postsTable.filterOptions}
-          query={postsTable.query}
-          onQueryChange={postsTable.setQuery}
+          filterOptions={filterOptions}
+          query={query}
+          onQueryChange={setQuery}
           searchPlaceholder={POST_MESSAGES.searchPlaceholder}
           searchLabel="Tìm tin"
-          filters={postsTable.filters}
-          onFiltersChange={postsTable.setFilters}
+          filters={filters}
+          onFiltersChange={setFilters}
           defaultFilterKey={viewTeamId === null ? 'team' : 'by'}
           extraButtons={
             canPost && (
@@ -76,8 +99,7 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
         />
       </div>
 
-      {/* Đang chờ trang mới: tin cũ mờ đi, không bấm được */}
-      <div className={`${styles.posts} ${isPageLoading ? tableStyles.pageLoading : ''}`} aria-busy={isPageLoading}>
+      <div className={styles.posts}>
         {waitingPosts.map(({ post, files }) => (
           <PostCard
             key={post.id}
@@ -90,16 +112,16 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
             onOpenNew={(file) => setPreviewing({ file: newFilePreview(file), postFiles: [] })}
           />
         ))}
-        {postsTable.isFirstLoad ? (
-          <p className={styles.empty}>Đang tải tin…</p>
-        ) : errorMessage ? (
+        {errorMessage ? (
           <div className={styles.empty}>
             <LoadError message={errorMessage} />
           </div>
-        ) : postsTable.rows.length === 0 ? (
+        ) : !postsList.query.data ? (
+          <p className={styles.empty}>Đang tải tin…</p>
+        ) : postsList.rows.length === 0 ? (
           !waitingPosts.length && <p className={styles.empty}>{emptyNote}</p>
         ) : (
-          postsTable.rows.map((post) => (
+          postsList.rows.map((post) => (
             <PostCard
               key={post.id}
               post={post}
@@ -113,6 +135,7 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
             />
           ))
         )}
+        <LoadMore hasMore={postsList.hasMore} loading={postsList.isLoadingMore} onLoadMore={postsList.loadMore} shownCount={postsList.rows.length} />
       </div>
 
       <FilePreview

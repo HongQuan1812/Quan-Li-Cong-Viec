@@ -134,7 +134,7 @@ Tin của các nhóm bạn đang ở và tin cá nhân.
 
 ## Thứ tự
 
-Mới nhất ở trên. Chưa có phân trang, ghim tin, thông báo tin mới (bản thật nên có: tải thêm khi cuộn, số tin chưa đọc trên thẻ).
+Mới nhất ở trên. **Cuộn tới đâu tải tới đó**, 10 tin một lần ([09](09-quy-uoc-giao-dien.md)). Chưa có ghim tin, thông báo tin mới (bản thật nên có: số tin chưa đọc trên thẻ).
 
 ## Dữ liệu (`db.posts`)
 
