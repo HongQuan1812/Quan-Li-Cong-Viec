@@ -85,7 +85,7 @@ export function PdfView({ blob, onMeta, citeHits, pick }: { blob: Blob; onMeta: 
     const pagesBox = pagesRef.current;
     const layer = hitLayerRef.current;
     if (!citeHits || !pagesBox || !layer) return;
-    const draw = () => drawTextHits(layer, [...pagesBox.children] as HTMLElement[], citeHits, { hit: styles.hit!, current: styles.hitCurrent! });
+    const draw = () => drawTextHits(layer, [...pagesBox.children] as HTMLElement[], citeHits, { hit: styles.hit!, current: styles.hitCurrent!, shape: styles.hitShape!, shapeFill: styles.hitShapeFill!, shapeEdge: styles.hitShapeEdge! });
     draw();
     const resizeObserver = new ResizeObserver(draw);
     resizeObserver.observe(pagesBox);

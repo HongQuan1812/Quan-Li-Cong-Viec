@@ -66,6 +66,73 @@ export interface HitClasses {
   current: string;
 }
 
+/** Lớp CSS của khối tô trên chữ PDF / Word: khung SVG, nền, viền ngoài. */
+export interface TextHitClasses extends HitClasses {
+  shape: string;
+  shapeFill: string;
+  shapeEdge: string;
+}
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * Nối các dòng liền nhau của một đoạn trích: khe giữa hai dòng (nhỏ hơn một dòng) chia đôi cho hai dòng, để các dòng thành một khối.
+ * @param lines  ô chữ mỗi dòng
+ * @returns      các ô đã kéo giãn theo chiều dọc, xếp từ trên xuống
+ */
+function bridgeLines(lines: readonly DOMRect[]): DOMRect[] {
+  const sorted = [...lines].sort((first, second) => first.top - second.top);
+  const meets = (upper: DOMRect, lower: DOMRect) => lower.top > upper.bottom && lower.top - upper.bottom < Math.min(upper.height, lower.height);
+  return sorted.map((rect, index) => {
+    const previous = sorted[index - 1];
+    const next = sorted[index + 1];
+    const top = previous && meets(previous, rect) ? (previous.bottom + rect.top) / 2 : rect.top;
+    const bottom = next && meets(rect, next) ? (rect.bottom + next.top) / 2 : rect.bottom;
+    return new DOMRect(rect.left, top, rect.width, bottom - top);
+  });
+}
+
+/**
+ * Hình gộp của các ô chữ: chia lưới theo mép các ô, tô ô lưới nằm trong ô chữ nào đó; viền là cạnh ô lưới giáp chỗ trống.
+ * @param rects  các ô chữ (tọa độ theo khung SVG)
+ * @returns      đường nền (các hình chữ nhật không chồng nhau), đường viền ngoài
+ */
+function unionOutline(rects: readonly DOMRect[]): { fill: string; edge: string } {
+  const xs = [...new Set(rects.flatMap((rect) => [rect.left, rect.right]))].sort((first, second) => first - second);
+  const ys = [...new Set(rects.flatMap((rect) => [rect.top, rect.bottom]))].sort((first, second) => first - second);
+  const covered = (column: number, row: number) => {
+    if (column < 0 || row < 0 || column >= xs.length - 1 || row >= ys.length - 1) return false;
+    const x = (xs[column]! + xs[column + 1]!) / 2;
+    const y = (ys[row]! + ys[row + 1]!) / 2;
+    return rects.some((rect) => x > rect.left && x < rect.right && y > rect.top && y < rect.bottom);
+  };
+
+  // Nền: mỗi hàng lưới gộp các ô liền nhau thành một hình chữ nhật
+  let fill = '';
+  for (let row = 0; row < ys.length - 1; row++) {
+    for (let column = 0; column < xs.length - 1; column++) {
+      if (!covered(column, row)) continue;
+      const start = column;
+      while (covered(column + 1, row)) column++;
+      fill += `M${xs[start]} ${ys[row]}H${xs[column + 1]}V${ys[row + 1]}H${xs[start]}Z`;
+    }
+  }
+
+  // Viền: cạnh của ô lưới được tô mà bên kia là chỗ trống
+  let edge = '';
+  for (let row = 0; row < ys.length - 1; row++) {
+    for (let column = 0; column < xs.length - 1; column++) {
+      if (!covered(column, row)) continue;
+      const [left, right, top, bottom] = [xs[column]!, xs[column + 1]!, ys[row]!, ys[row + 1]!];
+      if (!covered(column, row - 1)) edge += `M${left} ${top}H${right}`;
+      if (!covered(column, row + 1)) edge += `M${left} ${bottom}H${right}`;
+      if (!covered(column - 1, row)) edge += `M${left} ${top}V${bottom}`;
+      if (!covered(column + 1, row)) edge += `M${right} ${top}V${bottom}`;
+    }
+  }
+  return { fill, edge };
+}
+
 /**
  * Các ô chữ (một ô mỗi dòng) của một câu trong các trang, tọa độ theo khung chứa.
  * Bỏ qua khoảng trắng khi so (chữ của PDF thường mất, thêm khoảng trắng ở chỗ xuống dòng).
@@ -119,22 +186,38 @@ function textRects(pages: readonly HTMLElement[], text: string, origin: DOMRect)
  * @param layer      lớp phủ, nằm trong khung chứa (position: relative)
  * @param pages      các trang (trang 1 trước)
  * @param citeHits   khung tô, đoạn đang chọn
- * @param classes    lớp CSS của khung tô
+ * @param classes    lớp CSS của khung tô, khối SVG
  */
-export function drawTextHits(layer: HTMLElement, pages: readonly HTMLElement[], { hits, currentId }: CiteHits, classes: HitClasses): void {
+export function drawTextHits(layer: HTMLElement, pages: readonly HTMLElement[], { hits, currentId }: CiteHits, classes: TextHitClasses): void {
   const origin = layer.getBoundingClientRect();
   const PAD = 2;
   const marks = hits.flatMap((hit) => {
+    // Ô chữ mỗi dòng (nới ra PAD), nối các dòng liền nhau
     const place = hit.place;
     const ownPages = 'page' in place ? pages.slice(place.page - 1, place.pageEnd ?? place.page) : [];
     const ownRects = ownPages.length ? textRects(ownPages, hit.text, origin) : [];
-    return (ownRects.length ? ownRects : textRects(pages, hit.text, origin)).map((rect) => {
-      const mark = document.createElement('div');
-      mark.className = `${classes.hit} ${hit.id === currentId ? classes.current : ''}`;
-      mark.dataset.citeId = hit.id;
-      mark.style.cssText = `left:${rect.left - PAD}px;top:${rect.top - PAD}px;width:${rect.width + PAD * 2}px;height:${rect.height + PAD * 2}px;--hitFill:${hit.fill};--hitLine:${hit.line}`;
-      return mark;
-    });
+    const found = ownRects.length ? ownRects : textRects(pages, hit.text, origin);
+    if (!found.length) return [];
+    const lines = bridgeLines(found.map((rect) => new DOMRect(rect.left - PAD, rect.top - PAD, rect.width + PAD * 2, rect.height + PAD * 2)));
+
+    // Một khung SVG bao các dòng: nền gộp, chỉ viền ngoài
+    const left = Math.min(...lines.map((rect) => rect.left));
+    const top = Math.min(...lines.map((rect) => rect.top));
+    const width = Math.max(...lines.map((rect) => rect.right)) - left;
+    const height = Math.max(...lines.map((rect) => rect.bottom)) - top;
+    const outline = unionOutline(lines.map((rect) => new DOMRect(rect.left - left, rect.top - top, rect.width, rect.height)));
+    const mark = document.createElementNS(SVG_NS, 'svg');
+    mark.setAttribute('class', `${classes.hit} ${classes.shape} ${hit.id === currentId ? classes.current : ''}`);
+    mark.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    mark.dataset.citeId = hit.id;
+    mark.style.cssText = `left:${left}px;top:${top}px;width:${width}px;height:${height}px;--hitFill:${hit.fill};--hitLine:${hit.line}`;
+    for (const [className, path] of [[classes.shapeFill, outline.fill], [classes.shapeEdge, outline.edge]] as const) {
+      const shape = document.createElementNS(SVG_NS, 'path');
+      shape.setAttribute('class', className);
+      shape.setAttribute('d', path);
+      mark.append(shape);
+    }
+    return [mark];
   });
   // Đoạn đang chọn vẽ sau cùng cho nằm trên
   layer.replaceChildren(...marks.sort((first, second) => Number(first.dataset.citeId === currentId) - Number(second.dataset.citeId === currentId)));

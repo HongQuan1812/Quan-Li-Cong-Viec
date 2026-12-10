@@ -90,6 +90,12 @@
 .hitFrame{position:relative;width:100%}
 .hitLayer{position:absolute;inset:0;pointer-events:none;z-index:2}
 .hitLayer .hit{position:absolute;pointer-events:auto}
+/* PDF, Word: các dòng của một đoạn trích gộp thành một khối (SVG), nền một lớp, chỉ viền ngoài; bấm, di chuột trên phần nền */
+.hitLayer .hitShape{background:none;box-shadow:none;border-radius:0;overflow:visible;pointer-events:none}
+.hitShapeFill{fill:var(--hitFill);pointer-events:auto}
+.hitShapeEdge{fill:none;stroke:var(--hitLine);stroke-width:var(--hitLineW);stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.hitCurrent .hitShapeEdge{stroke-width:var(--hitCurLineW)}
+.picking .hitShapeFill{pointer-events:none}
 .hitTip{position:absolute;z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;max-width:300px;padding:8px 12px;border-radius:10px;background:#0F1214;color:#fff;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none}
 .hitTip b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hitTip small{grid-column:2;color:#AEB8B4;font-size:12px}

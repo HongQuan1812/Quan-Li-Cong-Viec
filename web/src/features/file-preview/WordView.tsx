@@ -67,7 +67,7 @@ export function WordView({ blob, citeHits, pick }: { blob: Blob; citeHits?: Cite
     const pagesBox = pagesRef.current;
     const layer = hitLayerRef.current;
     if (!citeHits || status !== 'ready' || !pagesBox || !layer) return;
-    const draw = () => drawTextHits(layer, [...pagesBox.querySelectorAll<HTMLElement>('section.docx')], citeHits, { hit: styles.hit!, current: styles.hitCurrent! });
+    const draw = () => drawTextHits(layer, [...pagesBox.querySelectorAll<HTMLElement>('section.docx')], citeHits, { hit: styles.hit!, current: styles.hitCurrent!, shape: styles.hitShape!, shapeFill: styles.hitShapeFill!, shapeEdge: styles.hitShapeEdge! });
     draw();
     const resizeObserver = new ResizeObserver(draw);
     resizeObserver.observe(pagesBox);
