@@ -7,3 +7,4 @@ export * from './sources';
 export * from './source-groups';
 export * from './drive';
 export * from './news';
+export * from './backups';

@@ -19,6 +19,9 @@ function urlOrDefault(fallbackUrl: string) {
 /** Thư mục tệp tải lên khi không đặt biến (tương đối với thư mục chạy api). */
 export const DEFAULT_UPLOAD_DIR = 'uploads';
 
+/** Thư mục sao lưu khi không đặt biến (tương đối với thư mục chạy api). */
+export const DEFAULT_BACKUP_DIR = 'backups';
+
 /** Các biến backend cần. */
 const AppEnvSchema = z.object({
   // Môi trường: dev (Swagger, WEB_BASE_URL_DEV, cookie không secure) · bỏ trống: bản thật
@@ -35,6 +38,8 @@ const AppEnvSchema = z.object({
   DATABASE_URL: z.string().startsWith('postgresql://'),
   // Thư mục lưu tệp tải lên trên ổ đĩa máy chủ (tương đối với thư mục chạy backend, hoặc đường dẫn tuyệt đối)
   UPLOAD_DIR: z.string().min(1).default(DEFAULT_UPLOAD_DIR),
+  // Thư mục sao lưu (trang Sao lưu, docs 13): mỗi nơi lưu kiểu "Thư mục trên máy chủ" là một thư mục con
+  BACKUP_DIR: z.string().min(1).default(DEFAULT_BACKUP_DIR),
   // Địa chỉ gốc của app (giao diện): APP_ENV=dev dùng bản dev, còn lại dùng bản production
   WEB_BASE_URL_DEV: urlOrDefault('https://localhost:5174'),
   WEB_BASE_URL_PRODUCTION: urlOrDefault('https://localhost'),
@@ -61,6 +66,8 @@ export interface GoogleOAuthConfig {
   driveRedirectUri: string;
   /** Địa chỉ Google chuyển về sau khi kết nối Google Calendar (popup); cũng phải khai báo trong OAuth client */
   calendarRedirectUri: string;
+  /** Địa chỉ Google chuyển về sau khi kết nối Google Drive cho nơi lưu của trang Sao lưu (popup); cũng phải khai báo trong OAuth client */
+  backupDriveRedirectUri: string;
   /** API key của Google Picker; chưa có: '' */
   pickerApiKey: string;
 }
@@ -81,6 +88,8 @@ const GOOGLE_CALLBACK_PATH = '/api/auth/google/callback';
 const DRIVE_CALLBACK_PATH = '/api/drive/callback';
 /** Đường dẫn Google chuyển về sau khi kết nối Google Calendar. */
 const CALENDAR_CALLBACK_PATH = '/api/calendar/callback';
+/** Đường dẫn Google chuyển về sau khi kết nối Google Drive cho nơi lưu của trang Sao lưu. */
+const BACKUP_DRIVE_CALLBACK_PATH = '/api/backups/google-drive/callback';
 
 /** Cấu hình của backend, tiêm vào nơi cần dùng. */
 @Injectable()
@@ -97,9 +106,11 @@ export class AppConfig {
   readonly databaseUrl: string;
   /** Thư mục lưu tệp tải lên, vd 'uploads'. */
   readonly uploadDir: string;
+  /** Thư mục sao lưu, vd 'backups'. */
+  readonly backupDir: string;
   /** Địa chỉ gốc của app theo môi trường. */
   readonly webBaseUrl: string;
-  /** Đăng nhập Google, kết nối Google Drive, Google Calendar; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
+  /** Đăng nhập Google, kết nối Google Drive (nguồn, nơi lưu sao lưu), Google Calendar; null khi chưa điền GOOGLE_CLIENT_ID hoặc GOOGLE_CLIENT_SECRET. */
   readonly google: GoogleOAuthConfig | null;
   /** Khóa VAPID của Web Push (chưa đặt thì dev tự tạo, xem notify/vapid-keys.ts). */
   readonly vapid: VapidEnv;
@@ -120,6 +131,7 @@ export class AppConfig {
     this.port = parsed.data.API_PORT;
     this.databaseUrl = parsed.data.DATABASE_URL;
     this.uploadDir = parsed.data.UPLOAD_DIR;
+    this.backupDir = parsed.data.BACKUP_DIR;
     this.webBaseUrl = this.isDev ? parsed.data.WEB_BASE_URL_DEV : parsed.data.WEB_BASE_URL_PRODUCTION;
     this.google =
       parsed.data.GOOGLE_CLIENT_ID && parsed.data.GOOGLE_CLIENT_SECRET
@@ -129,6 +141,7 @@ export class AppConfig {
             redirectUri: new URL(GOOGLE_CALLBACK_PATH, this.webBaseUrl).toString(),
             driveRedirectUri: new URL(DRIVE_CALLBACK_PATH, this.webBaseUrl).toString(),
             calendarRedirectUri: new URL(CALENDAR_CALLBACK_PATH, this.webBaseUrl).toString(),
+            backupDriveRedirectUri: new URL(BACKUP_DRIVE_CALLBACK_PATH, this.webBaseUrl).toString(),
             pickerApiKey: parsed.data.GOOGLE_PICKER_API_KEY,
           }
         : null;

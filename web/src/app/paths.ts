@@ -7,17 +7,17 @@ export { taskPagePath } from '@qlcv/shared';
 export const LOGIN_PATH = '/dang-nhap';
 
 /** Mã các trang. Thứ tự = thứ tự trên menu. */
-export const PAGES = ['myNews', 'myTasks', 'myTeams', 'mySources', 'me', 'settings', 'accounts', 'appearance', 'notify'] as const;
+export const PAGES = ['myNews', 'myTasks', 'myTeams', 'mySources', 'me', 'settings', 'accounts', 'backups', 'appearance', 'notify'] as const;
 export type Page = (typeof PAGES)[number];
 
 /** Các trang trên thanh menu ngang và dải icon. Cấu hình chỉ nằm trong menu trượt. */
 export const BAR_PAGES: readonly Page[] = ['myNews', 'myTasks', 'myTeams', 'mySources', 'me'];
 
 /** Các trang mở từ trang Cấu hình (mỗi trang một thẻ), không có mục riêng trên menu. */
-export const SETTINGS_PAGES = ['accounts', 'appearance', 'notify'] as const satisfies readonly Page[];
+export const SETTINGS_PAGES = ['accounts', 'backups', 'appearance', 'notify'] as const satisfies readonly Page[];
 
 /** Các trang chỉ Admin thấy (thẻ ở Cấu hình ẩn với Người dùng; mở thẳng đường dẫn thì báo chỉ Admin xem được). */
-export const ADMIN_PAGES: readonly Page[] = ['accounts'];
+export const ADMIN_PAGES: readonly Page[] = ['accounts', 'backups'];
 
 export const PAGE_PATH: Record<Page, string> = {
   myNews: MY_NEWS_PAGE_PATH,
@@ -29,6 +29,7 @@ export const PAGE_PATH: Record<Page, string> = {
   // Các trang trong Cấu hình nằm dưới /cau-hinh, nên mục Cấu hình trên menu sáng khi đang ở các trang này
   settings: '/cau-hinh',
   accounts: '/cau-hinh/tai-khoan',
+  backups: '/cau-hinh/sao-luu',
   appearance: '/cau-hinh/giao-dien',
   notify: NOTIFY_PAGE_PATH,
 };
@@ -41,6 +42,7 @@ export const PAGE_LABEL: Record<Page, string> = {
   me: 'Tôi',
   settings: 'Cấu hình',
   accounts: 'Quản lí tài khoản',
+  backups: 'Sao lưu',
   appearance: 'Giao diện',
   notify: 'Thông báo',
 };

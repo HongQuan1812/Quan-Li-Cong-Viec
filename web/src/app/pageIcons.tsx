@@ -87,6 +87,14 @@ export const PAGE_ICON: Record<Page, ReactNode> = {
       <path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2.2.6 3.5 2.4 3.5 5.2" />
     </Icon>
   ),
+  // Sao lưu: đồng hồ có mũi tên quay ngược
+  backups: (
+    <Icon>
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+      <path d="M3.5 4v4h4" />
+      <path d="M12 8v4l3 2" />
+    </Icon>
+  ),
   // Giao diện: hình tròn nửa sáng nửa tối
   appearance: (
     <Icon>

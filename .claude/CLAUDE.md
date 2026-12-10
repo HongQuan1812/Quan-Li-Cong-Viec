@@ -15,9 +15,9 @@ Xem @cach-lam-viec.md
 
 ## Nghiệp vụ
 
-Chi tiết: `docs/01` → `docs/12` (đọc theo bảng trong `README.md`). **Docs là nguồn đúng**: code theo docs; nghiệp vụ đổi thì sửa docs trước.
+Chi tiết: `docs/01` → `docs/13` (đọc theo bảng trong `README.md`). **Docs là nguồn đúng**: code theo docs; nghiệp vụ đổi thì sửa docs trước.
 
-- **Người dùng**: đăng nhập Google. Hai vai trò của ứng dụng: **Admin** (quản lí tài khoản) và **Người dùng**.
+- **Người dùng**: đăng nhập Google. Hai vai trò của ứng dụng: **Admin** (quản lí tài khoản, sao lưu) và **Người dùng**.
 - **Nhóm**: ai cũng tạo được; tên + mã `#` (3–10 chữ cái hoặc số); Riêng tư (chỉ thành viên thấy) / Công khai; duyệt khi vào / ra. Mỗi người có **nhóm cá nhân**.
 - **Vai trò trong nhóm do nhóm tự đặt**, gồm 14 quyền (`docs/03-quyen.md`); mỗi người một vai trò ở mỗi nhóm. Quyền kiểm **theo nhóm**.
 - **Việc**: Chờ duyệt → (duyệt, giao) → Đã giao → (tiếp nhận) → Đang làm → (báo xong, xác nhận) → Hoàn thành; hoặc mở cho thành viên tự đăng kí ca. Sắp tới hạn / Quá hạn / Hoàn thành đúng, trễ hạn **tính ra**, không lưu.
@@ -53,7 +53,7 @@ Monorepo pnpm, **TypeScript** cả hai phía: `web/` · `api/` · `shared/`.
 ```
 QuanLiCongViec/
 ├── .claude/CLAUDE.md · plan.md
-├── docs/                      # nghiệp vụ (01–12)
+├── docs/                      # nghiệp vụ (01–13)
 ├── web/                       # FRONTEND: src/app (router, khung trang) · pages · features · components · api (hook TanStack Query) · lib · styles
 ├── api/                       # BACKEND: prisma/ (schema, migrations, seed) · src/<nhóm API>/ · src/common · src/config · test/ (e2e)
 ├── shared/                    # DÙNG CHUNG: src/api-contract · aux-schema · business-rules · validators · seed

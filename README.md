@@ -22,12 +22,13 @@
 | 10 | [docs/10-ban-mau-va-ban-that.md](docs/10-ban-mau-va-ban-that.md) | Bản mẫu và bản thật; máy chủ phải kiểm lại gì; Bảo mật |
 | 11 | [docs/11-tin-tuc.md](docs/11-tin-tuc.md) | Tin tức: viết tin, chia sẻ tin, tệp hiện ngay trên tin, thả cảm xúc |
 | 12 | [docs/12-thong-bao.md](docs/12-thong-bao.md) | Cài đặt thông báo: thiết bị, Google Calendar, loại tin × kênh, giờ yên lặng |
+| 13 | [docs/13-sao-luu.md](docs/13-sao-luu.md) | Sao lưu (Admin): nơi lưu (thư mục máy chủ, Google Drive), sao lưu ngay, lịch định kì, trước cập nhật, lịch sử |
 
 Nguyên tắc chung:
 
 - **Máy chủ là nơi quyết định.** Giao diện ẩn / khóa nút theo quyền, nhưng mọi quyền, mọi bước chuyển trạng thái phải kiểm lại ở API.
 - **Việc không xem được thì coi như không có**: không hiện, không đếm, không báo tên. Nhóm riêng tư: người ngoài không thấy.
-- **Nhóm tự quyết** việc trong nhóm (vai trò, quyền). Admin của ứng dụng chỉ quản lí tài khoản.
+- **Nhóm tự quyết** việc trong nhóm (vai trò, quyền). Admin của ứng dụng chỉ quản lí tài khoản và sao lưu.
 - **Mọi thao tác thay đổi dữ liệu chờ 10 giây** rồi mới có hiệu lực, bấm Hoàn tác được.
 
 ## Cài đặt
@@ -128,7 +129,7 @@ Không dùng `pnpm prod:wipe` (xóa volume) trên máy chủ thật.
 ## Đăng nhập Google
 
 1. Google Cloud Console (tài khoản **cá nhân**, không dùng project của trường) → Credentials → OAuth client ID, loại **Web application**.
-2. Redirect URI (khai cả ba): `https://localhost:5174/api/auth/google/callback` (đăng nhập), `https://localhost:5174/api/drive/callback` (kết nối Google Drive), `https://localhost:5174/api/calendar/callback` (kết nối Google Calendar); bản thật thay `https://localhost:5174` bằng `https://<tên miền>`.
+2. Redirect URI (khai cả bốn): `https://localhost:5174/api/auth/google/callback` (đăng nhập), `https://localhost:5174/api/drive/callback` (kết nối Google Drive), `https://localhost:5174/api/calendar/callback` (kết nối Google Calendar), `https://localhost:5174/api/backups/google-drive/callback` (nơi lưu Google Drive của trang Sao lưu); bản thật thay `https://localhost:5174` bằng `https://<tên miền>`.
 3. OAuth consent screen: để **Production** (chế độ Testing chỉ cho tài khoản trong danh sách thử, token Drive hết hạn sau 7 ngày). Thêm scope `drive.file`, `calendar.app.created`.
 4. Bật **Google Drive API**, **Google Picker API**, **Google Calendar API** cho project; tạo API key (giới hạn cho Picker API, tên miền của app).
 5. Điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_PICKER_API_KEY` vào `.env.dev` / `.env.prod`.
@@ -138,6 +139,22 @@ Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhậ
 Google Drive dùng cùng OAuth client, quyền `drive.file` (ứng dụng chỉ đọc tệp người dùng chọn bằng Picker). Refresh token mã hóa bằng khóa băm từ `GOOGLE_CLIENT_SECRET`: đổi bí mật thì mọi người phải kết nối lại Drive. Dev muốn thử Drive thật: thêm `dev-google-drive` vào `ALWAYS_REAL_APIS`.
 
 Google Calendar cũng dùng OAuth client này, quyền `calendar.app.created` (ứng dụng chỉ tạo lịch **Công việc** riêng và ghi sự kiện trên lịch đó, không đọc lịch khác). Dev muốn thử Calendar thật: thêm `dev-google-calendar` vào `ALWAYS_REAL_APIS`.
+
+## Sao lưu
+
+Trang Cấu hình › Sao lưu (chỉ Admin, docs 13; chép Cổng xử lí đơn). Mỗi bản là một tệp `sao-luu-<YYYYMMDD-HHmmss>.tar.gz` gồm `manifest.json`, `database.dump` (`pg_dump -Fc`), `uploads/`. Nơi lưu: thư mục con trong `BACKUP_DIR`, hoặc Google Drive (cùng OAuth client, quyền `drive.file`, redirect URI thứ tư ở mục Đăng nhập Google; thư mục chọn bằng Google Picker). `docker/deploy.sh` tự sao lưu vào mọi nơi lưu kiểu thư mục máy chủ trước khi cập nhật (`dist/backups/backup-before-update.mjs`).
+
+Khôi phục (không có trên giao diện), trên máy chủ bản thật:
+
+```bash
+tar -xzf sao-luu-<…>.tar.gz -C /tmp/khoi-phuc
+docker cp /tmp/khoi-phuc/database.dump quan-li-cong-viec-prod-postgres:/tmp/database.dump
+docker exec quan-li-cong-viec-prod-postgres pg_restore --clean --if-exists --no-owner -U <APP_DB_USER> -d <APP_DB_NAME> /tmp/database.dump
+docker cp /tmp/khoi-phuc/uploads/. quan-li-cong-viec-prod-api:/app/api/uploads/
+pnpm prod:up
+```
+
+Dev: mỗi lần bật / restart `api` seed xóa sạch `BACKUP_DIR` (bản trên Google Drive giữ nguyên). Bản giả `dev-google-drive` chỉ giả bước kết nối (gõ email, gõ tên thư mục thay cho Picker); sao lưu vào nơi đó báo lỗi trong lịch sử vì không có quyền thật.
 
 ## CI/CD
 
@@ -156,9 +173,10 @@ GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR v
 | `ALWAYS_REAL_APIS` | khi bật bản giả, các API vẫn dùng bản thật, vd `dev-login` |
 | `API_PORT` | cổng backend (dev) |
 | `UPLOAD_DIR` | thư mục lưu tệp tải lên (dev). Bản thật compose đặt `/app/api/uploads` (volume `uploads`) |
+| `BACKUP_DIR` | thư mục sao lưu (dev): mỗi nơi lưu kiểu "Thư mục trên máy chủ" là một thư mục con. Bản thật compose đặt `/app/api/backups` (volume `backups`) |
 | `WEB_BASE_URL_DEV`, `WEB_BASE_URL_PRODUCTION` | địa chỉ app, dùng cho redirect URI của Google, đường dẫn trong thông báo · trống: `https://localhost:5174`, `https://localhost` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client của Google (mục Đăng nhập Google) · trống: chưa bật đăng nhập Google, bản thật bấm đăng nhập báo chưa bật |
-| `GOOGLE_PICKER_API_KEY` | API key cho Google Picker (chọn tệp trên Drive) · trống: chưa chọn được tệp Drive |
+| `GOOGLE_PICKER_API_KEY` | API key cho Google Picker (chọn tệp trên Drive, chọn thư mục Drive của nơi lưu sao lưu) · trống: chưa chọn được tệp, thư mục Drive |
 | `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | Admin đầu tiên (bản thật): seed bản thật tạo tài khoản Admin với email Google này khi chưa có, đã có thì đổi thành Admin; họ tên trống thì lấy phần trước @ |
 | `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
 | `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |

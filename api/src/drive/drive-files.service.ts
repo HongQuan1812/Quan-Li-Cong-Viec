@@ -19,6 +19,7 @@ import { AppConfig } from '../config/app-config';
 import { FileStorageService } from '../files/file-storage.service';
 import type { DriveAccount } from '../generated/prisma/client';
 import { demoDriveContent, demoDriveFiles, demoDriveMeta } from './demo-drive';
+import { pickerAppIdOf } from '../google/google-connect';
 import { refreshAccessToken } from '../google/google-token';
 
 /** Nơi hỏi tệp của Drive API. */
@@ -309,7 +310,7 @@ export class DriveFilesService {
     if (!google?.pickerApiKey) throw new ApiException(503, DRIVE_MESSAGES.pickerUnavailable);
     try {
       const accessToken = await this.accessToken(account);
-      return { kind: 'google', accessToken, apiKey: google.pickerApiKey, appId: google.clientId.split('-')[0] ?? '' };
+      return { kind: 'google', accessToken, apiKey: google.pickerApiKey, appId: pickerAppIdOf(google) };
     } catch (error) {
       if (error instanceof DriveLostError) throw new ApiException(409, DRIVE_MESSAGES.accountRevoked(account.email));
       throw error;

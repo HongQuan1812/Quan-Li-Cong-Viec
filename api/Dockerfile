@@ -53,7 +53,7 @@ RUN pnpm --filter api build
 
 # Thư mục tệp tải lên (gắn volume ở docker-compose.prod.yml), thuộc user node vì không chạy bằng root
 WORKDIR /app/api
-RUN mkdir -p uploads && chown node:node uploads
+RUN mkdir -p uploads backups && chown node:node uploads backups
 USER node
 
 ENV NODE_ENV=production

@@ -16,7 +16,7 @@ Ngoài giao việc cho người, nhóm còn **mở đăng kí** cho việc theo 
 
 | Từ | Nghĩa |
 |---|---|
-| **Người dùng** | Một tài khoản. Có hai vai trò: **Admin** (quản lí tài khoản) và **Người dùng**. |
+| **Người dùng** | Một tài khoản. Có hai vai trò: **Admin** (quản lí tài khoản, sao lưu) và **Người dùng**. |
 | **Nhóm** | Nơi giao việc, vd Phòng Đào tạo. Ai cũng tạo được nhóm. Nhóm có **chủ nhóm**, các **vai trò**, thành viên. |
 | **Nhóm cá nhân** | Mỗi người có sẵn một nhóm chỉ mình mình, đủ mọi quyền, giữ việc và nguồn riêng. Không hiện ở Nhóm của tôi. |
 | **Vai trò** | Nhóm tự đặt (vd Trưởng phòng, Người phê duyệt, Chuyên viên). Mỗi vai trò chọn một số trong 14 **quyền**. Mỗi thành viên có đúng một vai trò. |
@@ -43,7 +43,7 @@ Thanh menu: **Tin của tôi · Việc của tôi · Nhóm của tôi · Nguồn
 | Chi tiết nguồn | `#nguon/<mã>` | Nội dung tóm tắt, tệp gốc, việc gắn nguồn, khung thông tin, chia sẻ, lịch sử. |
 | Chi tiết tổ hợp | `#tohop/<mã>` | Nguồn trong tổ hợp, tệp riêng, việc của tổ hợp. |
 | Tôi | `#toi` | Hồ sơ: các trường thông tin, mỗi trường nhiều giá trị; nhóm nào đang dùng giá trị nào. |
-| Cấu hình | `#cauhinh` | **Giao diện** (Theo máy / Sáng / Tối, mọi người) · **Thông báo** (`#cauhinh/thong-bao`, mỗi người tự chọn; [12](12-thong-bao.md)) · **Quản lí tài khoản** (`#cauhinh/tai-khoan`, chỉ Admin; [08](08-nhom-va-thanh-vien.md), mục Quản lí tài khoản). |
+| Cấu hình | `#cauhinh` | **Giao diện** (Theo máy / Sáng / Tối, mọi người) · **Thông báo** (`#cauhinh/thong-bao`, mỗi người tự chọn; [12](12-thong-bao.md)) · **Quản lí tài khoản** (`#cauhinh/tai-khoan`, chỉ Admin; [08](08-nhom-va-thanh-vien.md), mục Quản lí tài khoản) · **Sao lưu** (`#cauhinh/sao-luu`, chỉ Admin; [13](13-sao-luu.md)). |
 
 ## Thẻ trong trang nhóm
 

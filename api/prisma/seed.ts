@@ -4,6 +4,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import {
+  BACKUP_SCHEDULES_SEED,
+  BACKUP_TARGETS_SEED,
   DEFAULT_INFO_FILE_ACCEPT,
   DEFAULT_INFO_FILE_MAX_MB,
   DEMO_DRIVE_FILES,
@@ -27,7 +29,7 @@ import {
   type SeedTask,
 } from '@qlcv/shared';
 import { createDatabaseAdapter } from '../src/common/database-adapter';
-import { DEFAULT_UPLOAD_DIR } from '../src/config/app-config';
+import { DEFAULT_BACKUP_DIR, DEFAULT_UPLOAD_DIR } from '../src/config/app-config';
 import { demoDrivePath } from '../src/drive/demo-drive';
 import { fromVietnamTime, toVietnamTime } from '../src/common/vietnam-time';
 import { loadDevEnvFile } from '../src/config/env-file';
@@ -39,6 +41,8 @@ loadDevEnvFile();
 
 /** Thư mục tệp tải lên (như AppConfig): seed xóa sạch rồi ghi tệp gốc của nguồn mẫu. */
 const uploadDir = resolve(process.env.UPLOAD_DIR || DEFAULT_UPLOAD_DIR);
+/** Thư mục sao lưu (như AppConfig): seed xóa sạch các bản đã lưu trên máy chủ (bản trên Google Drive không đụng tới). */
+const backupDir = resolve(process.env.BACKUP_DIR || DEFAULT_BACKUP_DIR);
 /** Tệp gốc mẫu của các nguồn mẫu: <mã tệp>.<đuôi> (dựng theo FILE_MOCK của bản mẫu). */
 const SEED_FILES_DIR = join(import.meta.dirname, 'seed-files');
 
@@ -65,7 +69,11 @@ try {
   await prisma.team.deleteMany();
   await prisma.user.deleteMany();
   await prisma.fileObject.deleteMany();
+  await prisma.backupRun.deleteMany();
+  await prisma.backupTarget.deleteMany();
+  await prisma.backupSchedule.deleteMany();
   await rm(uploadDir, { recursive: true, force: true });
+  await rm(backupDir, { recursive: true, force: true });
 
   // Người dùng mẫu, kèm hồ sơ Tôi (trường, giá trị theo thứ tự; giá trị kiểu Tệp kèm tệp chép từ prisma/seed-files)
   for (const seedUser of SEED_USERS) {
@@ -419,6 +427,10 @@ try {
       },
     });
   }
+
+  // Sao lưu: nơi lưu trên máy chủ, lịch hằng ngày (tắt sẵn)
+  await prisma.backupTarget.createMany({ data: [...BACKUP_TARGETS_SEED] });
+  await prisma.backupSchedule.createMany({ data: BACKUP_SCHEDULES_SEED.map((schedule) => ({ ...schedule, targetIds: [...schedule.targetIds] })) });
 
   // Việc thêm sau tiếp số sau việc mẫu cuối cùng
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;

@@ -79,7 +79,7 @@ Kẻ xấu (tài khoản app hợp lệ) gửi: "Thêm nguồn, Drive = hanh@gma
 | 3 | **Tệp chứa mã độc** (HTML, SVG có script) | Trả tệp kèm `Content-Disposition: attachment` hoặc xem trong khung `sandbox`; bật CSP; tốt nhất phục vụ tệp từ tên miền riêng |
 | 4 | **Link giả** ở nút Mở trên Drive | `webViewLink` lấy từ Google; chỉ nhận `drive.google.com`, `docs.google.com` |
 | 5 | **Lừa nối nhầm tài khoản** (CSRF lúc kết nối Google) | OAuth có `state` + PKCE, redirect URI khớp chính xác, kiểm ID token (như Cổng xử lí đơn) |
-| 6 | **Lộ database** | Refresh token mã hóa, khóa giải mã để ngoài database. Nhờ `drive.file`, lộ token cũng chỉ thấy các tệp đã chọn. Google Calendar cũng vậy: token mã hóa, quyền `calendar.app.created` chỉ đụng tới lịch Công việc do app tạo, không đọc lịch khác |
+| 6 | **Lộ database** | Refresh token mã hóa, khóa giải mã để ngoài database. Nhờ `drive.file`, lộ token cũng chỉ thấy các tệp đã chọn. Google Calendar cũng vậy: token mã hóa, quyền `calendar.app.created` chỉ đụng tới lịch Công việc do app tạo, không đọc lịch khác. Nơi lưu Google Drive của trang Sao lưu cũng vậy ([13](13-sao-luu.md)) |
 | 7 | **Lấy phiên đăng nhập** | Cookie httpOnly, `Secure`, `SameSite` (như cổng) |
 | 8 | **Dò nhóm riêng tư** (gọi thẳng API tìm nhóm, đoán mã nhóm) | API tìm nhóm chỉ trả nhóm **công khai**. Mọi API trả nhóm (chi tiết, danh sách chia sẻ, tên nhóm trên tin / nguồn) chỉ trả nhóm riêng tư cho thành viên hoặc người được mời. Người ngoài mở nhóm riêng tư thì trả **404** (như không có), không trả 403, để không lộ là nhóm có tồn tại. Mã nhóm ngẫu nhiên dài, không đánh số tăng dần |
 | 9 | **Lộ CCCD** | API danh sách tài khoản trả CCCD dạng che; chỉ trả số đủ khi Admin bấm Hiện CCCD (như cổng) |

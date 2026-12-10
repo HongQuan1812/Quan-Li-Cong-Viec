@@ -4,7 +4,7 @@ Có ba tầng, độc lập nhau:
 
 | Tầng | Ai | Làm gì |
 |---|---|---|
-| **Admin ứng dụng** | `db.admins` | Chỉ trang **Quản lí tài khoản**: tạo, sửa tài khoản, đặt / bỏ Admin. Không có quyền gì đặc biệt trong nhóm. |
+| **Admin ứng dụng** | `db.admins` | Chỉ trang **Quản lí tài khoản** (tạo, sửa tài khoản, đặt / bỏ Admin) và trang **Sao lưu** ([13](13-sao-luu.md)). Không có quyền gì đặc biệt trong nhóm. |
 | **Chủ nhóm** | `team.owner` (mặc định người tạo) | **Xóa nhóm**, **chuyển chủ nhóm**. Không theo vai trò. |
 | **Vai trò trong nhóm** | `member.role` | 14 quyền dưới đây, nhóm tự chọn cho từng vai trò. |
 

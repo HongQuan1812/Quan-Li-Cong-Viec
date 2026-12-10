@@ -37,6 +37,24 @@ export const CALENDAR_CONNECT: GoogleConnectTarget = {
   redirectUriOf: (google) => google.calendarRedirectUri,
 };
 
+/** Google Drive cho nơi lưu của trang Sao lưu (Admin): drive.file (chỉ thấy thư mục chọn bằng Picker, tệp sao lưu do app tạo).
+    Tách khỏi DRIVE_CONNECT vì không lưu thành DriveAccount của người dùng (docs 13). */
+export const BACKUP_DRIVE_CONNECT: GoogleConnectTarget = {
+  scopes: 'openid email https://www.googleapis.com/auth/drive.file',
+  cookieName: 'qlcv_backup_drive_oauth',
+  callbackPath: '/api/backups/google-drive/callback',
+  redirectUriOf: (google) => google.backupDriveRedirectUri,
+};
+
+/**
+ * appId của Google Picker: số hiệu Google Cloud project, là phần đầu của client id ('<số hiệu>-<…>.apps.googleusercontent.com').
+ * @param google  OAuth client
+ * @returns       vd '123456789012'
+ */
+export function pickerAppIdOf(google: GoogleOAuthConfig): string {
+  return google.clientId.split('-')[0] ?? '';
+}
+
 /** Những gì cần nhớ giữa lúc bấm Kết nối và lúc Google chuyển về. */
 export interface GoogleConnectState {
   /** chuỗi ngẫu nhiên, Google trả lại y nguyên */

@@ -25,8 +25,8 @@ export interface ConnectPage {
  * @param jsonValue  giá trị cần ghi
  * @returns          chuỗi JSON an toàn trong HTML
  */
-function jsonForHtml(jsonValue: unknown): string {
-  return JSON.stringify(jsonValue).replace(/</g, '<').replace(/>/g, '>').replace(/&/g, '&');
+export function jsonForHtml(jsonValue: unknown): string {
+  return JSON.stringify(jsonValue).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 }
 
 /**

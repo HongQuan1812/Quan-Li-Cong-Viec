@@ -1,0 +1,108 @@
+/* Trang Sao lưu (chép Cổng xử lí đơn). Khung trang, thẻ dùng chung page.module.css; bảng lịch sử dùng chung table.module.css;
+   danh sách chọn nơi lưu dùng chung ChoiceList. */
+
+/* không phải Admin mở thẳng đường dẫn; câu chờ tải */
+.adminOnly,.muted{color:var(--muted)}
+/* thẻ báo lỗi tải: câu lỗi, nút ↻ */
+.errorCard{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* thẻ lịch sử: không đệm, bảng sát mép; tiêu đề nằm trong thẻ */
+.tableCard{padding:0}
+
+
+/* thanh trạng thái: lần gần nhất | lần tới | (đang chạy) */
+.statusBar{display:flex;align-items:center;gap:10px 28px;flex-wrap:wrap;padding:14px 24px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);font-size:13.5px}
+.statusItem{display:flex;align-items:center;gap:8px;min-width:0}
+.statusItem>span{color:var(--muted)}
+.statusItem strong{font-weight:600}
+.statusDivider{width:1px;height:20px;background:var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.dotOk{background:var(--s-duyet-fg)}
+@media (max-width:620px){.statusDivider{display:none}}
+
+/* nút ở đầu trang: Lịch và nơi lưu, Sao lưu ngay… */
+.headActions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+
+/* danh sách lịch / nơi lưu: mỗi mục một khối có viền, nút Sửa bên phải */
+.itemList{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.item{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:12.5px}
+.item[data-off="true"] .itemTitle{color:var(--muted)}
+.itemInfo{display:grid;gap:2px;min-width:0}
+.itemTitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;font-weight:500;overflow-wrap:anywhere}
+.pillSmall{padding:1px 8px;font-size:11.5px}
+
+/* thư mục Drive: bấm để mở trên Google Drive */
+.folderLink{color:var(--accent);text-decoration:none}
+.folderLink:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* nút chữ (Sửa, Kết nối, Tải về, Mở trên Drive, + Thêm nơi lưu) */
+.linkButton{border:0;background:none;padding:0;font:inherit;color:var(--accent);cursor:pointer;white-space:nowrap;text-decoration:none}
+.linkButton:hover:not(:disabled){text-decoration:underline;text-underline-offset:3px}
+.linkButton:disabled{color:var(--muted);cursor:not-allowed}
+
+/* nhãn màu (tình trạng, bật / tắt) */
+.pill{display:inline-flex;align-items:center;gap:6px;width:max-content;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.pill_ok{background:var(--s-duyet-bg);color:var(--s-duyet-fg)}
+.pill_error{background:var(--s-tc-bg);color:var(--s-tc-fg)}
+.pill_running{background:var(--s-xet-bg);color:var(--s-xet-fg)}
+.pill_pruned,.pill_off{background:var(--surface-2);color:var(--muted)}
+.pill_running i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.pill_running i{animation:none}}
+
+/* nơi lưu: mỗi nơi một dòng, nút Sửa bên phải */
+.targetMeta{color:var(--muted);overflow-wrap:anywhere}
+.warning{font-size:12.5px;color:var(--s-bs-fg);overflow-wrap:anywhere}
+.emptyNote{padding:6px 0 4px;font-size:13px;color:var(--muted)}
+
+/* bảng lịch sử: dòng phụ nhỏ dưới chữ chính, câu lỗi xuống dòng */
+.historyTable td{vertical-align:top}
+.cellSub{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+.cellError{display:block;margin-top:4px;font-size:12px;color:var(--s-tc-fg);white-space:normal;overflow-wrap:anywhere;max-width:280px}
+
+/* hộp thoại */
+.dialogBody{display:grid;gap:18px}
+.dialogText{font-size:13.5px;color:var(--muted)}
+.dialogButtons{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+.spacer{flex:1}
+.formError{font-size:13px;color:var(--s-tc-fg)}
+.fieldLabel{display:grid;gap:6px;font-size:13.5px;font-weight:500}
+.fieldHint{font-size:12.5px;font-weight:400;color:var(--muted)}
+.fieldError{font-size:12.5px;font-weight:400;color:var(--s-tc-fg)}
+.fieldRow{display:flex;gap:12px;flex-wrap:wrap}
+/* nút gạt bật / tắt lịch: không co, không xuống dòng cạnh câu mô tả */
+.scheduleSwitch{flex-shrink:0;white-space:nowrap}
+.dialogHeadRow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.plain{border:0;margin:0;padding:0;min-width:0;display:grid;gap:16px}
+.plain:disabled{opacity:.55}
+.plain legend{padding:0;margin-bottom:8px;font-size:13.5px;font-weight:500}
+
+/* chọn kiểu nơi lưu: hai thẻ */
+.kindCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+/* mỗi thẻ chiếm 2 dòng của lưới cha (subgrid): tên cùng một dòng, lời giải thích cùng một dòng, như thẻ trang Cấu hình */
+.kindCard{display:grid;grid-template-columns:auto minmax(0,1fr);grid-row:span 2;grid-template-rows:subgrid;gap:2px 10px;align-content:start;padding:12px 14px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);cursor:pointer}
+.kindCard:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.kindCard input{grid-column:1;grid-row:1;margin:2px 0 0;accent-color:var(--accent)}
+.kindCard strong{grid-column:2;font-size:14px;font-weight:600}
+.kindCard small{grid-column:2;font-size:12.5px;color:var(--muted)}
+@media (max-width:480px){.kindCards{grid-template-columns:minmax(0,1fr)}}
+
+/* ô thư mục máy chủ có chữ "backups/" đứng trước */
+.prefixInput{display:flex;align-items:stretch;border:1px solid var(--line-2);border-radius:10px;overflow:hidden;background:var(--surface)}
+.prefixInput:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--focus)}
+.prefixInput>span{display:flex;align-items:center;padding:0 10px;background:var(--surface-2);color:var(--muted);font-weight:400;border-right:1px solid var(--line-2)}
+.prefixInput input,.prefixInput input:focus{flex:1;min-width:0;min-height:40px;border:0;border-radius:0;box-shadow:none;outline:0}
+.keepInput{width:120px}
+
+/* tài khoản Google của nơi lưu Drive */
+.driveAccount{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-radius:10px;background:var(--s-duyet-bg);font-weight:400}
+.driveAccountEmail{display:flex;align-items:center;gap:8px;color:var(--s-duyet-fg);font-weight:500;overflow-wrap:anywhere;min-width:0}
+.driveAccountEmail i{font-style:normal;font-weight:700}
+/* Ô thư mục Drive: các nút (Chọn / Đổi thư mục, Tạo thư mục mới) nằm cạnh nhau, hẹp thì xuống dòng */
+.folderActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+/* Ô thư mục Drive kiểu hộp "Lưu thành…": dòng Lưu vào (tên + nút Chọn…), ô thư mục mới bên trong */
+.saveAs{display:grid;gap:12px;padding:12px 14px;border:1px solid var(--line-2);border-radius:12px;font-weight:400}
+.saveAsRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.saveAsLocation{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.demoGoogle{display:grid;gap:10px;padding:14px 16px;border:1px dashed var(--line-2);border-radius:12px;background:var(--bg);font-weight:400}
+.demoGoogle strong{font-weight:600}

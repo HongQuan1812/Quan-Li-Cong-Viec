@@ -118,6 +118,6 @@ Khung Docker, CI/CD đã có từ bước 0 (chép Cổng). Làm khi app đủ d
 | # | Bước | Gồm | |
 |---|---|---|---|
 | 0 | Chạy thử bản thật trên máy mình | `pnpm prod:up` với chứng chỉ tự kí (đang chạy bản thật của Cổng trên cùng máy thì tắt bên kia) · đăng nhập Google · các luồng chính · restart giữ dữ liệu | |
-| 1 | Sao lưu | Chép trang Sao lưu của Cổng (database + `uploads/`, thư mục máy chủ, Google Drive, lịch, lịch sử) · `docker/deploy.sh` sao lưu trước khi cập nhật | |
+| 1 | Sao lưu | Nhánh `sao-luu`. Chép trang Sao lưu của Cổng (database + `uploads/`, thư mục máy chủ, Google Drive, lịch, lịch sử) · `docker/deploy.sh` sao lưu trước khi cập nhật · docs 13 | ✓ chưa duyệt |
 | 2 | Lên máy chủ riêng | Máy chủ riêng (khác máy của Cổng), nginx 80 / 443 · repo GitHub, runner `prod-machine` của repo này trên máy đó (`DEPLOY_DIR`) · OAuth client Google tạo trên Google Cloud **cá nhân** (không dùng client của trường), thêm redirect URI | |
 | 3 | Domain thật | Tên miền / subdomain, chứng chỉ thật | |
