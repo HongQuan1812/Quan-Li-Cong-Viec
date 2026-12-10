@@ -1,11 +1,11 @@
-/* LUẬT ghi lịch Google Calendar (docs 12, mục Kênh Google Calendar): mỗi người đã kết nối có lịch "Công việc" riêng, máy chủ giữ cho lịch
-   đúng bằng các sự kiện tính ra ở đây (thiếu thì thêm, khác thì sửa, thừa thì xóa).
+/* LUẬT lịch Công việc (docs 12, mục Kênh Google Calendar, Kênh Link iCal): mỗi người đã kết nối có lịch "Công việc" riêng, máy chủ giữ cho lịch
+   đúng bằng các sự kiện tính ra ở đây (thiếu thì thêm, khác thì sửa, thừa thì xóa); link iCal trả đúng các sự kiện này.
    - Việc Đã giao / Đang làm mình làm (chưa báo xong) hoặc theo dõi, việc mở đăng kí mình đã đăng kí:
      khung thời gian → một sự kiện đúng giờ bắt đầu, kết thúc (lặp lại: sự kiện lặp của Google) · loại tin "Việc có khung thời gian, buổi đã đăng kí";
      hạn chót → sự kiện "Hạn chót: <tên việc>" bắt đầu đúng hạn chót, dài 30 phút (Cả ngày: sự kiện cả ngày) · loại tin "Sắp tới hạn chót".
    - Việc đang mở đăng kí trong nhóm mình mà mình chưa đăng kí, chưa tới hạn đăng kí → "Hạn đăng kí: <tên việc>" lúc hạn đăng kí · "Hạn đăng kí sắp đóng";
      các buổi cùng đầu việc, cùng hạn đăng kí gộp một sự kiện "Hạn đăng kí: <đầu việc> (N buổi)".
-   - Loại tin bỏ tích ở cột Google Calendar thì không ghi. Mọi sự kiện nhắc theo Nhắc trước (phút trước giờ bắt đầu).
+   - Loại tin bỏ tích ở cột Lịch thì không ghi. Mọi sự kiện nhắc theo Nhắc trước (phút trước giờ bắt đầu).
    - Việc hoàn thành, bị xóa, đổi người, mình rời nhóm: sự kiện bị xóa. Giờ là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
 import type { TaskRepeat } from '../api-contract/tasks';
 import type { TaskStoredStatus } from '../aux-schema/tasks--status';
@@ -131,7 +131,7 @@ function taskEventOf(task: CalendarTaskInput, remind: number[]): CalendarEventDr
 /**
  * Các sự kiện cần có trên lịch Công việc của một người.
  * @param tasks     việc liên quan tới người đó, kèm vai (máy chủ chỉ đưa việc người đó thấy được)
- * @param settings  cấu hình thông báo của người đó (cột Google Calendar, Nhắc trước)
+ * @param settings  cấu hình thông báo của người đó (cột Lịch, Nhắc trước)
  * @param now       bây giờ, giờ Việt Nam (hạn đăng kí đã qua thì không ghi)
  * @returns         sự kiện, theo khóa
  */

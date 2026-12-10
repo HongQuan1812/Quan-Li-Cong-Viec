@@ -68,6 +68,7 @@ model User {
   notifySetting       NotifySetting?
   calendarAccount     CalendarAccount?
   calendarEvents      CalendarEvent[]
+  calendarFeed        CalendarFeed?
   backupRuns          BackupRun[]
   pushSubscriptions   PushSubscription[]
   notifications       Notification[]
@@ -950,6 +951,17 @@ model CalendarEvent {
   description   String
 
   @@id([userId, key])
+}
+
+// Link iCal đăng kí theo dõi lịch Công việc (docs 12, mục Kênh Link iCal): mỗi người một link. Tạo link mới thì đổi mã, Tắt link thì xóa dòng
+model CalendarFeed {
+  userId    String    @id
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Mã ngẫu nhiên trong link (base64url, 32 byte)
+  token     String    @unique
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  // Lần ứng dụng lịch tải link gần nhất; chưa tải: null
+  fetchedAt DateTime? @db.Timestamptz(3)
 }
 
 // Thiết bị nhận thông báo đẩy (Web Push, docs 12): mỗi trình duyệt bật thông báo một dòng

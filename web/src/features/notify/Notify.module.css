@@ -35,6 +35,10 @@
 .more summary:hover{background:var(--hover)}
 .more[open] summary{border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
 .moreBody{padding:14px;display:grid;gap:16px}
+.moreTitle{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* link iCal: một dòng, dài thì cắt bằng …; nút biểu tượng ngay bên phải */
+.linkBar{display:flex;align-items:center;gap:4px;min-width:0}
+.linkBar code{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:5px 8px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface)}
 .more .steps{font-size:13px;padding:10px 12px}
 .part{display:grid;gap:8px}
 .part+.part{border-top:1px solid var(--line);padding-top:16px}

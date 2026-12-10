@@ -3,12 +3,14 @@
      việc xong thì xóa sự kiện, ngắt kết nối;
    - bản thật: đường dẫn sang Google xin calendar.app.created, Google chuyển về thì lưu token mã hóa, tạo lịch Công việc, ghi sự kiện đúng dạng Calendar API;
      lịch bị xóa thì tạo lại; Google thu hồi quyền thì ngừng ghi; ngắt kết nối thì xóa lịch, thu hồi token.
+   - link iCal: tạo / đổi mã / tắt, tải không cần đăng nhập ra đúng các sự kiện của lịch Công việc (không cần kết nối Google), mã cũ 404.
    Gọi Google thay bằng fetch giả. Việc thử hạn năm 2099; nhóm, người dùng của test xóa khi xong. */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import {
   CalendarConnectMessageSchema,
+  CalendarFeedResponseSchema,
   CalendarStatusResponseSchema,
   CreateTaskResponseSchema,
   NotifySettingsSchema,
@@ -294,5 +296,76 @@ describe('Google Calendar, bản thật', () => {
     googleCalls = [];
     await request(app.getHttpServer()).delete('/api/calendar').set('Cookie', member.cookie).expect(204);
     expect(googleCalls.map((call) => `${call.method} ${call.url}`)).toEqual(['DELETE https://www.googleapis.com/calendar/v3/calendars/lich-1', 'POST https://oauth2.googleapis.com/revoke']);
+  });
+});
+
+describe('Link iCal', () => {
+  let app: INestApplication;
+
+  const feedOf = async (cookie: string) => CalendarFeedResponseSchema.parse((await request(app.getHttpServer()).get('/api/calendar/feed').set('Cookie', cookie).expect(200)).body).feed;
+  const createFeed = async (cookie: string) => CalendarFeedResponseSchema.parse((await request(app.getHttpServer()).post('/api/calendar/feed').set('Cookie', cookie).expect(200)).body).feed!;
+  /** Đường dẫn tải (phần sau địa chỉ app) của link đầy đủ. */
+  const pathOf = (url: string) => new URL(url).pathname;
+
+  beforeAll(async () => {
+    app = await createTestApp();
+  });
+
+  afterAll(async () => {
+    await app.get(CalendarSyncService).idle();
+    await deleteTestUsers(app, TEST_EMAIL_PREFIX);
+    await app.close();
+  });
+
+  it('chưa bật: feed null, tắt: 404; chưa đăng nhập không xem / tạo được link', async () => {
+    const { cookie } = await createTestUser(app, TEST_EMAIL_PREFIX);
+    expect(await feedOf(cookie)).toBeNull();
+    await request(app.getHttpServer()).delete('/api/calendar/feed').set('Cookie', cookie).expect(404);
+    await request(app.getHttpServer()).get('/api/calendar/feed').expect(401);
+    await request(app.getHttpServer()).post('/api/calendar/feed').expect(401);
+  });
+
+  it('tải không cần đăng nhập: đúng sự kiện của mình (hạn chót, khung thời gian, Nhắc trước), ghi lần tải; người khác không có việc thì lịch rỗng', async () => {
+    const { owner, member, addTask } = await teamOfTwo(app);
+    const dueTask = await addTask({ title: 'Nộp báo cáo; tuần, tháng', followerId: owner.userId, doerIds: [member.userId] });
+    await addTask({ title: 'Họp', followerId: owner.userId, doerIds: [member.userId], timeKind: 'span', due: '', start: '2099-12-24T08:00', end: '2099-12-24T09:00' });
+
+    const feed = await createFeed(member.cookie);
+    expect(feed).toEqual({ url: expect.stringMatching(/^https?:\/\/[^/]+\/api\/calendar\/feed\/[A-Za-z0-9_-]{43}\.ics$/), fetchedAt: null });
+
+    const downloaded = await request(app.getHttpServer()).get(pathOf(feed.url)).expect(200);
+    expect(downloaded.headers['content-type']).toMatch(/^text\/calendar/);
+    const ics = downloaded.text;
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true);
+    expect(ics).toContain('X-WR-CALNAME:Công việc');
+    expect(ics).toContain('SUMMARY:Hạn chót: Nộp báo cáo\\; tuần\\, tháng');
+    expect(ics).toContain('DTSTART;TZID=Asia/Ho_Chi_Minh:20991231T170000');
+    expect(ics).toContain('SUMMARY:Họp');
+    expect(ics).toContain('DTSTART;TZID=Asia/Ho_Chi_Minh:20991224T080000');
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    expect(ics.match(/TRIGGER:-PT1440M/g)).toHaveLength(2);
+    expect(ics).toContain(`UID:task-${dueTask.id}@`);
+    expect((await feedOf(member.cookie))?.fetchedAt).toEqual(expect.any(String));
+
+    // Người tạo việc không làm, không theo dõi việc nào khác: chỉ việc mình theo dõi
+    const ownerFeed = await createFeed(owner.cookie);
+    expect((await request(app.getHttpServer()).get(pathOf(ownerFeed.url)).expect(200)).text.match(/BEGIN:VEVENT/g)).toHaveLength(2);
+    const stranger = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const strangerFeed = await createFeed(stranger.cookie);
+    expect((await request(app.getHttpServer()).get(pathOf(strangerFeed.url)).expect(200)).text).not.toContain('BEGIN:VEVENT');
+  });
+
+  it('Tạo link mới: mã cũ 404, mã mới tải được; tắt link: 404; mã sai dạng: 404', async () => {
+    const { cookie } = await createTestUser(app, TEST_EMAIL_PREFIX);
+    const first = await createFeed(cookie);
+    const second = await createFeed(cookie);
+    expect(second.url).not.toBe(first.url);
+    await request(app.getHttpServer()).get(pathOf(first.url)).expect(404);
+    await request(app.getHttpServer()).get(pathOf(second.url)).expect(200);
+
+    await request(app.getHttpServer()).delete('/api/calendar/feed').set('Cookie', cookie).expect(204);
+    expect(await feedOf(cookie)).toBeNull();
+    await request(app.getHttpServer()).get(pathOf(second.url)).expect(404);
+    await request(app.getHttpServer()).get('/api/calendar/feed/khong-phai-ma.ics').expect(404);
   });
 });

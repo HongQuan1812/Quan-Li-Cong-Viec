@@ -152,12 +152,12 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Các sự kiện cần có trên lịch của một người.
+   * Các sự kiện cần có trên lịch Công việc của một người (ghi lên Google Calendar, trả trong link iCal).
    * @param userId  người dùng
    * @param now     bây giờ
    * @returns       nội dung các sự kiện
    */
-  private async wantedEvents(userId: string, now: Date): Promise<CalendarEventContent[]> {
+  async eventsOf(userId: string, now: Date): Promise<CalendarEventContent[]> {
     // Việc mình làm, theo dõi, đã đăng kí; việc mở đăng kí trong nhóm mình chưa đăng kí, chưa tới hạn đăng kí
     const tasks = await this.prisma.task.findMany({
       where: {
@@ -246,7 +246,7 @@ export class CalendarSyncService implements OnModuleInit, OnModuleDestroy {
    */
   private async writeEvents(account: CalendarAccount, now: Date): Promise<void> {
     const { userId } = account;
-    const [wanted, stored] = await Promise.all([this.wantedEvents(userId, now), this.prisma.calendarEvent.findMany({ where: { userId } })]);
+    const [wanted, stored] = await Promise.all([this.eventsOf(userId, now), this.prisma.calendarEvent.findMany({ where: { userId } })]);
     const writer = await this.writerOf(account);
 
     // Lịch Công việc: chưa có thì tạo

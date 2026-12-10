@@ -2,6 +2,8 @@
    Kèm các bước mở lại khi trình duyệt đang chặn. Máy đang dùng xếp đầu bảng thiết bị, ghi "máy này". */
 import type { ReactNode } from 'react';
 import { useToast } from '../../components/Toast';
+import { copyText } from '../../lib/copyText';
+import { HelpBox } from './HelpBox';
 import { PUSH_TEXT, browserName, deviceKind, siteSettingsUrl, type DeviceKind } from './browserPush';
 import styles from './Notify.module.css';
 
@@ -91,27 +93,12 @@ function DeviceTable({ rows }: { rows: readonly DeviceRow[] }) {
   );
 }
 
-/**
- * Một mục thu gọn; mọi mục cùng tên nhóm nên mở mục này thì mục kia đóng.
- * @param title     tiêu đề một dòng
- * @param children  nội dung khi mở
- * @returns         <details>
- */
-function HelpBox({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <details className={styles.more} name="notify-help">
-      <summary>{title}</summary>
-      <div className={styles.moreBody}>{children}</div>
-    </details>
-  );
-}
-
 /** @returns mục Vẫn không được?: thiết bị có thể đang tắt thông báo của trình duyệt */
 function StillNotWorking() {
   const browser = browserName();
   const appName = browser === 'Chrome' ? 'Google Chrome' : browser;
   return (
-    <HelpBox title="Vẫn không được?">
+    <HelpBox title="Vẫn không được?" group="notify-help">
       <p className={styles.helpNote}>Thiết bị có thể đang tắt thông báo của trình duyệt. Bật lại trong cài đặt của thiết bị:</p>
       <DeviceTable
         rows={[
@@ -132,19 +119,9 @@ function TooManyNotices() {
   const url = siteSettingsUrl();
 
   /** Sao chép địa chỉ trang cài đặt; trình duyệt không cho thì bôi đen để người dùng tự chép. */
-  const copyUrl = (button: HTMLButtonElement) => {
-    const selectManually = () => {
-      const code = button.parentElement?.querySelector('code');
-      if (!code) return;
-      const range = document.createRange();
-      range.selectNodeContents(code);
-      const selection = getSelection();
-      selection?.removeAllRanges();
-      selection?.addRange(range);
-      toast(PUSH_TEXT.copyManual);
-    };
-    if (!navigator.clipboard) return selectManually();
-    navigator.clipboard.writeText(url).then(() => toast(PUSH_TEXT.copied, 'success'), selectManually);
+  const copyUrl = async (button: HTMLButtonElement) => {
+    if (await copyText(url, button.parentElement?.querySelector('code') ?? null)) toast(PUSH_TEXT.copied, 'success');
+    else toast(PUSH_TEXT.copyManual);
   };
 
   const webSteps =
@@ -157,7 +134,7 @@ function TooManyNotices() {
             Dán địa chỉ này vào thanh địa chỉ, bấm Enter
             <div className={styles.copy}>
               <code>{url}</code>
-              <button type="button" className={styles.link} onClick={(event) => copyUrl(event.currentTarget)}>
+              <button type="button" className={styles.link} onClick={(event) => void copyUrl(event.currentTarget)}>
                 Sao chép
               </button>
             </div>
@@ -176,7 +153,7 @@ function TooManyNotices() {
     );
 
   return (
-    <HelpBox title="Quá nhiều thông báo từ trang khác?">
+    <HelpBox title="Quá nhiều thông báo từ trang khác?" group="notify-help">
       <section className={styles.part}>
         <h4 className={styles.subhead}>Trang web khác trong {browser}</h4>
         {webSteps}

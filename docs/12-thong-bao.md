@@ -2,16 +2,16 @@
 
 Trang **Cấu hình › Thông báo** (`#cauhinh/thong-bao`). Lối vào: thẻ Thông báo ở trang Cấu hình, hoặc **Cài đặt thông báo ›** trong menu tài khoản.
 
-Nhắc việc **ra ngoài app** qua hai kênh. Trang này chỉ chọn những gì được nhắc thêm ra ngoài app; trong app vẫn xem được đủ. **Mỗi người tự chọn, chỉ áp dụng cho mình.** Đổi gì lưu ngay, không có nút Lưu.
+Nhắc việc **ra ngoài app** qua thông báo trên thiết bị và lịch (Google Calendar, hoặc link iCal cho ứng dụng lịch khác). Trang này chỉ chọn những gì được nhắc thêm ra ngoài app; trong app vẫn xem được đủ. **Mỗi người tự chọn, chỉ áp dụng cho mình.** Đổi gì lưu ngay, không có nút Lưu.
 
 ```
 Thông báo
-Nhắc việc ra ngoài app qua hai kênh. Mỗi người tự chọn, chỉ áp dụng cho bạn.
+Nhắc việc ra ngoài app qua thông báo trên thiết bị và lịch. Mỗi người tự chọn, chỉ áp dụng cho bạn.
 ┌ Thông báo trên thiết bị   [Chưa bật] ┐ ┌ Google Calendar        [Chưa kết nối] ┐
 │ Nhận tin ngay khi có việc cần bạn…   │ │ Việc có hạn chót, khung thời gian…    │
 │ [Bật thông báo]  Xem mẫu             │ │ [Kết nối Google Calendar]             │
-│ ▸ Vẫn không được?                    │ └───────────────────────────────────────┘
-│ ▸ Quá nhiều thông báo từ trang khác? │
+│ ▸ Vẫn không được?                    │ │ ▸ Dùng Apple Calendar, Outlook?       │
+│ ▸ Quá nhiều thông báo từ trang khác? │ └───────────────────────────────────────┘
 └──────────────────────────────────────┘
 Nhận tin gì, qua kênh nào          (bảng loại tin × kênh)
 ┌ Nhắc hạn chót ─────────────────────────┐ ┌ Không làm phiền ──────────────────────┐
@@ -55,13 +55,13 @@ Việc có hạn chót, khung thời gian, buổi đã đăng kí được ghi t
 | **Mất quyền** | Như Đã kết nối, thêm dòng đỏ "Google đã thu hồi quyền ghi lịch hoặc quyền đã hết hạn. Ngắt kết nối rồi kết nối lại." Máy chủ ngừng ghi |
 
 - **Ngắt kết nối**: hộp hỏi lại "Lịch Công việc cùng các sự kiện ứng dụng đã ghi sẽ bị xóa khỏi Google Calendar <email>. Lịch khác của bạn giữ nguyên." → xóa lịch Công việc, thu hồi quyền ở Google. Lưu ngay, không hoàn tác.
-- Mỗi người **một** tài khoản Calendar; muốn đổi tài khoản thì ngắt kết nối rồi kết nối lại. Bảng Nhận tin gì: đầu cột Google Calendar ghi "chưa kết nối" khi chưa kết nối.
+- Mỗi người **một** tài khoản Calendar; muốn đổi tài khoản thì ngắt kết nối rồi kết nối lại. Bảng Nhận tin gì: đầu cột Lịch ghi "chưa kết nối" khi chưa kết nối Google Calendar và chưa bật link iCal.
 
 ### Ghi lịch
 
 Máy chủ giữ cho lịch Công việc đúng với việc: thiếu thì thêm, khác thì sửa, thừa thì xóa. Ghi ngay khi kết nối, khi đổi cấu hình thông báo, và **mỗi 2 phút** (đổi việc thì lịch đổi theo trong vài phút).
 
-| Sự kiện | Việc | Ghi | Loại tin (cột Google Calendar) |
+| Sự kiện | Việc | Ghi | Loại tin (cột Lịch) |
 |---|---|---|---|
 | **<Tên việc>** | Việc Đã giao, Đang làm có khung thời gian mà mình làm (chưa báo xong) hoặc theo dõi; buổi mình đã đăng kí (việc đang mở đăng kí) | Đúng giờ bắt đầu, kết thúc; Cả ngày: sự kiện cả ngày; lặp lại: sự kiện lặp của Google (lặp tuần, tháng, năm như ô Lặp lại) | Việc có khung thời gian, buổi đã đăng kí |
 | **Hạn chót: <tên việc>** | Việc Đã giao, Đang làm có hạn chót mà mình làm (chưa báo xong) hoặc theo dõi | Bắt đầu đúng hạn chót, dài 30 phút; hạn chót Cả ngày: sự kiện cả ngày | Sắp tới hạn chót |
@@ -69,14 +69,31 @@ Máy chủ giữ cho lịch Công việc đúng với việc: thiếu thì thêm
 
 - Mọi sự kiện nhắc theo **Nhắc trước** (khung Nhắc hạn chót), tính từ giờ bắt đầu; sự kiện cả ngày: Google tính từ 00:00 của ngày đó.
 - Mô tả sự kiện: nhóm ("Nhóm <tên>" / "Việc cá nhân") và đường dẫn mở việc trong app.
-- Bỏ tích loại tin ở cột Google Calendar: xóa các sự kiện loại đó. Việc hoàn thành, bị xóa, đổi người, mình rời nhóm, đã đăng kí (hạn đăng kí), đã qua hạn đăng kí: xóa sự kiện.
+- Bỏ tích loại tin ở cột Lịch: xóa các sự kiện loại đó. Việc hoàn thành, bị xóa, đổi người, mình rời nhóm, đã đăng kí (hạn đăng kí), đã qua hạn đăng kí: xóa sự kiện.
 - Người dùng tự xóa lịch Công việc trong Google Calendar: lần ghi sau tạo lại lịch, ghi lại từ đầu. Tự xóa một sự kiện: lần ghi sau (khi việc đổi) thêm lại.
+
+## Kênh Link iCal
+
+Cho người dùng ứng dụng lịch khác (Apple Calendar, Outlook…): **đăng kí theo dõi** (subscribe) lịch Công việc bằng link riêng, không cần tài khoản Google. Không liên quan tới kết nối Google Calendar: dùng một trong hai, hoặc cả hai.
+
+Nằm ở cuối khung Google Calendar, là mục thu gọn **Dùng Apple Calendar, Outlook?** (như Vẫn không được? của khung thiết bị; đang bật thì tiêu đề có nhãn "Đang bật link iCal"). Mở ra: "Ứng dụng lịch nào cũng đăng kí theo dõi được lịch Công việc bằng link iCal riêng của bạn, không cần tài khoản Google. Đổi việc thì lịch tự cập nhật mỗi lần ứng dụng lịch tải lại (thường 15 phút tới vài giờ, tùy ứng dụng)." rồi:
+
+| Tình trạng | Hiện |
+|---|---|
+| **Chưa bật** | nút **Tạo link iCal** |
+| **Đang bật** | **Link**: một dòng (dài thì cắt bằng …), bên phải hai nút biểu tượng **Sao chép link**, **Tạo link mới** (mũi tên xoay vòng) · **Ứng dụng lịch tải**: "Lần cuối lúc …" / "Chưa ứng dụng lịch nào tải." · dòng nhắc "Ai có link cũng xem được lịch việc của bạn. Lộ link thì bấm Tạo link mới." · nút **Đăng kí theo dõi** (mở link `webcal://`: Apple Calendar, Outlook trên máy hỏi thêm lịch), **Tắt link** |
+
+- **Link**: `<địa chỉ app>/api/calendar/feed/<mã>.ics`, mã ngẫu nhiên; mỗi người một link. Tải link không cần đăng nhập; mã sai, link đã đổi hoặc đã tắt: 404.
+- **Tạo link mới**: hộp hỏi lại "Link cũ ngừng dùng được. Ứng dụng lịch đang theo dõi link cũ phải đăng kí lại bằng link mới." **Tắt link**: hộp hỏi lại "Ứng dụng lịch đang theo dõi link này sẽ không cập nhật được nữa." Lưu ngay, không hoàn tác.
+- **Nội dung** tính lúc tải, không lưu: đúng các sự kiện của mục Ghi lịch (theo cột Lịch của bảng Nhận tin gì), giờ Việt Nam, lặp lại thành sự kiện lặp; **Nhắc trước** thành báo thức của sự kiện. Ứng dụng lịch có thể bỏ báo thức của lịch đăng kí theo dõi (Apple Calendar: tắt "Xóa cảnh báo" của lịch đó).
+- Link gợi ý ứng dụng lịch tải lại mỗi 15 phút; ứng dụng tự quyết (Google Calendar thêm "Từ URL" thì tải rất thưa, nên dùng kết nối Google Calendar).
+- Xóa tài khoản thì xóa link.
 
 ## Nhận tin gì, qua kênh nào
 
-Bảng loại tin × kênh, mỗi ô một ô tích. Dòng giới thiệu: "Tích để nhận loại tin qua kênh đó; bỏ tích thì chỉ xem trong app. Ô "—": loại tin không gửi qua kênh này." Google Calendar chỉ ghi lịch của công việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí); loại tin khác thì ô Google Calendar ghi "—" (di chuột: "Loại tin này không gửi qua Google Calendar"). Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ "chưa kết nối" / "chưa bật".
+Bảng loại tin × kênh, mỗi ô một ô tích. Dòng giới thiệu: "Tích để nhận loại tin qua kênh đó; bỏ tích thì chỉ xem trong app. Ô "—": loại tin không gửi qua kênh này." Cột **Lịch** dùng chung cho Google Calendar và link iCal, chỉ gồm lịch của công việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí); loại tin khác thì ô Lịch ghi "—" (di chuột: "Loại tin này không ghi lên lịch"). Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ "chưa kết nối" / "chưa bật".
 
-| Loại tin | Khi nào | Ghi lên lịch | Mặc định Calendar · Thiết bị |
+| Loại tin | Khi nào | Ghi lên lịch | Mặc định Lịch · Thiết bị |
 |---|---|---|---|
 | Được giao việc | Có người giao việc cho bạn, hoặc thêm bạn làm người theo dõi | | — · ✓ |
 | Có việc chờ bạn duyệt | Thành viên thêm việc, AI đề xuất việc trong nhóm bạn có quyền duyệt | | — · ✓ |
@@ -94,14 +111,14 @@ Khác bản mẫu: bản mẫu chỉ có ô chọn Nhắc trước (15 phút / 1
 
 | Mục | Luật | Mặc định |
 |---|---|---|
-| **Nhắc trước** | Các lần nhắc trước hạn chót của việc mình làm hoặc theo dõi (Sắp tới hạn chót), và trước hạn đăng kí của việc mình chưa đăng kí (Hạn đăng kí sắp đóng). Mỗi lần một thẻ, bấm × để bỏ (còn một lần thì không bỏ được); bấm **+ Thêm lần nhắc** (cuối hàng thẻ) mới hiện khung: Nhắc [số] [ngày / giờ / phút ▾] trước · **Thêm** · **Hủy** (Esc cũng hủy); thêm xong khung đóng lại. **1–3 lần**, mỗi lần từ **5 phút tới 7 ngày** trước, không trùng ("Chọn từ 5 phút tới 7 ngày trước." / "Đã có lần nhắc này."). Chỉ nhắc qua kênh đã tích ở bảng Nhận tin gì (thông báo trên thiết bị, sự kiện trên Google Calendar) | 1 ngày trước, 1 giờ trước |
+| **Nhắc trước** | Các lần nhắc trước hạn chót của việc mình làm hoặc theo dõi (Sắp tới hạn chót), và trước hạn đăng kí của việc mình chưa đăng kí (Hạn đăng kí sắp đóng). Mỗi lần một thẻ, bấm × để bỏ (còn một lần thì không bỏ được); bấm **+ Thêm lần nhắc** (cuối hàng thẻ) mới hiện khung: Nhắc [số] [ngày / giờ / phút ▾] trước · **Thêm** · **Hủy** (Esc cũng hủy); thêm xong khung đóng lại. **1–3 lần**, mỗi lần từ **5 phút tới 7 ngày** trước, không trùng ("Chọn từ 5 phút tới 7 ngày trước." / "Đã có lần nhắc này."). Chỉ nhắc qua kênh đã tích ở bảng Nhận tin gì (thông báo trên thiết bị, sự kiện trên lịch) | 1 ngày trước, 1 giờ trước |
 | **Thử xem** | Chọn thứ, giờ của một hạn chót thử (mặc định thứ Sáu 08:00) → hiện từng lần nhắc rồi hạn chót ("chưa xong thì báo Đã quá hạn"), theo thông báo trên thiết bị. Lần nào rơi vào giờ yên lặng thì ghi thêm "Thiết bị: đang giờ yên lặng, hiện lúc …" theo khung Không làm phiền đang đặt; loại tin đã tắt trên thiết bị (Sắp tới hạn chót, Đã quá hạn) thì ghi "Đã tắt trên thiết bị". Dòng cuối: "Máy chủ kiểm mỗi 10 phút nên tin có thể tới chậm vài phút." | |
 
 ## Không làm phiền
 
 | Mục | Luật | Mặc định |
 |---|---|---|
-| **Giờ yên lặng** | Trong khoảng này không đẩy thông báo lên thiết bị; hết giờ, các tin đang chờ hiện chung một thông báo (bật hay tắt Gom tin cũng vậy). Không áp dụng cho Google Calendar (Google nhắc đúng giờ của sự kiện). Chọn Từ, Đến, **Cả ngày thứ Bảy, Chủ nhật** và **Tin "Đã quá hạn" vẫn gửi ngay** (khác bản mẫu: bản mẫu luôn gửi tin quá hạn) | Bật, 18:00–07:30, cả cuối tuần, tin quá hạn vẫn gửi ngay |
+| **Giờ yên lặng** | Trong khoảng này không đẩy thông báo lên thiết bị; hết giờ, các tin đang chờ hiện chung một thông báo (bật hay tắt Gom tin cũng vậy). Không áp dụng cho lịch (ứng dụng lịch nhắc đúng giờ của sự kiện). Chọn Từ, Đến, **Cả ngày thứ Bảy, Chủ nhật** và **Tin "Đã quá hạn" vẫn gửi ngay** (khác bản mẫu: bản mẫu luôn gửi tin quá hạn) | Bật, 18:00–07:30, cả cuối tuần, tin quá hạn vẫn gửi ngay |
 | **Gom tin** | Nhiều tin tới liền nhau thì gộp thành một thông báo, VD "3 việc mới được giao cho bạn". Mỗi 10 phút nhiều nhất một thông báo. Tắt: mỗi tin một thông báo. Chỉ áp dụng cho thông báo trên thiết bị | Tắt |
 
 ## Gửi tin
@@ -149,6 +166,7 @@ Máy chủ tự kiểm **mỗi 10 phút** (như thư nhắc hạn của Cổng x
 | Chưa có máy chủ nên chưa gửi tin thật | Máy chủ gửi khi có sự việc, theo cấu hình của từng người |
 | Quyền thông báo, **Gửi thử** chạy thật trên trình duyệt đang dùng | Thông báo đẩy (Web Push, service worker) tới mọi thiết bị đã bật, cả khi đóng tab |
 | Kết nối Google Calendar là giả, chưa ghi vào lịch | OAuth Google (quyền `calendar.app.created`: chỉ tạo lịch riêng và ghi trên lịch đó, không đọc lịch khác), tạo lịch **Công việc** riêng, ghi / sửa / xóa sự kiện theo việc; token giữ ở máy chủ, mã hóa như Drive ([10](10-ban-mau-va-ban-that.md), mục Bảo mật). Bản giả `dev-google-calendar`: kết nối bằng gõ email, không ghi lên Google |
+| Chưa có link iCal | Link iCal đăng kí theo dõi cho Apple Calendar, Outlook… (mục Kênh Link iCal) |
 | Cấu hình lưu trong dữ liệu app (`db.notify`, [02](02-mo-hinh-du-lieu.md)); Khôi phục dữ liệu mẫu thì về mặc định | Lưu theo người dùng ở database |
 
 **Quyền**: không thêm quyền. Mỗi người chỉ cấu hình cho mình; tin chỉ gửi về việc, nhóm mà người đó thấy được.

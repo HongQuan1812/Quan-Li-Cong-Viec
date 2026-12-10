@@ -1,5 +1,5 @@
 /* Bảng "Nhận tin gì, qua kênh nào" (docs 12): loại tin × kênh, mỗi ô một ô tích, đổi là lưu ngay.
-   Google Calendar chỉ ghi lịch của công việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí); dòng khác "—". Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ. */
+   Cột Lịch (Google Calendar, link iCal) chỉ gồm lịch của công việc (hạn chót, khung thời gian, buổi đã đăng kí, hạn đăng kí); dòng khác "—". Kênh chưa kết nối / chưa bật thì đầu cột ghi nhỏ. */
 import { NOTIFY_TYPES, NOTIFY_TYPE_INFO, type NotifyChannel, type NotifySettings } from '@qlcv/shared';
 import pageStyles from '../../styles/page.module.css';
 import styles from './Notify.module.css';
@@ -8,7 +8,7 @@ import styles from './Notify.module.css';
  * Bảng loại tin × kênh.
  * @param settings          cấu hình đang có
  * @param onChange          gọi với cấu hình mới khi tích / bỏ tích
- * @param calendarConnected đã kết nối Google Calendar
+ * @param calendarConnected đã kết nối Google Calendar hoặc đã bật link iCal
  * @param pushOn            trình duyệt này đang bật thông báo
  * @returns                 khung bảng
  */
@@ -39,7 +39,7 @@ export function NotifyTypeTable({
             <tr>
               <th scope="col">Loại tin</th>
               <th scope="col">
-                Google Calendar{!calendarConnected && <small>chưa kết nối</small>}
+                Lịch{!calendarConnected && <small>chưa kết nối</small>}
               </th>
               <th scope="col">Thiết bị{!pushOn && <small>chưa bật</small>}</th>
             </tr>
@@ -60,10 +60,10 @@ export function NotifyTypeTable({
                         className={styles.checkbox}
                         checked={settings.types[type].calendar}
                         onChange={(event) => toggle(type, 'calendar', event.target.checked)}
-                        aria-label={`${label} qua Google Calendar`}
+                        aria-label={`${label} lên lịch`}
                       />
                     ) : (
-                      <span className={styles.none} title="Loại tin này không gửi qua Google Calendar">
+                      <span className={styles.none} title="Loại tin này không ghi lên lịch">
                         —
                       </span>
                     )}

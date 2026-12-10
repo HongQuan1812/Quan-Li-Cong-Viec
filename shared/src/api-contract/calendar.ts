@@ -16,7 +16,24 @@ export const CALENDAR_ENDPOINTS = {
   connect: '/calendar/connect',
   /** GET: Google chuyển về (trong popup) → trang nhỏ gửi CalendarConnectMessage rồi tự đóng. Không gọi từ giao diện */
   callback: '/calendar/callback',
+  /** Link iCal (docs 12, mục Kênh Link iCal). GET → CalendarFeedResponse: link của mình (chưa bật: null).
+      POST → CalendarFeedResponse: tạo link, đã có thì đổi mã (link cũ 404). DELETE → 204: tắt link; chưa bật: 404 */
+  feed: '/calendar/feed',
+  /** GET, không cần đăng nhập: tệp lịch text/calendar của người có mã này (calendarFeedPath); mã sai / đã đổi / đã tắt: 404 */
+  feedFile: '/calendar/feed/:file',
 } as const;
+
+/** Đuôi của tệp lịch trong link iCal. */
+export const CALENDAR_FEED_EXTENSION = '.ics';
+
+/**
+ * Đường dẫn tải tệp lịch của một link iCal (phần sau /api).
+ * @param token  mã của link
+ * @returns      vd '/calendar/feed/Ab3…xY.ics'
+ */
+export function calendarFeedPath(token: string): string {
+  return `${CALENDAR_ENDPOINTS.feed}/${token}${CALENDAR_FEED_EXTENSION}`;
+}
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
@@ -46,6 +63,20 @@ export const CalendarStatusResponseSchema = z.object({
 });
 export type CalendarStatusResponse = z.infer<typeof CalendarStatusResponseSchema>;
 
+/** Trả về từ GET / POST /calendar/feed. */
+export const CalendarFeedResponseSchema = z.object({
+  /** chưa bật: null */
+  feed: z
+    .object({
+      /** link đầy đủ https://…/api/calendar/feed/<mã>.ics (đăng kí theo dõi: đổi https thành webcal) */
+      url: z.string(),
+      /** lần ứng dụng lịch tải gần nhất, giờ Việt Nam; chưa tải: null */
+      fetchedAt: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type CalendarFeedResponse = z.infer<typeof CalendarFeedResponseSchema>;
+
 /** Body của POST /calendar/connect (bản giả dev-google-calendar: email; bản thật bỏ qua). */
 export const ConnectCalendarRequestSchema = GoogleConnectRequestSchema;
 export type ConnectCalendarRequest = z.infer<typeof ConnectCalendarRequestSchema>;
@@ -74,6 +105,16 @@ export const CALENDAR_MESSAGES = {
   notConnected: 'Chưa kết nối Google Calendar.',
   /** Máy chủ chưa cấu hình GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET (503) */
   notConfigured: 'Ứng dụng chưa bật Google Calendar. Hãy báo quản trị viên.',
+  /** Tạo link iCal lần đầu (toast) */
+  feedCreated: 'Đã tạo link iCal',
+  /** Tạo link mới (toast) */
+  feedRenewed: 'Đã tạo link mới. Link cũ không còn dùng được.',
+  /** Tắt link (toast) */
+  feedRemoved: 'Đã tắt link iCal',
+  /** Sao chép link (toast) */
+  feedCopied: 'Đã sao chép link iCal',
+  /** Tắt link khi chưa bật (404), tải link sai / đã đổi / đã tắt (404) */
+  feedNotFound: 'Link iCal không còn dùng được.',
   /** Khung Google Calendar khi máy chủ không ghi được lịch */
   revoked: 'Google đã thu hồi quyền ghi lịch hoặc quyền đã hết hạn. Ngắt kết nối rồi kết nối lại.',
   /** Lỗi khi kết nối (tin từ trang callback trong popup) */

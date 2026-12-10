@@ -12,7 +12,7 @@ const SETTINGS_PAGE_DESCRIPTION: Record<(typeof SETTINGS_PAGES)[number], string>
   accounts: 'Tạo, sửa tài khoản, phân vai trò',
   backups: 'Nơi lưu, sao lưu ngay, lịch định kì, lịch sử',
   appearance: 'Nền sáng, nền tối hoặc theo máy',
-  notify: 'Nhắc việc qua Google Calendar và thông báo trên thiết bị',
+  notify: 'Nhắc việc qua thông báo trên thiết bị và lịch (Google Calendar, link iCal)',
 };
 
 /**

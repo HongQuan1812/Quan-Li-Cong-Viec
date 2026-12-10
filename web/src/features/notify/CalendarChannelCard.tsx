@@ -1,6 +1,6 @@
 /* Khung kênh Google Calendar (docs 12, mục Kênh Google Calendar). Chưa kết nối: nút Kết nối Google Calendar (bản thật: popup Google;
    bản giả dev-google-calendar: hộp gõ email). Đã kết nối: tài khoản, lịch Công việc, số sự kiện đã ghi; 🔌 Ngắt kết nối cạnh nhãn (hỏi lại).
-   Nhắc trước: khung Nhắc hạn chót (dùng chung với thiết bị). Lưu ngay, không chờ hoàn tác (docs 09). */
+   Cuối khung: mục thu gọn Dùng Apple Calendar, Outlook? (link iCal). Nhắc trước: khung Nhắc hạn chót (dùng chung với thiết bị). Lưu ngay, không chờ hoàn tác (docs 09). */
 import { useState } from 'react';
 import { CALENDAR_MESSAGES, CALENDAR_NAME, formatDateTime, type CalendarStatusResponse } from '@qlcv/shared';
 import { useCalendarStatus, useConnectCalendar, useDisconnectCalendar } from '../../api/calendar';
@@ -13,6 +13,7 @@ import pageStyles from '../../styles/page.module.css';
 import { UnplugIcon } from '../drive/driveIcons';
 import { GoogleDemoEmailForm } from '../google/GoogleDemoEmailForm';
 import { GoogleCalendarLogo } from './GoogleCalendarLogo';
+import { IcalFeedBox } from './IcalFeedBox';
 import styles from './Notify.module.css';
 
 /** Trang Google Calendar trên web. */
@@ -81,6 +82,8 @@ export function CalendarChannelCard() {
           </div>
         </>
       )}
+
+      <IcalFeedBox />
 
       {/* JUST FOR DEMO: START · hộp gõ email thay cho cửa sổ đăng nhập Google, chỉ khi máy chủ dùng bản giả dev-google-calendar */}
       <Modal open={askingEmail} onClose={() => setAskingEmail(false)} title="Kết nối Google Calendar">
