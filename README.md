@@ -144,13 +144,13 @@ Google Calendar cũng dùng OAuth client này, quyền `calendar.app.created` (�
 
 Trang Cấu hình › Sao lưu (chỉ Admin, docs 13; chép Cổng xử lí đơn). Mỗi bản là một tệp `sao-luu-<YYYYMMDD-HHmmss>.tar.gz` gồm `manifest.json`, `database.dump` (`pg_dump -Fc`), `uploads/`. Nơi lưu: thư mục con trong `BACKUP_DIR`, hoặc Google Drive (cùng OAuth client, quyền `drive.file`, redirect URI thứ tư ở mục Đăng nhập Google; thư mục chọn bằng Google Picker). `docker/deploy.sh` tự sao lưu vào mọi nơi lưu kiểu thư mục máy chủ trước khi cập nhật (`dist/backups/backup-before-update.mjs`).
 
-Khôi phục (không có trên giao diện), trên máy chủ bản thật:
+Khôi phục (không có trên giao diện), trên máy chủ bản thật (`<bộ>`: `STACK_NAME` trong `.env.prod`, trống là `prod`; vd khôi phục bản sao lưu của bản thật vào bản thử thì `<bộ>` là `staging`):
 
 ```bash
 tar -xzf sao-luu-<…>.tar.gz -C /tmp/khoi-phuc
-docker cp /tmp/khoi-phuc/database.dump quan-li-cong-viec-prod-postgres:/tmp/database.dump
-docker exec quan-li-cong-viec-prod-postgres pg_restore --clean --if-exists --no-owner -U <APP_DB_USER> -d <APP_DB_NAME> /tmp/database.dump
-docker cp /tmp/khoi-phuc/uploads/. quan-li-cong-viec-prod-api:/app/api/uploads/
+docker cp /tmp/khoi-phuc/database.dump quan-li-cong-viec-<bộ>-postgres:/tmp/database.dump
+docker exec quan-li-cong-viec-<bộ>-postgres pg_restore --clean --if-exists --no-owner -U <APP_DB_USER> -d <APP_DB_NAME> /tmp/database.dump
+docker cp /tmp/khoi-phuc/uploads/. quan-li-cong-viec-<bộ>-api:/app/api/uploads/
 pnpm prod:up
 ```
 
@@ -158,7 +158,42 @@ Dev: mỗi lần bật / restart `api` seed xóa sạch `BACKUP_DIR` (bản trê
 
 ## CI/CD
 
-GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR vào `main` thì kiểm thử; push `main` thì kiểm thử → build image đẩy lên GHCR → deploy lên máy dev đang bật; **Run workflow** chọn máy (`dev-machine`, `prod-machine`…). Máy đích cài self-hosted runner, tệp `.env` của runner có `DEPLOY_DIR`. Cách cài: README của Cổng xử lí đơn, mục CI/CD. Image: `ghcr.io/<chủ repo>/quan-li-cong-viec-api:<commit>`, `…-web:<commit>`.
+GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR vào `main` thì kiểm thử; push `main` thì kiểm thử → build image đẩy lên GHCR → deploy lên máy dev đang bật; **Run workflow** chọn máy (`dev-machine`, `prod-machine`…). Máy đích cài self-hosted runner, tệp `.env` của runner có `DEPLOY_DIR` (máy dev kiêm máy chủ: thêm `DEPLOY_DIR_PROD_MACHINE`, mục dưới). Ba máy dev, nhãn `dev-machine` và `dev-machine-1` … `dev-machine-3`. Cách cài: README của Cổng xử lí đơn, mục CI/CD. Image: `ghcr.io/<chủ repo>/quan-li-cong-viec-api:<commit>`, `…-web:<commit>`.
+
+### Máy dev kiêm máy chủ
+
+Cách chạy giữ như Cổng: push `main` tự lên bản trên một máy dev (**bản thử**), bản thật chỉ lên khi bấm Run workflow chọn `prod-machine`. Một trong các máy dev kiêm máy chủ thì hai bản trên máy đó tách bằng tên bộ (`STACK_NAME`) để không đè nhau:
+
+```
+Máy dev kiêm máy chủ
+├─ pnpm dev:up          5433 / 3001 / 5174   code đang sửa
+├─ bản thử  (staging)   9443                 ← push main / dev-machine-<số> · DEPLOY_DIR = thư mục repo
+└─ bản thật (prod)      8443                 ← Run workflow → prod-machine · DEPLOY_DIR = thư mục riêng
+```
+
+1. Cài **một** self-hosted runner (README của Cổng, mục CI/CD), gắn ba nhãn: `dev-machine`, `dev-machine-<số của máy>`, `prod-machine`. Các máy dev khác cài như Cổng (hai nhãn đầu, chỉ `DEPLOY_DIR`).
+2. Tệp `.env` trong thư mục cài runner (sửa xong thì chạy lại runner):
+   ```
+   DEPLOY_DIR=<thư mục repo>
+   DEPLOY_DIR_PROD_MACHINE=<thư mục bản thật, vd /srv/qlcv-prod>
+   ```
+   `docker/deploy.sh`: máy đích `prod-machine` dùng `DEPLOY_DIR_PROD_MACHINE`, còn lại dùng `DEPLOY_DIR`.
+3. Mỗi thư mục một `.env.prod` (chép từ `.env.prod.example`) và chứng chỉ (`TLS_CERT_DIR`):
+   - bản thử: `STACK_NAME=staging`, `HTTP_PORT=9081`, `HTTPS_PORT=9443`, `WEB_BASE_URL_PRODUCTION=https://<máy>:9443`
+   - bản thật: `STACK_NAME` trống, `HTTP_PORT=8081`, `HTTPS_PORT=8443` (443 đang là của Cổng xử lí đơn), `WEB_BASE_URL_PRODUCTION=https://<máy>:8443`
+4. Google: thêm bốn redirect URI (mục Đăng nhập Google) cho mỗi địa chỉ.
+
+Bản thật chưa có tên miền thì mở ra Internet bằng **Cloudflare quick tunnel** (như Cổng trên psc05; tạm, không cần tài khoản), container riêng, không nằm trong compose:
+
+```bash
+docker run -d --name qlcv-cloudflared-quick --restart unless-stopped cloudflare/cloudflared:latest \
+  tunnel --no-autoupdate --url https://host.docker.internal:8443 --no-tls-verify   # Docker Desktop; Linux: --network host, --url https://localhost:8443
+docker logs qlcv-cloudflared-quick 2>&1 | grep trycloudflare.com                    # địa chỉ https://<tên ngẫu nhiên>.trycloudflare.com
+```
+
+Đặt địa chỉ đó vào `WEB_BASE_URL_PRODUCTION` (`.env.prod` của bản thật), thêm bốn redirect URI Google theo địa chỉ đó. Container `qlcv-cloudflared-quick` khởi động lại (vd restart máy) thì **địa chỉ đổi**: lấy địa chỉ mới, sửa `WEB_BASE_URL_PRODUCTION`, deploy lại (hoặc `up -d api` trong thư mục bản thật), sửa redirect URI. Có tên miền thì thay bằng named tunnel.
+
+Mỗi bộ có container, database, tệp tải lên, sao lưu riêng; bản thử ban đầu chỉ có Admin, muốn có dữ liệu thật thì khôi phục một bản sao lưu (mục Sao lưu). `pnpm prod:up` trong thư mục repo dùng `.env.prod` của repo, tức bật đúng bộ bản thử. Sau này dùng Cloudflare Tunnel: mỗi tên miền trỏ vào một cổng (vd `qlcv.<tên miền>` → `localhost:8443`), người dùng không gõ cổng; redirect URI Google khai theo tên miền.
 
 ## Biến môi trường
 
@@ -179,6 +214,7 @@ GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR v
 | `GOOGLE_PICKER_API_KEY` | API key cho Google Picker (chọn tệp trên Drive, chọn thư mục Drive của nơi lưu sao lưu) · trống: chưa chọn được tệp, thư mục Drive |
 | `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | Admin đầu tiên. Dev: seed dev nạp dữ liệu mẫu xong thì tạo thêm Admin này (trống: chỉ người dùng mẫu). Bản thật: seed bản thật tạo tài khoản Admin với email Google này khi chưa có, đã có thì đổi thành Admin; có họ tên thì đăng nhập là vào thẳng, trống thì lần đầu tự nhập ở màn Bổ sung thông tin |
 | `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
+| `STACK_NAME` | tên bộ container bản thật (`quan-li-cong-viec-<tên>-*`, volume riêng) · trống: `prod`; máy dev kiêm máy chủ: bản thử đặt `staging` (mục Máy dev kiêm máy chủ) |
 | `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |
 | `WEB_PORT`, `API_PROXY_TARGET` | cổng Vite và địa chỉ backend Vite chuyển `/api` tới (dev) |
 | `WEB_HTTPS` | dev: `true` (mặc định) chạy https chứng chỉ tự tạo, máy khác trong LAN mở được · `false` chạy `http://localhost`, test thông báo trên thiết bị bằng Chrome thường (Chrome chặn service worker khi chứng chỉ không hợp lệ); không mở từ LAN, không đăng nhập Google được |

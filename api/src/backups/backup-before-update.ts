@@ -1,5 +1,5 @@
 /* Lệnh sao lưu trước khi cập nhật phiên bản mới: docker/deploy.sh chạy trong container api đang chạy (bản cũ), trước khi kéo image mới:
-     docker exec quan-li-cong-viec-prod-api node dist/backups/backup-before-update.mjs
+     docker exec quan-li-cong-viec-<STACK_NAME, mặc định prod>-api node dist/backups/backup-before-update.mjs
    Dùng đúng BackupsService của trang Sao lưu: một bản (database + uploads/) vào mọi nơi lưu kiểu thư mục máy chủ, giữ N bản,
    lịch sử ghi "Trước cập nhật". Không dựng cả ứng dụng NestJS: không bật lịch, không đụng các lần đang chạy của backend.
    Thoát 0: đã sao lưu xong, hoặc chưa có nơi lưu kiểu thư mục máy chủ (chỉ cảnh báo) · 1: có nơi lưu lỗi. */

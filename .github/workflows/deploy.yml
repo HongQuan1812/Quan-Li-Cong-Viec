@@ -2,9 +2,11 @@
 #   Pull Request vào main: chỉ chạy kiểm thử (máy của GitHub).
 #   Push / merge vào main:  kiểm thử → build → tự deploy lên một máy dev đang bật (runner nhãn dev-machine nào rảnh thì nhận).
 #   Actions → CI/CD → Run workflow (nhánh main), chọn máy: chỉ deploy image đã build của commit mới nhất trên main (không kiểm thử, build lại).
-#     dev-machine = máy dev nào đang bật · dev-machine-1, dev-machine-2 = đúng máy đó · prod-machine = máy chủ thật
+#     dev-machine = máy dev nào đang bật · dev-machine-1, dev-machine-2, dev-machine-3 = đúng máy đó · prod-machine = máy chủ thật
 # Mỗi máy dev cài một self-hosted runner gắn 2 nhãn: dev-machine (chung) và dev-machine-<số> (riêng); máy chủ: prod-machine.
 # DEPLOY_DIR đặt trong tệp .env ở thư mục cài runner của từng máy (GitHub chọn máy lúc chạy, nên mỗi máy tự giữ thư mục của mình): README, mục CI/CD.
+# Máy dev kiêm máy chủ: một runner gắn nhãn dev-machine, dev-machine-<số> và prod-machine, .env của runner có DEPLOY_DIR (bản thử)
+#   và DEPLOY_DIR_PROD_MACHINE (bản thật); docker/deploy.sh chọn thư mục theo máy đích: README, mục Máy dev kiêm máy chủ.
 name: CI/CD
 
 on:
@@ -17,7 +19,7 @@ on:
       target:
         description: Deploy lên máy nào
         type: choice
-        options: [dev-machine, dev-machine-1, dev-machine-2, prod-machine]
+        options: [dev-machine, dev-machine-1, dev-machine-2, dev-machine-3, prod-machine]
         default: dev-machine
 
 # Mặc định chỉ được đọc mã nguồn; job nào cần thêm quyền thì tự khai báo
@@ -176,7 +178,7 @@ jobs:
     timeout-minutes: 20
 
     # Environment cùng tên lựa chọn, chỉ để bấm duyệt tay khi cần (Settings → Environments → <tên> → Required reviewers);
-    # DEPLOY_DIR không để ở đây mà trong .env của runner từng máy
+    # DEPLOY_DIR (hoặc DEPLOY_DIR_<MÁY ĐÍCH>) không để ở đây mà trong .env của runner từng máy
     environment: ${{ inputs.target || 'dev-machine' }}
 
     # Mỗi máy mỗi lúc chỉ một lần deploy; lần sau chờ lần trước xong, không hủy giữa chừng
@@ -220,10 +222,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # --- Deploy (commit chưa build được thì không có image, bước kéo image báo lỗi) ---
-      # DEPLOY_DIR: runner tự nạp từ tệp .env trong thư mục cài runner của máy này
+      # DEPLOY_DIR, DEPLOY_DIR_<MÁY ĐÍCH>: runner tự nạp từ tệp .env trong thư mục cài runner của máy này
       - name: Sao lưu (trang Sao lưu, "Trước cập nhật"), kéo image mới, bật lại
         shell: bash
         env:
+          DEPLOY_TARGET: ${{ inputs.target || 'dev-machine' }}
           API_IMAGE: ${{ steps.names.outputs.api }}
           WEB_IMAGE: ${{ steps.names.outputs.web }}
         run: bash docker/deploy.sh

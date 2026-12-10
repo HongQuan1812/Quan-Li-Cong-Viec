@@ -6,8 +6,14 @@
 #   3. bật lại (api tự chạy migrate deploy → seed:production), chờ tới khi khỏe
 #
 # Biến cần có:
+#   DEPLOY_TARGET  máy đích workflow đang deploy, vd dev-machine, prod-machine
 #   DEPLOY_DIR  thư mục trên máy đích chứa .env.prod, chứng chỉ (TLS_CERT_DIR); không cần mã nguồn
-#               (thử trên máy mình: chính thư mục repo đang làm, nên trùng container với pnpm prod:up)
+#               (máy dev: chính thư mục repo đang làm, nên trùng container với pnpm prod:up).
+#               Đặt trong tệp .env ở thư mục cài runner.
+#   DEPLOY_DIR_<MÁY ĐÍCH>  không bắt buộc, vd DEPLOY_DIR_PROD_MACHINE: có thì dùng thay DEPLOY_DIR khi deploy lên máy đích đó.
+#               Máy dev kiêm máy chủ (một runner gắn nhãn dev-machine, dev-machine-<số> và prod-machine):
+#               DEPLOY_DIR = bản thử, DEPLOY_DIR_PROD_MACHINE = bản thật; .env.prod mỗi thư mục một STACK_NAME (staging, prod)
+#               và cổng riêng, nên deploy bộ này không đụng bộ kia (README, mục Máy dev kiêm máy chủ)
 #   API_IMAGE   vd ghcr.io/<chủ repo>/quan-li-cong-viec-api:<commit>
 #   WEB_IMAGE   vd ghcr.io/<chủ repo>/quan-li-cong-viec-web:<commit>
 # Tệp compose lấy từ mã nguồn của commit đang deploy (thư mục đang đứng); đường dẫn tương đối trong đó tính từ DEPLOY_DIR,
@@ -17,7 +23,11 @@ set -euo pipefail
 # Git Bash trên Windows: không tự đổi các chuỗi bắt đầu bằng / thành đường dẫn Windows
 export MSYS_NO_PATHCONV=1
 
-: "${DEPLOY_DIR:?Chưa đặt DEPLOY_DIR (thêm dòng DEPLOY_DIR=<thư mục> vào tệp .env trong thư mục cài runner của máy này, rồi chạy lại runner)}"
+# Thư mục deploy theo máy đích: prod-machine → DEPLOY_DIR_PROD_MACHINE nếu có; còn lại DEPLOY_DIR
+target_dir_variable="DEPLOY_DIR_$(echo "${DEPLOY_TARGET:-}" | tr '[:lower:]-' '[:upper:]_')"
+DEPLOY_DIR="${!target_dir_variable:-${DEPLOY_DIR:-}}"
+: "${DEPLOY_DIR:?Chưa đặt $target_dir_variable hoặc DEPLOY_DIR (thêm dòng <tên biến>=<thư mục> vào tệp .env trong thư mục cài runner của máy này, rồi chạy lại runner)}"
+echo "Deploy vào $DEPLOY_DIR"
 : "${API_IMAGE:?Thiếu API_IMAGE}"
 : "${WEB_IMAGE:?Thiếu WEB_IMAGE}"
 
@@ -32,7 +42,6 @@ SOURCE_DIR="$(native_path "$(pwd)")"
 export SOURCE_DIR
 COMPOSE_FILE_PATH="$SOURCE_DIR/docker-compose.prod.yml"
 ENV_FILE="$DEPLOY_DIR/.env.prod"
-API_CONTAINER=quan-li-cong-viec-prod-api
 BACKUP_COMMAND=dist/backups/backup-before-update.mjs
 
 if [ ! -f "$ENV_FILE" ]; then
@@ -46,7 +55,9 @@ compose() {
 
 # 1. Sao lưu trước khi đổi bản; lỗi thì dừng, không deploy
 #    (lần deploy đầu chưa có container api, hoặc bản đang chạy chưa có lệnh này: bỏ qua)
-if [ "$(docker inspect -f '{{.State.Running}}' "$API_CONTAINER" 2>/dev/null || true)" != "true" ]; then
+#    Container api của đúng bộ này (STACK_NAME trong .env.prod), không phải bộ khác trên cùng máy
+API_CONTAINER="$(compose ps -q --status running api 2>/dev/null || true)"
+if [ -z "$API_CONTAINER" ]; then
   echo "Chưa có api đang chạy, bỏ qua sao lưu"
 elif ! docker exec "$API_CONTAINER" test -f "$BACKUP_COMMAND"; then
   echo "Bản đang chạy chưa có lệnh sao lưu trước cập nhật, bỏ qua sao lưu"

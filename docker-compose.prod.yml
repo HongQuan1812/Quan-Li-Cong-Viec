@@ -17,13 +17,15 @@
 # Image: chạy tay thì build tại máy, tên quan-li-cong-viec-api:prod / -web:prod.
 # CI/CD (docker/deploy.sh) đặt API_IMAGE, WEB_IMAGE = image trên GHCR theo commit, kéo về rồi up --no-build.
 
-# Tên đặt theo quan-li-cong-viec-<môi trường>-<phần>, để không lẫn với docker-compose.dev.yml và dự án khác
-name: quan-li-cong-viec-prod
+# Tên đặt theo quan-li-cong-viec-<bộ>-<phần>, để không lẫn với docker-compose.dev.yml và dự án khác.
+# STACK_NAME (.env.prod, trống: prod): một máy chạy được nhiều bộ cạnh nhau, vd bản thật (prod) và bản thử (staging) trên máy dev kiêm máy chủ;
+# mỗi bộ có container, volume (database, tệp tải lên, sao lưu) riêng, cổng HTTP_PORT / HTTPS_PORT riêng (README, mục Máy dev kiêm máy chủ)
+name: quan-li-cong-viec-${STACK_NAME:-prod}
 
 services:
   postgres:
     image: postgres:18.6
-    container_name: quan-li-cong-viec-prod-postgres
+    container_name: quan-li-cong-viec-${STACK_NAME:-prod}-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_ADMIN_USER}
@@ -54,7 +56,7 @@ services:
       context: .
       dockerfile: api/Dockerfile
     image: ${API_IMAGE:-quan-li-cong-viec-api:prod}
-    container_name: quan-li-cong-viec-prod-api
+    container_name: quan-li-cong-viec-${STACK_NAME:-prod}-api
     restart: unless-stopped
     env_file: .env.prod
     # Ghi đè .env.prod: các giá trị này phụ thuộc cách container nối với nhau, không phụ thuộc máy
@@ -78,7 +80,7 @@ services:
       context: .
       dockerfile: web/Dockerfile
     image: ${WEB_IMAGE:-quan-li-cong-viec-web:prod}
-    container_name: quan-li-cong-viec-prod-nginx
+    container_name: quan-li-cong-viec-${STACK_NAME:-prod}-nginx
     restart: unless-stopped
     ports:
       - '${HTTP_PORT:-80}:80'
