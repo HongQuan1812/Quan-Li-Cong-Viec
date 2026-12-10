@@ -1,7 +1,8 @@
 /* HỢP ĐỒNG nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, thả cảm xúc, đăng / sửa / xóa tin, gỡ tin khỏi nhóm nhận.
    Đọc tin, thả cảm xúc: mọi thành viên của nhóm sở hữu hoặc một nhóm được chia sẻ, không cần quyền. Tin Cá nhân (nhóm cá nhân): người đăng và các nhóm được chia sẻ.
    Viết tin, sửa / xóa tin của mình: Đăng tin ở nhóm sở hữu; xóa tin của người khác: Quản lí tin; gỡ tin nhóm khác chia sẻ vào: Quản lí tin ở nhóm nhận.
-   Tìm, lọc ở máy chủ, luôn mới nhất ở trên (không có Sắp xếp). Chưa có phân trang (docs 11, mục Thứ tự): giao diện lấy một trang lớn nhất.
+   Tìm, lọc ở máy chủ, luôn mới nhất ở trên (không có Sắp xếp); giao diện cuộn tới đâu tải tới đó (docs 11, mục Thứ tự).
+   Tin chưa đọc (docs 11): tin hiện trên màn hình thì đánh dấu đã đọc (lưu ngay); số tin chưa đọc theo nhóm, tổng.
    Đăng / sửa gửi multipart/form-data: trường 'post' là JSON, các trường 'files' là tệp đính kèm mới tải lên từ máy; tệp chọn trên Google Drive ở post.driveFiles
    (tài khoản Drive của chính mình, id tệp), máy chủ kiểm tệp bằng token của người gửi, thêm sau tệp tải lên. */
 import { z } from 'zod';
@@ -29,6 +30,10 @@ export const POST_ENDPOINTS = {
   post: '/posts/:postId',
   /** DELETE → 204: Gỡ khỏi nhóm này: bỏ nhóm nhận khỏi danh sách chia sẻ (Quản lí tin ở nhóm nhận); tin vẫn còn ở nhóm sở hữu, nhóm khác */
   share: '/posts/:postId/shares/:teamId',
+  /** POST PostReadRequest → 204: đánh dấu đã đọc các tin vừa hiện trên màn hình (lưu ngay); tin không xem được thì bỏ qua */
+  read: '/posts/read',
+  /** GET → PostUnreadResponse: số tin chưa đọc theo nhóm (thẻ Tin tức) và tổng (Tin của tôi) */
+  unread: '/posts/unread',
 } as const;
 
 /**
@@ -113,12 +118,34 @@ export const PostSchema = PostReactionsSchema.extend({
   canDelete: z.boolean(),
   /** thẻ Tin tức của nhóm nhận: tin nhóm khác / cá nhân chia sẻ vào, mình có Quản lí tin ở nhóm này (Gỡ khỏi nhóm này); Tin của tôi: false */
   canUnshare: z.boolean(),
+  /** tin chưa đọc với mình (docs 11, mục Tin chưa đọc): nhãn Mới, hiện trên màn hình thì đánh dấu đã đọc */
+  unread: z.boolean(),
+  /** người đã xem (tin đã hiện trên màn hình), theo lúc xem; không có người đăng */
+  readers: z.array(PersonSchema),
 });
 export type Post = z.infer<typeof PostSchema>;
 
 /** Trả về từ GET danh sách tin: một trang, kèm tổng số và lựa chọn lọc. */
 export const PostPageResponseSchema = ListPageMetaSchema.extend({ posts: z.array(PostSchema) });
 export type PostPageResponse = z.infer<typeof PostPageResponseSchema>;
+
+/* ---------- Tin chưa đọc ---------- */
+
+/** Số tin nhiều nhất của một lần đánh dấu đã đọc (giao diện gom các tin vừa hiện, gửi một lần). */
+export const POST_READ_MAX = 100;
+
+/** Body của POST /posts/read: các tin vừa hiện trên màn hình. */
+export const PostReadRequestSchema = z.object({ postIds: z.array(z.string()).min(1).max(POST_READ_MAX) });
+export type PostReadRequest = z.infer<typeof PostReadRequestSchema>;
+
+/** Trả về từ GET /posts/unread. */
+export const PostUnreadResponseSchema = z.object({
+  /** Tin của tôi: tin chưa đọc của mọi nhóm, mỗi tin đếm một lần */
+  total: z.number().int(),
+  /** thẻ Tin tức: id nhóm → số tin chưa đọc của nhóm (tin của nhóm, tin chia sẻ cho nhóm); nhóm không có tin chưa đọc thì không có */
+  teams: z.record(z.string(), z.number().int()),
+});
+export type PostUnreadResponse = z.infer<typeof PostUnreadResponseSchema>;
 
 /** Số tin mỗi lần tải khi cuộn (docs 11): tin có ảnh, tệp xem ngay nên cao, tải ít hơn danh sách việc. */
 export const POST_PAGE_SIZE = 10;

@@ -1,6 +1,7 @@
 /* Hook gọi API Tin tức (docs 11): bảng tin của thẻ Tin tức, Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay, đổi luôn trên mọi bảng tin đang lưu tạm),
-   đăng / sửa tin (multipart: tệp tải lên ở 'files', tệp chọn trên Drive ở post.driveFiles), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin). */
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+   đăng / sửa tin (multipart: tệp tải lên ở 'files', tệp chọn trên Drive ở post.driveFiles), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin);
+   tin chưa đọc: số theo nhóm / tổng, đánh dấu đã đọc (docs 11, mục Tin chưa đọc). */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   POST_FORM_PARTS,
@@ -15,6 +16,7 @@ import {
   type PostPageResponse,
   type PostReactionKind,
   type PostReactions,
+  type PostUnreadResponse,
 } from '@qlcv/shared';
 import { driveChoicesOf, uploadsOf, type NewSourceFile } from '../features/sources/newSourceFile';
 import { apiFetch, multipartBody } from './client';
@@ -22,6 +24,32 @@ import { listPath, toListPage, type ListPage, type ListSource } from './lists';
 
 /** Khóa lưu tạm gốc của tin. */
 export const POSTS_KEY = ['posts'] as const;
+
+/** Khóa lưu tạm số tin chưa đọc (ngoài POSTS_KEY: các trang bảng tin được sửa chung theo POSTS_KEY). */
+const POSTS_UNREAD_KEY = ['postsUnread'] as const;
+
+/** Số tin chưa đọc tự tải lại sau mỗi khoảng này (tin người khác vừa đăng). */
+const UNREAD_REFRESH_MS = 60_000;
+
+/**
+ * Số tin chưa đọc theo nhóm (thẻ Tin tức) và tổng (Tin của tôi); tự tải lại mỗi phút và khi quay lại trang.
+ * @returns  kết quả useQuery; data: PostUnreadResponse
+ */
+export const useUnreadPosts = () =>
+  useQuery({ queryKey: POSTS_UNREAD_KEY, queryFn: () => apiFetch<PostUnreadResponse>(ENDPOINTS.posts.unread), refetchInterval: UNREAD_REFRESH_MS });
+
+/**
+ * Đánh dấu đã đọc các tin vừa hiện trên màn hình (lưu ngay, không chờ 10 giây); xong thì tải lại số tin chưa đọc.
+ * Nhãn Mới trên tin giữ tới khi tải lại bảng tin.
+ * @returns  kết quả useMutation; mutate(postIds)
+ */
+export function useMarkPostsRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (postIds: string[]) => apiFetch<void>(ENDPOINTS.posts.read, { method: 'POST', body: JSON.stringify({ postIds }) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: POSTS_UNREAD_KEY }),
+  });
+}
 
 /**
  * Nguồn một bảng tin.
@@ -99,13 +127,16 @@ const postFormBody = (postInput: PostInput<CreatePostRequest | EditPostRequest>,
   );
 
 /**
- * Một thao tác ghi tin; xong thì tải lại mọi bảng tin.
+ * Một thao tác ghi tin; xong thì tải lại mọi bảng tin và số tin chưa đọc (xóa, gỡ tin chưa đọc thì bớt số).
  * @param mutationFn  gọi API
  * @returns           kết quả useMutation
  */
 function usePostMutation<Variables, Result>(mutationFn: (variables: Variables) => Promise<Result>) {
   const queryClient = useQueryClient();
-  return useMutation({ mutationFn, onSuccess: () => queryClient.invalidateQueries({ queryKey: POSTS_KEY }) });
+  return useMutation({
+    mutationFn,
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: POSTS_KEY }), queryClient.invalidateQueries({ queryKey: POSTS_UNREAD_KEY })]),
+  });
 }
 
 /** Đăng tin: mutateAsync({ postInput, files }) → tin vừa đăng. */

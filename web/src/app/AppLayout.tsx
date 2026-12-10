@@ -21,6 +21,7 @@ import { pushPermissionState } from '../features/notify/browserPush';
 import { webPushSupported } from '../features/notify/pushDevice';
 import { SHOW_DEMO } from '../lib/env';
 import { useCloseOnEscape } from '../lib/useCloseOnEscape';
+import { UnreadPostsCount } from '../features/news/UnreadPostsCount';
 import { AccountMenu } from './AccountMenu';
 import { Icon, PAGE_ICON } from './pageIcons';
 import { BAR_PAGES, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, type Page } from './paths';
@@ -136,6 +137,7 @@ export function AppLayout() {
           {BAR_PAGES.map((page) => (
             <NavLink key={page} to={PAGE_PATH[page]} aria-label={PAGE_LABEL[page]} title={PAGE_LABEL[page]}>
               {PAGE_ICON[page]}
+              {page === 'myNews' && <UnreadPostsCount className={styles.iconCount} />}
             </NavLink>
           ))}
         </nav>
@@ -186,6 +188,7 @@ export function AppLayout() {
             <NavLink key={page} to={PAGE_PATH[page]} onClick={() => closeDrawer(false)}>
               {PAGE_ICON[page]}
               <span>{PAGE_LABEL[page]}</span>
+              {page === 'myNews' && <UnreadPostsCount className={styles.navCount} />}
             </NavLink>
           ))}
         </nav>

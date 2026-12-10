@@ -3,7 +3,7 @@
    Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm. Đang tìm thì tô vàng chữ khớp (đường dẫn không bấm được).
    Nút ở đầu tin (theo quyền máy chủ trả): Sửa tin, Gỡ khỏi nhóm này (thẻ Tin tức của nhóm nhận), Xóa tin. Đang chờ 10 giây: tin mờ đi, nút đổi thành
    "Đang chờ đăng" (tin mới: tệp vừa chọn hiện thành danh sách tên, chưa có cảm xúc) / "Đang chờ xóa" / "Đang chờ gỡ". */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatDateTime, isPostImage, type Post, type SourceFile, type TaskTeam } from '@qlcv/shared';
 import { Icon } from '../../app/pageIcons';
@@ -17,6 +17,7 @@ import { FileList, FileRow } from '../files/FileRow';
 import { newFileInfo, newFilePreview, type NewSourceFile } from '../sources/newSourceFile';
 import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostImages } from './PostAttachments';
 import { PostReactions } from './PostReactions';
+import { markPostRead, useReadOnInnerScroll } from './useMarkReadOnView';
 import { usePostPending } from './usePostActions';
 import styles from './PostCard.module.css';
 
@@ -59,8 +60,23 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waiti
   const shownFiles = otherFiles.slice(0, POST_ATTACHMENTS_SHOWN);
   const hiddenFiles = otherFiles.slice(POST_ATTACHMENTS_SHOWN);
   const author = post.by?.name ?? 'Tài khoản đã xóa';
+  const postRef = useRef<HTMLElement>(null);
+  useReadOnInnerScroll(postRef, post.unread ? post.id : null);
+
+  /** Bấm nút, đường dẫn trong thân tin (Xem thêm, ảnh, tệp, cảm xúc…) thì tính đã đọc; đầu tin (người đăng, nhóm, Sửa / Xóa) thì không. */
+  const readOnClick = (event: MouseEvent<HTMLElement>) => {
+    const target = event.target as Element;
+    if (post.unread && target.closest('button, a') && !target.closest('header')) markPostRead(post.id);
+  };
+
   return (
-    <article className={`${styles.post} ${waitingFiles || pending ? styles.pending : ''}`} aria-label={`Tin của ${author}`}>
+    <article
+      ref={postRef}
+      className={`${styles.post} ${waitingFiles || pending ? styles.pending : ''}`}
+      aria-label={`Tin của ${author}`}
+      data-unread-post={post.unread ? post.id : undefined}
+      onClickCapture={readOnClick}
+    >
       <header className={styles.head}>
         <Avatar name={author} />
         <div className={styles.who}>
@@ -76,6 +92,7 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waiti
                 <span title={`Sửa lúc ${formatDateTime(post.editedAt)}`}>đã sửa</span>
               </>
             )}
+            {post.unread && <span className={styles.newTag}>Mới</span>}
           </span>
         </div>
         {waitingFiles ? (

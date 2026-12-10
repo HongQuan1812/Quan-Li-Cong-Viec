@@ -22,6 +22,7 @@ import {
   type TeamAccess,
 } from '@qlcv/shared';
 import { useMyDriveUsesIn } from '../../api/drive';
+import { useUnreadPosts } from '../../api/posts';
 import { useTeam } from '../../api/teams';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { PAGE_LABEL, PAGE_PATH, TEAM_TABS, teamPagePath, type TeamTab } from '../../app/paths';
@@ -124,6 +125,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
   const leaveBlock = myLeaveBlock(team, user.id);
   // Nhóm đang đọc tệp Drive của mình: luôn hỏi lại (hộp báo sẽ chép lên máy chủ), kể cả nhóm duyệt khi rời
   const myDriveUses = useMyDriveUsesIn(team.id);
+  const unreadPosts = useUnreadPosts().data?.teams[team.id] ?? 0;
   const asksBeforeLeave = !team.approveOut || hasDriveUses(myDriveUses);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const flashing = useFlashing(teamUndoKey(team.id));
@@ -139,12 +141,13 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
     else navigate(PAGE_PATH.myTeams);
   }
 
-  // Hàng thẻ theo quyền; thẻ Thành viên ghi số yêu cầu vào, rời chờ mình duyệt
+  // Hàng thẻ theo quyền; thẻ Tin tức ghi số tin chưa đọc, thẻ Thành viên ghi số yêu cầu vào, rời chờ mình duyệt
+  const tabCounts: Partial<Record<(typeof TEAM_TABS)[number], number>> = { news: unreadPosts, members: team.reviewCount };
   const tabs = TEAM_TABS.filter((tab) => TAB_VISIBLE[tab](access)).map((tab) => ({
     key: tab,
     label: TAB_LABEL[tab],
     to: teamPagePath(team.id, tab),
-    count: tab === 'members' && team.reviewCount > 0 ? team.reviewCount : undefined,
+    count: tabCounts[tab] || undefined,
     // Kho nguồn sáng cả ở thẻ Tổ hợp nguồn (/nguon/to-hop)
     end: tab !== 'sources',
   }));

@@ -2,9 +2,9 @@
    Thanh trên cùng dùng lại thanh công cụ của bảng, không có Sắp xếp (luôn mới nhất ở trên): ô tìm, Lọc, + Đăng tin (khi đăng được).
    Thanh dính trên cùng khi cuộn: cuộn xuống thì ẩn, cuộn lên là hiện lại ngay (useHideOnScrollDown).
    Tìm, lọc ở máy chủ, nhớ theo bảng (mỗi nhóm một bảng: đổi nhóm thì tìm, lọc về ban đầu). Tin đang chờ đăng luôn ở đầu, không theo tìm / lọc.
-   Cuộn tới đâu tải tới đó, mỗi lần POST_PAGE_SIZE tin (useScrollList, docs 09, 11).
+   Cuộn tới đâu tải tới đó, mỗi lần POST_PAGE_SIZE tin (useScrollList, docs 09, 11). Tin chưa đọc hiện trên màn hình thì đánh dấu đã đọc (useMarkReadOnView).
    Bấm ảnh, Phóng to: trình xem tệp toàn màn hình. Sửa, xóa, gỡ tin: chờ 10 giây hoàn tác (usePostActions). */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { POST_MESSAGES, POST_PAGE_SIZE, postListFields, type FieldOption, type Post, type SourceFile } from '@qlcv/shared';
 import type { ListSource } from '../../api/lists';
 import { useMyTeams } from '../../api/teams';
@@ -21,6 +21,7 @@ import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { newFilePreview } from '../sources/newSourceFile';
 import { PostCard } from './PostCard';
 import { PostFormDialog, type PostFormTarget } from './PostFormDialog';
+import { useMarkReadOnView } from './useMarkReadOnView';
 import { usePostActions, useWaitingPosts } from './usePostActions';
 import styles from './NewsFeed.module.css';
 
@@ -62,6 +63,14 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
     getRowId: (post) => post.id,
   });
   const errorMessage = loadErrorMessage(postsList.query);
+  const postsRef = useRef<HTMLDivElement>(null);
+  useMarkReadOnView(
+    postsRef,
+    postsList.rows
+      .filter((post) => post.unread)
+      .map((post) => post.id)
+      .join(' '),
+  );
   const filterOptions = postsList.filterOptions ?? NO_FILTER_OPTIONS;
   const myTeamsQuery = useMyTeams();
   const myTeamIds = useMemo(() => new Set((myTeamsQuery.data ?? []).map((team) => team.id)), [myTeamsQuery.data]);
@@ -99,7 +108,7 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
         />
       </div>
 
-      <div className={styles.posts}>
+      <div ref={postsRef} className={styles.posts}>
         {waitingPosts.map(({ post, files }) => (
           <PostCard
             key={post.id}

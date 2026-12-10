@@ -56,9 +56,10 @@ model User {
   taskGroupLinks      Task[]              @relation("TaskGroupLinkedBy")
   // Tài khoản Google Drive mình đã kết nối
   driveAccounts       DriveAccount[]
-  // Tin mình đăng; cảm xúc mình thả
+  // Tin mình đăng; cảm xúc mình thả; tin mình đã đọc
   posts               Post[]
   postReactions       PostReaction[]
+  postReads           PostRead[]
   // Đoạn trích mình thêm
   taskCites           TaskCite[]
   // Cấu hình thông báo của mình (chưa đổi gì: không có dòng)
@@ -828,6 +829,7 @@ model Post {
   shares    PostShare[]
   files     PostFile[]
   reactions PostReaction[]
+  reads     PostRead[]
   notifications Notification[]
 
   @@index([teamId])
@@ -873,6 +875,18 @@ model PostReaction {
   at     DateTime         @default(now()) @db.Timestamptz(3)
 
   @@id([postId, userId])
+}
+
+// Người đã đọc tin (tin đã hiện trên màn hình; docs 11, mục Tin chưa đọc): mỗi người một dòng, sửa tin không bỏ dòng
+model PostRead {
+  postId String
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([postId, userId])
+  @@index([userId])
 }
 
 // Cấu hình thông báo của một người (docs 12). Chưa có dòng = mặc định (defaultNotifySettings của shared)

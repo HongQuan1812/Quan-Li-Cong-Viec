@@ -1,5 +1,5 @@
 /* Nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi (tìm, lọc ở máy chủ, mới nhất ở trên), thả cảm xúc (lưu ngay),
-   đăng / sửa tin (multipart: trường 'post' là JSON, các trường 'files' là tệp mới), xóa tin, gỡ tin khỏi nhóm nhận. */
+   đăng / sửa tin (multipart: trường 'post' là JSON, các trường 'files' là tệp mới), xóa tin, gỡ tin khỏi nhóm nhận; tin chưa đọc (đánh dấu đã đọc, đếm). */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -16,10 +16,14 @@ import {
   SOURCE_FILE_MAX_MB,
   PostReactionRequestSchema,
   PostReactionsSchema,
+  PostReadRequestSchema,
+  PostUnreadResponseSchema,
   type Post as PostView,
   type PostPageResponse,
   type PostReactionRequest,
   type PostReactions,
+  type PostReadRequest,
+  type PostUnreadResponse,
 } from '@qlcv/shared';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { readListQuery } from '../common/list-page';
@@ -64,6 +68,27 @@ export class PostsController {
   @ApiOkResponse({ schema: openApiSchemaOf(PostPageResponseSchema) })
   listTeam(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<PostPageResponse> {
     return this.postsService.listTeam(team.id, user.id, readListQuery(queryParams, TEAM_POST_FIELDS));
+  }
+
+  /**
+   * Số tin chưa đọc theo nhóm và tổng.
+   * @returns  PostUnreadResponse
+   */
+  @Get(POST_ENDPOINTS.unread)
+  @ApiOkResponse({ schema: openApiSchemaOf(PostUnreadResponseSchema) })
+  unread(@CurrentUser() user: User): Promise<PostUnreadResponse> {
+    return this.postsService.unreadCounts(user.id);
+  }
+
+  /**
+   * Đánh dấu đã đọc các tin vừa hiện trên màn hình; tin không xem được thì bỏ qua.
+   * @throws  422 body sai
+   */
+  @Post(POST_ENDPOINTS.read)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async read(@CurrentUser() user: User, @Body(new ZodValidationPipe(PostReadRequestSchema, POST_MESSAGES[422])) readInput: PostReadRequest): Promise<void> {
+    await this.postsService.markRead(readInput.postIds, user.id);
   }
 
   /**

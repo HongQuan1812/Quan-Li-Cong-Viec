@@ -7,6 +7,8 @@
 .head{display:flex;align-items:center;gap:10px}
 .who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
 .meta{font-size:12.5px;color:var(--muted)}
+/* tin chưa đọc (docs 11, mục Tin chưa đọc) */
+.newTag{display:inline-block;margin-left:8px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--accent-soft);color:var(--accent);vertical-align:1px}
 .teamLink{color:var(--fg);font-weight:500;text-decoration:none}
 .teamLink:hover{color:var(--accent-ink);text-decoration:underline}
 .shared{color:var(--muted)}
@@ -70,6 +72,8 @@
 
 /* cảm xúc */
 .reacts{display:flex;gap:6px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+/* số người đã xem: góc phải hàng cảm xúc */
+.seen{display:inline-flex;align-items:center;gap:5px;margin-left:auto;align-self:center;font-size:12.5px;color:var(--muted);white-space:nowrap;cursor:default}
 .reactButton{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .reactButton:hover{background:var(--hover);color:var(--fg)}
 .reactButton b{font-weight:600;color:var(--fg)}

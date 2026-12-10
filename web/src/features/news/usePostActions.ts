@@ -126,6 +126,8 @@ export function usePostActions() {
         canEdit: false,
         canDelete: false,
         canUnshare: false,
+        unread: false,
+        readers: [],
       },
       files: result.files,
     };

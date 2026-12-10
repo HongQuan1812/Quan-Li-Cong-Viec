@@ -23,6 +23,9 @@
 .nav a svg{display:none}
 .nav a:hover{background:var(--side-2);color:var(--side-strong)}
 .nav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+/* số tin chưa đọc cạnh chữ Tin của tôi */
+.navCount{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:11px;font-weight:600;line-height:18px;text-align:center}
+[data-menu="drawer"] .nav .navCount{margin-left:auto}
 .spacer{flex:1;min-width:12px}
 .foot{display:flex;align-items:center;gap:10px;flex:none;padding-left:14px;margin-left:8px;border-left:1px solid var(--side-line)}
 .account{min-width:0;display:grid;line-height:1.25;max-width:180px}
@@ -48,6 +51,9 @@
 [data-menu="drawer"] .iconNav a{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--side-fg);transition:background .12s,color .12s}
 [data-menu="drawer"] .iconNav a:hover{background:var(--side-2);color:var(--side-strong)}
 [data-menu="drawer"] .iconNav a[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+/* số tin chưa đọc trên icon Tin của tôi: góc trên bên phải */
+[data-menu="drawer"] .iconNav a{position:relative}
+.iconCount{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:10.5px;font-weight:600;line-height:17px;text-align:center;pointer-events:none}
 /* thanh trên cùng thiếu chỗ (AppLayout đo, gắn data-topbar): ẩn dải icon trước, vẫn thiếu thì ẩn cả tên ứng dụng.
    Dải icon ẩn bằng visibility để vẫn chiếm phần trống, giữ avatar ở mép phải */
 [data-topbar="noIcons"] .iconNav,[data-topbar="minimal"] .iconNav{visibility:hidden}

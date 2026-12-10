@@ -1,7 +1,7 @@
 /* Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, cảm xúc, đăng / sửa / xóa tin, gỡ tin khỏi nhóm nhận.
    Xem được tin khi ở nhóm sở hữu (tin Cá nhân: chính người đăng) hoặc một nhóm được chia sẻ; không cần quyền. Không xem được thì như không có (404).
    Sửa / xóa theo quyền ở nhóm sở hữu (Đăng tin, Quản lí tin); gỡ tin chia sẻ vào theo Quản lí tin ở nhóm nhận.
-   Đăng tin thì báo Tin mới trong nhóm cho người thấy tin (PostNotices, docs 12). */
+   Đăng tin thì báo Tin mới trong nhóm cho người thấy tin (PostNotices, docs 12). Tin chưa đọc: nhãn Mới, đánh dấu đã đọc, đếm (post-unread.ts). */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
@@ -19,6 +19,7 @@ import {
   type PostPageResponse,
   type PostReactionKind,
   type PostReactions,
+  type PostUnreadResponse,
   type TeamAccess,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
@@ -33,6 +34,7 @@ import { accessByTeamOf, type Viewer } from '../sources/source-access';
 import { TEAM_SELECT, teamOf, visibleSharedTeams } from '../sources/source-teams';
 import { personalTeamId } from '../teams/personal-team';
 import { postListSource } from './post-list-source';
+import { countUnreadPosts, unreadPostIds } from './post-unread';
 
 /** Người đọc kèm (người đăng, người thả cảm xúc). */
 const PERSON_SELECT = { select: { id: true, name: true } } as const;
@@ -40,13 +42,14 @@ const PERSON_SELECT = { select: { id: true, name: true } } as const;
 /** Cảm xúc đọc kèm tin, theo lúc thả. */
 const REACTIONS_INCLUDE = { orderBy: [{ at: 'asc' }, { userId: 'asc' }], include: { user: PERSON_SELECT } } satisfies Prisma.Post$reactionsArgs;
 
-/** Các bảng đọc kèm tin: nhóm sở hữu, nhóm được chia sẻ, người đăng, tệp (theo thứ tự), cảm xúc. */
+/** Các bảng đọc kèm tin: nhóm sở hữu, nhóm được chia sẻ, người đăng, tệp (theo thứ tự), cảm xúc, người đã xem (theo lúc xem). */
 const POST_INCLUDE = {
   team: { select: TEAM_SELECT },
   shares: { select: { team: { select: TEAM_SELECT } } },
   by: PERSON_SELECT,
   files: { orderBy: { position: 'asc' }, include: { file: true } },
   reactions: REACTIONS_INCLUDE,
+  reads: { orderBy: [{ at: 'asc' }, { userId: 'asc' }], include: { user: PERSON_SELECT } },
 } satisfies Prisma.PostInclude;
 
 type PostRow = Prisma.PostGetPayload<{ include: typeof POST_INCLUDE }>;
@@ -143,9 +146,10 @@ export class PostsService {
    * @param row         dòng tin mình xem được
    * @param viewer      người xem
    * @param viewTeamId  thẻ Tin tức của nhóm đang xem (Gỡ khỏi nhóm này); Tin của tôi: null
+   * @param unread      tin chưa đọc với mình (unreadPostIds); sau khi đăng / sửa: false
    * @returns           tin
    */
-  private toPost(row: PostRow, viewer: Viewer, viewTeamId: string | null): Post {
+  private toPost(row: PostRow, viewer: Viewer, viewTeamId: string | null, unread = false): Post {
     const ownerAccess = viewer.accessByTeam.get(row.teamId);
     const viewAccess = viewTeamId === null ? undefined : viewer.accessByTeam.get(viewTeamId);
     const canEdit = row.byId === viewer.userId && !!ownerAccess && canPostNews(ownerAccess);
@@ -162,6 +166,8 @@ export class PostsService {
       canEdit,
       canDelete: canEdit || (!!ownerAccess && canManageNews(ownerAccess)),
       canUnshare: row.teamId !== viewTeamId && row.shares.some((share) => share.team.id === viewTeamId) && !!viewAccess && canManageNews(viewAccess),
+      unread,
+      readers: row.reads.filter((read) => read.userId !== row.byId).map((read) => read.user),
     };
   }
 
@@ -177,7 +183,8 @@ export class PostsService {
     await this.filesService.checkMissing(await this.prisma.fileObject.findMany({ where: { postFile: { post: postsOfTeams(teamIds) } } }));
     const { ids, ...pageMeta } = await findListPage<string>(this.prisma, postListSource(teamIds, viewTeamId, viewer.userId), listQuery);
     const rows = await this.prisma.post.findMany({ where: { id: { in: ids } }, include: POST_INCLUDE });
-    return { posts: sortByIds(ids, rows, (row) => row.id).map((row) => this.toPost(row, viewer, viewTeamId)), ...pageMeta };
+    const unreadIds = await unreadPostIds(this.prisma, ids, teamIds, viewer.userId);
+    return { posts: sortByIds(ids, rows, (row) => row.id).map((row) => this.toPost(row, viewer, viewTeamId, unreadIds.has(row.id))), ...pageMeta };
   }
 
   /**
@@ -226,6 +233,27 @@ export class PostsService {
       await this.prisma.postReaction.deleteMany({ where: { postId, userId } });
     }
     return reactionsOf(await this.prisma.postReaction.findMany({ where: { postId }, ...REACTIONS_INCLUDE }), userId);
+  }
+
+  /**
+   * Đánh dấu đã đọc các tin vừa hiện trên màn hình (lưu ngay); tin không xem được, đã đọc thì bỏ qua.
+   * @param postIds  các tin
+   * @param userId   người đọc
+   */
+  async markRead(postIds: readonly string[], userId: string): Promise<void> {
+    const teamIds = [...(await accessByTeamOf(this.prisma, userId)).keys()];
+    const visible = await this.prisma.post.findMany({ where: { id: { in: [...new Set(postIds)] }, ...postsOfTeams(teamIds) }, select: { id: true } });
+    const at = new Date();
+    await this.prisma.postRead.createMany({ data: visible.map((post) => ({ postId: post.id, userId, at })), skipDuplicates: true });
+  }
+
+  /**
+   * Số tin chưa đọc theo nhóm (thẻ Tin tức) và tổng (Tin của tôi).
+   * @param userId  người xem
+   * @returns       theo PostUnreadResponseSchema
+   */
+  unreadCounts(userId: string): Promise<PostUnreadResponse> {
+    return countUnreadPosts(this.prisma, userId);
   }
   /**
    * Người xem kèm quyền ở mọi nhóm mình ở.

@@ -95,6 +95,20 @@ Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`)
 - Mỗi nút ghi số người; nút mình đang chọn tô màu. Di chuột thấy tên người đã thả ("Bạn" cho mình).
 - **Lưu ngay**, không chờ 10 giây.
 
+## Tin chưa đọc
+
+Bản mẫu chưa có; bản thật thêm.
+
+- Tin **chưa đọc** với mình: người khác đăng, đăng **sau lúc mình vào** nhóm mà qua đó mình thấy tin (nhóm sở hữu hoặc nhóm được chia sẻ), mình chưa đọc. Tin của mình, tin đăng trước khi mình vào nhóm: không tính.
+- **Đọc** = thỏa một trong ba, ở thẻ Tin tức hay Tin của tôi đều được:
+  - tin nằm trên màn hình **đủ 2 giây** (ít nhất nửa tin hiện ra, tin cao hơn màn hình thì chiếm nửa màn hình); lướt qua nhanh hơn thì không tính;
+  - **bấm vào tin**: Xem thêm, ảnh, tệp (Phóng to, Tải về, Xem tệp), cảm xúc, đường dẫn trong tin. Bấm ở đầu tin (người đăng, nhóm, Sửa, Xóa) không tính;
+  - **cuộn trong khung xem trước tệp** của tin (PDF, Word, Excel…) tổng cộng ít nhất một chiều cao khung (ít nhất 200 px); cuộn nhầm vài nấc không tính.
+- Đọc một lần là đã đọc ở mọi nơi tin hiện (nhóm sở hữu, nhóm được chia sẻ, Tin của tôi). Sửa tin không làm tin thành chưa đọc lại. **Lưu ngay**, không chờ 10 giây.
+- Tin chưa đọc có nhãn **Mới** cạnh giờ đăng; nhãn còn tới khi tải lại bảng tin.
+- **Người đã xem**: góc phải hàng cảm xúc ghi "<số> đã xem" (chưa ai xem thì không hiện); di chuột thấy tên ("Bạn" cho mình), theo lúc xem. Ai thấy tin cũng thấy. Không tính người đăng; chỉ có từ khi bản thật thêm Tin chưa đọc.
+- Số tin chưa đọc: cạnh chữ **Tin tức** trên hàng thẻ của trang nhóm (tin của nhóm, tin chia sẻ cho nhóm) và trên mục **Tin của tôi** ở menu (mọi nhóm, mỗi tin đếm một lần). Không có tin chưa đọc thì không hiện số. Số tự cập nhật mỗi phút và khi quay lại trang.
+
 ## Tìm, lọc
 
 Thanh trên cùng dùng lại thanh công cụ của bảng ([09](09-quy-uoc-giao-dien.md)), **không có Sắp xếp** (luôn mới nhất ở trên).
@@ -134,7 +148,7 @@ Tin của các nhóm bạn đang ở và tin cá nhân.
 
 ## Thứ tự
 
-Mới nhất ở trên. **Cuộn tới đâu tải tới đó**, 10 tin một lần ([09](09-quy-uoc-giao-dien.md)). Chưa có ghim tin, thông báo tin mới (bản thật nên có: số tin chưa đọc trên thẻ).
+Mới nhất ở trên. **Cuộn tới đâu tải tới đó**, 10 tin một lần ([09](09-quy-uoc-giao-dien.md)). Chưa có ghim tin.
 
 ## Dữ liệu (`db.posts`)
 
