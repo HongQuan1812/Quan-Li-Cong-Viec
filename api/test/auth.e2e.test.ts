@@ -132,7 +132,9 @@ describe('auth', () => {
   it('GET /auth/demo-users: mọi tài khoản, xếp theo họ tên', async () => {
     const response = await request(app.getHttpServer()).get('/api/auth/demo-users').expect(200);
     const { users } = DemoUsersResponseSchema.parse(response.body);
-    expect(users).toHaveLength(SEED_USERS.length);
+    // Mọi tài khoản trong database: người dùng mẫu và tài khoản ngoài mẫu (vd Admin đầu tiên của seed dev)
+    expect(users).toHaveLength(await app.get(PrismaService).user.count());
+    expect(users.map((user) => user.id)).toEqual(expect.arrayContaining(SEED_USERS.map((user) => user.id)));
     const names = users.map((user) => user.name);
     expect(names).toEqual([...names].sort((first, second) => first.localeCompare(second, 'vi')));
   });

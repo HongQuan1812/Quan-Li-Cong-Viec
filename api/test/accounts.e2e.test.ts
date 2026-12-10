@@ -112,7 +112,11 @@ describe('accounts', () => {
     const ids = notEmptyCccd.accounts.map((account) => account.id);
     expect(ids).not.toContain('u5');
     expect(ids).not.toContain('u8');
-    expect(ids).toHaveLength(all.accounts.length - 2);
+
+    // Chỉ đếm người dùng mẫu (database dev có thể có tài khoản ngoài mẫu, vd Admin đầu tiên chưa có CCCD): mẫu chỉ u5, u8 chưa có CCCD
+    const seedIds = new Set<string>(SEED_USERS.map((user) => user.id));
+    const seedCount = (accountIds: string[]) => accountIds.filter((id) => seedIds.has(id)).length;
+    expect(seedCount(ids)).toBe(seedCount(all.accounts.map((account) => account.id)) - 2);
   });
 
   it('CCCD đầy đủ theo id; người chưa có CCCD không có mặt; danh sách id sai thì 422', async () => {

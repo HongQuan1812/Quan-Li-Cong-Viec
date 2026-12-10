@@ -254,7 +254,7 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
 ```
 
 - Cần `shareSources` ở nhóm sở hữu. Chia sẻ ngay lúc thêm (ô **Chia sẻ cho**), hoặc sau đó bằng hộp **Chia sẻ cho nhóm khác** ở trang nguồn / tổ hợp: tích các nhóm (trừ nhóm cá nhân). Bỏ tích là thôi chia sẻ.
-- Danh sách nhóm để chia sẻ chỉ gồm nhóm mình đang ở và nhóm **công khai**; nhóm riêng tư mình không ở không hiện (không lộ tên). Nhóm riêng tư đã được chia sẻ từ trước mà mình không thấy thì vẫn giữ khi lưu.
+- Danh sách nhóm để chia sẻ chỉ gồm **nhóm mình đang ở**: nhóm mình chưa vào không hiện, kể cả nhóm công khai. Nhóm đã được chia sẻ từ trước mà mình không ở (người khác chia sẻ, hoặc mình đã rời nhóm) thì vẫn giữ khi lưu.
 - Form **Thêm tổ hợp** có hai ô Thuộc nhóm, Chia sẻ cho như Thêm nguồn (cùng luật chọn sẵn, khóa khi tạo từ form việc). Ô Nguồn liệt kê nguồn của nhóm đã chọn (Cá nhân: mọi nguồn của Nguồn của tôi); đổi Thuộc nhóm thì danh sách đổi theo, nguồn đang tích còn trong danh sách mới thì giữ.
 - Người nhóm B thấy X nếu là thành viên B và có `viewSources` / `editSources` / `shareSources` ở B.
 - Danh sách nguồn ghi dòng phụ "Nhóm A chia sẻ".

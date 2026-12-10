@@ -15,7 +15,7 @@ interface ShareTeamChoicesProps {
 }
 
 /**
- * Các ô tích nhóm, gợi ý dưới khung.
+ * Các ô tích nhóm (nhiều nhóm thì cuộn bên trong khung), gợi ý dưới khung.
  * @param props  xem ShareTeamChoicesProps
  * @returns      khung lựa chọn
  */
@@ -27,7 +27,7 @@ export function ShareTeamChoices({ label, teams, checked, onChange, hint = SOURC
    */
   const toggle = (teamId: string, on: boolean) => onChange(on ? [...checked, teamId] : checked.filter((id) => id !== teamId));
   return (
-    <ChoiceList label={label} hint={hint}>
+    <ChoiceList label={label} hint={hint} scroll>
       {teams.map((team) => (
         <ChoiceOption
           key={team.id}

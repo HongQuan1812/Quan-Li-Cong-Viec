@@ -287,20 +287,20 @@ export class SourcesService {
   }
 
   /**
-   * Các nhóm chia sẻ được (hộp Chia sẻ cho nhóm khác, ô Chia sẻ cho): nhóm mình ở và nhóm công khai, trừ nhóm cá nhân, theo tên.
+   * Các nhóm chia sẻ được (hộp Chia sẻ cho nhóm khác, ô Chia sẻ cho): nhóm mình đang ở, trừ nhóm cá nhân, theo tên.
    * @param userId  người xem
    * @returns       theo SourceShareTeamsResponseSchema
    */
   async shareTeams(userId: string): Promise<SourceShareTeamsResponse> {
     const teams = await this.prisma.team.findMany({
-      where: { personal: false, OR: [{ members: { some: { userId } } }, { visibility: 'public' }] },
+      where: { personal: false, members: { some: { userId } } },
       select: { id: true, name: true },
     });
     return { teams: teams.sort((first, second) => first.name.localeCompare(second.name, 'vi')) };
   }
 
   /**
-   * Danh sách chia sẻ sau khi lưu: các nhóm tích trong số nhóm mình thấy (trừ nhóm sở hữu), giữ các nhóm đã chia sẻ mà mình không thấy.
+   * Danh sách chia sẻ sau khi lưu: các nhóm tích trong số nhóm mình đang ở (trừ nhóm sở hữu), giữ các nhóm đã chia sẻ mà mình không ở.
    * @param ownerTeamId  nhóm sở hữu
    * @param chosen       các nhóm tích
    * @param current      các nhóm đang được chia sẻ

@@ -27,7 +27,7 @@ export const SOURCE_ENDPOINTS = {
   mine: '/sources/mine',
   /** GET → SourceStorageResponse: thẻ Dung lượng nguồn của Nguồn của tôi (mọi nguồn, không theo tìm, lọc) */
   mineStorage: '/sources/mine/storage',
-  /** GET → SourceShareTeamsResponse: các nhóm chia sẻ được (nhóm mình ở và nhóm công khai, trừ nhóm cá nhân), theo tên */
+  /** GET → SourceShareTeamsResponse: các nhóm chia sẻ được (nhóm mình đang ở, trừ nhóm cá nhân), theo tên */
   shareTeams: '/sources/share-teams',
   /** GET ?teamId=<nhóm của việc; việc cá nhân: bỏ trống> → SourcePickResponse: ô Nguồn của form việc: nguồn chọn được (nguồn của nhóm và nguồn chia sẻ cho nhóm;
    *  việc cá nhân: Nguồn của tôi), ngày ban hành mới trước, kèm có được xem / thêm nguồn ở nhóm đó không */

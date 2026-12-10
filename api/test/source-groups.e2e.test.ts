@@ -200,7 +200,15 @@ describe('source-groups', () => {
 
     // u4 không có Chia sẻ nguồn ở t1
     await call(await loginAs(app, 'u4'), 'put', sourceGroupSharesPath(created.id)).send({ teamIds: [team.id] }).expect(403);
-    const shared = SourceGroupDetailSchema.parse((await call(await loginAs(app, 'u1'), 'put', sourceGroupSharesPath(created.id)).send({ teamIds: [team.id] }).expect(200)).body);
+
+    // Chỉ chia sẻ được cho nhóm mình đang ở: u1 chưa vào nhóm thử (dù công khai) thì bỏ qua; vào rồi thì chia sẻ được
+    const sharer = await loginAs(app, 'u1');
+    const notMember = SourceGroupDetailSchema.parse((await call(sharer, 'put', sourceGroupSharesPath(created.id)).send({ teamIds: [team.id] }).expect(200)).body);
+    expect(notMember.shared).toEqual([]);
+    const prisma = app.get(PrismaService);
+    const teamRole = await prisma.role.findFirstOrThrow({ where: { teamId: team.id } });
+    await prisma.member.create({ data: { teamId: team.id, userId: 'u1', roleId: teamRole.id } });
+    const shared = SourceGroupDetailSchema.parse((await call(sharer, 'put', sourceGroupSharesPath(created.id)).send({ teamIds: [team.id] }).expect(200)).body);
     expect(shared.shared.map((one) => one.id)).toEqual([team.id]);
 
     const inTeam = await groupsPage(owner.cookie, teamSourceGroupsPath(team.id), { filters: equals('owner', 'shared') });

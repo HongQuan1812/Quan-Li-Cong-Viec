@@ -12,7 +12,7 @@ import styles from './ChoiceList.module.css';
  * @param invalid    đang báo lỗi: khung viền đỏ
  * @param hint       ghi chú dưới khung, vd "Không chọn: vào, ra tự do."
  * @param error      câu báo lỗi dưới khung (màu đỏ, như Field), vd "Nhóm phải còn ít nhất một người có quyền Quản lí nhóm."
- * @param scroll     danh sách dài (ô Nguồn của form việc): khung cao tối đa 264px, cuộn bên trong (.srcPick của bản mẫu)
+ * @param scroll     danh sách dài (ô Nguồn của form việc, ô Chia sẻ cho): khung cao tối đa 264px, cuộn bên trong (.srcPick của bản mẫu)
  * @param before     thứ đứng giữa tên nhóm và khung, vd ô tìm
  * @param after      thứ đứng dưới ghi chú, vd nút + Thêm nguồn
  * @param children   các ChoiceOption

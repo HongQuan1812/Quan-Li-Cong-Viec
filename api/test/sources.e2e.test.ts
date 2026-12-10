@@ -207,15 +207,14 @@ describe('sources', () => {
     const ofTeam = await sourcesPage(coordinator, '/sources/mine', { filters: { join: 'and', children: [{ fieldKey: 'team', operator: 'equals', value: 't2', from: '', to: '' }] } });
     expect(ofTeam.sources.map((source) => source.id)).toContain('s4');
 
-    // Nhóm chia sẻ được: nhóm mình ở và nhóm công khai, không có nhóm cá nhân, nhóm riêng tư mình không ở
+    // Nhóm chia sẻ được: chỉ nhóm mình đang ở (u5 chỉ ở t1); không có nhóm công khai mình chưa vào (t2, t3, t4), nhóm riêng tư, nhóm cá nhân
     const owner = await loginAs(app, 'u5');
     const prisma = app.get(PrismaService);
     await prisma.team.create({ data: { id: PRIVATE_TEAM_ID, name: 'Nhóm riêng 6c', createdById: 'u2', ownerId: 'u2' } });
     const shareTeams = SourceShareTeamsResponseSchema.parse((await call(owner, 'get', '/sources/share-teams').expect(200)).body).teams.map((team) => team.id);
-    expect(shareTeams).toEqual(expect.arrayContaining(['t1', 't2', 't3', 't4']));
-    expect(shareTeams.some((teamId) => teamId === PRIVATE_TEAM_ID || teamId.startsWith('p-'))).toBe(false);
+    expect(shareTeams).toEqual(['t1']);
 
-    // Nguồn cá nhân chia sẻ cho Phòng Đào tạo, t3: bỏ nhóm không chia sẻ được
+    // Nguồn cá nhân chia sẻ cho Phòng Đào tạo, t3 (công khai, chưa vào), nhóm riêng tư: bỏ nhóm không chia sẻ được
     const created = SourceDetailSchema.parse(
       (
         await sendSource(
@@ -227,7 +226,7 @@ describe('sources', () => {
         ).expect(201)
       ).body,
     );
-    expect(created.shared.map((team) => team.id)).toEqual(['t1', 't3']);
+    expect(created.shared.map((team) => team.id)).toEqual(['t1']);
 
     // Người ở nhóm được chia sẻ (u4: Xem nguồn ở t1): thấy, mở tệp được; không sửa, không chia sẻ được
     const viewer = await loginAs(app, 'u4');
@@ -241,12 +240,12 @@ describe('sources', () => {
     // Không ở nhóm nào được chia sẻ: 404
     await call(await loginAs(app, 'u7'), 'get', sourcePath(created.id)).expect(404);
 
-    // Lưu chia sẻ: bỏ tích là thôi chia sẻ; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ, không trả tên
+    // Lưu chia sẻ (u3 ở t1, t2): bỏ tích là thôi chia sẻ; nhóm chưa vào (t4) không thêm được; nhóm riêng tư mình không ở đã được chia sẻ thì giữ, không trả tên
     await prisma.sourceShare.create({ data: { sourceId: 's1', teamId: PRIVATE_TEAM_ID } });
     const editor = await loginAs(app, 'u3');
-    const saved = SourceDetailSchema.parse((await call(editor, 'put', sourceSharesPath('s1')).send({ teamIds: ['t4', 't1'] }).expect(200)).body);
-    expect(saved.shared.map((team) => team.id)).toEqual(['t4']);
-    expect((await prisma.sourceShare.findMany({ where: { sourceId: 's1' } })).map((share) => share.teamId).sort()).toEqual([PRIVATE_TEAM_ID, 't4'].sort());
+    const saved = SourceDetailSchema.parse((await call(editor, 'put', sourceSharesPath('s1')).send({ teamIds: ['t4', 't2', 't1'] }).expect(200)).body);
+    expect(saved.shared.map((team) => team.id)).toEqual(['t2']);
+    expect((await prisma.sourceShare.findMany({ where: { sourceId: 's1' } })).map((share) => share.teamId).sort()).toEqual([PRIVATE_TEAM_ID, 't2'].sort());
     expect((await call(viewer, 'put', sourceSharesPath('s1')).send({ teamIds: [] }).expect(403)).body.message).toBe(SOURCE_MESSAGES.shareForbidden);
   });
 
