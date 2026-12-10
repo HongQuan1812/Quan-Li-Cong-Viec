@@ -32,7 +32,7 @@
 @keyframes arm{0%,3.6%{transform:translate(465px,172px) rotate(195deg) scale(.05,.05);opacity:0}4.95%{opacity:1}11.26%{transform:translate(465px,172px) rotate(189.1deg) scale(1,1)}13.51%{transform:translate(465px,172px) rotate(189.1deg) scale(1,1);animation-timing-function:linear}17.11%{transform:translate(465px,172px) rotate(183.7deg) scale(.89,.9);animation-timing-function:linear}22.52%,24.32%{transform:translate(465px,172px) rotate(200.3deg) scale(.78,.8);opacity:1}28.82%,100%{transform:translate(465px,172px) rotate(195deg) scale(.05,.05);opacity:0}}
 @keyframes pen{0%,3.6%{transform:translate(442px,205px);opacity:0}4.95%{opacity:1}11.26%{transform:translate(100px,150px)}13.51%{transform:translate(100px,150px);animation-timing-function:linear}17.11%{transform:translate(135px,185px);animation-timing-function:linear}22.52%,24.32%{transform:translate(190px,112px);opacity:1}28.82%,100%{transform:translate(442px,205px);opacity:0}}
 @keyframes tick{0%,13.51%{stroke-dashoffset:142;opacity:1;animation-timing-function:linear}17.11%{stroke-dashoffset:92.5;animation-timing-function:linear}22.52%,96.4%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
-@keyframes ne{0%,13.51%{opacity:0;transform:translateX(-28px)}22.52%,96.4%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes ne{0%,15.77%{opacity:0;transform:translateX(-28px)}24.78%,96.4%{opacity:1;transform:none}100%{opacity:0;transform:none}}
 @keyframes look{0%,2.7%,29.73%,100%{transform:none}5.41%,12.61%{transform:translate(-6px,-1px)}17.11%{transform:translate(-6px,3px)}22.52%,27.03%{transform:translate(-5px,-3px)}}
 @keyframes blink{0%,33.33%,36.03%,100%{transform:scaleY(1)}34.68%{transform:scaleY(.1)}}
 
