@@ -1,0 +1,43 @@
+/* Logo động (AppLogo.tsx). Mọi phần chạy cùng một nhịp 6 giây; nét chữ theo màu chữ (currentColor), chỗ trắng theo màu nền. */
+.logo{flex:none;display:block;color:var(--fg);overflow:visible}
+
+.box{fill:var(--surface);stroke:var(--accent);stroke-width:12}
+.tick{fill:none;stroke:var(--accent);stroke-width:16;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:142}
+.fill{fill:var(--accent);stroke:var(--accent);stroke-width:12}
+.tickOnFill{fill:none;stroke:var(--on-accent);stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+.letters{font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:170px;font-weight:800;fill:currentColor}
+.letterO{fill:none;stroke:currentColor;stroke-width:28}
+.ink{fill:currentColor}
+/* tay: độ dày theo khung vẽ nên co giãn cùng logo (bản thiết kế 16px, 7px trên màn hình ở cỡ rộng 1000px) */
+.armHalo{fill:none;stroke:var(--surface);stroke-width:10.5;stroke-linecap:round}
+.armLine{fill:none;stroke:currentColor;stroke-width:4.6;stroke-linecap:round}
+.eyeWhite{fill:var(--surface);stroke:currentColor;stroke-width:4}
+.penOutline{stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+.hand{fill:var(--surface)}
+.thumbInner{stroke:var(--surface)}
+
+/* ---------- chuyển động ---------- */
+.arm,.pen,.tick,.ne,.pupils,.eyes,.fill,.tickOnFill{animation-duration:6s;animation-iteration-count:infinite;animation-timing-function:ease-in-out}
+.arm{animation-name:arm;transform-origin:0 0}
+.pen{animation-name:pen;transform-origin:0 0}
+.tick{animation-name:tick}
+.ne{animation-name:ne;transform-box:fill-box}
+.pupils{animation-name:look}
+.fill{animation-name:fill}
+.tickOnFill{animation-name:tickOnFill}
+.eyes{animation-name:blink;transform-box:fill-box;transform-origin:center}
+
+@keyframes fill{0%,49%{opacity:0}55%,92%{opacity:1}100%{opacity:0}}
+@keyframes tickOnFill{0%,51%{opacity:0}56%,92%{opacity:1}100%{opacity:0}}
+@keyframes arm{0%,8%{transform:translate(465px,172px) rotate(195deg) scale(.05,.05);opacity:0}11%{opacity:1}25%{transform:translate(465px,172px) rotate(189.1deg) scale(1,1)}30%{transform:translate(465px,172px) rotate(189.1deg) scale(1,1);animation-timing-function:linear}38%{transform:translate(465px,172px) rotate(183.7deg) scale(.89,.9);animation-timing-function:linear}50%,54%{transform:translate(465px,172px) rotate(200.3deg) scale(.78,.8);opacity:1}64%,100%{transform:translate(465px,172px) rotate(195deg) scale(.05,.05);opacity:0}}
+@keyframes pen{0%,8%{transform:translate(442px,205px);opacity:0}11%{opacity:1}25%{transform:translate(100px,150px)}30%{transform:translate(100px,150px);animation-timing-function:linear}38%{transform:translate(135px,185px);animation-timing-function:linear}50%,54%{transform:translate(190px,112px);opacity:1}64%,100%{transform:translate(442px,205px);opacity:0}}
+@keyframes tick{0%,30%{stroke-dashoffset:142;opacity:1;animation-timing-function:linear}38%{stroke-dashoffset:92.5;animation-timing-function:linear}50%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes ne{0%,30%{opacity:0;transform:translateX(-28px)}50%,92%{opacity:1;transform:none}100%{opacity:0;transform:none}}
+@keyframes look{0%,6%,66%,100%{transform:none}12%,28%{transform:translate(-6px,-1px)}38%{transform:translate(-6px,3px)}50%,60%{transform:translate(-5px,-3px)}}
+@keyframes blink{0%,74%,80%,100%{transform:scaleY(1)}77%{transform:scaleY(.1)}}
+
+/* máy đặt giảm chuyển động: đứng yên ở khung đã xong (ô tô đặc có tích, đủ chữ Done, tay và bút cất đi) */
+@media (prefers-reduced-motion:reduce){
+  .arm,.pen,.tick,.ne,.pupils,.eyes,.fill,.tickOnFill{animation:none}
+  .arm,.pen{opacity:0}
+}

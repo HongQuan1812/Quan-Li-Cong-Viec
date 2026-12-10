@@ -2,7 +2,8 @@
 .shell{min-height:100vh}
 .main{min-width:0}
 .error{padding:80px 16px;display:grid;justify-items:center;gap:14px}
-.appName{font-weight:600;font-size:15px;letter-spacing:-.01em;color:var(--side-strong);white-space:nowrap}
+/* chỗ đặt logo động Done (AppLogo) */
+.appName{display:flex;align-items:center;color:var(--side-strong)}
 .iconButton{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--side-fg);cursor:pointer;flex:none}
 .iconButton:hover{background:var(--side-2);color:var(--side-strong)}
 .iconButton:disabled{opacity:.35;cursor:not-allowed}

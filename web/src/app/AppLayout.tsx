@@ -9,7 +9,7 @@ import { flushSync } from 'react-dom';
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
 import { useSession } from '../api/auth';
 import { usePushDevice } from '../api/notify';
-import { AppMark } from '../components/AppMark';
+import { AppLogo } from '../components/AppLogo';
 import { Avatar } from '../components/Avatar';
 import { CloseIcon } from '../components/CloseIcon';
 import { LoadError } from '../components/LoadError';
@@ -26,9 +26,6 @@ import { AccountMenu } from './AccountMenu';
 import { Icon, PAGE_ICON } from './pageIcons';
 import { BAR_PAGES, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, type Page } from './paths';
 import styles from './AppLayout.module.css';
-
-/** Tên app trên thanh menu. */
-const APP_NAME = 'Quản lý công việc';
 
 /**
  * Khung ứng dụng. Chưa đăng nhập thì chuyển về trang Đăng nhập, nhớ trang đang mở để quay lại sau.
@@ -129,8 +126,9 @@ export function AppLayout() {
         >
           <MenuIcon />
         </button>
-        <AppMark size={30} />
-        <span ref={appNameRef} className={styles.appName}>{APP_NAME}</span>
+        <span ref={appNameRef} className={styles.appName}>
+          <AppLogo />
+        </span>
 
         {/* Các trang dạng icon (rê chuột hiện tên trang), để chuyển trang nhanh mà không cần mở menu trượt */}
         <nav ref={iconNavRef} className={styles.iconNav} aria-label="Chuyển trang nhanh">
@@ -176,8 +174,9 @@ export function AppLayout() {
           <MenuIcon />
         </button>
         <div className={styles.brand}>
-          <AppMark />
-          <p className={styles.appName}>{APP_NAME}</p>
+          <span className={styles.appName}>
+            <AppLogo />
+          </span>
           <button type="button" className={`${styles.iconButton} ${styles.close}`} aria-label="Đóng menu" onClick={() => closeDrawer()}>
             <CloseIcon />
           </button>
