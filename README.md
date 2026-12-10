@@ -177,7 +177,7 @@ GitHub Actions, `.github/workflows/deploy.yml`, như Cổng xử lí đơn: PR v
 | `WEB_BASE_URL_DEV`, `WEB_BASE_URL_PRODUCTION` | địa chỉ app, dùng cho redirect URI của Google, đường dẫn trong thông báo · trống: `https://localhost:5174`, `https://localhost` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client của Google (mục Đăng nhập Google) · trống: chưa bật đăng nhập Google, bản thật bấm đăng nhập báo chưa bật |
 | `GOOGLE_PICKER_API_KEY` | API key cho Google Picker (chọn tệp trên Drive, chọn thư mục Drive của nơi lưu sao lưu) · trống: chưa chọn được tệp, thư mục Drive |
-| `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | Admin đầu tiên (bản thật): seed bản thật tạo tài khoản Admin với email Google này khi chưa có, đã có thì đổi thành Admin; có họ tên thì đăng nhập là vào thẳng, trống thì lần đầu tự nhập ở màn Bổ sung thông tin |
+| `FIRST_ADMIN_EMAIL`, `FIRST_ADMIN_NAME` | Admin đầu tiên. Dev: seed dev nạp dữ liệu mẫu xong thì tạo thêm Admin này (trống: chỉ người dùng mẫu). Bản thật: seed bản thật tạo tài khoản Admin với email Google này khi chưa có, đã có thì đổi thành Admin; có họ tên thì đăng nhập là vào thẳng, trống thì lần đầu tự nhập ở màn Bổ sung thông tin |
 | `HTTP_PORT`, `HTTPS_PORT`, `TLS_CERT_DIR` | cổng và thư mục chứng chỉ của nginx (bản thật) · trống: 80, 443 |
 | `VITE_APP_ENV` | `dev`: hiện phần thử nghiệm (vd chọn người dùng mẫu khi đăng nhập) · trống: ẩn |
 | `WEB_PORT`, `API_PROXY_TARGET` | cổng Vite và địa chỉ backend Vite chuyển `/api` tới (dev) |

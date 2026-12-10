@@ -35,6 +35,7 @@ import { fromVietnamTime, toVietnamTime } from '../src/common/vietnam-time';
 import { loadDevEnvFile } from '../src/config/env-file';
 import { Prisma, PrismaClient } from '../src/generated/prisma/client';
 import { createPersonalTeam } from '../src/teams/personal-team';
+import { ensureFirstAdmin, firstAdminFromEnv } from '../src/users/first-admin';
 
 // Biến môi trường: .env.dev khi chạy trên máy, compose truyền vào khi chạy container
 loadDevEnvFile();
@@ -434,6 +435,10 @@ try {
 
   // Việc thêm sau tiếp số sau việc mẫu cuối cùng
   await prisma.$executeRaw`SELECT setval(pg_get_serial_sequence('"Task"', 'id'), (SELECT MAX(id) FROM "Task"))`;
+  // Admin đầu tiên (FIRST_ADMIN_EMAIL trong .env.dev, như bản thật): đăng nhập Google bằng email này là vào thẳng với vai Admin
+  const firstAdmin = firstAdminFromEnv();
+  if (firstAdmin.email) console.log(await ensureFirstAdmin(prisma, firstAdmin.email, firstAdmin.name));
+
   console.log(`Seed dev: ${SEED_USERS.length} người dùng, kèm hồ sơ, nhóm cá nhân; ${SEED_TEAMS.length} nhóm; ${SEED_TASKS.length} việc; ${SEED_SOURCES.length} nguồn; ${SEED_SOURCE_GROUPS.length} tổ hợp; ${SEED_POSTS.length} tin.`);
 } finally {
   await prisma.$disconnect();
