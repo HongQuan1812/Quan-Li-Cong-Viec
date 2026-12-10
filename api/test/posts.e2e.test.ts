@@ -183,7 +183,8 @@ describe('posts', () => {
     );
     expect(created).toMatchObject({ team: { id: 't1' }, shared: [], by: { id: 'u4' }, text: 'Tin thử', editedAt: null, canEdit: true, canDelete: true });
     expect(created.files.map((file) => file.name)).toEqual(['a.pdf', 'b.jpg']);
-    expect(idsOf(await postsPage(anhCookie, teamPostsPath('t1')))[0]).toBe(created.id);
+    // Có trong thẻ Tin tức của t1 (không xét đứng đầu: tin mẫu đặt giờ trong hôm nay, chạy test lúc sớm hơn giờ đó thì tin mẫu mới hơn)
+    expect(idsOf(await postsPage(anhCookie, teamPostsPath('t1')))).toContain(created.id);
 
     // Kiểm như hộp Đăng tin: không nội dung lẫn tệp, tệp sai định dạng; nhóm không ở: 404
     expect((await sendPost(trangCookie, 'post', '/posts', { teamId: 't1', text: ' ' }).expect(422)).body.message).toBe(POST_MESSAGES.required);
