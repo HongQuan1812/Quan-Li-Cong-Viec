@@ -23,6 +23,7 @@ import { SHOW_DEMO } from '../lib/env';
 import { useCloseOnEscape } from '../lib/useCloseOnEscape';
 import { UnreadPostsCount } from '../features/news/UnreadPostsCount';
 import { AccountMenu } from './AccountMenu';
+import { takeWelcome, WelcomeSplash } from './WelcomeSplash';
 import { Icon, PAGE_ICON } from './pageIcons';
 import { BAR_PAGES, LOGIN_PATH, PAGE_LABEL, PAGE_PATH, type Page } from './paths';
 import styles from './AppLayout.module.css';
@@ -49,6 +50,9 @@ export function AppLayout() {
   const menuMode = narrow ? 'drawer' : stage === 'compact' ? 'compact' : 'bar';
   const topbarMode = stage === 'drawerNoIcons' ? 'noIcons' : stage === 'drawerMinimal' ? 'minimal' : 'full';
   const [open, setOpen] = useState(false);
+  // Màn chào khi mở web (mỗi thẻ một lần); logo trên menu ngang để màn chào bay tới
+  const [welcome, setWelcome] = useState(takeWelcome);
+  const barLogoRef = useRef<HTMLSpanElement>(null);
   const drawerOpen = narrow && open;
   // Menu tài khoản: giữ mở / đóng ở đây để đổi kiểu menu (ngang ↔ trượt) thì menu đang mở vẫn mở
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
@@ -112,7 +116,13 @@ export function AppLayout() {
   }
 
   return (
-    <div className={styles.shell} data-menu={menuMode} data-topbar={topbarMode}>
+    <div className={styles.shell} data-menu={menuMode} data-topbar={topbarMode} data-welcome={welcome || undefined}>
+      {welcome && (
+        <WelcomeSplash
+          getTarget={() => (narrow ? appNameRef : barLogoRef).current?.querySelector('svg')}
+          onDone={() => setWelcome(false)}
+        />
+      )}
       {/* Thanh trên cùng: chỉ hiện khi dùng menu trượt. ☰ · dấu app · tên · icon các trang */}
       <header className={styles.topbar}>
         <button
@@ -174,7 +184,7 @@ export function AppLayout() {
           <MenuIcon />
         </button>
         <div className={styles.brand}>
-          <span className={styles.appName}>
+          <span ref={barLogoRef} className={styles.appName}>
             <AppLogo />
           </span>
           <button type="button" className={`${styles.iconButton} ${styles.close}`} aria-label="Đóng menu" onClick={() => closeDrawer()}>

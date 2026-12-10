@@ -1,0 +1,10 @@
+/* Màn chào (WelcomeSplash.tsx). Thời gian bay (.8s) khớp FLY_MS. */
+.splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;cursor:pointer}
+.backdrop{position:absolute;inset:0;background:var(--surface);transition:opacity .7s ease}
+.logo{position:relative;transform-origin:0 0;transition:transform .8s cubic-bezier(.65,0,.35,1)}
+
+/* đang bay về menu: nền mờ dần, không chặn bấm vào trang nữa */
+.splash[data-leaving]{pointer-events:none}
+.splash[data-leaving] .backdrop{opacity:0}
+/* menu đang ẩn logo: mờ cả logo */
+.splash[data-leaving="fade"]{opacity:0;transition:opacity .7s ease}

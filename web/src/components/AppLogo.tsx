@@ -1,10 +1,10 @@
 /* Logo động của app (thiết kế "Logo Done", artboard Logo động): chữ o có mắt, mọc tay cầm bút chì đánh dấu tích vào ô vuông,
-   cùng lúc chữ ne hiện ra thành "Done", rồi o thu tay về; lặp mỗi 6 giây.
+   cùng lúc chữ ne hiện ra thành "Done", rồi o thu tay về; đứng ở chữ Done 9 giây rồi vẽ lại.
    Màu theo biến CSS (màu nhấn, màu chữ, nền) nên tự đổi ở giao diện tối. Không dùng logo trường. */
 import styles from './AppLogo.module.css';
 
-/** Tỉ lệ ngang / dọc của khung vẽ (viewBox 660 × 250). */
-const LOGO_RATIO = 660 / 250;
+/** Tỉ lệ ngang / dọc của khung vẽ (viewBox 660 × 250; y từ 25 để ô và chữ, cao 64 → 236, nằm giữa theo chiều dọc). */
+export const LOGO_RATIO = 660 / 250;
 
 /**
  * Logo động "Done", thay cho tên app trên thanh menu.
@@ -13,7 +13,7 @@ const LOGO_RATIO = 660 / 250;
  */
 export function AppLogo({ height = 32 }: { height?: number }) {
   return (
-    <svg className={styles.logo} width={Math.round(height * LOGO_RATIO)} height={height} viewBox="30 10 660 250" role="img" aria-label="Done">
+    <svg className={styles.logo} width={Math.round(height * LOGO_RATIO)} height={height} viewBox="30 25 660 250" role="img" aria-label="Done">
       {/* ô vuông: viền rỗng, bút vẽ xong dấu tích thì tô đặc, tích đổi màu */}
       <rect x="60" y="70" width="160" height="160" rx="36" className={styles.box} />
       <path className={styles.tick} d="M100 150 L135 185 L190 112" />
