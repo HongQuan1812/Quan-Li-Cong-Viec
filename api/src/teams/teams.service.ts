@@ -8,9 +8,8 @@ import {
   DEFAULT_TEAM_ROLES,
   TEAM_FIELD_MESSAGES,
   TEAM_MESSAGES,
-  TEAM_SEARCH_MIN_LENGTH,
   canApproveMembers,
-  teamSearchParts,
+  publicTeamSearchKey,
   teamNameTagKey,
   type ListQuery,
   type PublicTeam,
@@ -145,14 +144,15 @@ export class TeamsService {
   }
 
   /**
-   * Một trang nhóm công khai mình chưa ở, chưa được mời, chưa xin vào (hai loại sau hiện ở mục Lời mời, Đang chờ duyệt), khớp chữ gõ, cũ trước.
-   * Nhóm riêng tư không bao giờ có ở đây.
+   * Một trang nhóm công khai mình chưa ở, chưa được mời, chưa xin vào (hai loại sau hiện ở mục Lời mời, Đang chờ duyệt), cũ trước.
+   * Phải gõ đủ tên và mã "Tên #mã" (publicTeamSearchKey): tên, mã bằng đúng, không phân biệt hoa thường, dấu. Nhóm riêng tư không bao giờ có ở đây.
    * @param userId     id người dùng
-   * @param listQuery  trang, số dòng; search là chữ gõ: tên, "tên#mã" hoặc "#mã" (teamSearchParts), dưới 2 kí tự thì không tìm
+   * @param listQuery  trang, số dòng; search là chữ gõ "Tên #mã"; thiếu tên hoặc mã thì không tìm
    * @returns          theo PublicTeamsResponseSchema
    */
   async searchPublicTeams(userId: string, listQuery: ListQuery): Promise<PublicTeamsResponse> {
-    if (listQuery.search.trim().length < TEAM_SEARCH_MIN_LENGTH) return { teams: [], total: 0, page: 1, filterOptions: {} };
+    const key = publicTeamSearchKey(listQuery.search);
+    if (!key) return { teams: [], total: 0, page: 1, filterOptions: {} };
     const source: ListSource = {
       from: Prisma.sql`"Team" t`,
       where: Prisma.sql`NOT t.personal AND t.visibility = 'public'
@@ -160,11 +160,7 @@ export class TeamsService {
         AND NOT EXISTS (SELECT 1 FROM "MembershipRequest" q WHERE q."teamId" = t.id AND q."userId" = ${userId})`,
       id: Prisma.sql`t.id`,
       fields: [],
-      searchWhere: (typed) => {
-        const parts = teamSearchParts(typed);
-        const tag = parts.tag === null ? Prisma.sql`TRUE` : textMatches(Prisma.sql`t.tag`, parts.tag, 'startsWith');
-        return Prisma.sql`${textMatches(Prisma.sql`t.name`, parts.name, 'contains')} AND ${tag}`;
-      },
+      searchWhere: () => Prisma.sql`${textMatches(Prisma.sql`t.name`, key.name, 'equals')} AND ${textMatches(Prisma.sql`t.tag`, key.tag, 'equals')}`,
       tieBreak: Prisma.sql`t."createdAt", t.id`,
     };
     const { ids, ...pageMeta } = await findListPage<string>(this.prisma, source, listQuery);

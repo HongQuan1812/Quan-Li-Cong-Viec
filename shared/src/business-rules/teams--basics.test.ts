@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TeamRequestSchema } from '../api-contract/teams';
-import { TEAM_FIELD_MESSAGES, TEAM_TAG_PATTERN, joinModeText, suggestTeamTag, teamMatchesSearch, teamNameTagKey } from './teams--basics';
+import { TEAM_FIELD_MESSAGES, TEAM_TAG_PATTERN, joinModeText, publicTeamSearchKey, suggestTeamTag, teamMatchesSearch, teamNameTagKey } from './teams--basics';
 
 describe('nhóm', () => {
   it('mã nhóm: 3–10 chữ cái (có dấu) hoặc số', () => {
@@ -27,6 +27,13 @@ describe('nhóm', () => {
     expect(teamMatchesSearch(team, '#lb')).toBe(false);
     expect(teamMatchesSearch({ name: 'Phòng Đào tạo', tag: '2611' }, 'Phòng đào tạo #2611')).toBe(true);
     expect(teamMatchesSearch({ name: 'Phòng Đào tạo', tag: 'VN2' }, 'Phòng đào tạo #2611')).toBe(false);
+  });
+
+  it('tìm nhóm công khai: phải đủ tên và mã, không phân biệt hoa thường, dấu', () => {
+    expect(publicTeamSearchKey('  Phòng Đào Tạo #2611 ')).toEqual({ name: 'phong dao tao', tag: '2611' });
+    expect(publicTeamSearchKey('phong dao tao')).toBeNull();
+    expect(publicTeamSearchKey('#2611')).toBeNull();
+    expect(publicTeamSearchKey('Phòng Đào tạo #')).toBeNull();
   });
 
   it('cách vào, ra bằng chữ', () => {

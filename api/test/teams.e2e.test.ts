@@ -57,17 +57,21 @@ describe('teams', () => {
     expect(teams[0]).toMatchObject({ owner: { id: 'u2' }, myRole: { name: 'Trưởng phòng' }, memberCount: 14, managerCount: 2, myLeaveRequestAt: null, reviewCount: 1, createdAt: '2026-11-01T08:00' });
   });
 
-  it('tìm nhóm công khai: chỉ nhóm mình chưa ở, từ 2 kí tự; nhóm riêng tư không bao giờ hiện', async () => {
+  it('tìm nhóm công khai: phải gõ đủ tên và mã; chỉ nhóm mình chưa ở; nhóm riêng tư không bao giờ hiện', async () => {
     const cookie = await loginAs(app, 'u7');
     const search = async (typed: string) =>
       PublicTeamsResponseSchema.parse((await call(cookie, 'get', `/search?search=${encodeURIComponent(typed)}`).expect(200)).body).teams.map((team) => team.id);
-    expect(await search('tuyen sinh')).toEqual(['t3']);
-    expect(await search('#cl')).toEqual(['t4']);
-    expect(await search('cộng')).toEqual(['t4']);
-    expect(await search('phong dao tao')).toEqual([]);
-    expect(await search('t')).toEqual([]);
+    expect(await search('Tình nguyện viên tuyển sinh #2511')).toEqual(['t3']);
+    expect(await search('clb phap luat cong dong #clb')).toEqual(['t4']);
+    // Thiếu tên, thiếu mã, chỉ một phần: không ra
+    expect(await search('tuyen sinh')).toEqual([]);
+    expect(await search('#CLB')).toEqual([]);
+    expect(await search('CLB Pháp luật #cl')).toEqual([]);
+    expect(await search('CLB Pháp luật cộng đồng #cl')).toEqual([]);
+    // Nhóm riêng tư: gõ đủ cũng không ra
+    expect(await search('Phòng Đào tạo #2611')).toEqual([]);
     // Một trang như mọi danh sách, kèm tổng
-    const page = PublicTeamsResponseSchema.parse((await call(cookie, 'get', '/search?search=%23cl&page=3&pageSize=1').expect(200)).body);
+    const page = PublicTeamsResponseSchema.parse((await call(cookie, 'get', `/search?search=${encodeURIComponent('CLB Pháp luật cộng đồng #CLB')}&page=3&pageSize=1`).expect(200)).body);
     expect(page).toMatchObject({ page: 1, total: 1, teams: [{ id: 't4' }] });
   });
 

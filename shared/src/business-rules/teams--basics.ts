@@ -69,6 +69,16 @@ export function teamMatchesSearch(team: { name: string; tag: string }, typed: st
 }
 
 /**
+ * Chữ gõ để tìm nhóm công khai mình chưa ở: phải đủ tên và mã dạng "Tên #mã" (gõ đại vài chữ không ra nhóm của người khác).
+ * @param typed  chữ gõ (chưa chuẩn hóa)
+ * @returns      tên, mã đã chuẩn hóa (nhóm phải có tên, mã bằng đúng); thiếu tên hoặc mã thì null (không tìm)
+ */
+export function publicTeamSearchKey(typed: string): { name: string; tag: string } | null {
+  const parts = teamSearchParts(typed);
+  return parts.name && parts.tag ? { name: parts.name, tag: parts.tag } : null;
+}
+
+/**
  * Cách vào, ra nhóm bằng chữ (khung Thông tin nhóm).
  * @param team  nhóm có duyệt lúc vào / lúc ra không
  * @returns     "Không" · "Lúc vào" · "Lúc ra" · "Lúc vào, lúc ra"

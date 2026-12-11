@@ -1,6 +1,6 @@
 /* Trang Nhóm của tôi (#/nhom, theo teams-list.js của bản mẫu, docs 08):
    hàng đầu trang ô tìm nhóm (dài hết trang) + nút Tạo nhóm; lời mời; các nhóm của bạn; đang chờ duyệt; nhóm công khai khác (chỉ hiện khi tìm).
-   Ô tìm (từ 2 kí tự) lọc mọi mục trên trang: lời mời, nhóm của bạn (kể cả riêng tư), đang chờ duyệt, và tìm nhóm công khai bạn chưa ở (máy chủ tìm, cuộn tới đâu tải tới đó).
+   Ô tìm (từ 2 kí tự) lọc mọi mục trên trang: lời mời, nhóm của bạn (kể cả riêng tư), đang chờ duyệt, và tìm nhóm công khai bạn chưa ở (gõ đủ "Tên #mã"; máy chủ tìm, cuộn tới đâu tải tới đó).
    Gõ tên, "#mã" hoặc cả hai "Phòng Đào tạo #2611" (nhiều nhóm trùng mã khác tên, hoặc trùng tên khác mã).
    Bấm vào ô tìm mà chưa gõ gì: xổ xuống nhóm tìm kiếm gần đây (nhóm đã bấm vào khi đang tìm, lưu trên trình duyệt).
    Nhận lời, Tham gia, Từ chối, Hủy yêu cầu: lưu ngay (docs 09). Nhóm yêu cầu thông tin thì điền trước khi vào (useJoinFlow); bước 4 thêm số việc trên thẻ nhóm. */
