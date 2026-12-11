@@ -56,7 +56,7 @@ export const useWithdrawMyRequest = () =>
 export const useLeaveTeam = () =>
   useTeamMutation((teamId: string) => apiFetch<LeaveTeamResponse>(membershipPath('leave', { teamId }), { method: 'POST' }));
 
-/** Mời bằng Gmail: mutateAsync({ teamId, inviteInput }) → lời mời vừa tạo. */
+/** Mời bằng email: mutateAsync({ teamId, inviteInput }) → lời mời vừa tạo. */
 export const useInviteToTeam = () =>
   useTeamMutation(({ teamId, inviteInput }: { teamId: string; inviteInput: InviteRequest }) =>
     apiFetch<MembershipRequest>(membershipPath('invites', { teamId }), { method: 'POST', body: JSON.stringify(inviteInput) }),

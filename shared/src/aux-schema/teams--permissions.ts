@@ -46,7 +46,7 @@ export const TEAM_PERMISSION_DESCRIPTION: Record<TeamPermission, readonly string
     'Luôn xem được thành viên và thông tin thành viên đã cung cấp',
   ],
   invite: [
-    'Mời người khác vào nhóm bằng địa chỉ Gmail; người được mời nhận lời, điền thông tin nhóm yêu cầu rồi mới vào',
+    'Mời người khác vào nhóm bằng email; người được mời nhận lời, điền thông tin nhóm yêu cầu rồi mới vào',
     'Nhóm duyệt khi vào: người được mời vẫn phải chờ duyệt, trừ khi người mời có quyền Duyệt thành viên',
     'Hủy lời mời mình đã gửi',
   ],

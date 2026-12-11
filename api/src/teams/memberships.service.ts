@@ -214,11 +214,11 @@ export class MembershipsService {
   }
 
   /**
-   * Mời một người bằng Gmail (guard đã kiểm quyền mời). Vai trò chỉ người có quyền Quản lí nhóm chọn được.
+   * Mời một người bằng email tài khoản (guard đã kiểm quyền mời). Vai trò chỉ người có quyền Quản lí nhóm chọn được.
    * @param teamId       id nhóm
    * @param userId       người mời
    * @param access       quyền của người mời
-   * @param inviteInput  Gmail (đã kiểm dạng), vai trò
+   * @param inviteInput  email (đã kiểm dạng), vai trò
    * @returns            lời mời vừa tạo
    * @throws             422 chưa có tài khoản, vai trò không có · 409 đã ở nhóm, đã được mời, đang xin vào
    */

@@ -39,7 +39,7 @@ Nhóm công khai         │                                         │
 
 | Bước | Luật |
 |---|---|
-| Mời | `invite` hoặc `manage`, không ở nhóm cá nhân. Gõ địa chỉ **Gmail**: đúng dạng, có tài khoản, chưa ở nhóm / chưa được mời / chưa xin vào. Người có `manage` chọn luôn vai trò |
+| Mời | `invite` hoặc `manage`, không ở nhóm cá nhân. Gõ **email** của tài khoản (mọi tên miền, vd `@gmail.com`, `@hcmulaw.edu.vn`): đúng dạng, có tài khoản, chưa ở nhóm / chưa được mời / chưa xin vào. Người có `manage` chọn luôn vai trò |
 | Nhóm của tôi | Hiện lời mời (Nhận lời · Từ chối), yêu cầu đang chờ duyệt. Thẻ nhóm mình chưa ở ghi số thành viên, trừ nhóm riêng tư (người ngoài không biết nhóm riêng tư có bao nhiêu người; máy chủ không gửi số). Ô **tìm nhóm** (từ 2 kí tự) lọc mọi mục trên trang (lời mời, nhóm mình đang ở kể cả riêng tư, đang chờ duyệt) và tìm nhóm công khai mình chưa ở, chưa được mời, chưa xin vào; nhóm riêng tư chỉ thành viên tìm thấy. Gõ tên, `#mã` hoặc cả hai `Phòng Đào tạo #2611` (tên chứa chữ gõ, mã khớp phần đầu; không phân biệt hoa thường, dấu). Nhóm công khai mình chưa ở chỉ hiện khi tìm, cuộn tới đâu tải tới đó. Bấm vào ô tìm mà chưa gõ gì: xổ xuống **Tìm kiếm gần đây** (tối đa 5 nhóm đã bấm vào khi đang tìm: mở trang nhóm, Nhận lời, Tham gia; lưu trên trình duyệt, riêng từng tài khoản; nút × bỏ một nhóm). Bấm nhóm mình đang ở thì mở trang nhóm, nhóm khác thì điền `Tên #mã` vào ô tìm |
 | Vai trò người mới | Vai trò người mời chọn; không có thì vai trò chưa có quyền nào; không có nữa thì vai trò cuối |
 | Hủy lời mời | Người mời (lời mời của mình), người duyệt (mọi lời mời) |

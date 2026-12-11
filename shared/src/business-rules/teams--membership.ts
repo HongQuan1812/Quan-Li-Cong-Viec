@@ -1,9 +1,6 @@
-/* Luật vào, ra nhóm (docs 08, 03): mời bằng Gmail, vai trò người mới, khi nào phải chờ duyệt, ai không rời / bị bỏ được, đổi vai trò.
+/* Luật vào, ra nhóm (docs 08, 03): vai trò người mới, khi nào phải chờ duyệt, ai không rời / bị bỏ được, đổi vai trò.
    Frontend (khóa nút kèm lí do) và backend (kiểm lại) cùng dùng. */
 import type { MemberBlock } from '../aux-schema/teams--requests';
-
-/** Địa chỉ mời vào nhóm: Gmail (tài khoản đăng nhập bằng Google). */
-export const TEAM_INVITE_EMAIL_PATTERN = /^[^\s@]+@gmail\.com$/i;
 
 /** Lí do chặn (hiện ở nút khóa, cũng là câu báo 422 của API). */
 export const MEMBER_BLOCK_MESSAGES = {

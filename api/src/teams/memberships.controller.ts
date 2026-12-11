@@ -95,7 +95,7 @@ export class MembershipsController {
     return this.membershipsService.findTeamRequests(team.id, user.id, access, readListQuery(queryParams, []));
   }
 
-  /** @returns lời mời vừa tạo · 403 · 404 · 409 đã ở nhóm, đã được mời, đang xin vào · 422 Gmail sai, chưa có tài khoản, vai trò không có */
+  /** @returns lời mời vừa tạo · 403 · 404 · 409 đã ở nhóm, đã được mời, đang xin vào · 422 email sai, chưa có tài khoản, vai trò không có */
   @Post(MEMBERSHIP_ENDPOINTS.invites)
   @RequireTeam(canInvite, TEAM_PERMISSION_MESSAGES.invite)
   @ApiCreatedResponse({ schema: openApiSchemaOf(MembershipRequestSchema) })

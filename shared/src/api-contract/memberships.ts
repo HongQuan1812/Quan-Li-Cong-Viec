@@ -4,7 +4,6 @@
    Chờ 10 giây hoàn tác rồi mới gọi: duyệt, từ chối, hủy lời mời ở khung Chờ xử lí; bỏ khỏi nhóm. */
 import { z } from 'zod';
 import { MEMBER_BLOCKS, MEMBERSHIP_REQUEST_KINDS } from '../aux-schema/teams--requests';
-import { TEAM_INVITE_EMAIL_PATTERN } from '../business-rules/teams--membership';
 import { SaveMemberInfoRequestSchema } from './member-info';
 import { PublicTeamSchema } from './teams';
 import { ListPageMetaSchema, PersonSchema } from './common';
@@ -23,7 +22,7 @@ export const MEMBERSHIP_ENDPOINTS = {
   /** GET ?<một trang> (listQueryParams ở common.ts; chỉ page, pageSize) → TeamMembershipRequestsResponse: một trang của khung Chờ xử lí, cũ trước
       (người duyệt thấy hết; người mời thấy lời mời mình gửi) */
   requests: '/teams/:teamId/requests',
-  /** POST InviteRequest → MembershipRequest (201): mời một người bằng Gmail (quyền Mời thành viên hoặc Quản lí nhóm) */
+  /** POST InviteRequest → MembershipRequest (201): mời một người bằng email tài khoản (quyền Mời thành viên hoặc Quản lí nhóm) */
   invites: '/teams/:teamId/invites',
   /** DELETE → 204: từ chối yêu cầu vào / rời, hủy lời mời (người duyệt; người mời hủy được lời mời của mình) */
   request: '/teams/:teamId/requests/:requestId',
@@ -121,10 +120,10 @@ export const MEMBERSHIP_MESSAGES = {
   /** DELETE members/:userId */
   removed: (name: string) => `Đã bỏ ${name} khỏi nhóm.`,
 
-  /** Ô Gmail ở hộp Mời vào nhóm (422) */
-  emailRequired: 'Nhập địa chỉ Gmail.',
-  emailInvalid: 'Địa chỉ Gmail không hợp lệ.',
-  noAccount: 'Chưa có tài khoản dùng Gmail này.',
+  /** Ô Email ở hộp Mời vào nhóm (422) */
+  emailRequired: 'Nhập email.',
+  emailInvalid: 'Email không hợp lệ.',
+  noAccount: 'Chưa có tài khoản dùng email này.',
   alreadyMember: (name: string) => `${name} đã ở trong nhóm.`,
   alreadyInvited: (name: string) => `${name} đã được mời, đang chờ nhận lời.`,
   alreadyRequested: (name: string) => `${name} đang xin vào nhóm, duyệt ở khung Chờ xử lí.`,
@@ -151,7 +150,7 @@ export const MEMBERSHIP_MESSAGES = {
 
 /** Body của POST /teams/:teamId/invites. roleId chỉ người có quyền Quản lí nhóm gửi; không gửi = vai trò mặc định lúc vào. */
 export const InviteRequestSchema = z.object({
-  email: z.string().trim().min(1, MEMBERSHIP_MESSAGES.emailRequired).regex(TEAM_INVITE_EMAIL_PATTERN, MEMBERSHIP_MESSAGES.emailInvalid),
+  email: z.string().trim().min(1, MEMBERSHIP_MESSAGES.emailRequired).pipe(z.email(MEMBERSHIP_MESSAGES.emailInvalid)),
   roleId: z.string().min(1).optional(),
 });
 export type InviteRequest = z.input<typeof InviteRequestSchema>;

@@ -102,15 +102,16 @@ describe('memberships', () => {
     expect((await call(owner.cookie, 'post', `/${team.id}/leave`).expect(422)).body.message).toBe(MEMBER_BLOCK_MESSAGES.leave.owner);
   });
 
-  it('mời bằng Gmail: kiểm địa chỉ; người mời duyệt được thì nhận lời là vào luôn, đúng vai trò đã chọn; bỏ khỏi nhóm', async () => {
+  it('mời bằng email (mọi tên miền): kiểm địa chỉ; người mời duyệt được thì nhận lời là vào luôn, đúng vai trò đã chọn; bỏ khỏi nhóm', async () => {
     const owner = await createTestUser(app, TEST_EMAIL_PREFIX);
     const guest = await createTestUser(app, TEST_EMAIL_PREFIX);
     const team = await createTeam(owner.cookie, { visibility: 'private', approveIn: true });
     const leaderRole = team.roles[0]!;
 
     // Địa chỉ sai, chưa có tài khoản, đã ở nhóm
-    expect((await call(owner.cookie, 'post', `/${team.id}/invites`).send({ email: 'ai@hcmulaw.edu.vn' }).expect(422)).body.message).toBe(MEMBERSHIP_MESSAGES.emailInvalid);
+    expect((await call(owner.cookie, 'post', `/${team.id}/invites`).send({ email: 'ai@@hcmulaw' }).expect(422)).body.message).toBe(MEMBERSHIP_MESSAGES.emailInvalid);
     expect((await call(owner.cookie, 'post', `/${team.id}/invites`).send({ email: 'khongcoai.thu@gmail.com' }).expect(422)).body.message).toBe(MEMBERSHIP_MESSAGES.noAccount);
+    expect((await call(owner.cookie, 'post', `/${team.id}/invites`).send({ email: 'khongcoai.thu@hcmulaw.edu.vn' }).expect(422)).body.message).toBe(MEMBERSHIP_MESSAGES.noAccount);
     await call(owner.cookie, 'post', `/${team.id}/invites`).send({ email: await emailOf(owner.userId) }).expect(409);
 
     // Nhóm riêng tư: chưa được mời thì không vào được

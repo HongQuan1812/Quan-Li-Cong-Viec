@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TEAM_INVITE_EMAIL_PATTERN, defaultJoinRoleId, memberBlock, needsJoinReview, roleChangeLeavesNoManager } from './teams--membership';
+import { defaultJoinRoleId, memberBlock, needsJoinReview, roleChangeLeavesNoManager } from './teams--membership';
 
 describe('vào, ra nhóm', () => {
   it('chủ nhóm, người quản lí cuối cùng không rời / bị bỏ được', () => {
@@ -27,10 +27,4 @@ describe('vào, ra nhóm', () => {
     expect(needsJoinReview(false, false)).toBe(false);
   });
 
-  it('chỉ mời bằng Gmail', () => {
-    expect(TEAM_INVITE_EMAIL_PATTERN.test('leminhanh@gmail.com')).toBe(true);
-    expect(TEAM_INVITE_EMAIL_PATTERN.test('LeMinhAnh@Gmail.com')).toBe(true);
-    expect(TEAM_INVITE_EMAIL_PATTERN.test('anh@hcmulaw.edu.vn')).toBe(false);
-    expect(TEAM_INVITE_EMAIL_PATTERN.test('anh @gmail.com')).toBe(false);
-  });
 });

@@ -1,5 +1,5 @@
-/* Hộp "Mời vào nhóm" (theo openInviteForm của bản mẫu, docs 08): gõ Gmail của người được mời; người có quyền Quản lí nhóm chọn luôn vai trò.
-   Gửi lời mời lưu ngay (như bản mẫu), để báo lỗi ngay dưới ô Gmail: chưa có tài khoản, đã ở nhóm, đã được mời, đang xin vào. */
+/* Hộp "Mời vào nhóm" (theo openInviteForm của bản mẫu, docs 08): gõ email tài khoản của người được mời; người có quyền Quản lí nhóm chọn luôn vai trò.
+   Gửi lời mời lưu ngay (như bản mẫu), để báo lỗi ngay dưới ô Email: chưa có tài khoản, đã ở nhóm, đã được mời, đang xin vào. */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -45,7 +45,7 @@ export function InviteDialog({ open, team, access, onClose }: InviteDialogProps)
 }
 
 /**
- * Form mời: Gmail, vai trò (Quản lí nhóm), câu ghi chú, Gửi lời mời.
+ * Form mời: email, vai trò (Quản lí nhóm), câu ghi chú, Gửi lời mời.
  * @param team     nhóm
  * @param access   quyền của mình
  * @param onClose  đóng hộp (bấm Hủy, gửi xong)
@@ -66,12 +66,12 @@ function InviteForm({ team, access, onClose }: { team: Team; access: TeamAccess;
     defaultValues: { email: '', roleId: pickRole ? defaultJoinRoleId(team.roles) : undefined },
   });
 
-  // Mở hộp thì con trỏ vào ô Gmail
+  // Mở hộp thì con trỏ vào ô Email
   useEffect(() => setFocus('email'), [setFocus]);
 
   /**
-   * Gửi lời mời: xong thì báo, đóng hộp; lỗi thì hiện dưới ô Gmail.
-   * @param inviteInput  Gmail (đã kiểm dạng), vai trò
+   * Gửi lời mời: xong thì báo, đóng hộp; lỗi thì hiện dưới ô Email.
+   * @param inviteInput  email (đã kiểm dạng), vai trò
    */
   const sendInvite = async (inviteInput: InviteRequest) => {
     try {
@@ -85,8 +85,8 @@ function InviteForm({ team, access, onClose }: { team: Team; access: TeamAccess;
 
   return (
     <Form className={styles.form} onSubmit={handleSubmit(sendInvite)}>
-      <Field label="Gmail" required error={errors.email?.message}>
-        <input type="email" autoComplete="off" spellCheck={false} placeholder="ten@gmail.com" aria-required="true" aria-invalid={!!errors.email} {...register('email')} />
+      <Field label="Email" required error={errors.email?.message}>
+        <input type="email" autoComplete="off" spellCheck={false} placeholder="ten@gmail.com, ten@truong.edu.vn" aria-required="true" aria-invalid={!!errors.email} {...register('email')} />
       </Field>
 
       {pickRole && (
