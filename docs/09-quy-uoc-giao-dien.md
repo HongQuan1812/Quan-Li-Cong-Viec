@@ -89,6 +89,8 @@ Không tô đỏ: × bỏ điều kiện lọc / sắp xếp, × gỡ tệp đan
 
 ## Điện thoại
 
+**Kéo xuống để tải lại** khi mở app từ màn hình chính (trình duyệt đã có sẵn): trang ở trên cùng, không có hộp thoại, kéo xuống đủ xa rồi thả thì tải lại dữ liệu các khung đang hiện (không tải lại cả trang, thao tác đang chờ Hoàn tác vẫn chờ tiếp); vòng ↻ ở giữa đầu màn hình đi theo ngón tay, xoay khi đang tải.
+
 Nội dung co theo màn hình, không tràn ngang:
 
 | Chỗ | Màn hình hẹp |

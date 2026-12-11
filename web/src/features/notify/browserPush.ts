@@ -1,6 +1,7 @@
 /* Thông báo trên thiết bị, phía trình duyệt (docs 12): quyền thông báo của trình duyệt đang dùng, trình duyệt / thiết bị để hướng dẫn đúng chỗ bấm,
    gửi thử ngay trên trình duyệt khi trình duyệt không có Web Push (đăng kí Web Push: pushDevice.ts). */
 import { useCallback, useEffect, useState } from 'react';
+import { isStandalone } from '../../lib/standalone';
 
 /** Tình trạng thông báo của trình duyệt này: unsupported · ios (iPhone chưa thêm vào màn hình chính) · default (chưa bật) · denied (đang chặn) · granted (đang bật). */
 export type PushPermissionState = 'unsupported' | 'ios' | NotificationPermission;
@@ -28,9 +29,6 @@ export const SAMPLE_NOTICE = { title: 'Bạn được giao việc mới', body: 
 
 /** @returns true = iPhone, iPad (iPad đời mới báo là Mac có màn cảm ứng) */
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-/** @returns true = đang mở app từ màn hình chính (PWA) */
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
 /** @returns tình trạng thông báo của trình duyệt này */
 export function pushPermissionState(): PushPermissionState {

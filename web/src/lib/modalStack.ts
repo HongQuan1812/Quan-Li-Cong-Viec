@@ -28,6 +28,9 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
+/** @returns true = đang có hộp thoại (hoặc Trình Preview) mở */
+export const hasOpenModal = () => openModalIds.length > 0;
+
 /**
  * Vị trí của một hộp thoại trong chồng.
  * @param modalId  mã riêng của hộp (useId)
