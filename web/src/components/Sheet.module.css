@@ -1,6 +1,7 @@
 /* Khung trượt từ phải ra. */
 .sheet{display:flex;flex-direction:column;position:fixed;top:0;right:0;bottom:0;width:min(420px,92vw);z-index:60;overflow-y:auto;background:var(--surface);box-shadow:var(--shadow-lg);
   transform:translateX(100%);visibility:hidden;transition:transform .22s ease,visibility 0s linear .22s;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.wide{width:min(640px,94vw)}
 .open{transform:none;visibility:visible;transition:transform .22s ease}
 .backdrop{position:fixed;inset:0;z-index:59;background:color-mix(in srgb,#000 35%,transparent)}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 10px 10px 20px;border-bottom:1px solid var(--line)}

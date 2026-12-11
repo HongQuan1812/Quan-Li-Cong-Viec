@@ -1,6 +1,6 @@
 /* Bảng tin đọc thẳng từ database (cột lọc theo POST_LIST_QUERY_FIELDS của shared): thẻ Tin tức của một nhóm, Tin của tôi;
    gồm cả tin nhóm khác / cá nhân chia sẻ cho các nhóm đó. Tìm theo nội dung, người đăng, nhóm (sở hữu, được chia sẻ mà mình thấy), tên tệp (docs 11, mục Tìm, lọc).
-   Luôn mới nhất ở trên, không có Sắp xếp. */
+   Luôn mới nhất ở trên, không có Sắp xếp. Ngăn Tin đã ghim: chỉ tin đã ghim, ghim sau ở trên (docs 11, mục Ghim tin). */
 import { POST_ATTACH_OPTIONS, POST_NO_REACTION, POST_REACTION_OPTIONS, PREVIEW_EXTENSIONS } from '@qlcv/shared';
 import { sqlCase, type ListSource, type ListSourceField } from '../common/list-page';
 import { userNameSql, vietnamTimeSql } from '../common/sql-text';
@@ -46,9 +46,10 @@ function attachMatches(value: string): Prisma.Sql {
  * @param teamIds     các nhóm của bảng tin: thẻ Tin tức: nhóm đó · Tin của tôi: mọi nhóm mình ở (cả nhóm cá nhân)
  * @param viewTeamId  thẻ Tin tức của nhóm đang xem: lựa chọn Người đăng là thành viên nhóm · Tin của tôi (null): thêm cột Nhóm
  * @param viewerId    người xem (cảm xúc của mình, tên nhóm cá nhân)
+ * @param pinned      ngăn Tin đã ghim: thẻ Tin tức: tin ghim vào nhóm đang xem · Tin của tôi: tin mình ghim riêng
  * @returns           nguồn của danh sách
  */
-export function postListSource(teamIds: readonly string[], viewTeamId: string | null, viewerId: string): ListSource {
+export function postListSource(teamIds: readonly string[], viewTeamId: string | null, viewerId: string, pinned = false): ListSource {
   const reactionSql = Prisma.sql`COALESCE((SELECT r.kind::text FROM "PostReaction" r WHERE r."postId" = p.id AND r."userId" = ${viewerId}), ${POST_NO_REACTION})`;
   const fields: ListSourceField[] = [
     {
@@ -87,9 +88,16 @@ export function postListSource(teamIds: readonly string[], viewTeamId: string | 
       ...(viewTeamId === null ? { options: teamOptionsSql(teamIds) } : {}),
     },
   ];
+
+  // Lúc ghim (ngăn Tin đã ghim): ghim vào nhóm đang xem, hoặc ghim riêng của mình
+  const pinnedAtSql =
+    viewTeamId === null
+      ? Prisma.sql`(SELECT pin.at FROM "PostUserPin" pin WHERE pin."postId" = p.id AND pin."userId" = ${viewerId})`
+      : Prisma.sql`(SELECT pin.at FROM "PostTeamPin" pin WHERE pin."postId" = p.id AND pin."teamId" = ${viewTeamId})`;
+  const visibleSql = teamIds.length ? Prisma.sql`(p."teamId" IN (${Prisma.join(teamIds)}) OR ${sharedToSql(teamIds)})` : Prisma.sql`FALSE`;
   return {
     from: Prisma.sql`"Post" p`,
-    where: teamIds.length ? Prisma.sql`(p."teamId" IN (${Prisma.join(teamIds)}) OR ${sharedToSql(teamIds)})` : Prisma.sql`FALSE`,
+    where: pinned ? Prisma.sql`${visibleSql} AND ${pinnedAtSql} IS NOT NULL` : visibleSql,
     id: Prisma.sql`p.id`,
     fields,
     // Nội dung, tên tệp, tên nhóm được chia sẻ mình thấy (nhóm mình ở, nhóm công khai)
@@ -100,6 +108,6 @@ export function postListSource(teamIds: readonly string[], viewTeamId: string | 
         WHERE ps."postId" = p.id AND NOT tm.personal AND (tm.visibility = 'public' OR EXISTS (SELECT 1 FROM "Member" m WHERE m."teamId" = tm.id AND m."userId" = ${viewerId})))`,
     ],
     defaultSorting: [],
-    tieBreak: Prisma.sql`p.at DESC, p.id DESC`,
+    tieBreak: pinned ? Prisma.sql`${pinnedAtSql} DESC, p.id ASC` : Prisma.sql`p.at DESC, p.id DESC`,
   };
 }

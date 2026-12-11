@@ -128,6 +128,9 @@ export function usePostActions() {
         canUnshare: false,
         unread: false,
         readers: [],
+        pinnedTeam: false,
+        pinnedMine: false,
+        canPinTeam: false,
       },
       files: result.files,
     };

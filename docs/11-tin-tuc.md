@@ -29,6 +29,8 @@ Tin tức · Phân công · Lịch · Thành viên · Kho nguồn · Thiết l�
 | Viết tin, sửa / xóa tin của mình | `postNews` (Đăng tin) ở nhóm sở hữu. Tin **Cá nhân**: ai cũng đăng được |
 | Chia sẻ tin cho nhóm khác | `postNews` ở **từng nhóm được chia sẻ** |
 | Xóa tin của người khác | `manageNews` (Quản lí tin). Không sửa được tin của người khác |
+| Ghim tin vào nhóm, bỏ ghim | `manageNews` ở nhóm đang xem (nhóm sở hữu hoặc nhóm được chia sẻ) |
+| Ghim riêng | Ai xem được tin cũng ghim được, không cần quyền |
 
 - Không quyền thì **ẩn** nút Đăng tin, nút ✎ 🗑.
 - Mất quyền Đăng tin: tin cũ của mình vẫn còn, nhưng không sửa / xóa được nữa (người có Quản lí tin vẫn xóa được).
@@ -109,6 +111,28 @@ Bản mẫu chưa có; bản thật thêm.
 - **Người đã xem**: góc phải hàng cảm xúc ghi "<số> đã xem" (chưa ai xem thì không hiện); di chuột thấy tên ("Bạn" cho mình), theo lúc xem. Ai thấy tin cũng thấy. Không tính người đăng; chỉ có từ khi bản thật thêm Tin chưa đọc.
 - Số tin chưa đọc: cạnh chữ **Tin tức** trên hàng thẻ của trang nhóm (tin của nhóm, tin chia sẻ cho nhóm) và trên mục **Tin của tôi** ở menu (mọi nhóm, mỗi tin đếm một lần). Không có tin chưa đọc thì không hiện số. Số tự cập nhật mỗi phút và khi quay lại trang.
 
+## Ghim tin
+
+Bản mẫu chưa có; bản thật thêm. Tin ghim **không** đứng đầu bảng tin: bảng tin vẫn theo dòng thời gian, tin ghim xem trong ngăn **Tin đã ghim**.
+
+```
+Thẻ Tin tức:  [🔍 Tìm…] [Lọc] [+ Đăng tin]
+Góc phải dưới: (📌²) nút tròn
+                └─ ngăn trượt từ mép phải: [🔍 Tìm…] [Lọc], các tin ghim, ghim sau ở trên
+Đầu tin:      (H) Trần Thị Hạnh · 📌 Đã ghim          📌 ✎ 🗑
+                                                     └─ Ghim vào nhóm <tên nhóm> · Ghim riêng
+```
+
+| Phần | Luật |
+|---|---|
+| Nút 📌 ở đầu tin | Mở danh sách chọn. Thẻ Tin tức: **Ghim vào nhóm <tên nhóm>** (có Quản lí tin ở nhóm đang xem) và **Ghim riêng**. Tin của tôi: chỉ **Ghim riêng**. Đã ghim thì chữ đổi thành **Bỏ ghim khỏi nhóm** / **Bỏ ghim riêng** |
+| Ghim vào nhóm | Cả nhóm thấy ở ngăn Tin đã ghim của thẻ Tin tức nhóm đó. Tin chia sẻ cho nhiều nhóm: mỗi nhóm ghim riêng |
+| Ghim riêng | Chỉ mình thấy, ở ngăn Tin đã ghim của **Tin của tôi** |
+| Nhãn trên tin | Thẻ Tin tức: **📌 Đã ghim** khi tin đã ghim vào nhóm đó. Tin của tôi: khi mình đã ghim riêng |
+| Ngăn Tin đã ghim | Nút tròn **📌** nổi ở góc phải dưới (số tin ở góc nút; như nút Ghi chú nội bộ của Cổng: thanh dính đáy thì đứng lên trên, nút Lên đầu trang đứng bên trái); ngăn trượt từ mép phải (điện thoại: phủ gần hết màn), nút đóng. Trong ngăn: thanh tìm / Lọc riêng, giống bảng tin (mục Tìm, lọc), nhớ riêng với bảng tin. Tin hiện đủ như trên bảng tin (tệp, cảm xúc, nút); ghim sau ở trên; cuộn tới đâu tải tới đó. Chưa có: "Chưa có tin nào được ghim."; tìm / lọc không ra: như bảng tin |
+| Lưu | **Lưu ngay**, không chờ 10 giây (như cảm xúc) |
+| Hết ghim | Xóa tin; gỡ tin khỏi nhóm, sửa tin bỏ chia sẻ cho nhóm: bỏ ghim của nhóm đó. Tin mình không còn xem được (rời nhóm): ghim riêng không hiện |
+
 ## Tìm, lọc
 
 Thanh trên cùng dùng lại thanh công cụ của bảng ([09](09-quy-uoc-giao-dien.md)), **không có Sắp xếp** (luôn mới nhất ở trên).
@@ -148,7 +172,7 @@ Tin của các nhóm bạn đang ở và tin cá nhân.
 
 ## Thứ tự
 
-Mới nhất ở trên. **Cuộn tới đâu tải tới đó**, 10 tin một lần ([09](09-quy-uoc-giao-dien.md)). Chưa có ghim tin.
+Mới nhất ở trên. **Cuộn tới đâu tải tới đó**, 10 tin một lần ([09](09-quy-uoc-giao-dien.md)). Tin ghim không đổi thứ tự (mục Ghim tin).
 
 ## Dữ liệu (`db.posts`)
 

@@ -3,6 +3,7 @@
    Viết tin, sửa / xóa tin của mình: Đăng tin ở nhóm sở hữu; xóa tin của người khác: Quản lí tin; gỡ tin nhóm khác chia sẻ vào: Quản lí tin ở nhóm nhận.
    Tìm, lọc ở máy chủ, luôn mới nhất ở trên (không có Sắp xếp); giao diện cuộn tới đâu tải tới đó (docs 11, mục Thứ tự).
    Tin chưa đọc (docs 11): tin hiện trên màn hình thì đánh dấu đã đọc (lưu ngay); số tin chưa đọc theo nhóm, tổng.
+   Ghim tin (docs 11): ghim vào nhóm (Quản lí tin ở nhóm đang xem) hoặc ghim riêng (ai xem được tin); lưu ngay; ngăn Tin đã ghim của thẻ Tin tức, Tin của tôi.
    Đăng / sửa gửi multipart/form-data: trường 'post' là JSON, các trường 'files' là tệp đính kèm mới tải lên từ máy; tệp chọn trên Google Drive ở post.driveFiles
    (tài khoản Drive của chính mình, id tệp), máy chủ kiểm tệp bằng token của người gửi, thêm sau tệp tải lên. */
 import { z } from 'zod';
@@ -34,6 +35,12 @@ export const POST_ENDPOINTS = {
   read: '/posts/read',
   /** GET → PostUnreadResponse: số tin chưa đọc theo nhóm (thẻ Tin tức) và tổng (Tin của tôi) */
   unread: '/posts/unread',
+  /** GET ?<một trang> → PostPageResponse: ngăn Tin đã ghim của Tin của tôi: tin mình ghim riêng mà còn xem được, ghim sau ở trên; tìm, lọc như mine */
+  minePinned: '/posts/pinned',
+  /** GET ?<một trang> → PostPageResponse: ngăn Tin đã ghim của thẻ Tin tức: tin ghim vào nhóm, ghim sau ở trên; tìm, lọc như team; nhóm cá nhân: 404 */
+  teamPinned: '/teams/:teamId/posts/pinned',
+  /** PUT PostPinRequest → 204: ghim / bỏ ghim (lưu ngay): teamId = ghim vào nhóm đó (Quản lí tin ở nhóm, tin hiện ở nhóm), null = ghim riêng; không xem được: 404 */
+  pin: '/posts/:postId/pin',
 } as const;
 
 /**
@@ -56,6 +63,20 @@ export const postReactionPath = (postId: string) => POST_ENDPOINTS.reaction.repl
  * @returns       vd '/posts/p1'
  */
 export const postPath = (postId: string) => POST_ENDPOINTS.post.replace(':postId', encodeURIComponent(postId));
+
+/**
+ * Đường dẫn API ngăn Tin đã ghim của thẻ Tin tức một nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/posts/pinned'
+ */
+export const teamPinnedPostsPath = (teamId: string) => POST_ENDPOINTS.teamPinned.replace(':teamId', encodeURIComponent(teamId));
+
+/**
+ * Đường dẫn API ghim / bỏ ghim một tin.
+ * @param postId  id tin
+ * @returns       vd '/posts/p1/pin'
+ */
+export const postPinPath = (postId: string) => POST_ENDPOINTS.pin.replace(':postId', encodeURIComponent(postId));
 
 /**
  * Đường dẫn API gỡ tin khỏi một nhóm nhận.
@@ -122,8 +143,20 @@ export const PostSchema = PostReactionsSchema.extend({
   unread: z.boolean(),
   /** người đã xem (tin đã hiện trên màn hình), theo lúc xem; không có người đăng */
   readers: z.array(PersonSchema),
+  /** thẻ Tin tức: tin đã ghim vào nhóm đang xem; Tin của tôi: false */
+  pinnedTeam: z.boolean(),
+  /** mình đã ghim riêng */
+  pinnedMine: z.boolean(),
+  /** thẻ Tin tức: mình có Quản lí tin ở nhóm đang xem (Ghim vào nhóm, Bỏ ghim khỏi nhóm); Tin của tôi: false */
+  canPinTeam: z.boolean(),
 });
 export type Post = z.infer<typeof PostSchema>;
+
+/* ---------- Ghim tin ---------- */
+
+/** Body của PUT /posts/:postId/pin: ghim vào nhóm (teamId) hoặc ghim riêng (null); pinned: ghim hay bỏ ghim. */
+export const PostPinRequestSchema = z.object({ teamId: z.string().nullable(), pinned: z.boolean() });
+export type PostPinRequest = z.infer<typeof PostPinRequestSchema>;
 
 /** Trả về từ GET danh sách tin: một trang, kèm tổng số và lựa chọn lọc. */
 export const PostPageResponseSchema = ListPageMetaSchema.extend({ posts: z.array(PostSchema) });
@@ -285,6 +318,20 @@ export const POST_MESSAGES = {
   saved: 'Đã sửa tin.',
   deleted: 'Đã xóa tin.',
   unshared: 'Đã gỡ tin khỏi nhóm này.',
+  /** Ghim tin: chữ ở danh sách chọn của nút 📌 */
+  pinTeam: (teamName: string) => `Ghim vào nhóm ${teamName}`,
+  unpinTeam: 'Bỏ ghim khỏi nhóm',
+  pinMine: 'Ghim riêng',
+  unpinMine: 'Bỏ ghim riêng',
+  pinned: 'Đã ghim',
+  pinnedTitle: 'Tin đã ghim',
+  pinnedEmpty: 'Chưa có tin nào được ghim.',
+  pinnedTeamHint: 'Tin ghim vào nhóm, cả nhóm thấy.',
+  pinnedMineHint: 'Tin bạn ghim riêng, chỉ bạn thấy.',
+  /** Ghim tin vào nhóm mà tin không hiện ở nhóm đó */
+  notInTeam: 'Tin không hiện ở nhóm này.',
+  /** Ghim / bỏ ghim lỗi (lỗi mạng, máy chủ) */
+  pinFailed: 'Chưa lưu được ghim. Kiểm tra kết nối mạng rồi thử lại.',
   /** Sửa tin: tệp giữ lại không thuộc tin */
   fileNotInPost: 'Tệp không thuộc tin này.',
   /** Không có quyền đăng, sửa, xóa, gỡ (403) */

@@ -92,3 +92,5 @@
 .post .fileAudio{height:auto;padding:12px;background:var(--surface-2)}
 .post .toneAudio .fileAudio{background:color-mix(in srgb,var(--file-tone) 7%,var(--surface))}
 .fileAudio audio{width:100%}
+/* nhãn Đã ghim cạnh tên người đăng (docs 11, mục Ghim tin) */
+.pinnedTag{display:inline-flex;align-items:center;gap:3px;margin-left:8px;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);vertical-align:1px}

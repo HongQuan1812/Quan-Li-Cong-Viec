@@ -1,11 +1,11 @@
 /* Một tin ở bảng tin (postCard của bản mẫu, docs 11): người đăng, dòng nhóm (Tin của tôi: nhóm sở hữu; thẻ Tin tức: "Từ …" khi tin chia sẻ vào;
    kèm "chia sẻ cho …"), lúc đăng, "đã sửa"; nội dung (giữ xuống dòng, đường dẫn bấm được, dài quá 6 dòng thì Xem thêm); ảnh, tệp (nhiều tệp: số tệp, nút Xem tệp; tệp không phải ảnh mỗi tệp một hàng tên, tối đa 3 hàng rồi "+N tệp khác"); cảm xúc.
    Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm. Đang tìm thì tô vàng chữ khớp (đường dẫn không bấm được).
-   Nút ở đầu tin (theo quyền máy chủ trả): Sửa tin, Gỡ khỏi nhóm này (thẻ Tin tức của nhóm nhận), Xóa tin. Đang chờ 10 giây: tin mờ đi, nút đổi thành
+   Nút ở đầu tin (theo quyền máy chủ trả): Ghim tin (PostPinMenu), Sửa tin, Gỡ khỏi nhóm này (thẻ Tin tức của nhóm nhận), Xóa tin; tin đã ghim ở chỗ đang xem có nhãn Đã ghim. Đang chờ 10 giây: tin mờ đi, nút đổi thành
    "Đang chờ đăng" (tin mới: tệp vừa chọn hiện thành danh sách tên, chưa có cảm xúc) / "Đang chờ xóa" / "Đang chờ gỡ". */
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { formatDateTime, isPostImage, type Post, type SourceFile, type TaskTeam } from '@qlcv/shared';
+import { POST_MESSAGES, formatDateTime, isPostImage, type Post, type SourceFile, type TaskTeam } from '@qlcv/shared';
 import { Icon } from '../../app/pageIcons';
 import { teamPagePath } from '../../app/paths';
 import { Avatar } from '../../components/Avatar';
@@ -16,6 +16,7 @@ import { useAuth } from '../auth/useAuth';
 import { FileList, FileRow } from '../files/FileRow';
 import { newFileInfo, newFilePreview, type NewSourceFile } from '../sources/newSourceFile';
 import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostImages } from './PostAttachments';
+import { PinIcon, PostPinMenu, isPinnedHere } from './PostPin';
 import { PostReactions } from './PostReactions';
 import { markPostRead, useReadOnInnerScroll } from './useMarkReadOnView';
 import { usePostPending } from './usePostActions';
@@ -32,6 +33,8 @@ interface PostCardProps {
   post: Post;
   /** thẻ Tin tức của nhóm đang xem; Tin của tôi: null */
   viewTeamId: string | null;
+  /** thẻ Tin tức: tên nhóm đang xem (Ghim vào nhóm <tên>) */
+  viewTeamName?: string;
   /** id các nhóm mình đang ở: tên nhóm bấm được */
   myTeamIds: ReadonlySet<string>;
   /** chữ đang tìm */
@@ -52,7 +55,7 @@ interface PostCardProps {
  * @param props  xem PostCardProps
  * @returns      <article>
  */
-export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waitingFiles, onOpenNew, onEdit, onDelete, onUnshare }: PostCardProps) {
+export function PostCard({ post, viewTeamId, viewTeamName = '', myTeamIds, query, onOpenFile, waitingFiles, onOpenNew, onEdit, onDelete, onUnshare }: PostCardProps) {
   const pending = usePostPending(post.id, viewTeamId);
   const myId = useAuth().user.id;
   const images = post.files.filter(isPostImage);
@@ -82,6 +85,12 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waiti
         <div className={styles.who}>
           <strong>
             <Highlight text={author} query={query} />
+            {!waitingFiles && isPinnedHere(post, viewTeamId) && (
+              <span className={styles.pinnedTag}>
+                <PinIcon size={12} />
+                {POST_MESSAGES.pinned}
+              </span>
+            )}
           </strong>
           <span className={styles.meta}>
             <PostWhere post={post} viewTeamId={viewTeamId} myTeamIds={myTeamIds} query={query} />
@@ -103,6 +112,7 @@ export function PostCard({ post, viewTeamId, myTeamIds, query, onOpenFile, waiti
           <span className={styles.unshareLabel}>Đang chờ gỡ</span>
         ) : (
           <IconButtons>
+            <PostPinMenu post={post} viewTeamId={viewTeamId} viewTeamName={viewTeamName} />
             {post.canEdit && onEdit && (
               <IconButton label="Sửa tin" onClick={onEdit}>
                 <EditIcon size={16} />

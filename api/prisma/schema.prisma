@@ -63,6 +63,8 @@ model User {
   posts               Post[]
   postReactions       PostReaction[]
   postReads           PostRead[]
+  postTeamPins        PostTeamPin[]       @relation("PostTeamPinBy")
+  postUserPins        PostUserPin[]
   // Đoạn trích mình thêm
   taskCites           TaskCite[]
   // Cấu hình thông báo của mình (chưa đổi gì: không có dòng)
@@ -218,6 +220,8 @@ model Team {
   sharedPosts        PostShare[]
   // Tin chờ gửi không gắn việc, tin (Bạn không còn làm việc này): chỉ gửi khi người nhận còn ở nhóm
   notifications      Notification[]
+  // Tin ghim vào nhóm (ngăn Tin đã ghim)
+  pinnedPosts        PostTeamPin[]
 
   @@index([visibility])
 }
@@ -847,6 +851,8 @@ model Post {
   reactions     PostReaction[]
   reads         PostRead[]
   notifications Notification[]
+  teamPins      PostTeamPin[]
+  userPins      PostUserPin[]
 
   @@index([teamId])
   @@index([at])
@@ -895,6 +901,33 @@ model PostReaction {
 
 // Người đã đọc tin (tin đã hiện trên màn hình; docs 11, mục Tin chưa đọc): mỗi người một dòng, sửa tin không bỏ dòng
 model PostRead {
+  postId String
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([postId, userId])
+  @@index([userId])
+}
+
+// Ghim vào nhóm (docs 11, mục Ghim tin): tin hiện ở ngăn Tin đã ghim của thẻ Tin tức nhóm đó. Gỡ tin khỏi nhóm, bỏ chia sẻ, xóa nhóm thì bỏ dòng
+model PostTeamPin {
+  postId String
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  teamId String
+  team   Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Người ghim; tài khoản đã xóa: null
+  byId   String?
+  by     User?    @relation("PostTeamPinBy", fields: [byId], references: [id], onDelete: SetNull)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([postId, teamId])
+  @@index([teamId])
+}
+
+// Ghim riêng: tin hiện ở ngăn Tin đã ghim của Tin của tôi, chỉ người ghim thấy
+model PostUserPin {
   postId String
   post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
   userId String

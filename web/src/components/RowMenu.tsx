@@ -1,7 +1,7 @@
 /* Nút ⋯ cuối dòng bảng và menu các thao tác của dòng (theo rowMenu của bản mẫu, vd bảng Thành viên: Đổi vai trò, Chuyển chủ nhóm, Bỏ khỏi nhóm).
    Menu đặt cố định ngay dưới nút, canh mép phải theo nút (không bị khung bảng cắt). Bấm một mục, bấm ra ngoài, Esc, cuộn trang hoặc đổi cỡ cửa sổ thì đóng.
-   Mục bị chặn thì khóa, lí do ở title (docs 09). */
-import { useEffect, useRef, useState } from 'react';
+   Mục bị chặn thì khóa, lí do ở title (docs 09). Nút có thể mang biểu tượng khác ⋯ (vd nút ghim tin). */
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useCloseOnEscape } from '../lib/useCloseOnEscape';
 import styles from './RowMenu.module.css';
 
@@ -22,9 +22,11 @@ export interface RowMenuItem {
  * Nút ⋯ và menu của nó. Không có mục nào thì không vẽ gì.
  * @param label  tên nút cho trình đọc màn hình, vd "Thao tác với Lê Minh Anh"
  * @param items  các mục
+ * @param icon   biểu tượng của nút; mặc định ⋯
+ * @param title  chữ khi rê chuột lên nút; mặc định "Thao tác"
  * @returns      nút và (khi mở) menu
  */
-export function RowMenu({ label, items }: { label: string; items: readonly RowMenuItem[] }) {
+export function RowMenu({ label, items, icon, title = 'Thao tác' }: { label: string; items: readonly RowMenuItem[]; icon?: ReactNode; title?: string }) {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // Vị trí menu khi đang mở (top, right theo cửa sổ); null = đóng
@@ -72,14 +74,16 @@ export function RowMenu({ label, items }: { label: string; items: readonly RowMe
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        title="Thao tác"
+        title={title}
         onClick={toggle}
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.6" fill="currentColor" />
-          <circle cx="12" cy="12" r="1.6" fill="currentColor" />
-          <circle cx="19" cy="12" r="1.6" fill="currentColor" />
-        </svg>
+        {icon ?? (
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.6" fill="currentColor" />
+            <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+            <circle cx="19" cy="12" r="1.6" fill="currentColor" />
+          </svg>
+        )}
       </button>
       {position && (
         <div ref={menuRef} className={styles.menu} role="menu" style={{ top: position.top, right: position.right }}>

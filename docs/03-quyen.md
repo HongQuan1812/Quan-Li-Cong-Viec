@@ -46,7 +46,7 @@ Code: `PERMS` trong `js/domain/permissions.js`. Mô tả dưới đây hiện đ
 | Mã | Tên | Được làm |
 |---|---|---|
 | `postNews` | Đăng tin | Viết tin ở thẻ Tin tức, kèm ảnh, PDF, Word, Excel, ghi âm; tệp hiện ngay trên tin · Sửa, xóa tin của mình · Chia sẻ tin (của nhóm khác hoặc cá nhân) vào nhóm này · Đọc tin, thả cảm xúc không cần quyền: ai trong nhóm cũng làm được · Tin Cá nhân không cần quyền |
-| `manageNews` | Quản lí tin | Xóa tin của người khác (tin sai, tin cũ) · Gỡ tin nhóm khác / cá nhân chia sẻ vào nhóm này · Không sửa được tin của người khác |
+| `manageNews` | Quản lí tin | Xóa tin của người khác (tin sai, tin cũ) · Gỡ tin nhóm khác / cá nhân chia sẻ vào nhóm này · Ghim tin vào nhóm, bỏ ghim · Không sửa được tin của người khác |
 
 Nhóm mới: vai trò Thành viên có sẵn Đăng tin. Dữ liệu cũ: mọi vai trò được thêm Đăng tin, vai trò có Quản lí nhóm được thêm Quản lí tin (một lần).
 

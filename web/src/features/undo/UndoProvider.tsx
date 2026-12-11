@@ -4,6 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { UNDO_WINDOW_MS, createUndoScheduler, type PendingTask, type UndoScheduler, type UndoableTask } from '../../lib/undoScheduler';
 import { useToast } from '../../components/Toast';
+import { AVOID_FLOATING_BUTTON_ATTRIBUTE } from '../../lib/useFloatingButtonBottom';
 import styles from './UndoProvider.module.css';
 
 /** Câu báo khi mục đó đang chờ một thao tác khác. */
@@ -67,11 +68,12 @@ export function UndoProvider({ children }: { children: ReactNode }) {
     [scheduler, toast, pending, undoTask],
   );
 
+  // Điện thoại: hàng chờ dài tới mép phải, nút tròn nổi ở góc phải dưới đứng lên trên hàng chờ
   return (
     <UndoContext value={value}>
       {children}
       {pending.length > 0 && (
-        <div className={styles.stack}>
+        <div className={styles.stack} {...{ [AVOID_FLOATING_BUTTON_ATTRIBUTE]: true }}>
           {pending.map((task) => (
             <PendingRow
               key={task.id}

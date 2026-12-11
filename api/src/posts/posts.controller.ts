@@ -1,5 +1,6 @@
 /* Nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi (tìm, lọc ở máy chủ, mới nhất ở trên), thả cảm xúc (lưu ngay),
-   đăng / sửa tin (multipart: trường 'post' là JSON, các trường 'files' là tệp mới), xóa tin, gỡ tin khỏi nhóm nhận; tin chưa đọc (đánh dấu đã đọc, đếm). */
+   đăng / sửa tin (multipart: trường 'post' là JSON, các trường 'files' là tệp mới), xóa tin, gỡ tin khỏi nhóm nhận; tin chưa đọc (đánh dấu đã đọc, đếm);
+   ghim tin (ghim vào nhóm, ghim riêng; lưu ngay), ngăn Tin đã ghim. */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -12,6 +13,7 @@ import {
   POST_LIST_QUERY_FIELDS,
   POST_MESSAGES,
   PostPageResponseSchema,
+  PostPinRequestSchema,
   PostSchema,
   SOURCE_FILE_MAX_MB,
   PostReactionRequestSchema,
@@ -19,6 +21,7 @@ import {
   PostReadRequestSchema,
   PostUnreadResponseSchema,
   type Post as PostView,
+  type PostPinRequest,
   type PostPageResponse,
   type PostReactionRequest,
   type PostReactions,
@@ -68,6 +71,43 @@ export class PostsController {
   @ApiOkResponse({ schema: openApiSchemaOf(PostPageResponseSchema) })
   listTeam(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<PostPageResponse> {
     return this.postsService.listTeam(team.id, user.id, readListQuery(queryParams, TEAM_POST_FIELDS));
+  }
+
+  /**
+   * Ngăn Tin đã ghim của Tin của tôi: tin mình ghim riêng; tìm, lọc như Tin của tôi.
+   * @returns  một trang tin, ghim sau ở trên
+   */
+  @Get(POST_ENDPOINTS.minePinned)
+  @ApiOkResponse({ schema: openApiSchemaOf(PostPageResponseSchema) })
+  listMinePinned(@CurrentUser() user: User, @Query() queryParams: Record<string, string | undefined>): Promise<PostPageResponse> {
+    return this.postsService.listMinePinned(user.id, readListQuery(queryParams, POST_LIST_QUERY_FIELDS));
+  }
+
+  /**
+   * Ngăn Tin đã ghim của thẻ Tin tức: tin ghim vào nhóm (mọi thành viên, không cần quyền); tìm, lọc như thẻ Tin tức.
+   * @returns  một trang tin, ghim sau ở trên
+   * @throws   404 không ở nhóm, nhóm cá nhân
+   */
+  @Get(POST_ENDPOINTS.teamPinned)
+  @RequireTeam()
+  @ApiOkResponse({ schema: openApiSchemaOf(PostPageResponseSchema) })
+  listTeamPinned(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Query() queryParams: Record<string, string | undefined>): Promise<PostPageResponse> {
+    return this.postsService.listTeamPinned(team.id, user.id, readListQuery(queryParams, TEAM_POST_FIELDS));
+  }
+
+  /**
+   * Ghim / bỏ ghim: vào nhóm hoặc riêng.
+   * @throws  404 không xem được tin, tin không hiện ở nhóm · 403 không có Quản lí tin ở nhóm · 422 body sai
+   */
+  @Put(POST_ENDPOINTS.pin)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async pin(
+    @CurrentUser() user: User,
+    @Param('postId') postId: string,
+    @Body(new ZodValidationPipe(PostPinRequestSchema, POST_MESSAGES[422])) pinInput: PostPinRequest,
+  ): Promise<void> {
+    await this.postsService.pin(postId, pinInput, user.id);
   }
 
   /**

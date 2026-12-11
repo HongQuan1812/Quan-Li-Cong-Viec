@@ -11,6 +11,7 @@ import styles from './Sheet.module.css';
  * @param onClose   gọi khi người dùng muốn đóng
  * @param title     tiêu đề trên đầu khung
  * @param children  nội dung khung
+ * @param wide      khung rộng (vd ngăn Tin đã ghim: tin có tệp xem ngay); mặc định hẹp
  * @returns         khung (luôn có trong trang để chạy hiệu ứng trượt; lúc đóng thì ẩn và không bấm được)
  */
 export function Sheet({
@@ -18,11 +19,13 @@ export function Sheet({
   onClose,
   title,
   children,
+  wide = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: ReactNode;
+  wide?: boolean;
 }) {
   const titleId = useId();
   const panelRef = useRef<HTMLElement>(null);
@@ -46,7 +49,7 @@ export function Sheet({
       {open && <div className={styles.backdrop} onClick={onClose} />}
       <aside
         ref={panelRef}
-        className={`${styles.sheet} ${open ? styles.open : ''}`}
+        className={`${styles.sheet} ${open ? styles.open : ''} ${wide ? styles.wide : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

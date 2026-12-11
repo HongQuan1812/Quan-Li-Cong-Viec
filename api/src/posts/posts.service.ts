@@ -1,7 +1,8 @@
 /* Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi, cảm xúc, đăng / sửa / xóa tin, gỡ tin khỏi nhóm nhận.
    Xem được tin khi ở nhóm sở hữu (tin Cá nhân: chính người đăng) hoặc một nhóm được chia sẻ; không cần quyền. Không xem được thì như không có (404).
    Sửa / xóa theo quyền ở nhóm sở hữu (Đăng tin, Quản lí tin); gỡ tin chia sẻ vào theo Quản lí tin ở nhóm nhận.
-   Đăng tin thì báo Tin mới trong nhóm cho người thấy tin (PostNotices, docs 12). Tin chưa đọc: nhãn Mới, đánh dấu đã đọc, đếm (post-unread.ts). */
+   Đăng tin thì báo Tin mới trong nhóm cho người thấy tin (PostNotices, docs 12). Tin chưa đọc: nhãn Mới, đánh dấu đã đọc, đếm (post-unread.ts).
+   Ghim tin: ghim vào nhóm (Quản lí tin ở nhóm, tin hiện ở nhóm), ghim riêng (ai xem được tin); ngăn Tin đã ghim chỉ gồm tin còn xem được. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
@@ -17,6 +18,7 @@ import {
   type ListQuery,
   type Post,
   type PostPageResponse,
+  type PostPinRequest,
   type PostReactionKind,
   type PostReactions,
   type PostUnreadResponse,
@@ -42,7 +44,7 @@ const PERSON_SELECT = { select: { id: true, name: true } } as const;
 /** Cảm xúc đọc kèm tin, theo lúc thả. */
 const REACTIONS_INCLUDE = { orderBy: [{ at: 'asc' }, { userId: 'asc' }], include: { user: PERSON_SELECT } } satisfies Prisma.Post$reactionsArgs;
 
-/** Các bảng đọc kèm tin: nhóm sở hữu, nhóm được chia sẻ, người đăng, tệp (theo thứ tự), cảm xúc, người đã xem (theo lúc xem). */
+/** Các bảng đọc kèm tin: nhóm sở hữu, nhóm được chia sẻ, người đăng, tệp (theo thứ tự), cảm xúc, người đã xem (theo lúc xem), ghim vào nhóm, ghim riêng. */
 const POST_INCLUDE = {
   team: { select: TEAM_SELECT },
   shares: { select: { team: { select: TEAM_SELECT } } },
@@ -50,6 +52,8 @@ const POST_INCLUDE = {
   files: { orderBy: { position: 'asc' }, include: { file: true } },
   reactions: REACTIONS_INCLUDE,
   reads: { orderBy: [{ at: 'asc' }, { userId: 'asc' }], include: { user: PERSON_SELECT } },
+  teamPins: { select: { teamId: true } },
+  userPins: { select: { userId: true } },
 } satisfies Prisma.PostInclude;
 
 type PostRow = Prisma.PostGetPayload<{ include: typeof POST_INCLUDE }>;
@@ -168,6 +172,9 @@ export class PostsService {
       canUnshare: row.teamId !== viewTeamId && row.shares.some((share) => share.team.id === viewTeamId) && !!viewAccess && canManageNews(viewAccess),
       unread,
       readers: row.reads.filter((read) => read.userId !== row.byId).map((read) => read.user),
+      pinnedTeam: viewTeamId !== null && row.teamPins.some((pin) => pin.teamId === viewTeamId),
+      pinnedMine: row.userPins.some((pin) => pin.userId === viewer.userId),
+      canPinTeam: !!viewAccess && canManageNews(viewAccess),
     };
   }
 
@@ -177,14 +184,66 @@ export class PostsService {
    * @param viewTeamId  thẻ Tin tức của nhóm đang xem; Tin của tôi: null
    * @param listQuery   trang, tìm, lọc
    * @param viewer      người xem
+   * @param pinned      ngăn Tin đã ghim: chỉ tin đã ghim (vào nhóm đang xem, hoặc ghim riêng ở Tin của tôi), ghim sau ở trên
    * @returns           theo PostPageResponseSchema
    */
-  private async page(teamIds: string[], viewTeamId: string | null, listQuery: ListQuery, viewer: Viewer): Promise<PostPageResponse> {
+  private async page(teamIds: string[], viewTeamId: string | null, listQuery: ListQuery, viewer: Viewer, pinned = false): Promise<PostPageResponse> {
     await this.filesService.checkMissing(await this.prisma.fileObject.findMany({ where: { postFile: { post: postsOfTeams(teamIds) } } }));
-    const { ids, ...pageMeta } = await findListPage<string>(this.prisma, postListSource(teamIds, viewTeamId, viewer.userId), listQuery);
+    const { ids, ...pageMeta } = await findListPage<string>(this.prisma, postListSource(teamIds, viewTeamId, viewer.userId, pinned), listQuery);
     const rows = await this.prisma.post.findMany({ where: { id: { in: ids } }, include: POST_INCLUDE });
     const unreadIds = await unreadPostIds(this.prisma, ids, teamIds, viewer.userId);
     return { posts: sortByIds(ids, rows, (row) => row.id).map((row) => this.toPost(row, viewer, viewTeamId, unreadIds.has(row.id))), ...pageMeta };
+  }
+
+  /**
+   * Ngăn Tin đã ghim của thẻ Tin tức (là thành viên, không phải nhóm cá nhân: TeamAccessGuard đã kiểm): tin ghim vào nhóm còn hiện ở nhóm, ghim sau ở trên.
+   * @param teamId     nhóm
+   * @param userId     người xem
+   * @param listQuery  trang, tìm, lọc
+   * @returns          một trang tin
+   */
+  async listTeamPinned(teamId: string, userId: string, listQuery: ListQuery): Promise<PostPageResponse> {
+    return this.page([teamId], teamId, listQuery, await this.viewerOf(userId), true);
+  }
+
+  /**
+   * Ngăn Tin đã ghim của Tin của tôi: tin mình ghim riêng mà còn xem được, ghim sau ở trên.
+   * @param userId     người xem
+   * @param listQuery  trang, tìm, lọc
+   * @returns          một trang tin
+   */
+  async listMinePinned(userId: string, listQuery: ListQuery): Promise<PostPageResponse> {
+    const viewer = await this.viewerOf(userId);
+    return this.page([...viewer.accessByTeam.keys()], null, listQuery, viewer, true);
+  }
+
+  /**
+   * Ghim / bỏ ghim (lưu ngay): ghim vào nhóm (tin hiện ở nhóm đó, mình có Quản lí tin ở nhóm) hoặc ghim riêng (xem được tin là được).
+   * @param postId    id tin
+   * @param pinInput  nhóm (null: ghim riêng), ghim hay bỏ ghim
+   * @param userId    người ghim
+   * @throws          ApiException 404 không xem được tin, tin không hiện ở nhóm · 403 không có Quản lí tin ở nhóm
+   */
+  async pin(postId: string, pinInput: PostPinRequest, userId: string): Promise<void> {
+    const viewer = await this.viewerOf(userId);
+    const row = await this.findVisible(postId, viewer);
+    const at = new Date();
+
+    // Ghim riêng
+    const teamId = pinInput.teamId;
+    if (teamId === null) {
+      if (pinInput.pinned) await this.prisma.postUserPin.upsert({ where: { postId_userId: { postId, userId } }, create: { postId, userId, at }, update: {} });
+      else await this.prisma.postUserPin.deleteMany({ where: { postId, userId } });
+      return;
+    }
+
+    // Ghim vào nhóm: tin phải hiện ở nhóm (nhóm sở hữu hoặc được chia sẻ), nhóm có thẻ Tin tức, mình có Quản lí tin
+    const access = viewer.accessByTeam.get(teamId);
+    const inTeam = row.teamId === teamId || row.shares.some((share) => share.team.id === teamId);
+    if (!access || !hasNews(access) || !inTeam) throw new ApiException(404, POST_MESSAGES.notInTeam);
+    if (!canManageNews(access)) throw new ApiException(403, POST_MESSAGES[403]);
+    if (pinInput.pinned) await this.prisma.postTeamPin.upsert({ where: { postId_teamId: { postId, teamId } }, create: { postId, teamId, byId: userId, at }, update: {} });
+    else await this.prisma.postTeamPin.deleteMany({ where: { postId, teamId } });
   }
 
   /**
@@ -344,9 +403,10 @@ export class PostsService {
     await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
       await transaction.post.update({ where: { id: postId }, data: { text: postInput.text.trim(), editedAt: new Date() } });
 
-      // Chia sẻ: ghi lại cả danh sách
+      // Chia sẻ: ghi lại cả danh sách; nhóm thôi được chia sẻ thì bỏ ghim của nhóm đó
       await transaction.postShare.deleteMany({ where: { postId } });
       await transaction.postShare.createMany({ data: sharedTeamIds.map((teamId) => ({ postId, teamId })) });
+      await transaction.postTeamPin.deleteMany({ where: { postId, teamId: { notIn: [row.teamId, ...sharedTeamIds] } } });
 
       // Tệp: xóa tệp bỏ khỏi danh sách, xếp lại tệp giữ lại, thêm tệp mới vào cuối
       await transaction.fileObject.deleteMany({ where: { id: { in: removedFiles.map((file) => file.id) } } });
@@ -372,7 +432,7 @@ export class PostsService {
   }
 
   /**
-   * Gỡ khỏi nhóm này: bỏ nhóm nhận khỏi danh sách chia sẻ; tin vẫn còn ở nhóm sở hữu và các nhóm khác.
+   * Gỡ khỏi nhóm này: bỏ nhóm nhận khỏi danh sách chia sẻ và ghim của nhóm đó; tin vẫn còn ở nhóm sở hữu và các nhóm khác.
    * @param postId  id tin
    * @param teamId  nhóm nhận
    * @param userId  người gỡ
@@ -384,6 +444,9 @@ export class PostsService {
     const access = viewer.accessByTeam.get(teamId);
     if (!access || !row.shares.some((share) => share.team.id === teamId)) throw new ApiException(404, POST_MESSAGES[404]);
     if (!this.toPost(row, viewer, teamId).canUnshare) throw new ApiException(403, POST_MESSAGES[403]);
-    await this.prisma.postShare.delete({ where: { postId_teamId: { postId, teamId } } });
+    await this.prisma.$transaction([
+      this.prisma.postShare.delete({ where: { postId_teamId: { postId, teamId } } }),
+      this.prisma.postTeamPin.deleteMany({ where: { postId, teamId } }),
+    ]);
   }
 }

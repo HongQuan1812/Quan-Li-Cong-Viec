@@ -1,19 +1,22 @@
 /* Hook gọi API Tin tức (docs 11): bảng tin của thẻ Tin tức, Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay, đổi luôn trên mọi bảng tin đang lưu tạm),
    đăng / sửa tin (multipart: tệp tải lên ở 'files', tệp chọn trên Drive ở post.driveFiles), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin);
-   tin chưa đọc: số theo nhóm / tổng, đánh dấu đã đọc (docs 11, mục Tin chưa đọc). */
+   tin chưa đọc: số theo nhóm / tổng, đánh dấu đã đọc (docs 11, mục Tin chưa đọc); ghim tin (lưu ngay), ngăn Tin đã ghim (docs 11, mục Ghim tin). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   POST_FORM_PARTS,
   postPath,
+  postPinPath,
   postReactionPath,
   postSharePath,
+  teamPinnedPostsPath,
   teamPostsPath,
   type CreatePostRequest,
   type EditPostRequest,
   type Person,
   type Post,
   type PostPageResponse,
+  type PostPinRequest,
   type PostReactionKind,
   type PostReactions,
   type PostUnreadResponse,
@@ -157,3 +160,17 @@ export const useDeletePost = () => usePostMutation((postId: string) => apiFetch<
 /** Gỡ tin khỏi nhóm nhận: mutateAsync({ postId, teamId }). */
 export const useUnsharePost = () =>
   usePostMutation(({ postId, teamId }: { postId: string; teamId: string }) => apiFetch<void>(postSharePath(postId, teamId), { method: 'DELETE' }));
+
+/**
+ * Ngăn Tin đã ghim: thẻ Tin tức của nhóm (tin ghim vào nhóm) hoặc Tin của tôi (tin mình ghim riêng); ghim sau ở trên, tìm, lọc như bảng tin.
+ * @param viewTeamId  nhóm đang xem; Tin của tôi: null
+ * @returns           nguồn cho useScrollList
+ */
+export const pinnedPostsSource = (viewTeamId: string | null) =>
+  postListSource(viewTeamId ? teamPinnedPostsPath(viewTeamId) : ENDPOINTS.posts.minePinned, [...POSTS_KEY, 'pinned', viewTeamId ?? 'mine']);
+
+/** Ghim / bỏ ghim (lưu ngay): mutate({ postId, pinInput }); xong thì tải lại bảng tin, ngăn Tin đã ghim. */
+export const usePinPost = () =>
+  usePostMutation(({ postId, pinInput }: { postId: string; pinInput: PostPinRequest }) =>
+    apiFetch<void>(postPinPath(postId), { method: 'PUT', body: JSON.stringify(pinInput) }),
+  );
