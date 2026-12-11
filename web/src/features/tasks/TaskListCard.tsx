@@ -1,6 +1,6 @@
 /* Khung Danh sách công việc (taskListCard, renderTodoGroups của bản mẫu): thẻ Phân công, Việc của tôi.
    Thanh công cụ: ô tìm, Sắp xếp, Lọc (cách xem do trang giữ: useTaskListView; ô thống kê bấm để lọc cũng đổi bộ lọc này).
-   Hai phần: Trạng thái việc, Riêng bạn; mỗi nhóm một hàng tên bấm để mở / đóng. Mở trang thì mọi nhóm đều đóng; nhóm đã mở / đóng được nhớ tới khi tải lại trang.
+   Hai phần: Trạng thái việc, Riêng bạn; mỗi nhóm một hàng tên bấm để mở / đóng. Mở trang thì mọi nhóm đều đóng; nhóm đã mở / đóng được nhớ tới khi tải lại trang; thêm việc, Chốt người xong thì nhóm chứa việc tự mở.
    Phân trang ở máy chủ (docs 09): tên nhóm ghi số việc máy chủ đếm theo tìm, lọc; mở nhóm thì tải từng trang, cuộn gần hết thì tải tiếp (useScrollList).
    Nút Danh sách / Lịch ở đầu khung đổi cách xem (docs 05, mục Lịch): Lịch dùng cùng ô tìm, bộ lọc (TaskCalendar). */
 import { useMemo, useRef, useState, type ReactNode } from 'react';
@@ -19,6 +19,7 @@ import { useAuth } from '../auth/useAuth';
 import { useWheelPassThrough } from '../../lib/useWheelPassThrough';
 import type { BackTarget } from './taskBack';
 import { TaskCalendar, type CalendarAddTime } from './TaskCalendar';
+import { openTaskGroups } from './openTaskGroups';
 import { TaskRow } from './TaskRow';
 import { TASK_LIST_MODES, type TaskListView } from './useTaskListView';
 import styles from './TaskList.module.css';
@@ -35,9 +36,6 @@ const GROUP_COLOR: Record<TaskListGroup, string> = {
   read: 'color-mix(in srgb,var(--s-reg-fg) 32%,var(--surface))',
   mine: 'var(--s-bsg-fg)',
 };
-
-/** Các nhóm đang mở (dùng chung mọi danh sách, nhớ tới khi tải lại trang). */
-const openGroups = new Set<TaskListGroup>();
 
 /** Không có lựa chọn lọc nào (chưa tải số việc). */
 const NO_FILTER_OPTIONS = {};
@@ -166,7 +164,7 @@ interface TaskGroupProps {
  * @returns      <details>
  */
 function TaskGroup({ group, count, scope, filters, search, sorting, userId, now, showTeam, workGroupView, backTo, rowExtra }: TaskGroupProps) {
-  const [open, setOpen] = useState(() => openGroups.has(group));
+  const open = openTaskGroups.useHas(group);
   // Giữ nguồn theo danh sách (scope dựng lại mỗi lần vẽ, scopeKey đại diện cho nó)
   const scopeKey = scopeKeyOf(scope);
   const source = useMemo(() => taskListSource(scope, group), [scopeKey, group]);
@@ -183,9 +181,9 @@ function TaskGroup({ group, count, scope, filters, search, sorting, userId, now,
    * @param isOpen  nhóm đang mở sau khi bấm
    */
   function toggle(isOpen: boolean) {
-    if (isOpen) openGroups.add(group);
-    else openGroups.delete(group);
-    setOpen(isOpen);
+    if (isOpen === open) return;
+    if (isOpen) openTaskGroups.add([group]);
+    else openTaskGroups.remove([group]);
   }
 
   return (

@@ -1,6 +1,6 @@
 /* Hộp Chốt người cho các việc (openArrange của bản mẫu; docs 05, mục Chốt người): các việc đang mở đăng kí của nhóm đã hết hạn đăng kí, ca sớm nhất trước.
    Khác bản mẫu: mỗi việc có ô tích chốt việc này hay để lại. Trong việc: tích sẵn người đề xuất (nhãn Đề xuất, lí do), tích lại được, tối đa đủ số người cần.
-   Về đề xuất đưa mọi ô về như lúc mở. Duyệt và giao N việc: đóng hộp, chờ 10 giây hoàn tác rồi gửi; xong thì các dòng việc chớp sáng. */
+   Về đề xuất đưa mọi ô về như lúc mở. Duyệt và giao N việc: đóng hộp, chờ 10 giây hoàn tác rồi gửi; xong thì mở nhóm chứa các việc, các dòng việc chớp sáng. */
 import { useId, useState } from "react";
 import {
   TASK_MESSAGES,
@@ -12,8 +12,10 @@ import { useArrangeTasks } from "../../api/tasks";
 import { Button } from "../../components/Button";
 import { Modal } from "../../components/Modal";
 import { useToast } from "../../components/Toast";
-import { flash } from "../../lib/flash";
 import { useUndoable } from "../undo/UndoProvider";
+import { flash } from "../../lib/flash";
+import { useAuth } from "../auth/useAuth";
+import { revealTasks } from "./openTaskGroups";
 import { taskKey } from "./taskKey";
 import formStyles from "./TaskFormDialog.module.css";
 import styles from "./ArrangeDialog.module.css";
@@ -84,6 +86,7 @@ function ArrangeForm({
   const arrangeTasks = useArrangeTasks();
   const undoable = useUndoable();
   const toast = useToast();
+  const { user } = useAuth();
 
   // Việc sẵn sàng giao: được tích và có người được tích
   const ready = items.filter(
@@ -117,6 +120,8 @@ function ArrangeForm({
         userIds: choice.people[item.task.id]!,
       })),
     };
+    // Sau khi giao: hết đăng kí, chưa ai báo xong (nhóm Cần thực hiện hoặc Quá hạn)
+    const assigned = ready.map((item) => ({ ...item.task, status: "assigned" as const, regive: null, doers: [] }));
     const keys = ready.map((item) => taskKey(item.task.id));
     const doneMessage = TASK_MESSAGES.arranged(ready.length);
     undoable.run({
@@ -126,7 +131,7 @@ function ArrangeForm({
         try {
           await arrangeTasks.mutateAsync({ teamId, arrangement });
           toast(doneMessage, "success");
-          flash(keys);
+          revealTasks(assigned, user.id);
         } catch (error) {
           toast(
             error instanceof Error ? error.message : TASK_MESSAGES[422],

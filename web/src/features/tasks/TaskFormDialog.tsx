@@ -33,7 +33,7 @@ import { dateTimeValueOf } from '../../components/DateTimeInput';
 import { FieldGroup } from '../../components/FieldGroup';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
-import { flash } from '../../lib/flash';
+import { revealTasks } from './openTaskGroups';
 import { useAuth } from '../auth/useAuth';
 import { useCreateGroupFromForm } from '../source-groups/useSourceGroupActions';
 import { OwnerTeamField } from '../teams/OwnerTeamField';
@@ -41,7 +41,6 @@ import { TaskPeopleFields, TaskTimeField, type TaskPlanChange } from './TaskPlan
 import { TaskSourceField } from './TaskSourceField';
 import { NEW_GROUP_ID, NEW_SOURCE_ID, saveTaskSources, taskCiteInputsOf, taskSourceDraftAfterSave, taskSourceDraftOf, type TaskSourceDraft } from './taskSourceDraft';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
-import { taskKey } from './taskKey';
 import { TaskTextFields } from './TaskTextFields';
 import { TaskWorkGroupField } from './TaskWorkGroupField';
 import styles from './TaskFormDialog.module.css';
@@ -212,7 +211,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
           toast(error instanceof Error ? error.message : CITE_MESSAGES[422], 'error'),
         );
       }
-      flash(tasks.map((task) => taskKey(task.id)));
+      revealTasks(tasks, user.id);
       target.onCreated?.();
       onClose();
     } catch (error) {
