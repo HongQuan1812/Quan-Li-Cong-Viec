@@ -17,6 +17,7 @@ import {
 import { sqlCase, type ListSource, type ListSourceField } from '../common/list-page';
 import { richTextSql, userNameSql, vietnamTimeSql } from '../common/sql-text';
 import { Prisma } from '../generated/prisma/client';
+import { tagListField } from '../tags/tag-field';
 import { personalTeamId } from '../teams/personal-team';
 
 /** Đuôi tệp gốc f của nguồn, in hoa (fileExtLabel của shared, trừ tệp không đuôi: NULL). */
@@ -82,7 +83,7 @@ export const teamOptionsSql = (teamIds: readonly string[]) =>
 /**
  * Nguồn danh sách nguồn.
  * @param teamIds     các nhóm của danh sách (Kho nguồn: một nhóm)
- * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc · Nguồn của tôi (null): thêm cột Nhóm
+ * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc, cột Tag là tag của nhóm đó · Nguồn của tôi (null): thêm cột Nhóm, cột Tag là tag của tôi
  * @param viewerId      người xem (tên nhóm cá nhân)
  * @param visibleTasks  việc t mình xem được (visibleTasksSql): cột Trích việc
  * @returns             nguồn của danh sách
@@ -122,6 +123,7 @@ export function sourceListSource(teamIds: readonly string[], viewTeamId: string 
     { key: 'createdAt', type: 'datetime', value: vietnamTimeSql(Prisma.sql`s."createdAt"`) },
     // Tổ hợp chứa nguồn: chỉ để tìm, lọc
     { key: 'group', type: 'text', value: groupTitlesSql(teamIds) },
+    tagListField({ table: 'SourceTag', itemColumn: 'sourceId', itemId: Prisma.sql`s.id` }, 'source', Prisma.sql`${viewTeamId ?? personalTeamId(viewerId)}`),
   ];
   if (viewTeamId === null) {
     // Nhóm: ghi nhóm sở hữu; lọc theo một nhóm khớp cả nhóm sở hữu lẫn nhóm được chia sẻ, lựa chọn là các nhóm của danh sách

@@ -1,9 +1,10 @@
 /* Nhóm API Tag (docs 04, mục Tag công việc): tag của nhóm (mọi thành viên xem; tạo, đổi tên, xóa theo quyền của loại) ·
    tag của tôi (danh sách của nhóm cá nhân, luôn sửa được). Đặt tag của tôi cho một việc: PUT /tasks/:taskId/my-tags. */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   ALL_TEAM_PERMISSIONS,
+  SOURCE_TAG_ITEMS,
   SetMyTagsRequestSchema,
   TAG_ENDPOINTS,
   TAG_KINDS,
@@ -14,6 +15,7 @@ import {
   TagSchema,
   TaskDetailSchema,
   type SetMyTagsRequest,
+  type SourceTagItems,
   type Tag,
   type TagKind,
   type TagListResponse,
@@ -51,6 +53,18 @@ function parseTagKind(text: string): TagKind {
   return text as TagKind;
 }
 
+/**
+ * Đọc ?items= của danh sách tag loại source (đếm nguồn hay tổ hợp).
+ * @param text  giá trị gửi lên; không gửi: nguồn
+ * @returns     loại mục đếm
+ * @throws      ApiException 422 giá trị lạ
+ */
+function parseTagItems(text: string | undefined): SourceTagItems {
+  if (text === undefined) return 'sources';
+  if (!(SOURCE_TAG_ITEMS as readonly string[]).includes(text)) throw new ApiException(422, TAG_MESSAGES[422]);
+  return text as SourceTagItems;
+}
+
 @ApiTags('tags')
 @Controller()
 @RequireLogin()
@@ -62,8 +76,8 @@ export class TagsController {
   @Get(TAG_ENDPOINTS.teamTags)
   @RequireTeam()
   @ApiOkResponse({ schema: openApiSchemaOf(TagListResponseSchema) })
-  listTeam(@CurrentTeam() { team, access }: TeamContext, @Param('kind') kind: string, @CurrentUser() user: User): Promise<TagListResponse> {
-    return this.tagsService.listTeam(team.id, parseTagKind(kind), access, user.id);
+  listTeam(@CurrentTeam() { team, access }: TeamContext, @Param('kind') kind: string, @Query('items') items: string | undefined, @CurrentUser() user: User): Promise<TagListResponse> {
+    return this.tagsService.listTeam(team.id, parseTagKind(kind), access, user.id, parseTagItems(items));
   }
 
   /** @throws  404 không ở nhóm · 403 không có quyền sửa tag của loại này · 422 tên sai */
@@ -94,8 +108,8 @@ export class TagsController {
   /** @throws  404 loại không có */
   @Get(TAG_ENDPOINTS.myTags)
   @ApiOkResponse({ schema: openApiSchemaOf(TagListResponseSchema) })
-  listMine(@CurrentUser() user: User, @Param('kind') kind: string): Promise<TagListResponse> {
-    return this.tagsService.listMine(parseTagKind(kind), user.id);
+  listMine(@CurrentUser() user: User, @Param('kind') kind: string, @Query('items') items: string | undefined): Promise<TagListResponse> {
+    return this.tagsService.listMine(parseTagKind(kind), user.id, parseTagItems(items));
   }
 
   /** @throws  422 tên sai */

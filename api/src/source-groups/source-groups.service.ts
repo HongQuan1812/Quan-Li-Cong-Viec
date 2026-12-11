@@ -8,6 +8,7 @@ import { Injectable } from '@nestjs/common';
 import {
   SOURCE_GROUP_MESSAGES,
   SOURCE_MESSAGES,
+  TAG_MESSAGES,
   canEditSources,
   canShareSources,
   canSources,
@@ -16,6 +17,7 @@ import {
   type CreateSourceGroupRequest,
   type EditSourceGroupRequest,
   type ListQuery,
+  type SetItemTagsRequest,
   type ShareSourceRequest,
   type SourceGroupDetail,
   type SourceGroupEvent,
@@ -25,7 +27,7 @@ import {
   type SourceSummary,
 } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
-import { findListPage, sortByIds } from '../common/list-page';
+import { countListByField, findListPage, sortByIds } from '../common/list-page';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
@@ -35,6 +37,8 @@ import { groupsOfTeams, sourceViewFrom, sourcesOfTeams, type SourceView, type Vi
 import { deleteGroups } from '../sources/source-removal';
 import { TEAM_SELECT, taskTeamIdOf, teamOf, visibleSharedTeams } from '../sources/source-teams';
 import { SourcesService } from '../sources/sources.service';
+import { ITEM_TAGS_SELECT, itemTagsOf, removedTagIds, tagLayerOf } from '../tags/item-tags';
+import { resolveTagInputs } from '../tags/tag-lists';
 import { visibleTasksSql } from '../tasks/task-list-source';
 import { removeStrayCites } from '../tasks/task-sources';
 import { personalTeamId } from '../teams/personal-team';
@@ -50,6 +54,7 @@ const GROUP_INCLUDE = {
   items: { orderBy: { position: 'asc' }, include: { addedBy: PERSON_SELECT, source: { select: { id: true, title: true } } } },
   files: { orderBy: { position: 'asc' }, include: { file: true, addedBy: PERSON_SELECT } },
   createdBy: PERSON_SELECT,
+  tags: ITEM_TAGS_SELECT,
   // Số việc thuộc tổ hợp ở mọi nhóm (khóa nút xóa)
   _count: { select: { tasks: true } },
 } satisfies Prisma.SourceGroupInclude;
@@ -131,6 +136,7 @@ export class SourceGroupsService {
       canShare: !!view.ownerAccess && canShareSources(view.ownerAccess),
       inUse: row._count.tasks > 0,
       extract: extracted ? 'done' : 'new',
+      ...itemTagsOf(row.tags, row.team, row.shares, viewer),
     };
   }
 
@@ -170,6 +176,27 @@ export class SourceGroupsService {
   async listMine(userId: string, listQuery: ListQuery): Promise<SourceGroupPageResponse> {
     const viewer = await this.sourcesService.viewerOf(userId);
     return this.page(this.sourcesService.sourceTeams(viewer), null, listQuery, viewer);
+  }
+
+  /**
+   * Số tổ hợp ở Kho nguồn của một nhóm có từng tag nguồn của nhóm (khung Tag nguồn, thẻ Tổ hợp nguồn); quyền đã kiểm ở TagsService.
+   * @param teamId  nhóm
+   * @param userId  người xem
+   * @returns       số tổ hợp theo id tag, khóa '' = chưa có tag
+   */
+  async countTeamByTag(teamId: string, userId: string): Promise<Record<string, number>> {
+    const viewer = await this.sourcesService.viewerOf(userId);
+    return countListByField(this.prisma, sourceGroupListSource([teamId], teamId, userId, visibleTasksSql(userId, viewer.accessByTeam)), 'tag');
+  }
+
+  /**
+   * Số tổ hợp ở Nguồn của tôi có từng tag của tôi (khung Tag nguồn, thẻ Tổ hợp nguồn).
+   * @param userId  người xem
+   * @returns       số tổ hợp theo id tag, khóa '' = chưa có tag
+   */
+  async countMineByTag(userId: string): Promise<Record<string, number>> {
+    const viewer = await this.sourcesService.viewerOf(userId);
+    return countListByField(this.prisma, sourceGroupListSource(this.sourcesService.sourceTeams(viewer), null, userId, visibleTasksSql(userId, viewer.accessByTeam)), 'tag');
   }
 
   /**
@@ -291,7 +318,7 @@ export class SourceGroupsService {
    * @param newFiles    tệp riêng mới
    * @throws            ApiException 422 kèm câu báo của ô đầu tiên sai
    */
-  private check(groupInput: Pick<EditSourceGroupRequest, 'title'>, kept: number, newFiles: readonly NewFile[]): void {
+  private check(groupInput: Pick<EditSourceGroupRequest, 'title' | 'tags'>, kept: number, newFiles: readonly NewFile[]): void {
     const errors = sourceGroupFormErrors(groupInput, { kept, added: newFiles.map(newFileChoice) });
     const first = Object.values(errors).find(Boolean);
     if (first) throw new ApiException(422, first);
@@ -334,6 +361,7 @@ export class SourceGroupsService {
     const sharedTeamIds = await this.sourcesService.nextShares(teamId, groupInput.sharedTeamIds, [], userId);
     const sourceIds = await this.checkSources(teamId, groupInput.sourceIds, viewer);
     const newFiles = await this.newFilesOf(groupInput, 0, uploads, userId);
+    const tagIds = await resolveTagInputs(this.prisma, teamId, 'source', groupInput.tags, true, TAG_MESSAGES.editForbidden.source);
 
     const now = new Date();
     const groupId = await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
@@ -348,6 +376,7 @@ export class SourceGroupsService {
           items: { create: sourceIds.map((sourceId, position) => ({ sourceId, position, addedAt: now, addedById: userId })) },
           files: { create: files.map((file, position) => ({ fileId: file.id, position, addedAt: now, addedById: userId })) },
           shares: { create: sharedTeamIds.map((sharedTeamId) => ({ teamId: sharedTeamId })) },
+          tags: { create: tagIds.map((tagId) => ({ tagId })) },
         },
       });
       return created.id;
@@ -373,12 +402,18 @@ export class SourceGroupsService {
     const sourceIds = await this.checkSources(row.teamId, groupInput.sourceIds, viewer, currentSourceIds);
     const newFiles = await this.newFilesOf(groupInput, keepFileIds.length, uploads, userId);
     const removedFiles = row.files.filter(({ fileId }) => !keepFileIds.includes(fileId)).map(({ file }) => file);
+    const tagIds = await resolveTagInputs(this.prisma, row.teamId, 'source', groupInput.tags, true, TAG_MESSAGES.editForbidden.source);
 
     const now = new Date();
     await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
+      // Ô Tag: thay các tag của nhóm sở hữu (tổ hợp cá nhân: tag của tôi), không đụng tag của nhóm khác, của người khác
       await transaction.sourceGroup.update({
         where: { id: groupId },
-        data: { title: groupInput.title.trim(), description: groupInput.description as unknown as Prisma.InputJsonValue },
+        data: {
+          title: groupInput.title.trim(),
+          description: groupInput.description as unknown as Prisma.InputJsonValue,
+          tags: { deleteMany: { tagId: { in: removedTagIds(row.tags, row.teamId, tagIds) } }, createMany: { data: tagIds.map((tagId) => ({ tagId })), skipDuplicates: true } },
+        },
       });
 
       // Nguồn: bỏ nguồn không còn chọn, đưa nguồn mới vào, xếp lại thứ tự theo form
@@ -441,9 +476,31 @@ export class SourceGroupsService {
     if (!view.ownerAccess || !canShareSources(view.ownerAccess)) throw new ApiException(403, SOURCE_MESSAGES.shareForbidden);
 
     const teamIds = await this.sourcesService.nextShares(row.teamId, shareInput.teamIds, row.shares.map((share) => share.team.id), userId);
+    const unshared = row.shares.map((share) => share.team.id).filter((teamId) => !teamIds.includes(teamId));
     await this.prisma.$transaction([
       this.prisma.sourceGroupShare.deleteMany({ where: { groupId } }),
       this.prisma.sourceGroupShare.createMany({ data: teamIds.map((teamId) => ({ groupId, teamId })) }),
+      // Nhóm thôi được chia sẻ: bỏ các tag của nhóm đó gắn cho tổ hợp
+      this.prisma.sourceGroupTag.deleteMany({ where: { groupId, tag: { teamId: { in: unshared } } } }),
+    ]);
+    return this.get(groupId, userId);
+  }
+
+  /**
+   * Thay các tag của một nhóm hoặc của tôi cho tổ hợp (mục Tag ở trang tổ hợp; đã chờ 10 giây ở giao diện), như SourcesService.setTags.
+   * @param groupId    id tổ hợp
+   * @param tagsInput  nhóm (null: tag của tôi), các tag mới
+   * @param userId     người đặt
+   * @returns          tổ hợp sau khi đổi
+   * @throws           ApiException 404 không xem được · 422 nhóm không có tổ hợp trong Kho nguồn, tag không thuộc danh sách · 403 không có Thêm, sửa nguồn ở nhóm
+   */
+  async setTags(groupId: string, tagsInput: SetItemTagsRequest, userId: string): Promise<SourceGroupDetail> {
+    const { row, viewer } = await this.findVisible(groupId, userId);
+    const tagTeamId = tagLayerOf(tagsInput.teamId, row.teamId, row.shares.map((share) => share.team.id), viewer);
+    const tagIds = await resolveTagInputs(this.prisma, tagTeamId, 'source', tagsInput.tags, true, TAG_MESSAGES.editForbidden.source);
+    await this.prisma.$transaction([
+      this.prisma.sourceGroupTag.deleteMany({ where: { groupId, tagId: { in: removedTagIds(row.tags, tagTeamId, tagIds) } } }),
+      this.prisma.sourceGroupTag.createMany({ data: tagIds.map((tagId) => ({ groupId, tagId })), skipDuplicates: true }),
     ]);
     return this.get(groupId, userId);
   }

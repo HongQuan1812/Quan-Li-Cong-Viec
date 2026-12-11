@@ -49,6 +49,7 @@ import { taskHistoryEvents } from '../../features/tasks/taskHistory';
 import { taskKey } from '../../features/tasks/taskKey';
 import { useTaskActions, useTaskDeleting } from '../../features/tasks/useTaskActions';
 import { TeamLink } from '../../features/teams/TeamLink';
+import { TagChips } from '../../components/TagChips';
 import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
@@ -204,13 +205,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
       ? ([
           [
             'Tag',
-            <span key="tags" className={styles.tags}>
-              {task.tags.map((tag) => (
-                <span key={tag.id} className={styles.tag}>
-                  {tag.name}
-                </span>
-              ))}
-            </span>,
+            <TagChips key="tags" tags={task.tags} />,
           ],
         ] as [string, ReactNode][])
       : []),

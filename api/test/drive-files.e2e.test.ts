@@ -56,6 +56,7 @@ const sourceInputOf = (drive: DriveFileChoice | null): CreateSourceRequest => ({
   summary: EMPTY_RICH_TEXT_DOC,
   transcript: '',
   drive,
+  tags: [],
 });
 
 /**

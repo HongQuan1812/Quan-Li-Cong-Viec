@@ -38,7 +38,7 @@ Code: `PERMS` trong `js/domain/permissions.js`. Mô tả dưới đây hiện đ
 | Mã | Tên | Được làm |
 |---|---|---|
 | `viewSources` | Xem nguồn | Kho nguồn của nhóm, Nguồn của tôi · Xem nguồn, tổ hợp, tệp gốc · Gắn nguồn, tổ hợp có sẵn vào việc (không tạo mới) |
-| `editSources` | Thêm, sửa nguồn | Mọi thứ của Xem nguồn · Thêm, sửa, xóa nguồn và tổ hợp · AI tóm tắt nguồn; sửa, xóa transcript · Tạo nguồn, tổ hợp mới ngay lúc thêm việc · Chia sẻ cần thêm Chia sẻ nguồn |
+| `editSources` | Thêm, sửa nguồn | Mọi thứ của Xem nguồn · Thêm, sửa, xóa nguồn và tổ hợp · AI tóm tắt nguồn; sửa, xóa transcript · Tạo nguồn, tổ hợp mới ngay lúc thêm việc · Gắn, tạo, đổi tên, xóa **tag nguồn** của nhóm cho mọi nguồn, tổ hợp ở Kho nguồn của nhóm, kể cả của nhóm khác chia sẻ cho ([06](06-nguon.md)) · Chia sẻ cần thêm Chia sẻ nguồn |
 | `shareSources` | Chia sẻ nguồn | Mọi thứ của Xem nguồn · Chọn nhóm khác được xem, trích dẫn nguồn và tổ hợp của nhóm · Nhóm được chia sẻ chỉ xem, trích dẫn vào việc; không sửa, xóa, chia sẻ tiếp được |
 
 ### Tin tức

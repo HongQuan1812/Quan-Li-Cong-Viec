@@ -70,6 +70,8 @@ export interface SeedTeam {
   memberInfo: readonly SeedMemberInfo[];
   /** tag công việc, theo thứ tự tạo; không có thì nhóm chưa có tag công việc nào */
   taskTags?: readonly SeedTag[];
+  /** tag nguồn (nguồn, tổ hợp), theo thứ tự tạo */
+  sourceTags?: readonly SeedTag[];
 }
 
 /** Một tag mẫu. */
@@ -142,6 +144,11 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       { key: 'tag2', name: 'Tốt nghiệp' },
       { key: 'tag3', name: 'Đăng ký học phần' },
     ],
+    sourceTags: [
+      { key: 'stag1', name: 'Kết luận' },
+      { key: 'stag2', name: 'Khảo thí' },
+      { key: 'stag3', name: 'Tuyển sinh' },
+    ],
   },
   {
     id: 't2',
@@ -156,6 +163,7 @@ export const SEED_TEAMS: readonly SeedTeam[] = [
       { key: 'r1', name: 'Điều phối', permissions: ALL_TEAM_PERMISSIONS },
       { key: 'r2', name: 'Cộng tác viên', permissions: ['invite', 'viewMembers', 'postNews'] },
     ],
+    sourceTags: [{ key: 'stag1', name: 'Tư vấn tuyển sinh' }],
     members: [
       ['u1', 'r1'],
       ['u3', 'r2'],

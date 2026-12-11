@@ -1,11 +1,12 @@
 /* Thẻ tổ hợp ở lưới Tổ hợp nguồn (groupCard của bản mẫu, docs 06): biểu tượng, tên, trạng thái trích việc; mô tả (chữ thường); tối đa 3 nguồn
-   (biểu tượng loại, tên), còn lại "và N nguồn khác"; dòng nhóm (như dòng nguồn); chân thẻ "N nguồn · K tệp riêng · người tạo", ngày tạo;
+   (biểu tượng loại, tên), còn lại "và N nguồn khác"; nhãn tag (Kho nguồn: tag của nhóm; Nguồn của tôi: tag của tôi); dòng nhóm (như dòng nguồn); chân thẻ "N nguồn · K tệp riêng · người tạo", ngày tạo;
    nhãn Mất tệp / Tệp đã sửa; góc dưới phải: nút xóa (người sửa được; khóa khi còn việc thuộc tổ hợp), đang chờ xóa thì thẻ mờ đi, ghi "Đang chờ xóa".
    Bấm thẻ mở trang tổ hợp. */
 import { Link } from 'react-router';
-import { SOURCE_GROUP_MESSAGES, formatDateTime, richTextToPlainText, sourceOwnerLine, type SourceGroupSummary } from '@qlcv/shared';
+import { SOURCE_GROUP_MESSAGES, formatDateTime, listTagsOf, richTextToPlainText, sourceOwnerLine, type SourceGroupSummary } from '@qlcv/shared';
 import { sourceGroupPagePath } from '../../app/paths';
 import { PendingDeleteLabel, RowDeleteButton } from '../../components/DeleteButton';
+import { TagChips } from '../../components/TagChips';
 import { Highlight } from '../../components/table/Highlight';
 import { SourceExtractPill } from '../sources/SourceExtractPill';
 import { SourceTypeIcon } from '../sources/SourceTypeIcon';
@@ -68,6 +69,7 @@ export function SourceGroupCard({ group, query, viewTeamId, backTo, onDelete }: 
           {!group.sources.length && <li className={styles.more}>Chưa có nguồn nào</li>}
         </ul>
         <div className={styles.bottom}>
+          <TagChips tags={listTagsOf(group, viewTeamId)} search={query} small title={viewTeamId === null ? 'Tag của riêng bạn' : 'Tag'} />
           {ownerLine && (
             <span className={`${styles.owner} ${viewTeamId === null ? '' : styles.shared}`}>
               <Highlight text={ownerLine} query={query} />

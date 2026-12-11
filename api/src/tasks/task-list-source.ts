@@ -23,6 +23,7 @@ import { Prisma } from '../generated/prisma/client';
 import { sqlCase, type ListSource, type ListSourceField } from '../common/list-page';
 import { richTextSql, userNameSql, vietnamTimeSql } from '../common/sql-text';
 import { personalTeamId } from '../teams/personal-team';
+import { tagListField } from '../tags/tag-field';
 
 /**
  * Biểu thức "giá trị nằm trong danh sách"; danh sách rỗng thì luôn sai.
@@ -80,30 +81,11 @@ const listGroupSql = (userId: string) => Prisma.sql`(CASE
   WHEN t.due < now() THEN 'late' ELSE 'active' END)`;
 
 /**
- * Các tag của việc t thuộc một danh sách tag (cột Tag), theo thứ tự tạo tag.
+ * Cột Tag của danh sách việc (tagListField).
  * @param tagTeamId  nhóm giữ danh sách tag hiện ở trang: thẻ Phân công: nhóm của việc (t."teamId") · trang "của tôi": nhóm cá nhân của người đang xem
- * @returns          câu truy vấn con (FROM … WHERE …, chưa có SELECT)
- */
-const taskTagsFromSql = (tagTeamId: Prisma.Sql) =>
-  Prisma.sql`FROM "TaskTag" tt JOIN "Tag" g ON g.id = tt."tagId" WHERE tt."taskId" = t.id AND g."teamId" = ${tagTeamId} AND g.kind = 'task'`;
-
-/**
- * Cột Tag của danh sách việc: một ô nhiều tag (lọc một tag: việc có tag đó; ô trống: chưa có tag), chữ để tìm là tên các tag.
- * @param tagTeamId  nhóm giữ danh sách tag hiện ở trang (xem taskTagsFromSql)
  * @returns          cột
  */
-function tagField(tagTeamId: Prisma.Sql): ListSourceField {
-  const from = taskTagsFromSql(tagTeamId);
-  return {
-    key: 'tag',
-    type: 'select',
-    value: Prisma.sql`(SELECT g.id ${from} ORDER BY g."createdAt", g.id LIMIT 1)`,
-    label: Prisma.sql`(SELECT string_agg(g.name, ', ' ORDER BY g."createdAt", g.id) ${from})`,
-    hasValue: (tagId) => Prisma.sql`EXISTS (SELECT 1 ${from} AND g.id = ${tagId})`,
-    allValues: Prisma.sql`SELECT g.id AS value ${from}`,
-  };
-}
-
+const tagField = (tagTeamId: Prisma.Sql) => tagListField({ table: 'TaskTag', itemColumn: 'taskId', itemId: Prisma.sql`t.id` }, 'task', tagTeamId);
 
 /**
  * Trạng thái hiện của việc t (taskStatusOf): so tới phút như giờ Việt Nam ở shared.

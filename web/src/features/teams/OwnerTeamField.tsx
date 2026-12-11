@@ -1,4 +1,4 @@
-/* Ô Thuộc nhóm của form Thêm nguồn, Thêm việc (docs 06, 04): Cá nhân trước, rồi các nhóm; giá trị Cá nhân là null. */
+/* Ô Thuộc nhóm của form Thêm nguồn, Thêm việc (docs 06, 04): Cá nhân trước, rồi các nhóm; giá trị Cá nhân là null. Form Sửa: EditedOwnerTeamField (khóa). */
 import { SOURCE_MESSAGES } from '@qlcv/shared';
 import { Field } from '../../components/Field';
 
@@ -43,5 +43,21 @@ export function OwnerTeamField({ value, teams, hint, error, lockedName, onChange
         ))}
       </select>
     </Field>
+  );
+}
+
+/**
+ * Ô Thuộc nhóm của form Sửa (việc, nguồn, tổ hợp, tin): hiện nhóm của mục, khóa, kèm lí do (docs 09, mục Form).
+ * @param team  nhóm của mục (nhóm cá nhân: hiện "Cá nhân")
+ * @returns     ô khóa
+ */
+export function EditedOwnerTeamField({ team }: { team: { id: string; name: string; personal: boolean } }) {
+  return (
+    <OwnerTeamField
+      value={team.personal ? null : team.id}
+      teams={[]}
+      hint={SOURCE_MESSAGES.ownerLocked}
+      lockedName={team.personal ? SOURCE_MESSAGES.personalTeam : team.name}
+    />
   );
 }

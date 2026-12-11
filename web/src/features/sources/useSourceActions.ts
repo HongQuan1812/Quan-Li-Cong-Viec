@@ -51,17 +51,19 @@ export function useSourceActions() {
     });
 
   /**
-   * Sửa nguồn.
-   * @param sourceId     id nguồn
-   * @param sourceInput  các ô
-   * @param file         tệp gốc mới; giữ tệp cũ: null
+   * Sửa nguồn; đổi ô Chia sẻ cho thì lưu xong bản sửa mới lưu chia sẻ.
+   * @param sourceId      id nguồn
+   * @param sourceInput   các ô
+   * @param file          tệp gốc mới; giữ tệp cũ: null
+   * @param shareTeamIds  các nhóm được chia sẻ mới; không đổi: null
    */
-  const scheduleSave = (sourceId: string, sourceInput: EditSourceRequest, file: File | null) =>
+  const scheduleSave = (sourceId: string, sourceInput: EditSourceRequest, file: File | null, shareTeamIds: string[] | null) =>
     undoable.run({
       key: `sua-nguon:${sourceId}`,
       message: `Lưu nguồn ${sourceInput.title.trim()}`,
       perform: async () => {
-        await send(() => updateSource.mutateAsync({ sourceId, sourceInput, file }), SOURCE_MESSAGES.saved);
+        const saved = await send(() => updateSource.mutateAsync({ sourceId, sourceInput, file }), SOURCE_MESSAGES.saved);
+        if (saved && shareTeamIds) await send(() => shareSource.mutateAsync({ sourceId, teamIds: shareTeamIds }), SOURCE_MESSAGES.sharesSaved);
       },
     });
 

@@ -28,8 +28,8 @@ Ba mục: **Thông tin nguồn** (Tên nguồn, Thuộc nhóm, Chia sẻ cho) ·
 | Ô | Luật |
 |---|---|
 | Tên nguồn | Bắt buộc |
-| Thuộc nhóm | Bắt buộc, chỉ khi thêm mới (ở mọi chỗ: Nguồn của tôi, Kho nguồn, form việc). Gồm **Cá nhân** và các nhóm mình có `editSources`. Chọn sẵn: Nguồn của tôi → Cá nhân; Kho nguồn → nhóm đang xem. Thêm từ form việc ở trang nhóm, Việc của tôi: khóa theo nhóm đang chọn ("Nguồn thêm từ form việc thuộc nhóm của việc."). Sau khi thêm không đổi được |
-| Chia sẻ cho | Chỉ khi thêm mới, không bắt buộc. Hiện khi có `shareSources` ở nhóm đã chọn ở Thuộc nhóm (Cá nhân: luôn có). Tích các nhóm khác (trừ nhóm cá nhân, trừ chính nhóm sở hữu). Sau khi thêm: đổi bằng nút **Chia sẻ** ở trang nguồn (mục Chia sẻ) |
+| Thuộc nhóm | Bắt buộc, chỉ khi thêm mới (ở mọi chỗ: Nguồn của tôi, Kho nguồn, form việc). Gồm **Cá nhân** và các nhóm mình có `editSources`. Chọn sẵn: Nguồn của tôi → Cá nhân; Kho nguồn → nhóm đang xem. Thêm từ form việc ở trang nhóm, Việc của tôi: khóa theo nhóm đang chọn ("Nguồn thêm từ form việc thuộc nhóm của việc."). Sau khi thêm không đổi được: form Sửa hiện nhóm, khóa ("Không đổi được nhóm sau khi thêm.") |
+| Chia sẻ cho | Không bắt buộc. Hiện khi có `shareSources` ở nhóm sở hữu (Cá nhân: luôn có). Tích các nhóm khác (trừ nhóm cá nhân, trừ chính nhóm sở hữu). Form Sửa: tích sẵn các nhóm đang được chia sẻ, đổi được như hộp **Chia sẻ** ở trang nguồn (mục Chia sẻ); hết 10 giây hoàn tác thì lưu bản sửa rồi lưu chia sẻ. Không có `shareSources`: hiện các nhóm đang được chia sẻ, khóa ("Cần quyền Chia sẻ nguồn để đổi."; chưa chia sẻ: "Chưa chia sẻ cho nhóm nào.") |
 | Chủ thể ban hành | Bắt buộc, gõ tự do. Gợi ý chỉ gồm các chủ thể đã nhập ở những nguồn mình xem được (không có danh sách có sẵn; bản mẫu có sẵn Ban giám hiệu, Trưởng phòng Đào tạo, Phòng Đào tạo) |
 | Ngày ban hành | Bắt buộc, ngày và giờ |
 | Tệp gốc | Bắt buộc, **mỗi nguồn một tệp**. Lấy **Từ máy** (kéo thả, chọn tệp) hoặc từ **Google Drive** (mục dưới). Loại nguồn tính theo tệp: ghi âm → Ghi âm, ảnh → Hình ảnh, còn lại → Văn bản |
@@ -260,6 +260,34 @@ Nguồn   [ Tệp riêng | Nguồn riêng lẻ | Tổ hợp nguồn ]
 - Trình Preview: các đoạn trích của mọi việc mình xem được dùng tệp đó; chỉ các việc đó nhận đoạn trích mới.
 - Thẻ Dung lượng: tính vào phần **Tệp riêng** cùng tệp riêng của tổ hợp (mục Kho nguồn, Nguồn của tôi).
 
+## Tag nguồn
+
+Gắn tag cho nguồn, tổ hợp để lọc cho dễ (VD: Kết luận, Biên bản họp, Tuyển sinh). Nguồn và tổ hợp dùng **chung một danh sách tag nguồn** của nhóm (riêng với tag công việc). Ô Tag, tên tag, đổi tên, xóa, chờ 10 giây hoàn tác như tag công việc ([04](04-cong-viec.md), mục Tag công việc); khác ở chỗ dưới đây.
+
+| Loại | Danh sách nằm ở | Gắn cho | Ai gắn, tạo, đổi tên, xóa |
+|---|---|---|---|
+| Tag của nhóm | Nhóm (`sourceTags`) | Mọi nguồn, tổ hợp **ở Kho nguồn của nhóm đó**: của nhóm, và của nhóm khác chia sẻ cho | Người có **Thêm, sửa nguồn** (`editSources`) ở nhóm đó |
+| Tag của tôi | Nhóm cá nhân của mình | Mọi nguồn, tổ hợp mình xem được | Chính mình |
+
+```
+Nguồn X của nhóm A, chia sẻ cho nhóm B:
+  Kho nguồn của A: X mang tag của A      (người A gắn)
+  Kho nguồn của B: X mang tag của B      (người B gắn; A không thấy)
+  Nguồn của tôi:   X mang tag của tôi    (chỉ mình thấy)
+```
+
+| Chỗ | Luật |
+|---|---|
+| Khung **Tag nguồn** | Ở Kho nguồn (tag của nhóm) và Nguồn của tôi (tag của tôi), cạnh thẻ Dung lượng nguồn. Thẻ Nguồn đếm số nguồn, thẻ Tổ hợp nguồn đếm số tổ hợp có từng tag (đếm mọi mục ở trang đó, không theo lọc); dòng cuối **Chưa có tag**; không có %. Bấm một dòng để lọc bảng của thẻ đang mở, bấm lại thì bỏ. ✎ 🗑 **+ Tạo tag** chỉ hiện với người sửa được |
+| Form Thêm / sửa nguồn, tổ hợp | Ô **Tag theo nhóm** ở mục Thông tin nguồn / Thông tin tổ hợp (sau Chia sẻ cho): tag của nhóm ở Thuộc nhóm (Cá nhân: tag của tôi). Đổi Thuộc nhóm thì bỏ các tag đã chọn. Tag mới chỉ lưu khi bấm Lưu / Thêm |
+| Trang nguồn, trang tổ hợp | Mục **Tag** ở khung bên phải: mỗi nhóm mình vào được Kho nguồn có mục này một dòng (tên nhóm; nhóm sở hữu trước, rồi nhóm được chia sẻ theo tên), rồi dòng **Của tôi**. Dòng của nhóm mình có Thêm, sửa nguồn là ô Tag sửa được; không thì chỉ hiện nhãn (chưa có: "—"). Gắn / bỏ xong, bấm ra ngoài ô thì chờ 10 giây hoàn tác như ô Tag của tôi ở trang việc |
+| Danh sách | Dòng nguồn, thẻ tổ hợp: tag hiện thành nhãn nhỏ dưới tên. Kho nguồn hiện tag của nhóm đó, Nguồn của tôi hiện tag của tôi |
+| Bảng, lọc | Cột **Tag** (chỉ lọc, không sắp xếp) ở bảng nguồn và danh sách tổ hợp; tìm được theo tên tag |
+| Thôi chia sẻ | Nhóm thôi được chia sẻ thì các tag của nhóm đó gắn cho mục bị bỏ (chia sẻ lại thì gắn lại từ đầu) |
+
+- Nguồn, tổ hợp cá nhân: tag của mục là tag của tôi (như việc cá nhân).
+- Bản thật lưu ở bảng `Tag` (loại `source`) và bảng `SourceTag` (nguồn, tag), `SourceGroupTag` (tổ hợp, tag). Tag của các nhóm và tag của tôi gắn cho một mục cùng nằm ở đó, phân biệt bằng nhóm của tag.
+
 ## Danh sách nguồn
 
 Cột **Loại**: nhãn loại nguồn (Văn bản / Ghi âm / Hình ảnh), dòng dưới ghi **đuôi tệp** của tệp gốc, in hoa, giữ nguyên đuôi (PDF, DOCX, DOC, XLSX, MP3, M4A, PNG, JPG…), như nhãn đuôi trên dòng tệp. Tìm được theo đuôi tệp.
@@ -273,7 +301,7 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
   Nhóm A: không thấy việc của B (kể cả việc trích X)
 ```
 
-- Cần `shareSources` ở nhóm sở hữu. Chia sẻ ngay lúc thêm (ô **Chia sẻ cho**), hoặc sau đó bằng hộp **Chia sẻ cho nhóm khác** ở trang nguồn / tổ hợp: tích các nhóm (trừ nhóm cá nhân). Bỏ tích là thôi chia sẻ.
+- Cần `shareSources` ở nhóm sở hữu. Chia sẻ ở ô **Chia sẻ cho** của form Thêm / Sửa, hoặc bằng hộp **Chia sẻ cho nhóm khác** ở trang nguồn / tổ hợp: tích các nhóm (trừ nhóm cá nhân). Bỏ tích là thôi chia sẻ.
 - Danh sách nhóm để chia sẻ chỉ gồm **nhóm mình đang ở**: nhóm mình chưa vào không hiện, kể cả nhóm công khai. Nhóm đã được chia sẻ từ trước mà mình không ở (người khác chia sẻ, hoặc mình đã rời nhóm) thì vẫn giữ khi lưu.
 - Form **Thêm tổ hợp** có hai ô Thuộc nhóm, Chia sẻ cho như Thêm nguồn (cùng luật chọn sẵn, khóa khi tạo từ form việc). Ô Nguồn liệt kê nguồn của nhóm đã chọn (Cá nhân: mọi nguồn của Nguồn của tôi); đổi Thuộc nhóm thì danh sách đổi theo, nguồn đang tích còn trong danh sách mới thì giữ.
 - Người nhóm B thấy X nếu là thành viên B và có `viewSources` / `editSources` / `shareSources` ở B.

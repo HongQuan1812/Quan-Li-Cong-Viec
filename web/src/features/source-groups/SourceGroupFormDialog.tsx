@@ -1,9 +1,10 @@
 /* Hộp Thêm tổ hợp / Sửa tổ hợp (openGroupForm của bản mẫu, docs 06 mục Tổ hợp).
-   Thông tin tổ hợp: Tên tổ hợp, Thuộc nhóm, Chia sẻ cho (chỉ khi thêm, như form Thêm nguồn), Mô tả ·
+   Thông tin tổ hợp: Tên tổ hợp, Thuộc nhóm, Chia sẻ cho (như form nguồn: sửa thì Thuộc nhóm khóa, Chia sẻ cho đổi được khi có quyền), Mô tả ·
    Nguồn: tìm, tích nhiều nguồn; danh sách là nguồn nhóm sở hữu dùng được (Cá nhân: Nguồn của tôi), đổi Thuộc nhóm thì danh sách đổi theo,
    nguồn đang tích còn trong danh sách mới thì giữ; + Thêm nguồn (Thêm, sửa nguồn ở nhóm sở hữu) mở hộp Thêm nguồn khóa Thuộc nhóm, nguồn mới lưu cùng tổ hợp ·
    + Tạo tổ hợp ở form việc: Thuộc nhóm khóa theo nhóm của việc, tên điền sẵn. Tệp riêng của tổ hợp: Từ máy (kéo thả, chọn nhiều tệp) / Google Drive
-   (chọn trên Drive thì thêm vào danh sách), bấm tên tệp để xem, gỡ tệp. Bấm Lưu tổ hợp: đóng hộp, trang chờ 10 giây hoàn tác rồi gửi. */
+   (chọn trên Drive thì thêm vào danh sách), bấm tên tệp để xem, gỡ tệp. Bấm Lưu tổ hợp: đóng hộp, trang chờ 10 giây hoàn tác rồi gửi.
+   Ô Tag (sau Chia sẻ cho): tag nguồn của nhóm ở Thuộc nhóm (Cá nhân: tag của tôi); đổi Thuộc nhóm thì bỏ các tag đã chọn (docs 06, mục Tag nguồn). */
 import { useId, useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
@@ -16,6 +17,7 @@ import {
   canShareSources,
   formatDateTime,
   normalizeText,
+  ownerTagsOf,
   sourceFileError,
   sourceGroupFormErrors,
   teamAccessOf,
@@ -25,6 +27,7 @@ import {
   type SourceGroupDetail,
   type SourceGroupFormErrors,
   type SourceSummary,
+  type TagInput,
 } from '@qlcv/shared';
 import { useSourcePick, useSourceShareTeams } from '../../api/sources';
 import { useMyTeams } from '../../api/teams';
@@ -43,20 +46,21 @@ import { DriveFilePane } from '../drive/DriveFilePane';
 import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { FileList, FileRow, FileStateBadge } from '../files/FileRow';
 import { pickTeamNote } from '../sources/pickTeamNote';
-import { ShareTeamChoices } from '../sources/ShareTeamChoices';
+import { EditedShareTeams, ShareTeamChoices } from '../sources/ShareTeamChoices';
+import { SourceTagsField } from '../tags/SourceTagsField';
 import { SourceFormDialog, type NewSourceDraft, type SourceLockedOwner } from '../sources/SourceFormDialog';
 import { newFileInfo, newFilePreview, newSourceDescription, type NewSourceFile } from '../sources/newSourceFile';
-import { OwnerTeamField } from '../teams/OwnerTeamField';
+import { EditedOwnerTeamField, OwnerTeamField } from '../teams/OwnerTeamField';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 
 /** Đầu id tạm của nguồn mới thêm trong form (chưa lưu), vd '_new:0'. */
 const NEW_SOURCE_PREFIX = '_new:';
 
-/** Những gì form gửi cho trang: các ô, Thuộc nhóm / Chia sẻ cho (thêm), nguồn mới chưa lưu, tệp riêng mới. */
+/** Những gì form gửi cho trang: các ô, Thuộc nhóm (thêm) / Chia sẻ cho, nguồn mới chưa lưu, tệp riêng mới. */
 export interface SourceGroupFormResult {
   /** các ô; sourceIds: nguồn đã có (theo thứ tự tích), keepFileIds: tệp riêng giữ lại (sửa); tệp Drive mới ở files */
   groupInput: Omit<EditSourceGroupRequest, 'driveFiles'>;
-  /** thêm: nhóm sở hữu (Cá nhân: null), các nhóm được chia sẻ */
+  /** nhóm sở hữu (Cá nhân: null; sửa: không dùng), các nhóm được chia sẻ (sửa: mọi nhóm đang tích) */
   placement: { teamId: string | null; sharedTeamIds: string[] };
   /** nguồn mới thêm trong form, lưu trước tổ hợp; position: chỗ trong danh sách nguồn của tổ hợp */
   newSources: { draft: NewSourceDraft; position: number }[];
@@ -116,10 +120,11 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
 
   // Chia sẻ cho: như form Thêm nguồn
   const owner = ownerTeams.find((team) => team.id === teamId);
-  const canShare = !editing && (teamId === null || (!!owner && canShareSources(teamAccessOf(owner, userId))));
+  const canShare = editing ? editing.canShare : teamId === null || (!!owner && canShareSources(teamAccessOf(owner, userId)));
   const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
-  const [sharedTeamIds, setSharedTeamIds] = useState<string[]>([]);
+  const [sharedTeamIds, setSharedTeamIds] = useState<string[]>(() => editing?.shared.map((team) => team.id) ?? []);
 
+  const [tags, setTags] = useState<TagInput[]>(() => (editing ? ownerTagsOf(editing).map((tag) => ({ id: tag.id })) : []));
   const [title, setTitle] = useState(editing?.title ?? locked?.title ?? '');
   const [description, setDescription] = useState<RichTextDoc | null>(editing?.description ?? null);
   const [errors, setErrors] = useState<SourceGroupFormErrors>({});
@@ -182,7 +187,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
    */
   function submit(event: FormEvent) {
     event.preventDefault();
-    const found = sourceGroupFormErrors({ title }, { kept: keptFiles.length, added: newFiles.map(newFileInfo) });
+    const found = sourceGroupFormErrors({ title, tags }, { kept: keptFiles.length, added: newFiles.map(newFileInfo) });
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
 
@@ -194,8 +199,8 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
     );
     onClose();
     onSubmit({
-      groupInput: { title, description: description ?? EMPTY_RICH_TEXT_DOC, sourceIds, keepFileIds: keptFiles.map((file) => file.id) },
-      placement: { teamId, sharedTeamIds: canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [] },
+      groupInput: { title, description: description ?? EMPTY_RICH_TEXT_DOC, sourceIds, keepFileIds: keptFiles.map((file) => file.id), tags },
+      placement: { teamId, sharedTeamIds: editing ? sharedTeamIds : canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [] },
       newSources: added,
       files: newFiles,
     });
@@ -217,9 +222,30 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
             }}
           />
         </Field>
+        {editing && <EditedOwnerTeamField team={editing.team} />}
+        {editing && !canShare && <EditedShareTeams teams={editing.shared} />}
         {locked && <OwnerTeamField value={teamId} teams={[]} hint={locked.hint} lockedName={locked.teamName} />}
-        {!editing && !locked && <OwnerTeamField value={teamId} teams={ownerTeams} hint={SOURCE_GROUP_MESSAGES.ownerHint} onChange={setTeamId} />}
+        {!editing && !locked && (
+          <OwnerTeamField
+            value={teamId}
+            teams={ownerTeams}
+            hint={SOURCE_GROUP_MESSAGES.ownerHint}
+            onChange={(nextTeamId) => {
+              setTeamId(nextTeamId);
+              setTags([]);
+            }}
+          />
+        )}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
+        <SourceTagsField
+          ownerTeamId={teamId}
+          value={tags}
+          onChange={(nextTags) => {
+            setTags(nextTags);
+            setErrors((now) => ({ ...now, tags: undefined }));
+          }}
+          error={errors.tags}
+        />
         <Field label="Mô tả" tag="div">
           <RichTextEditor label="Mô tả" placeholder="Tổ hợp gom những nguồn nào, để làm gì…" value={description} onChange={setDescription} />
         </Field>

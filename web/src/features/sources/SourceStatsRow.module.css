@@ -1,0 +1,5 @@
+/* Hàng thống kê đầu Kho nguồn, Nguồn của tôi (docs 06): Dung lượng nguồn rộng hơn bên trái, Tag nguồn bên phải; màn hình hẹp thì xếp dọc. */
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+/* khung Tag nguồn cao theo thẻ Dung lượng: hiện tối đa 4 dòng tag, dài hơn thì cuộn */
+.tags{--tag-rows:4}
+@media (max-width:1000px){.row{grid-template-columns:minmax(0,1fr)}}

@@ -53,7 +53,7 @@ describe('Bảo mật (docs 10)', () => {
     // Kẻ xấu biết id tài khoản Drive, id tệp: không xem trước, không thêm nguồn được
     await call(attacker.cookie, driveFilePath(choice)).expect(404);
     const sourceInput = (drive: object): Omit<CreateSourceRequest, 'drive'> & { drive: object } => ({
-      teamId: null, sharedTeamIds: [], title: 'Nguồn thử bảo mật', issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: '', drive,
+      teamId: null, sharedTeamIds: [], title: 'Nguồn thử bảo mật', issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: '', drive, tags: [],
     });
     const send = (cookie: string, drive: object) =>
       request(app.getHttpServer()).post('/api/sources').set('Cookie', cookie).field(SOURCE_FORM_PARTS.source, JSON.stringify(sourceInput(drive)));

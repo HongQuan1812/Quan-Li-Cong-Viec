@@ -1,16 +1,30 @@
-/* Tag (docs 04, mục Tag công việc): khung Tag công việc (danh sách kèm số mục mình thấy được có từng tag), tạo, đổi tên, xóa;
-   đặt tag của tôi cho một việc ở trang việc. Tag của tôi là tag của nhóm cá nhân; việc cá nhân dùng tag của tôi làm tag của việc.
-   Quyền sửa tag của nhóm theo loại (việc: Thêm việc); tag của tôi luôn sửa được. */
+/* Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): khung Tag công việc, Tag nguồn (danh sách kèm số mục mình thấy được có từng tag), tạo, đổi tên, xóa;
+   đặt tag của tôi cho một việc ở trang việc. Tag của tôi là tag của nhóm cá nhân; mục cá nhân dùng tag của tôi làm tag của mục.
+   Quyền sửa tag của nhóm theo loại (việc: Thêm việc; nguồn: Thêm, sửa nguồn); tag của tôi luôn sửa được. Tag nguồn của nhóm chỉ đọc được khi vào được Kho nguồn. */
 import { Injectable } from '@nestjs/common';
-import { TAG_MESSAGES, canEditTaskTags, type Tag, type TagInput, type TagKind, type TagListResponse, type TaskDetail, type TeamAccess } from '@qlcv/shared';
+import {
+  TAG_MESSAGES,
+  canEditSources,
+  canEditTaskTags,
+  canSources,
+  type SourceTagItems,
+  type Tag,
+  type TagInput,
+  type TagKind,
+  type TagListResponse,
+  type TaskDetail,
+  type TeamAccess,
+} from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
+import { SourceGroupsService } from '../source-groups/source-groups.service';
+import { SourcesService } from '../sources/sources.service';
 import { TasksService } from '../tasks/tasks.service';
 import { personalTeamId } from '../teams/personal-team';
 import { createTag, findTags, removeTag, renameTag, resolveTagInputs } from './tag-lists';
 
 /** Ai sửa được tag của nhóm, theo loại. */
-const CAN_EDIT_TAGS: Record<TagKind, (access: TeamAccess) => boolean> = { task: canEditTaskTags };
+const CAN_EDIT_TAGS: Record<TagKind, (access: TeamAccess) => boolean> = { task: canEditTaskTags, source: canEditSources };
 
 /**
  * Người đang xem sửa được danh sách tag của nhóm không.
@@ -23,35 +37,55 @@ export const canEditTags = (kind: TagKind, access: TeamAccess) => CAN_EDIT_TAGS[
 @Injectable()
 export class TagsService {
   /**
-   * @param prisma        đọc, ghi tag
-   * @param tasksService  đếm việc mình thấy được theo tag, đọc việc mình thấy được
+   * @param prisma               đọc, ghi tag
+   * @param tasksService         đếm việc mình thấy được theo tag, đọc việc mình thấy được
+   * @param sourcesService       đếm nguồn theo tag
+   * @param sourceGroupsService  đếm tổ hợp theo tag
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly tasksService: TasksService,
+    private readonly sourcesService: SourcesService,
+    private readonly sourceGroupsService: SourceGroupsService,
   ) {}
 
   /**
-   * Tag của một nhóm kèm số mục mình thấy được có từng tag (khung Tag công việc ở trang nhóm).
+   * Tag của một nhóm kèm số mục mình thấy được có từng tag (khung Tag công việc ở thẻ Phân công, Tag nguồn ở Kho nguồn).
    * @param teamId  id nhóm (TeamAccessGuard đã kiểm mình ở nhóm)
    * @param kind    loại tag
    * @param access  quyền của mình ở nhóm
    * @param userId  id người đang xem
+   * @param items   loại source: đếm nguồn hay tổ hợp
    * @returns       theo TagListResponseSchema
+   * @throws        ApiException 404 tag nguồn mà không vào được Kho nguồn
    */
-  async listTeam(teamId: string, kind: TagKind, access: TeamAccess, userId: string): Promise<TagListResponse> {
-    const [tags, counts] = await Promise.all([findTags(this.prisma, teamId, kind), this.tasksService.countTeamTasksByTag(teamId, access, userId)]);
+  async listTeam(teamId: string, kind: TagKind, access: TeamAccess, userId: string, items: SourceTagItems): Promise<TagListResponse> {
+    if (kind === 'source' && !canSources(access)) throw new ApiException(404, TAG_MESSAGES[404]);
+    const count =
+      kind === 'task'
+        ? this.tasksService.countTeamTasksByTag(teamId, access, userId)
+        : items === 'groups'
+          ? this.sourceGroupsService.countTeamByTag(teamId, userId)
+          : this.sourcesService.countTeamByTag(teamId, userId);
+    const [tags, counts] = await Promise.all([findTags(this.prisma, teamId, kind), count]);
     return withCounts(tags, counts, canEditTags(kind, access));
   }
 
   /**
-   * Tag của tôi kèm số mục ở trang "của tôi" có từng tag (khung Tag công việc ở Việc của tôi).
+   * Tag của tôi kèm số mục ở trang "của tôi" có từng tag (khung Tag công việc ở Việc của tôi, Tag nguồn ở Nguồn của tôi).
    * @param kind    loại tag
    * @param userId  id người đang xem
+   * @param items   loại source: đếm nguồn hay tổ hợp
    * @returns       theo TagListResponseSchema; luôn sửa được
    */
-  async listMine(kind: TagKind, userId: string): Promise<TagListResponse> {
-    const [tags, counts] = await Promise.all([findTags(this.prisma, personalTeamId(userId), kind), this.tasksService.countMyTasksByTag(userId)]);
+  async listMine(kind: TagKind, userId: string, items: SourceTagItems): Promise<TagListResponse> {
+    const count =
+      kind === 'task'
+        ? this.tasksService.countMyTasksByTag(userId)
+        : items === 'groups'
+          ? this.sourceGroupsService.countMineByTag(userId)
+          : this.sourcesService.countMineByTag(userId);
+    const [tags, counts] = await Promise.all([findTags(this.prisma, personalTeamId(userId), kind), count]);
     return withCounts(tags, counts, true);
   }
 

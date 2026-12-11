@@ -3,3 +3,6 @@
 .where{color:var(--muted);font-weight:400}
 /* Kho nguồn: dòng phụ "Nhóm A chia sẻ" màu nhấn (sharedTag của bản mẫu) */
 span.sharedTag{color:var(--accent)}
+/* nhãn tag dưới tên nguồn; không có tag thì không chiếm chỗ */
+.tags{display:flex;margin-top:4px}
+.tags:empty{display:none}

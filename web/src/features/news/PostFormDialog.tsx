@@ -31,7 +31,7 @@ import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { FileList, FileRow } from '../files/FileRow';
 import { newFileInfo, newFilePreview, type NewSourceFile } from '../sources/newSourceFile';
 import { ShareTeamChoices } from '../sources/ShareTeamChoices';
-import { OwnerTeamField } from '../teams/OwnerTeamField';
+import { EditedOwnerTeamField, OwnerTeamField } from '../teams/OwnerTeamField';
 import type { PostFormResult } from './usePostActions';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 
@@ -120,7 +120,7 @@ function PostForm({ target, onClose, onSubmit }: PostFormDialogProps & { target:
   return (
     <Form className={formStyles.form} onSubmit={submit}>
       {editing ? (
-        <OwnerTeamField value={teamId} teams={[]} lockedName={editing.team.name} />
+        <EditedOwnerTeamField team={editing.team} />
       ) : (
         <OwnerTeamField value={teamId} teams={postTeams} hint={POST_MESSAGES.ownerHint} onChange={setTeamId} />
       )}

@@ -5,5 +5,5 @@ import { TeamsModule } from '../teams/teams.module';
 import { SourceGroupsController } from './source-groups.controller';
 import { SourceGroupsService } from './source-groups.service';
 
-@Module({ imports: [FilesModule, SourcesModule, TeamsModule], controllers: [SourceGroupsController], providers: [SourceGroupsService] })
+@Module({ imports: [FilesModule, SourcesModule, TeamsModule], controllers: [SourceGroupsController], providers: [SourceGroupsService], exports: [SourceGroupsService] })
 export class SourceGroupsModule {}

@@ -1,5 +1,6 @@
 /* Thẻ Dung lượng nguồn và khung Danh sách tổ hợp (groups() của bản mẫu, docs 06): thẻ Tổ hợp nguồn của Kho nguồn, Nguồn của tôi.
-   Lưới thẻ tổ hợp; tìm (tên tổ hợp, mô tả, tên nguồn, người tạo) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định mới tạo trước.
+   Hàng thống kê: thẻ Dung lượng nguồn, khung Tag nguồn đếm tổ hợp (SourceStatsRow).
+   Lưới thẻ tổ hợp; tìm (tên tổ hợp, mô tả, tên nguồn, tag, người tạo) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định mới tạo trước.
    Bấm phần Tổ hợp ở thẻ Dung lượng thì lọc Có tệp riêng, bấm lại thì bỏ; bấm một loại nguồn thì sang thẻ Nguồn, lọc sẵn loại đó. */
 import type { ReactNode } from 'react';
 import { SOURCE_GROUP_PAGE_SIZE, sourceGroupListFields } from '@qlcv/shared';
@@ -12,7 +13,9 @@ import { quickFilterValue, toggleQuickFilter } from '../../components/table/tabl
 import { useServerTable } from '../../components/table/useServerTable';
 import tableStyles from '../../components/table/table.module.css';
 import { SourceLibraryTabs, useOpenOtherTab, type SourceLibrary } from '../sources/SourceLibraryTabs';
-import { SourceStorageCard, type StoragePart } from '../sources/SourceStorageCard';
+import { useTags } from '../../api/tags';
+import { SourceStatsRow } from '../sources/SourceStatsRow';
+import type { StoragePart } from '../sources/SourceStorageCard';
 import { useItemDelete } from '../sources/useItemDelete';
 import { SourceGroupCard } from './SourceGroupCard';
 import styles from './SourceGroupCard.module.css';
@@ -36,6 +39,7 @@ export function SourceGroupListCard({ library, addButton }: SourceGroupListCardP
   const { searchText: query, filters, hasCriteria, isPageLoading, errorMessage } = groupsTable;
   const openOtherTab = useOpenOtherTab(library);
   const scheduleDelete = useItemDelete();
+  const tagOptions = useTags('source', viewTeamId === null ? 'mine' : { teamId: viewTeamId }, 'groups').data?.tags.map((tag) => ({ value: tag.id, label: tag.name }));
 
   /**
    * Bấm một phần của thẻ Dung lượng: Tổ hợp lọc Có tệp riêng; loại nguồn sang thẻ Nguồn.
@@ -45,7 +49,14 @@ export function SourceGroupListCard({ library, addButton }: SourceGroupListCardP
 
   return (
     <>
-      <SourceStorageCard path={library.storagePath} selected={quickFilterValue(filters, 'files') === 'has' ? 'group' : null} onToggle={togglePart} />
+      <SourceStatsRow
+        library={library}
+        items="groups"
+        storageSelected={quickFilterValue(filters, 'files') === 'has' ? 'group' : null}
+        onStorageToggle={togglePart}
+        filters={filters}
+        onFiltersChange={groupsTable.setFilters}
+      />
       <ListCard
         tabs={<SourceLibraryTabs library={library} />}
         title="Danh sách tổ hợp"
@@ -53,11 +64,11 @@ export function SourceGroupListCard({ library, addButton }: SourceGroupListCardP
         actions={addButton}
       >
         <TableToolbar
-          fields={sourceGroupListFields(viewTeamId)}
+          fields={sourceGroupListFields(viewTeamId, tagOptions)}
           filterOptions={groupsTable.filterOptions}
           query={groupsTable.query}
           onQueryChange={groupsTable.setQuery}
-          searchPlaceholder="Tìm theo tên tổ hợp, mô tả, tên nguồn, người tạo"
+          searchPlaceholder="Tìm theo tên tổ hợp, mô tả, tên nguồn, tag, người tạo"
           searchLabel="Tìm tổ hợp"
           sorting={groupsTable.sorting}
           onSortingChange={groupsTable.setSorting}

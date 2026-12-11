@@ -24,8 +24,8 @@ interface TagsFieldProps {
 export function TagsField({ kind, scope, value, onChange, hint, error }: TagsFieldProps) {
   const list = useTags(kind, scope).data;
   return (
-    <Field label="Tag" tag="div" hint={hint} error={error}>
-      <TagPicker label="Tag" tags={list?.tags ?? []} value={value} onChange={onChange} canCreate={!!list?.canEdit} invalid={!!error} />
+    <Field label="Tag theo nhóm" tag="div" hint={hint} error={error}>
+      <TagPicker label="Tag theo nhóm" tags={list?.tags ?? []} value={value} onChange={onChange} canCreate={!!list?.canEdit} invalid={!!error} />
     </Field>
   );
 }

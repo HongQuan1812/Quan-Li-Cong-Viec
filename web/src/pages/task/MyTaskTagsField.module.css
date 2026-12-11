@@ -1,3 +1,0 @@
-/* Ô Tag của tôi ở trang việc (theo .myWgSel trong todo-list.css của bản mẫu): rộng hết cột giá trị của dòng Thông tin chung; đang chờ gửi thì mờ đi. */
-.field{min-width:0;width:100%}
-.field:has([aria-disabled="true"],input:disabled){opacity:.7}

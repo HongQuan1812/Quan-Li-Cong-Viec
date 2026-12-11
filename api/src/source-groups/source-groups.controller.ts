@@ -14,7 +14,10 @@ import {
   SOURCE_GROUP_LIST_QUERY_FIELDS,
   SOURCE_GROUP_MESSAGES,
   SOURCE_MESSAGES,
+  SetItemTagsRequestSchema,
   ShareSourceRequestSchema,
+  TAG_MESSAGES,
+  type SetItemTagsRequest,
   SourceGroupDetailSchema,
   SourceGroupPageResponseSchema,
   SourceGroupPickResponseSchema,
@@ -178,5 +181,20 @@ export class SourceGroupsController {
     @Body(new ZodValidationPipe(ShareSourceRequestSchema, SOURCE_MESSAGES[422])) shareInput: ShareSourceRequest,
   ): Promise<SourceGroupDetail> {
     return this.sourceGroupsService.share(groupId, shareInput, user.id);
+  }
+
+  /**
+   * Thay các tag của một nhóm hoặc của tôi cho tổ hợp (mục Tag ở trang tổ hợp).
+   * @returns  tổ hợp sau khi đổi
+   * @throws   404 không xem được · 403 không có Thêm, sửa nguồn ở nhóm · 422 body sai, nhóm không có tổ hợp trong Kho nguồn, tag không thuộc danh sách
+   */
+  @Put(SOURCE_GROUP_ENDPOINTS.tags)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceGroupDetailSchema) })
+  setTags(
+    @CurrentUser() user: User,
+    @Param('groupId') groupId: string,
+    @Body(new ZodValidationPipe(SetItemTagsRequestSchema, TAG_MESSAGES[422])) tagsInput: SetItemTagsRequest,
+  ): Promise<SourceGroupDetail> {
+    return this.sourceGroupsService.setTags(groupId, tagsInput, user.id);
   }
 }

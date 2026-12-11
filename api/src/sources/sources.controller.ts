@@ -12,7 +12,10 @@ import {
   SOURCE_FORM_PARTS,
   SOURCE_LIST_QUERY_FIELDS,
   SOURCE_MESSAGES,
+  SetItemTagsRequestSchema,
   ShareSourceRequestSchema,
+  TAG_MESSAGES,
+  type SetItemTagsRequest,
   SourceDetailSchema,
   SourceIssuersResponseSchema,
   SourcePageResponseSchema,
@@ -207,6 +210,21 @@ export class SourcesController {
     @Body(new ZodValidationPipe(ShareSourceRequestSchema, SOURCE_MESSAGES[422])) shareInput: ShareSourceRequest,
   ): Promise<SourceDetail> {
     return this.sourcesService.share(sourceId, shareInput, user.id);
+  }
+
+  /**
+   * Thay các tag của một nhóm hoặc của tôi cho nguồn (mục Tag ở trang nguồn).
+   * @returns  nguồn sau khi đổi
+   * @throws   404 không xem được · 403 không có Thêm, sửa nguồn ở nhóm · 422 body sai, nhóm không có nguồn trong Kho nguồn, tag không thuộc danh sách
+   */
+  @Put(SOURCE_ENDPOINTS.tags)
+  @ApiOkResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
+  setTags(
+    @CurrentUser() user: User,
+    @Param('sourceId') sourceId: string,
+    @Body(new ZodValidationPipe(SetItemTagsRequestSchema, TAG_MESSAGES[422])) tagsInput: SetItemTagsRequest,
+  ): Promise<SourceDetail> {
+    return this.sourcesService.setTags(sourceId, tagsInput, user.id);
   }
 
   /**

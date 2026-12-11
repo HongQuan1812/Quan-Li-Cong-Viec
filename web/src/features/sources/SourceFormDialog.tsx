@@ -1,9 +1,10 @@
 /* Hộp Thêm nguồn / Sửa nguồn (openSrcForm của bản mẫu, docs 06 mục Thêm, sửa nguồn).
-   Thông tin nguồn: Tên nguồn, Thuộc nhóm (chỉ khi thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn),
-   Chia sẻ cho (chỉ khi thêm, khi có Chia sẻ nguồn ở nhóm đã chọn; Cá nhân: luôn có) ·
+   Thông tin nguồn: Tên nguồn, Thuộc nhóm (thêm: Cá nhân và các nhóm mình có Thêm, sửa nguồn; sửa: khóa),
+   Chia sẻ cho (khi có Chia sẻ nguồn ở nhóm sở hữu; Cá nhân: luôn có; sửa mà không có quyền: khóa, đổi thì lưu chia sẻ sau bản sửa) ·
    Tệp gốc: mỗi nguồn một tệp, Từ máy (kéo thả, chọn tệp) / Google Drive (chọn tệp trên Drive của mình; sửa nguồn có tệp Drive thì mở sẵn thẻ Google Drive),
    đổi qua lại thì tệp đã chọn giữ nguyên, chọn tệp mới ở bên nào cũng thay tệp cũ; bấm tên tệp để xem;
    Transcript (tệp ghi âm); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
+   Ô Tag (sau Chia sẻ cho): tag nguồn của nhóm ở Thuộc nhóm (Cá nhân: tag của tôi); đổi Thuộc nhóm thì bỏ các tag đã chọn (docs 06, mục Tag nguồn).
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
    Thêm từ form việc, form tổ hợp (+ Thêm nguồn ở ô Nguồn): Thuộc nhóm khóa theo nhóm của việc / tổ hợp, tên điền sẵn; nguồn lưu cùng lúc với việc / tổ hợp
    (form giữ nguồn mới).
@@ -15,6 +16,7 @@ import {
   SOURCE_FILE_HINT,
   canEditSources,
   canShareSources,
+  ownerTagsOf,
   type CreateSourceRequest,
   type EditSourceRequest,
   sourceFileError,
@@ -25,6 +27,7 @@ import {
   type RichTextDoc,
   type SourceDetail,
   type SourceFormErrors,
+  type TagInput,
 } from '@qlcv/shared';
 import { useSourceIssuers, useSourceShareTeams } from '../../api/sources';
 import { useMyTeams } from '../../api/teams';
@@ -34,7 +37,7 @@ import { Field } from '../../components/Field';
 import { FieldGroup } from '../../components/FieldGroup';
 import { FileDropZone } from '../../components/FileDropZone';
 import { Modal } from '../../components/Modal';
-import { OwnerTeamField } from '../teams/OwnerTeamField';
+import { EditedOwnerTeamField, OwnerTeamField } from '../teams/OwnerTeamField';
 import { useAuth } from '../auth/useAuth';
 import { SuggestInput } from '../../components/SuggestInput';
 import { RichTextEditor } from '../../components/rich-text/RichTextEditor';
@@ -44,7 +47,8 @@ import { Segmented } from '../../components/Segmented';
 import { newFileInfo, newFilePreview, type NewSourceFile } from './newSourceFile';
 import { FilePreview } from '../file-preview/FilePreview';
 import formStyles from '../tasks/TaskFormDialog.module.css';
-import { ShareTeamChoices } from './ShareTeamChoices';
+import { EditedShareTeams, ShareTeamChoices } from './ShareTeamChoices';
+import { SourceTagsField } from '../tags/SourceTagsField';
 import { TranscriptField } from './TranscriptField';
 import { Form } from '../../components/Form';
 
@@ -71,7 +75,7 @@ interface SourceFormDialogProps {
   /** đang mở; đóng: null */
   target: SourceFormTarget | null;
   onClose: () => void;
-  /** bấm Lưu nguồn (đã kiểm): các ô (tệp Drive: sourceInput.drive), Thuộc nhóm (Cá nhân: null) và Chia sẻ cho (thêm), tệp gốc mới (sửa mà giữ tệp cũ: null) */
+  /** bấm Lưu nguồn (đã kiểm): các ô (tệp Drive: sourceInput.drive), Thuộc nhóm (Cá nhân: null) và Chia sẻ cho, tệp gốc mới (sửa mà giữ tệp cũ: null) */
   onSubmit: (sourceInput: EditSourceRequest, placement: SourcePlacement, file: NewSourceFile | null) => void;
 }
 
@@ -101,13 +105,14 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   // Thuộc nhóm: Cá nhân trước, rồi các nhóm mình có Thêm, sửa nguồn
   const userId = useAuth().user.id;
   const ownerTeams = (useMyTeams().data ?? []).filter((team) => canEditSources(teamAccessOf(team, userId)));
-  const [teamId, setTeamId] = useState<string | null>(target.kind === 'add' ? target.teamId : null);
+  const [teamId, setTeamId] = useState<string | null>(target.kind === 'add' ? target.teamId : editing!.team.personal ? null : editing!.team.id);
 
   // Chia sẻ cho: các nhóm khác nhóm đã chọn, khi có Chia sẻ nguồn ở nhóm đó (Cá nhân: luôn có); đổi nhóm thì giữ các nhóm đang tích
   const owner = ownerTeams.find((team) => team.id === teamId);
-  const canShare = !editing && (teamId === null || (!!owner && canShareSources(teamAccessOf(owner, userId))));
+  const canShare = editing ? editing.canShare : teamId === null || (!!owner && canShareSources(teamAccessOf(owner, userId)));
   const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
-  const [sharedTeamIds, setSharedTeamIds] = useState<string[]>([]);
+  const [sharedTeamIds, setSharedTeamIds] = useState<string[]>(() => editing?.shared.map((team) => team.id) ?? []);
+  const [tags, setTags] = useState<TagInput[]>(() => (editing ? ownerTagsOf(editing).map((tag) => ({ id: tag.id })) : []));
   const [title, setTitle] = useState(editing?.title ?? locked?.title ?? '');
   const [issuer, setIssuer] = useState(editing?.issuer ?? '');
   const [date, setDate] = useState(() => dateTimeValueOf(editing?.date ?? vietnamNow()));
@@ -148,12 +153,13 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   function submit(event: FormEvent) {
     event.preventDefault();
     const drive = file?.kind === 'drive' ? file.picked.choice : null;
-    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: isAudio ? transcript : '', drive };
+    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: isAudio ? transcript : '', drive, tags };
     const found = sourceFormErrors(sourceInput, file && newFileInfo(file), !keptFile);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     onClose();
-    const allowed = canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [];
+    // Sửa: gửi mọi nhóm đang tích (như hộp Chia sẻ); thêm: chỉ nhóm còn trong danh sách của nhóm sở hữu đang chọn
+    const allowed = editing ? sharedTeamIds : canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [];
     onSubmit(sourceInput, { teamId, sharedTeamIds: allowed }, file);
   }
 
@@ -174,9 +180,30 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             }}
           />
         </Field>
+        {editing && <EditedOwnerTeamField team={editing.team} />}
+        {editing && !canShare && <EditedShareTeams teams={editing.shared} />}
         {locked && <OwnerTeamField value={teamId} teams={[]} hint={locked.hint} lockedName={locked.teamName} />}
-        {!editing && !locked && <OwnerTeamField value={teamId} teams={ownerTeams} hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy." onChange={setTeamId} />}
+        {!editing && !locked && (
+          <OwnerTeamField
+            value={teamId}
+            teams={ownerTeams}
+            hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy."
+            onChange={(nextTeamId) => {
+              setTeamId(nextTeamId);
+              setTags([]);
+            }}
+          />
+        )}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
+        <SourceTagsField
+          ownerTeamId={teamId}
+          value={tags}
+          onChange={(nextTags) => {
+            setTags(nextTags);
+            clearError('tags');
+          }}
+          error={errors.tags}
+        />
       </FieldGroup>
 
       <FieldGroup title="Tệp gốc" required>

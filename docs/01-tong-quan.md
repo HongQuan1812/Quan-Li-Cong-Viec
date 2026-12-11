@@ -52,7 +52,7 @@ Thanh menu: **Tin của tôi · Việc của tôi · Nhóm của tôi · Nguồn
 | Phân công | Mọi thành viên | Khung Theo trạng thái và Tag công việc (bấm để lọc), danh sách việc theo nhóm trạng thái, tìm / lọc / sắp xếp; nút **Danh sách / Lịch** đổi cách xem. |
 | Tin tức | Mọi thành viên (trừ nhóm cá nhân) | Tin của nhóm, tệp hiện ngay trên tin, thả cảm xúc; viết tin cần Đăng tin ([11](11-tin-tuc.md)). |
 | Thành viên | Xem thành viên, hoặc mời / duyệt được | Danh sách thành viên, Chờ xử lí, Công việc theo thành viên, Xuất Excel. |
-| Kho nguồn | Xem nguồn / Thêm, sửa nguồn / Chia sẻ nguồn | Nguồn và tổ hợp của nhóm, kể cả nhóm khác chia sẻ cho. |
+| Kho nguồn | Xem nguồn / Thêm, sửa nguồn / Chia sẻ nguồn | Nguồn và tổ hợp của nhóm, kể cả nhóm khác chia sẻ cho; thẻ Dung lượng nguồn, khung Tag nguồn (bấm để lọc). |
 | Thiết lập | Mọi thành viên (chỉ xem nếu thiếu quyền Sửa thiết lập) | Vai trò và quyền; thông tin thành viên phải cung cấp. |
 
 ## Danh sách việc (to-do)

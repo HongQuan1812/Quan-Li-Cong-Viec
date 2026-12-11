@@ -50,6 +50,15 @@ const SEED_FILES_DIR = join(import.meta.dirname, 'seed-files');
 const prisma = new PrismaClient({ adapter: createDatabaseAdapter(process.env.DATABASE_URL) });
 
 /**
+ * Dòng gắn tag nguồn mẫu của một nguồn / tổ hợp.
+ * @param tags  key tag theo nhóm (sourceTags của nhóm đó)
+ * @returns     các dòng { tagId }
+ */
+function seedTagLinks(tags: Record<string, string[]> | undefined): { tagId: string }[] {
+  return Object.entries(tags ?? {}).flatMap(([teamId, keys]) => keys.map((key) => ({ tagId: `${teamId}-${key}` })));
+}
+
+/**
  * Chép một tệp mẫu từ prisma/seed-files lên thư mục tệp của máy chủ.
  * @param id    id tệp, cũng là tên tệp trong seed-files
  * @param name  tên tệp (lấy đuôi)
@@ -149,13 +158,15 @@ try {
           })),
         },
         tags: {
-          create: (seedTeam.taskTags ?? []).map((tag, position) => ({
-            id: `${seedTeam.id}-${tag.key}`,
-            kind: 'task' as const,
-            name: tag.name,
-            nameKey: tagNameKey(tag.name),
-            createdAt: new Date(fromVietnamTime(seedTeam.createdAt).getTime() + position * 1000),
-          })),
+          create: (['task', 'source'] as const).flatMap((kind) =>
+            ((kind === 'task' ? seedTeam.taskTags : seedTeam.sourceTags) ?? []).map((tag, position) => ({
+              id: `${seedTeam.id}-${tag.key}`,
+              kind,
+              name: tag.name,
+              nameKey: tagNameKey(tag.name),
+              createdAt: new Date(fromVietnamTime(seedTeam.createdAt).getTime() + position * 1000),
+            })),
+          ),
         },
       },
     });
@@ -344,6 +355,7 @@ try {
         createdBy: { connect: { id: seedSource.createdBy } },
         createdAt: fromVietnamTime(seedSource.createdAt),
         shares: { create: (seedSource.sharedWith ?? []).map((teamId) => ({ teamId })) },
+        tags: { create: seedTagLinks(seedSource.tags) },
       },
     });
   }
@@ -360,6 +372,7 @@ try {
         createdBy: { connect: { id: seedGroup.createdBy } },
         createdAt,
         items: { create: seedGroup.sources.map((sourceId, position) => ({ sourceId, position, addedAt: createdAt, addedById: seedGroup.createdBy })) },
+        tags: { create: seedTagLinks(seedGroup.tags) },
         files: {
           create: (seedGroup.files ?? []).map((file, position) => ({
             position,

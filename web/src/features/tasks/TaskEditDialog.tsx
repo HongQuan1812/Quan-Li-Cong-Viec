@@ -1,5 +1,6 @@
 /* Hộp Sửa công việc (openForm 'full' / 'edit' của bản mẫu): mở như lúc thêm việc, điền sẵn mọi thông tin.
-   Công việc (tên, nội dung, tag: danh sách của nhóm của việc, việc cá nhân: tag của tôi) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
+   Công việc (tên, nội dung, Thuộc nhóm: khóa, tag: danh sách của nhóm của việc, việc cá nhân: tag của tôi) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao
+   và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
    Nguồn (có quyền xem nguồn ở nhóm của việc): đổi nguồn, thêm nguồn mới (lưu khi hết 10 giây hoàn tác, trước khi sửa việc).
    Việc Chờ duyệt đổi người ở khung Dự kiến giao việc. Bấm Lưu thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi. */
 import { useState, type FormEvent } from 'react';
@@ -15,6 +16,7 @@ import { taskSourceDraftOf } from './taskSourceDraft';
 import { taskPlanDraftOf, taskPlanOf } from './taskPlanDraft';
 import { TaskTextFields } from './TaskTextFields';
 import { TagsField } from '../tags/TagsField';
+import { EditedOwnerTeamField } from '../teams/OwnerTeamField';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskFormDialog.module.css';
 import { Form } from '../../components/Form';
@@ -127,6 +129,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
           clearError('content');
         }}
       >
+        <EditedOwnerTeamField team={task.team} />
         <TagsField
           kind="task"
           scope={task.team.personal ? 'mine' : { teamId: task.team.id }}

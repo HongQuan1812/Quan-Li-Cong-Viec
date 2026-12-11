@@ -5,7 +5,7 @@
    bấm mở trang nguồn), Tệp riêng (có tệp Mất tệp thì nút Thay tệp mở form sửa; bấm mở Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, dải tab tệp, đoạn trích của mọi tệp;
    ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn tổ hợp, kèm đoạn vừa chọn, như trang nguồn) ·
    Công việc của tổ hợp (như Công việc gắn nguồn này; + Thêm việc luôn hiện: mở form Thêm việc chọn sẵn tổ hợp, Thuộc nhóm chọn sẵn nhóm sở hữu).
-   Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
+   Khung bên phải: Thông tin chung (Trích việc, Số nguồn, Số tệp riêng kèm số mất / đã sửa, Số công việc) · Tag (tag của từng nhóm, của tôi; docs 06) · Nhóm (Thuộc nhóm, Chia sẻ cho, nút Chia sẻ) ·
    Lịch sử (tạo tổ hợp, thêm nguồn, tải lên tệp riêng, gắn vào việc).
    Chưa có ở đây: Trích việc bằng AI (bước 11). */
 import { useState, type ReactNode } from 'react';
@@ -29,8 +29,10 @@ import { GroupFilePreview, groupPreviewFiles, type GroupPreviewTarget } from '..
 import { SourceGroupFormDialog } from '../../features/source-groups/SourceGroupFormDialog';
 import { useSourceGroupActions } from '../../features/source-groups/useSourceGroupActions';
 import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
+import { SourceItemTagsSection } from '../../features/tags/SourceItemTagsSection';
 import { useItemDelete, useItemDeleting } from '../../features/sources/useItemDelete';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
+import { changedShares } from '../../features/sources/ShareTeamChoices';
 import { SourceExtractPill } from '../../features/sources/SourceExtractPill';
 import { SourceRow } from '../../features/sources/SourceListCard';
 import type { BackTarget } from '../../features/tasks/taskBack';
@@ -50,6 +52,7 @@ const SIDE_PANEL_TITLE = 'Thông tin tổ hợp';
 const SIDE_PANEL_STORAGE_KEY = 'groupPanel.hidden';
 const GENERAL_STORAGE_KEY = 'groupPanel.general.collapsed';
 const SHARE_STORAGE_KEY = 'groupPanel.share.collapsed';
+const TAGS_STORAGE_KEY = 'groupPanel.tags.collapsed';
 const HISTORY_STORAGE_KEY = 'groupPanel.history.collapsed';
 
 /**
@@ -231,6 +234,7 @@ function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
+          <SourceItemTagsSection kind="group" item={group} storageKey={TAGS_STORAGE_KEY} />
           <OwnerShareSection item={group} noun="tổ hợp" storageKey={SHARE_STORAGE_KEY} onShare={() => setSharing(true)} />
           <PanelSection title="Lịch sử" count={group.history.length} storageKey={HISTORY_STORAGE_KEY}>
             <Timeline events={historyEvents(group)} />
@@ -238,7 +242,7 @@ function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail
         </InfoPanel>
       </InfoPanelColumns>
 
-      <SourceGroupFormDialog target={editing ? { kind: 'edit', group } : null} onClose={() => setEditing(false)} onSubmit={(result) => scheduleSave(group.id, result)} />
+      <SourceGroupFormDialog target={editing ? { kind: 'edit', group } : null} onClose={() => setEditing(false)} onSubmit={(result) => scheduleSave(group.id, result, changedShares(group.shared, result.placement.sharedTeamIds))} />
       <GroupFilePreview target={previewing} onClose={() => setPreviewing(null)} />
       <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />
       <ShareSourceDialog item={sharing ? group : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(group.id, group.title, teamIds)} />

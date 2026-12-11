@@ -144,7 +144,7 @@ describe('sources', () => {
 
   it('thêm, sửa nguồn: kiểm ô, quyền Thêm, sửa nguồn; loại theo tệp; thay tệp; chủ thể gợi ý', async () => {
     const editor = await loginAs(app, 'u3');
-    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử'), transcript: '', drive: null };
+    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Khoa Luật Hình sự', date: '2026-12-05T09:00', summary: plainTextToRichText('Tóm tắt thử'), transcript: '', drive: null, tags: [] };
 
     // Thiếu tệp, tệp sai định dạng: 422; Chuyên viên (chỉ Xem nguồn): 403; nhóm không có quyền nguồn: 404
     expect((await sendSource(editor, 'post', '/sources', sourceInput, null).expect(422)).body.message).toBe(SOURCE_MESSAGES.fileRequired);
@@ -258,7 +258,7 @@ describe('sources', () => {
     expect(SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s12')).expect(200)).body).transcript).toBeNull();
 
     // Thêm: ghi âm giữ transcript (bỏ khoảng trắng hai đầu), tệp khác bỏ transcript
-    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: ' [00:00:01] Chào. ', drive: null };
+    const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: ' [00:00:01] Chào. ', drive: null, tags: [] };
     const audio = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['hop.m4a', 'x']).expect(201)).body);
     const text = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['a.pdf', 'x']).expect(201)).body);
     expect([audio.transcript, text.transcript]).toEqual(['[00:00:01] Chào.', null]);

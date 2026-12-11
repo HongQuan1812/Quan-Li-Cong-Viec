@@ -20,6 +20,8 @@ export interface SeedSource {
   teamId: string;
   /** các nhóm được chia sẻ */
   sharedWith?: string[];
+  /** tag nguồn theo nhóm (nhóm sở hữu, nhóm được chia sẻ): key trong sourceTags của nhóm đó */
+  tags?: Record<string, string[]>;
   title: string;
   issuer: string;
   /** ngày ban hành, giờ Việt Nam */
@@ -54,6 +56,7 @@ const ofTraining = (source: Omit<SeedSource, 'teamId'>): SeedSource => ({ teamId
 export const SEED_SOURCES: SeedSource[] = [
   ofTraining({
     id: 's1',
+    tags: { t1: ['stag1'] },
     issuer: 'Trưởng phòng Đào tạo',
     createdBy: 'u2',
     createdAt: '2026-11-23T11:05',
@@ -88,6 +91,7 @@ export const SEED_SOURCES: SeedSource[] = [
   }),
   ofTraining({
     id: 's3',
+    tags: { t1: ['stag1'] },
     issuer: 'Trưởng phòng Đào tạo',
     createdBy: 'u2',
     createdAt: '2026-11-18T14:20',
@@ -100,6 +104,7 @@ export const SEED_SOURCES: SeedSource[] = [
   ofTraining({
     id: 's4',
     sharedWith: ['t2'],
+    tags: { t1: ['stag3'], t2: ['stag1'] },
     issuer: 'Phòng Đào tạo',
     createdBy: 'u1',
     createdAt: '2026-11-29T10:15',
@@ -157,6 +162,7 @@ export const SEED_SOURCES: SeedSource[] = [
   }),
   ofTraining({
     id: 's10',
+    tags: { t1: ['stag2'] },
     issuer: 'Tổ khảo thí',
     createdBy: 'u1',
     createdAt: '2026-11-29T15:20',
@@ -180,6 +186,7 @@ export const SEED_SOURCES: SeedSource[] = [
   }),
   ofTraining({
     id: 's12',
+    tags: { t1: ['stag2'] },
     issuer: 'Tổ khảo thí',
     createdBy: 'u3',
     createdAt: '2026-11-30T17:10',

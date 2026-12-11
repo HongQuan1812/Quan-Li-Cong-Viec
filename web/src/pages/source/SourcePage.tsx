@@ -5,7 +5,7 @@
    Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
    Trình Preview mở từ đây có ＋ Việc mới từ đoạn trích này: form Thêm việc nổi trên Trình Preview, chọn sẵn nguồn, kèm đoạn vừa chọn (đoạn trích nháp);
    thêm xong hay đóng form đều về lại Trình Preview.
-   Khung bên phải: Thông tin chung (Trạng thái trích việc, Số công việc gắn nguồn) · Tổ hợp (các tổ hợp mình xem được chứa nguồn, tên bấm được, số nguồn) ·
+   Khung bên phải: Thông tin chung (Trạng thái trích việc, Số công việc gắn nguồn) · Tag (tag của từng nhóm, của tôi; docs 06, mục Tag nguồn) · Tổ hợp (các tổ hợp mình xem được chứa nguồn, tên bấm được, số nguồn) ·
    Nhóm (Thuộc nhóm, Chia sẻ cho; nút Chia sẻ khi có Chia sẻ nguồn ở nhóm sở hữu; nguồn nhóm khác chia sẻ thì ghi chú chỉ xem, trích) ·
    Lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
    Dưới dòng việc: nút "N đoạn trích" mở các đoạn trích của việc trong tệp gốc, bấm một đoạn mở Trình Preview chọn sẵn
@@ -34,7 +34,9 @@ import type { CitePreviewOptions } from '../../features/file-preview/useCitePrev
 import { SourceFilePreview, type SourcePreviewTarget } from '../../features/sources/SourceFilePreview';
 import { SourceTaskCites } from '../../features/sources/SourceTaskCites';
 import { OwnerShareSection } from '../../features/sources/OwnerShareSection';
+import { SourceItemTagsSection } from '../../features/tags/SourceItemTagsSection';
 import { ShareSourceDialog } from '../../features/sources/ShareSourceDialog';
+import { changedShares } from '../../features/sources/ShareTeamChoices';
 import { SourceFormDialog } from '../../features/sources/SourceFormDialog';
 import { useItemDelete, useItemDeleting } from '../../features/sources/useItemDelete';
 import { useSourceActions } from '../../features/sources/useSourceActions';
@@ -56,6 +58,7 @@ const SIDE_PANEL_TITLE = 'Thông tin nguồn';
 const SIDE_PANEL_STORAGE_KEY = 'sourcePanel.hidden';
 const GENERAL_STORAGE_KEY = 'sourcePanel.general.collapsed';
 const GROUPS_STORAGE_KEY = 'sourcePanel.groups.collapsed';
+const TAGS_STORAGE_KEY = 'sourcePanel.tags.collapsed';
 const SHARE_STORAGE_KEY = 'sourcePanel.share.collapsed';
 const HISTORY_STORAGE_KEY = 'sourcePanel.history.collapsed';
 
@@ -186,6 +189,7 @@ function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; 
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
+          <SourceItemTagsSection kind="source" item={source} storageKey={TAGS_STORAGE_KEY} />
           <PanelSection title="Tổ hợp" count={source.groups.length} storageKey={GROUPS_STORAGE_KEY}>
             {source.groups.length ? (
               <ItemList>
@@ -207,7 +211,7 @@ function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; 
       <SourceFormDialog
         target={editing ? { kind: 'edit', source } : null}
         onClose={() => setEditing(false)}
-        onSubmit={(sourceInput, _placement, file) => scheduleSave(source.id, sourceInput, uploadOf(file))}
+        onSubmit={(sourceInput, placement, file) => scheduleSave(source.id, sourceInput, uploadOf(file), changedShares(source.shared, placement.sharedTeamIds))}
       />
       <SourceFilePreview target={preview} onClose={() => setPreview(null)} />
       <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />

@@ -560,9 +560,10 @@ model TaskReportFile {
 // Loại tag (docs 04, mục Tag công việc): mỗi loại một danh sách riêng
 enum TagKind {
   task
+  source
 }
 
-// Tag (docs 04, mục Tag công việc): gắn cho mục để lọc. Danh sách của từng nhóm theo loại; của nhóm cá nhân là tag của tôi
+// Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): gắn cho mục để lọc. Danh sách của từng nhóm theo loại; của nhóm cá nhân là tag của tôi
 model Tag {
   id        String   @id
   teamId    String
@@ -574,9 +575,33 @@ model Tag {
   // Thứ tự hiện (màu chấm ở khung tag (Tag công việc, Tag nguồn) theo thứ tự này)
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
-  tasks TaskTag[]
+  tasks   TaskTag[]
+  sources SourceTag[]
+  groups  SourceGroupTag[]
 
   @@unique([teamId, kind, nameKey])
+}
+
+// Tag gắn cho nguồn: tag nguồn của các nhóm có nguồn trong Kho nguồn (nhóm sở hữu, nhóm được chia sẻ) và tag của tôi của từng người (nhóm cá nhân)
+model SourceTag {
+  sourceId String
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  tagId    String
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, tagId])
+  @@index([tagId])
+}
+
+// Tag gắn cho tổ hợp: như SourceTag
+model SourceGroupTag {
+  groupId String
+  group   SourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  tagId   String
+  tag     Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, tagId])
+  @@index([tagId])
 }
 
 // Tag gắn cho việc: tag của nhóm của việc (mọi người thấy việc thấy) và tag của tôi của từng người (tag của nhóm cá nhân người đó, chỉ người đó thấy)
@@ -643,6 +668,7 @@ model Source {
   createdAt   DateTime          @default(now()) @db.Timestamptz(3)
   // Các nhóm được chia sẻ (docs 06, mục Chia sẻ): xem, gắn vào việc, trích; xóa nhóm thì bỏ khỏi danh sách
   shares      SourceShare[]
+  tags        SourceTag[]
   // Các việc gắn nguồn này (còn việc gắn thì không xóa được nguồn: 6h)
   tasks       TaskSource[]
   // Các tổ hợp chứa nguồn này
@@ -779,6 +805,7 @@ model SourceGroup {
   files       SourceGroupFile[]
   // Các nhóm được chia sẻ: xem, gắn vào việc, trích; xóa nhóm thì bỏ khỏi danh sách
   shares      SourceGroupShare[]
+  tags        SourceGroupTag[]
   // Việc thuộc tổ hợp
   tasks       Task[]
 

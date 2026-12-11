@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_RICH_TEXT_DOC } from '../aux-schema/rich-text';
 import { SOURCE_MESSAGES, sourceFormErrors } from '../api-contract/sources';
+import { TAG_MESSAGES } from '../api-contract/tags';
 import { fileExtLabel, formatFileSize, formatStorageSize, sourceStorageOf, sourceTypeOf } from './sources';
 
 describe('sourceTypeOf, fileExtLabel', () => {
@@ -24,10 +25,10 @@ describe('sourceTypeOf, fileExtLabel', () => {
 });
 
 describe('sourceFormErrors', () => {
-  const filled = { title: 'Kết luận', issuer: 'Phòng Đào tạo', date: '2026-12-01T08:00', summary: EMPTY_RICH_TEXT_DOC };
+  const filled = { title: 'Kết luận', issuer: 'Phòng Đào tạo', date: '2026-12-01T08:00', summary: EMPTY_RICH_TEXT_DOC, tags: [] };
 
   it('thêm: tên, chủ thể, ngày, tệp bắt buộc; tóm tắt không bắt buộc', () => {
-    expect(sourceFormErrors({ title: ' ', issuer: '', date: '' }, null, true)).toEqual({
+    expect(sourceFormErrors({ title: ' ', issuer: '', date: '', tags: [] }, null, true)).toEqual({
       title: SOURCE_MESSAGES.titleRequired,
       issuer: SOURCE_MESSAGES.issuerRequired,
       date: SOURCE_MESSAGES.dateRequired,
@@ -41,6 +42,11 @@ describe('sourceFormErrors', () => {
     expect(sourceFormErrors({ ...filled, date: '2026-02-30T08:00' }, null, false).date).toBe(SOURCE_MESSAGES.dateInvalid);
     expect(sourceFormErrors(filled, { name: 'a.txt', size: 10 }, false).file).toBe(SOURCE_MESSAGES.fileType('a.txt'));
     expect(sourceFormErrors(filled, { name: 'a.mp3', size: 51 * 1048576 }, false).file).toBe(SOURCE_MESSAGES.fileTooBig('a.mp3'));
+  });
+
+  it('tag: tên tag tạo mới không trống, tối đa 10 tag', () => {
+    expect(sourceFormErrors({ ...filled, tags: [{ name: ' ' }] }, null, false).tags).toBe(TAG_MESSAGES.nameRequired);
+    expect(sourceFormErrors({ ...filled, tags: Array.from({ length: 11 }, (_, index) => ({ id: `tag${index}` })) }, null, false).tags).toBe(TAG_MESSAGES.tooMany);
   });
 });
 

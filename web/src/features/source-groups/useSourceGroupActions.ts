@@ -82,19 +82,21 @@ export function useSourceGroupActions() {
     });
 
   /**
-   * Sửa tổ hợp.
-   * @param groupId  id tổ hợp
-   * @param result   những gì form gửi
+   * Sửa tổ hợp; đổi ô Chia sẻ cho thì lưu xong bản sửa mới lưu chia sẻ.
+   * @param groupId       id tổ hợp
+   * @param result        những gì form gửi
+   * @param shareTeamIds  các nhóm được chia sẻ mới; không đổi: null
    */
-  const scheduleSave = (groupId: string, result: SourceGroupFormResult) =>
+  const scheduleSave = (groupId: string, result: SourceGroupFormResult, shareTeamIds: string[] | null) =>
     undoable.run({
       key: `sua-to-hop:${groupId}`,
       message: `Lưu tổ hợp ${result.groupInput.title.trim()}`,
       perform: async () => {
-        await send(async () => {
+        const saved = await send(async () => {
           const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync(createSourceInputOf(draft)));
           return updateGroup.mutateAsync({ groupId, groupInput: { ...result.groupInput, sourceIds }, files: result.files });
         }, SOURCE_GROUP_MESSAGES.saved);
+        if (saved && shareTeamIds) await send(() => shareGroup.mutateAsync({ groupId, teamIds: shareTeamIds }), SOURCE_MESSAGES.sharesSaved);
       },
     });
 

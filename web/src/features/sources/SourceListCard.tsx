@@ -1,17 +1,31 @@
 /* Thẻ Dung lượng nguồn và khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
-   Bảng: Tên nguồn (dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
+   Hàng thống kê: thẻ Dung lượng nguồn, khung Tag nguồn (SourceStatsRow).
+   Bảng: Tên nguồn (nhãn tag: Kho nguồn tag của nhóm, Nguồn của tôi tag của tôi; dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
    Ban hành (chủ thể, ngày) · Trích việc · Tạo (người, ngày) · nút xóa (người sửa được; khóa khi còn việc gắn), Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
    Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó (phần Tổ hợp: sang thẻ Tổ hợp nguồn, lọc Có tệp riêng).
    Hàng thẻ Nguồn · Tổ hợp nguồn trên cùng khung. Dòng nguồn (SourceRow) dùng lại ở bảng Nguồn trong tổ hợp của trang tổ hợp (không có nút xóa).
    Xóa chờ 10 giây hoàn tác: dòng mờ đi, cuối dòng ghi "Đang chờ xóa". */
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useNavigate } from 'react-router';
-import { SOURCE_EXTRACT_LABEL, SOURCE_MESSAGES, SOURCE_STORE_OPTIONS, SOURCE_TYPE_LABEL, fileExtLabel, formatDateTime, sourceListFields, sourceOwnerLine, type SourceSummary } from '@qlcv/shared';
+import {
+  SOURCE_EXTRACT_LABEL,
+  SOURCE_MESSAGES,
+  SOURCE_STORE_OPTIONS,
+  SOURCE_TYPE_LABEL,
+  fileExtLabel,
+  formatDateTime,
+  listTagsOf,
+  sourceListFields,
+  sourceOwnerLine,
+  type SourceSummary,
+} from '@qlcv/shared';
+import { useTags } from '../../api/tags';
 import { sourcePagePath } from '../../app/paths';
 import { PendingDeleteLabel, RowDeleteButton } from '../../components/DeleteButton';
 import { ListCard } from '../../components/ListCard';
 import { LoadError } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
+import { TagChips } from '../../components/TagChips';
 import { HeaderCell } from '../../components/table/HeaderCell';
 import { Highlight } from '../../components/table/Highlight';
 import { Pager } from '../../components/table/Pager';
@@ -24,7 +38,8 @@ import { FileStateBadge } from '../files/FileRow';
 import tableStyles from '../../components/table/table.module.css';
 import { SourceExtractPill } from './SourceExtractPill';
 import { SourceLibraryTabs, useOpenOtherTab, type SourceLibrary } from './SourceLibraryTabs';
-import { SourceStorageCard, selectedSourcePart, sourceFilterOfPart, type StoragePart } from './SourceStorageCard';
+import { SourceStatsRow } from './SourceStatsRow';
+import { selectedSourcePart, sourceFilterOfPart, type StoragePart } from './SourceStorageCard';
 import { SourceTypePill } from './SourceTypePill';
 import { useItemDelete, useItemDeleting } from './useItemDelete';
 import styles from './SourceListCard.module.css';
@@ -54,7 +69,8 @@ export function SourceListCard({ library, addButton }: SourceListCardProps) {
   const { tableId, source, backTo } = library.sources;
   const sourcesTable = useServerTable({ tableId, source, pageSize: PAGE_SIZE });
   const { searchText: query, sorting, filters, hasCriteria, isPageLoading, errorMessage } = sourcesTable;
-  const fields = sourceListFields(viewTeamId);
+  const tagOptions = useTags('source', viewTeamId === null ? 'mine' : { teamId: viewTeamId }).data?.tags.map((tag) => ({ value: tag.id, label: tag.name }));
+  const fields = sourceListFields(viewTeamId, tagOptions);
   const field = (key: string) => fields.find((one) => one.key === key)!;
   const openOtherTab = useOpenOtherTab(library);
 
@@ -70,7 +86,14 @@ export function SourceListCard({ library, addButton }: SourceListCardProps) {
 
   return (
     <>
-      <SourceStorageCard path={library.storagePath} selected={selectedSourcePart((fieldKey) => quickFilterValue(filters, fieldKey))} onToggle={togglePart} />
+      <SourceStatsRow
+        library={library}
+        items="sources"
+        storageSelected={selectedSourcePart((fieldKey) => quickFilterValue(filters, fieldKey))}
+        onStorageToggle={togglePart}
+        filters={filters}
+        onFiltersChange={sourcesTable.setFilters}
+      />
       <ListCard
         tabs={<SourceLibraryTabs library={library} />}
         title="Danh sách nguồn"
@@ -82,7 +105,7 @@ export function SourceListCard({ library, addButton }: SourceListCardProps) {
           filterOptions={sourcesTable.filterOptions}
           query={sourcesTable.query}
           onQueryChange={sourcesTable.setQuery}
-          searchPlaceholder="Tìm theo tên nguồn, nội dung, loại, đuôi tệp, chủ thể ban hành, tổ hợp, người tạo"
+          searchPlaceholder="Tìm theo tên nguồn, nội dung, loại, đuôi tệp, chủ thể ban hành, tổ hợp, tag, người tạo"
           searchLabel="Tìm nguồn"
           sorting={sorting}
           onSortingChange={sourcesTable.setSorting}
@@ -184,6 +207,11 @@ export function SourceRow({
         <span className={tableStyles.wrapText}>
           <Highlight text={source.title} query={query} />
         </span>
+        {!inGroup && (
+          <span className={styles.tags}>
+            <TagChips tags={listTagsOf(source, viewTeamId)} search={query} small title={viewTeamId === null ? 'Tag của riêng bạn' : 'Tag'} />
+          </span>
+        )}
         {inGroup && <span className={tableStyles.subLine}>{source.file.name}</span>}
         {ownerLine && (
           <span className={`${tableStyles.subLine} ${viewTeamId === null ? '' : styles.sharedTag}`}>

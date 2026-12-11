@@ -11,6 +11,7 @@ import { useRowLeave } from '../../lib/rowLeave';
 import { useUndoable } from '../undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
 import { Highlight } from '../../components/table/Highlight';
+import { TagChips } from '../../components/TagChips';
 import { FolderIcon } from '../source-groups/FolderIcon';
 import { SourceTypeIcon } from '../sources/SourceTypeIcon';
 import { SOURCE_TYPE_CLASS } from '../sources/SourceTypePill';
@@ -112,11 +113,7 @@ export function TaskRow({ task, userId, now, showTeam, tagView, backTo, search, 
                 <Highlight text={task.team.personal ? 'Cá nhân' : `Nhóm ${task.team.name}`} query={search} />
               </span>
             )}
-            {tags.map((tag) => (
-              <span key={tag.id} className={styles.tag} title={tagView === 'mine' ? 'Tag của riêng bạn' : 'Tag'}>
-                <Highlight text={tag.name} query={search} />
-              </span>
-            ))}
+            <TagChips tags={tags} search={search} small inline title={tagView === 'mine' ? 'Tag của riêng bạn' : 'Tag'} />
           </span>
           <span className={styles.meta}>
             <StatusPill status={status} small />

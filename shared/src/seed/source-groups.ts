@@ -10,6 +10,8 @@ export interface SeedSourceGroup {
   title: string;
   /** mô tả, chữ thường (mỗi dòng một đoạn); không có: '' */
   description: string;
+  /** tag nguồn theo nhóm: key trong sourceTags của nhóm đó */
+  tags?: Record<string, string[]>;
   /** các nguồn, theo thứ tự (đưa vào lúc tạo tổ hợp) */
   sources: string[];
   /** tệp riêng; missing: tệp đã mất trên máy chủ (không có tệp để đo, ghi cỡ); drive: tệp trên Google Drive mẫu */
@@ -22,6 +24,7 @@ export const SEED_SOURCE_GROUPS: SeedSourceGroup[] = [
   {
     id: 'g1',
     teamId: 't1',
+    tags: { t1: ['stag1'] },
     createdBy: 'u2',
     createdAt: '2026-11-23T11:15',
     title: 'Giao ban phòng tuần 48',
@@ -49,6 +52,7 @@ export const SEED_SOURCE_GROUPS: SeedSourceGroup[] = [
   {
     id: 'g4',
     teamId: 't1',
+    tags: { t1: ['stag2'] },
     createdBy: 'u2',
     createdAt: '2026-11-30T15:40',
     title: 'Kiểm tra điểm học kỳ I',

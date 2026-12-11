@@ -1,10 +1,11 @@
-/* Khung tag (Tag công việc, Tag nguồn) (wgCard của bản mẫu; docs 04, mục Tag công việc): thẻ Phân công (tag của nhóm) · Việc của tôi (tag của tôi).
+/* Khung Tag công việc, Tag nguồn (wgCard của bản mẫu; docs 04, mục Tag công việc · docs 06, mục Tag nguồn): thẻ Phân công, Kho nguồn (tag của nhóm) ·
+   Việc của tôi, Nguồn của tôi (tag của tôi). Tag nguồn: thẻ Nguồn đếm nguồn, thẻ Tổ hợp nguồn đếm tổ hợp.
    Mỗi tag một dòng: biểu tượng màu theo thứ tự, tên, số mục có tag đó; dòng cuối Chưa có tag. Một mục nhiều tag đếm ở mỗi tag nên không có tỉ lệ %.
    Bấm một dòng để lọc danh sách (điều kiện cột Tag ở tầng ngoài của bảng Lọc; Chưa có: "Trống"), bấm lại thì bỏ.
    Người sửa được: nút sửa, xóa ngay sau tên (lớp phủ có bản sao tên vô hình đẩy nút tới đúng chỗ, vì nút không nằm được trong nút của dòng),
    nút + Tạo tag ở cuối khung. Tạo, đổi tên, xóa chờ 10 giây hoàn tác; đang chờ thì dòng mờ đi. */
 import { useRef, useState } from 'react';
-import { TAG_CARD_TITLE, type TagKind, type TagStat } from '@qlcv/shared';
+import { TAG_CARD_TITLE, type SourceTagItems, type TagKind, type TagStat } from '@qlcv/shared';
 import { useTags, type TagScope } from '../../api/tags';
 import { Button } from '../../components/Button';
 import { ChartCard, ChartTotal } from '../../components/ChartCard';
@@ -51,6 +52,9 @@ interface TagCardProps {
   view: QuickFilterView;
   /** đơn vị mục, vd "việc" */
   unit: string;
+  /** tag nguồn: đếm nguồn (mặc định) hay tổ hợp */
+  items?: SourceTagItems;
+  className?: string;
 }
 
 /**
@@ -58,8 +62,8 @@ interface TagCardProps {
  * @param props  xem TagCardProps
  * @returns      khung biểu đồ
  */
-export function TagCard({ kind, scope, view, unit }: TagCardProps) {
-  const query = useTags(kind, scope);
+export function TagCard({ kind, scope, view, unit, items, className = '' }: TagCardProps) {
+  const query = useTags(kind, scope, items);
   const { scheduleCreate, scheduleRename, scheduleDelete } = useTagActions(kind, scope, unit);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const mine = scope === 'mine';
@@ -85,14 +89,14 @@ export function TagCard({ kind, scope, view, unit }: TagCardProps) {
   const refresh = <RefreshButton query={query} label="thống kê theo tag" size="small" />;
   if (!list) {
     return (
-      <ChartCard title={TAG_CARD_TITLE[kind]} refresh={refresh}>
+      <ChartCard title={TAG_CARD_TITLE[kind]} refresh={refresh} className={className}>
         {loadError ? <LoadError message={loadError} /> : <p className={styles.empty}>Đang tải…</p>}
       </ChartCard>
     );
   }
 
   return (
-    <ChartCard title={TAG_CARD_TITLE[kind]} refresh={refresh} aside={<ChartTotal amount={list.tags.length} unit="tag" />} className={styles.card}>
+    <ChartCard title={TAG_CARD_TITLE[kind]} refresh={refresh} aside={<ChartTotal amount={list.tags.length} unit="tag" />} className={`${styles.card} ${className}`}>
       <div className={styles.list}>
         {list.tags.map((tag, index) => (
           <TagRow

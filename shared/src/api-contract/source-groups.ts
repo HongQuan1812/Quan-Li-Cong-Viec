@@ -9,11 +9,13 @@ import { RichTextDocSchema } from '../aux-schema/rich-text';
 import { SOURCE_EXTRACT_LABEL, SOURCE_EXTRACT_STATUSES } from '../aux-schema/sources';
 import { TASK_STATUSES } from '../aux-schema/tasks--status';
 import type { ListSortRule } from '../aux-schema/lists';
+import type { FieldOption } from '../aux-schema/lists';
 import type { TableField } from '../business-rules/lists--query';
 import { ListPageMetaSchema, PersonSchema } from './common';
 import { DriveFileChoiceSchema } from './drive';
 import { SourceFileSchema } from './files';
-import { SOURCE_OWNER_OPTIONS, SourceSummarySchema, sourceFileError, type SourceFileChoice } from './sources';
+import { SOURCE_OWNER_OPTIONS, SourceSummarySchema, sourceFileError, sourceTagField, type SourceFileChoice } from './sources';
+import { ItemTeamTagsSchema, TagInputsSchema, TagSchema, tagInputsError } from './tags';
 import { TaskTeamSchema } from './tasks';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
@@ -31,9 +33,18 @@ export const SOURCE_GROUP_ENDPOINTS = {
   group: '/source-groups/:groupId',
   /** PUT ShareSourceRequest → SourceGroupDetail: lưu danh sách nhóm được chia sẻ, cần Chia sẻ nguồn ở nhóm sở hữu; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ */
   shares: '/source-groups/:groupId/shares',
+  /** PUT SetItemTagsRequest → SourceGroupDetail: thay các tag của một nhóm hoặc của tôi (teamId null), như tag của nguồn */
+  tags: '/source-groups/:groupId/tags',
   /** GET ?<một trang> → SourceGroupPageResponse: Tổ hợp nguồn của Kho nguồn (một trong ba quyền nguồn): tổ hợp của nhóm và tổ hợp nhóm khác chia sẻ cho */
   team: '/teams/:teamId/source-groups',
 } as const;
+
+/**
+ * Đường dẫn API tag của một tổ hợp.
+ * @param groupId  id tổ hợp
+ * @returns        vd '/source-groups/g1/tags'
+ */
+export const sourceGroupTagsPath = (groupId: string) => SOURCE_GROUP_ENDPOINTS.tags.replace(':groupId', encodeURIComponent(groupId));
 
 /**
  * Đường dẫn API của một tổ hợp.
@@ -94,6 +105,10 @@ export const SourceGroupSummarySchema = z.object({
   inUse: z.boolean(),
   /** trạng thái trích việc: có việc mình xem được thuộc tổ hợp thì Đã trích việc */
   extract: z.enum(SOURCE_EXTRACT_STATUSES),
+  /** tag của từng nhóm mình vào được Kho nguồn có tổ hợp này (nhóm sở hữu trước, rồi theo tên); không có nhóm cá nhân */
+  teamTags: z.array(ItemTeamTagsSchema),
+  /** tag của tôi (tổ hợp cá nhân của mình: tag của tổ hợp) */
+  myTags: z.array(TagSchema),
 });
 export type SourceGroupSummary = z.infer<typeof SourceGroupSummarySchema>;
 
@@ -147,6 +162,8 @@ const groupFields = {
   sourceIds: z.array(z.string()).max(SOURCE_GROUP_SOURCES_MAX).default([]),
   /** tệp riêng mới chọn trên Google Drive, thêm vào sau tệp tải lên */
   driveFiles: z.array(DriveFileChoiceSchema).max(SOURCE_GROUP_FILES_MAX).default([]),
+  /** ô Tag: tag của nhóm sở hữu (tổ hợp cá nhân: tag của tôi); tên mới thì tạo. Sửa: thay các tag của nhóm sở hữu */
+  tags: TagInputsSchema.default([]),
 };
 
 /** Trường 'group' của POST /source-groups. teamId: nhóm ở Thuộc nhóm; null = nhóm cá nhân. Không đổi được sau khi thêm.
@@ -158,7 +175,7 @@ export type CreateSourceGroupRequest = z.infer<typeof CreateSourceGroupRequestSc
 export const EditSourceGroupRequestSchema = z.object({ ...groupFields, keepFileIds: z.array(z.string()).max(SOURCE_GROUP_FILES_MAX).default([]) });
 export type EditSourceGroupRequest = z.infer<typeof EditSourceGroupRequestSchema>;
 
-export type SourceGroupFormErrors = Partial<Record<'title' | 'files', string>>;
+export type SourceGroupFormErrors = Partial<Record<'title' | 'tags' | 'files', string>>;
 
 /**
  * Kiểm form Thêm / sửa tổ hợp như máy chủ: tên bắt buộc; tệp riêng đúng định dạng, không quá cỡ, không quá số tệp.
@@ -166,9 +183,11 @@ export type SourceGroupFormErrors = Partial<Record<'title' | 'files', string>>;
  * @param files       tệp riêng sau khi lưu: tệp giữ lại và tệp mới (tải lên, Drive: tên, cỡ); tệp giữ lại đã kiểm lúc thêm nên chỉ đếm
  * @returns           lỗi theo ô; rỗng là đúng hết
  */
-export function sourceGroupFormErrors(groupInput: Pick<EditSourceGroupRequest, 'title'>, files: { kept: number; added: readonly SourceFileChoice[] }): SourceGroupFormErrors {
+export function sourceGroupFormErrors(groupInput: Pick<EditSourceGroupRequest, 'title' | 'tags'>, files: { kept: number; added: readonly SourceFileChoice[] }): SourceGroupFormErrors {
   const errors: SourceGroupFormErrors = {};
   if (!groupInput.title.trim()) errors.title = SOURCE_GROUP_MESSAGES.titleRequired;
+  const tagsError = tagInputsError(groupInput.tags);
+  if (tagsError) errors.tags = tagsError;
   const fileError = files.added.map(sourceFileError).find(Boolean);
   if (fileError) errors.files = fileError;
   else if (files.kept + files.added.length > SOURCE_GROUP_FILES_MAX) errors.files = SOURCE_GROUP_MESSAGES.tooManyFiles;
@@ -188,6 +207,7 @@ export const SOURCE_GROUP_LIST_QUERY_FIELDS = [
   { key: 'createdAt', type: 'datetime' },
   { key: 'team', type: 'select' },
   { key: 'owner', type: 'select' },
+  { key: 'tag', type: 'select' },
 ] as const;
 
 /** Lựa chọn lọc Tệp riêng (GROUP_FIELDS của bản mẫu): Có / Không có tệp riêng, Mất tệp riêng, Tệp riêng đã sửa. */
@@ -218,9 +238,10 @@ function groupFilesValue(group: Pick<SourceGroupSummary, 'files'>): (typeof SOUR
 /**
  * Các cột của danh sách tổ hợp (GROUP_FIELDS của bản mẫu): Tên tổ hợp, Số nguồn, Trích việc, Nguồn, Tệp riêng, Tạo, Ngày tạo.
  * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc · Nguồn của tôi (null): thêm cột Nhóm
+ * @param tags        lựa chọn của cột Tag (tag của nhóm đang xem / của tôi)
  * @returns           cột theo thứ tự ở bảng Sắp xếp / Lọc
  */
-export function sourceGroupListFields(viewTeamId: string | null): TableField<SourceGroupSummary>[] {
+export function sourceGroupListFields(viewTeamId: string | null, tags: readonly FieldOption[] = []): TableField<SourceGroupSummary>[] {
   const filesOption = (group: SourceGroupSummary) => SOURCE_GROUP_FILES_OPTIONS.find((option) => option.value === groupFilesValue(group))!;
   const fields: TableField<SourceGroupSummary>[] = [
     { key: 'title', label: 'Tên tổ hợp', type: 'text', getValue: (group) => group.title },
@@ -246,6 +267,7 @@ export function sourceGroupListFields(viewTeamId: string | null): TableField<Sou
     },
     { key: 'createdBy', label: 'Người tạo', type: 'select', getValue: (group) => group.createdBy?.id ?? null, getLabel: (group) => group.createdBy?.name ?? '' },
     { key: 'createdAt', label: 'Ngày tạo', type: 'datetime', getValue: (group) => group.createdAt },
+    sourceTagField(viewTeamId, tags),
   ];
   if (viewTeamId === null) return [...fields, { key: 'team', label: 'Nhóm', type: 'select', getValue: (group) => group.team.id, getLabel: (group) => group.team.name }];
   const ownerOption = (group: SourceGroupSummary) => SOURCE_OWNER_OPTIONS[group.team.id === viewTeamId ? 0 : 1];

@@ -38,7 +38,7 @@ Form Thêm việc có ô **Thuộc nhóm** (khác bản mẫu: bản mẫu thêm
 - Chọn nhóm mình không có quyền Thêm việc: báo lỗi "Bạn không có quyền Thêm việc ở nhóm này.", khóa nút Thêm; người dùng đổi sang nhóm khác (vd Cá nhân).
 - Nguồn đang chọn ở ô Nguồn mà nhóm đã chọn không dùng được (không phải nguồn của nhóm, không được chia sẻ cho nhóm): báo lỗi "Nhóm này không dùng được nguồn đang chọn.", khóa nút Thêm.
 - Đổi nhóm thì form đổi theo quyền ở nhóm mới (bảng dưới); ô Tag, Phân công, Nguồn theo nhóm mới (Tag, Phân công về trống).
-- Sửa việc không có ô này: không đổi nhóm của việc.
+- Sửa việc: ô này hiện nhóm của việc, khóa ("Không đổi được nhóm sau khi thêm."), như mọi form Sửa ([09](09-quy-uoc-giao-dien.md), mục Form).
 
 | Người thêm có | Kết quả |
 |---|---|
@@ -119,7 +119,7 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 | Xóa | `approve`, hoặc người thêm (không phải việc AI) | Có 10 giây hoàn tác |
 
 - Nút **Sửa**, **Xóa** ở đầu trang việc; **Đổi người** ở mục Người liên quan (việc Đã giao, Đang làm). Việc Chờ duyệt: người duyệt có thêm nút Sửa ở mục Nội dung; đổi người ở khung Dự kiến giao việc.
-- Hộp Sửa: tên, nội dung, thời gian; người duyệt sửa việc đã giao thì có thêm ô Theo dõi, Thực hiện (như Đổi người). Cách chọn người làm, số người cần, hạn đăng kí không sửa ở đây.
+- Hộp Sửa: Thuộc nhóm (khóa), tên, nội dung, tag, thời gian, nguồn; người duyệt sửa việc đã giao thì có thêm ô Theo dõi, Thực hiện (như Đổi người). Cách chọn người làm, số người cần, hạn đăng kí không sửa ở đây.
 - Sửa, đổi người không ghi vào Lịch sử (như bản mẫu). Xóa là xóa hẳn việc, kể cả Lịch sử.
 
 ## Tag công việc
@@ -147,7 +147,7 @@ Tag công việc                  3 tag
 |---|---|
 | Khung **Tag công việc** | Ở thẻ Phân công (tag của nhóm) và Việc của tôi (tag của tôi). Mỗi tag một dòng: số việc có tag đó, màu chấm theo thứ tự; dòng cuối **Chưa có tag**. Việc nhiều tag được đếm ở mỗi tag, nên khung **không có tỉ lệ %**. Bấm một dòng để lọc danh sách việc, bấm lại thì bỏ. Nút ✎ đổi tên, 🗑 xóa, **+ Tạo tag** chỉ hiện với người sửa được |
 | Ô **Tag** | Các tag đang gắn hiện thành nhãn, mỗi nhãn có nút × để bỏ. Gõ vào ô để tìm trong danh sách (không phân biệt hoa thường, dấu), bấm một dòng để gắn. Người tạo được tag thì có dòng cuối **+ Tạo tag “<chữ đang gõ>”** (Enter khi không có dòng nào khớp cũng là tạo); gõ trùng tên tag đã có thì gắn tag đó. Đủ 10 tag thì không gắn thêm |
-| Form việc | Ô **Tag** trong vùng Công việc (sau Nội dung), danh sách là tag của nhóm của việc (việc cá nhân: tag của tôi). Tag mới chỉ lưu khi bấm Lưu / Thêm |
+| Form việc | Ô **Tag theo nhóm** trong vùng Công việc (sau Nội dung), danh sách là tag của nhóm của việc (việc cá nhân: tag của tôi). Tag mới chỉ lưu khi bấm Lưu / Thêm |
 | Trang việc, khung Thông tin chung | Dòng **Tag** (tag của nhóm, nếu có) và ô **Tag của tôi** (chỉ mình thấy; gắn cho việc nào mình xem được cũng được; gõ tên mới là tạo tag của tôi). Gắn / bỏ xong, bấm ra ngoài ô thì mới chờ 10 giây hoàn tác (gắn / bỏ nhiều tag chỉ một lần chờ); trong lúc chờ ô hiện các tag mới và khóa lại |
 | Danh sách việc | Tag hiện thành nhãn nhỏ cạnh tên việc. Các trang "của tôi" hiện tag của tôi, trang nhóm hiện tag của nhóm |
 | Bảng, lọc | Cột **Tag** (chỉ lọc, không sắp xếp): lọc một tag là các việc có tag đó; Trống là việc chưa có tag. Trang "của tôi": lọc theo tag của tôi |
