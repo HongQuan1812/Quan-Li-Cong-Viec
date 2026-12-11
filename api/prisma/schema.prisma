@@ -327,20 +327,22 @@ enum MembershipRequestKind {
 
 // Mỗi người nhiều nhất một việc chờ ở một nhóm. Nhận lời mời mà phải chờ duyệt thì lời mời đổi thành xin vào, giữ người mời, vai trò.
 model MembershipRequest {
-  id          String                @id
-  teamId      String
-  team        Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  id            String                @id
+  teamId        String
+  team          Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
   // Người được mời / xin vào / xin rời
-  userId      String
-  user        User                  @relation("MembershipRequestUser", fields: [userId], references: [id], onDelete: Cascade)
-  kind        MembershipRequestKind
+  userId        String
+  user          User                  @relation("MembershipRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  kind          MembershipRequestKind
   // Người mời; người mời bị xóa tài khoản thì còn lời mời, không còn người mời
-  invitedById String?
-  invitedBy   User?                 @relation("MembershipRequestInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  invitedById   String?
+  invitedBy     User?                 @relation("MembershipRequestInviter", fields: [invitedById], references: [id], onDelete: SetNull)
   // Vai trò người mời chọn (quyền Quản lí nhóm); vai trò bị xóa thì dùng vai trò mặc định lúc vào
-  roleId      String?
-  role        Role?                 @relation(fields: [roleId], references: [id], onDelete: SetNull)
-  createdAt   DateTime              @default(now()) @db.Timestamptz(3)
+  roleId        String?
+  role          Role?                 @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(3)
+  // Tin về lời mời, yêu cầu này (xử lí xong thì xóa theo)
+  notifications Notification[]
 
   @@unique([teamId, userId])
   @@index([userId])
@@ -359,62 +361,62 @@ enum TaskStatus {
 // Công việc (docs 04). Mỗi việc thuộc một nhóm (nhóm cá nhân: việc cá nhân). Đổi trạng thái chỉ qua tasks/workflow.service.ts.
 model Task {
   // Số tăng dần, hiện là "Công việc #5"
-  id                 Int          @id @default(autoincrement())
-  teamId             String
-  team               Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  title              String
+  id                     Int          @id @default(autoincrement())
+  teamId                 String
+  team                   Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title                  String
   // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
-  content            Json
-  status             TaskStatus
+  content                Json
+  status                 TaskStatus
   // Hạn chót (khung thời gian: lúc kết thúc); null = chưa có (việc Chờ duyệt AI đề xuất)
-  due                DateTime?    @db.Timestamptz(3)
+  due                    DateTime?    @db.Timestamptz(3)
   // Khung thời gian: lúc bắt đầu, lúc kết thúc, Cả ngày; việc theo hạn chót: null
-  start              DateTime?    @db.Timestamptz(3)
-  end                DateTime?    @db.Timestamptz(3)
-  allDay             Boolean      @default(false)
+  start                  DateTime?    @db.Timestamptz(3)
+  end                    DateTime?    @db.Timestamptz(3)
+  allDay                 Boolean      @default(false)
   // Khung thời gian lặp lại (TaskRepeatSchema của shared: các thứ / hằng tháng / hằng năm); không lặp: null
-  repeat             Json?
+  repeat                 Json?
   // Đầu việc: tên chung của các buổi (mỗi buổi một việc, việc cho tự đăng kí), để Chốt người đếm số buổi trong tháng; không có: null
-  series             String?
+  series                 String?
   // Cho thành viên tự đăng kí: số người cần, hạn đăng kí; giao cho người: null (việc Chờ duyệt: cách đã chọn, duyệt xong mới mở đăng kí)
-  need               Int?
-  closeAt            DateTime?    @db.Timestamptz(3)
+  need                   Int?
+  closeAt                DateTime?    @db.Timestamptz(3)
   // AI đề xuất từ nguồn: không có người thêm
-  ai                 Boolean      @default(false)
+  ai                     Boolean      @default(false)
   // Người thêm; việc AI đề xuất hoặc tài khoản đã xóa: null
-  createdById        String?
-  createdBy          User?        @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt          DateTime     @default(now()) @db.Timestamptz(3)
+  createdById            String?
+  createdBy              User?        @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt              DateTime     @default(now()) @db.Timestamptz(3)
   // Người bấm Duyệt và giao (việc Chờ duyệt); thêm và giao ngay: null
-  approvedById       String?
-  approvedBy         User?        @relation("TaskApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
-  approvedAt         DateTime?    @db.Timestamptz(3)
+  approvedById           String?
+  approvedBy             User?        @relation("TaskApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt             DateTime?    @db.Timestamptz(3)
   // Lúc giao việc; chưa giao: null
-  assignedAt         DateTime?    @db.Timestamptz(3)
+  assignedAt             DateTime?    @db.Timestamptz(3)
   // Người theo dõi (một người); chưa giao: null
-  followerId         String?
-  follower           User?        @relation("TaskFollower", fields: [followerId], references: [id], onDelete: SetNull)
-  followerAcceptedAt DateTime?    @db.Timestamptz(3)
+  followerId             String?
+  follower               User?        @relation("TaskFollower", fields: [followerId], references: [id], onDelete: SetNull)
+  followerAcceptedAt     DateTime?    @db.Timestamptz(3)
   // Lúc người theo dõi Xác nhận hoàn thành
-  doneAt             DateTime?    @db.Timestamptz(3)
+  doneAt                 DateTime?    @db.Timestamptz(3)
   // Nhóm công việc (của nhóm của việc; việc cá nhân: nhóm công việc của tôi); xóa nhóm công việc thì về null
-  workGroupId        String?
-  workGroup          WorkGroup?   @relation(fields: [workGroupId], references: [id], onDelete: SetNull)
+  workGroupId            String?
+  workGroup              WorkGroup?   @relation(fields: [workGroupId], references: [id], onDelete: SetNull)
   // Việc thuộc tổ hợp (docs 06): nguồn của việc (TaskSource) luôn là các nguồn của tổ hợp; không thuộc: null.
   // NoAction: còn việc thuộc tổ hợp thì không xóa được tổ hợp (6h). Lúc, người chọn tổ hợp cho Lịch sử của tổ hợp (Gắn vào việc)
-  groupId            String?
-  group              SourceGroup? @relation(fields: [groupId], references: [id], onDelete: NoAction)
-  groupLinkedAt      DateTime?    @db.Timestamptz(3)
-  groupLinkedById    String?
-  groupLinkedBy      User?        @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
+  groupId                String?
+  group                  SourceGroup? @relation(fields: [groupId], references: [id], onDelete: NoAction)
+  groupLinkedAt          DateTime?    @db.Timestamptz(3)
+  groupLinkedById        String?
+  groupLinkedBy          User?        @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
   // Nhắc định kì (docs 12): hạn chót / hạn đăng kí đã nhắc (Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng); chưa nhắc: null.
   // Khác hạn hiện tại (đổi hạn) thì nhắc lại theo hạn mới; restart không nhắc trùng.
   // Sắp tới hạn chót, Hạn đăng kí sắp đóng nhắc theo Nhắc trước của từng người: <loại>RemindedFor = hạn đang xét, <loại>CheckedAt = lần kiểm gần nhất của hạn đó
-  dueSoonRemindedFor     DateTime? @db.Timestamptz(3)
-  dueSoonCheckedAt       DateTime? @db.Timestamptz(3)
-  overdueRemindedFor     DateTime? @db.Timestamptz(3)
-  signupCloseRemindedFor DateTime? @db.Timestamptz(3)
-  signupCloseCheckedAt   DateTime? @db.Timestamptz(3)
+  dueSoonRemindedFor     DateTime?    @db.Timestamptz(3)
+  dueSoonCheckedAt       DateTime?    @db.Timestamptz(3)
+  overdueRemindedFor     DateTime?    @db.Timestamptz(3)
+  signupCloseRemindedFor DateTime?    @db.Timestamptz(3)
+  signupCloseCheckedAt   DateTime?    @db.Timestamptz(3)
 
   doers         TaskDoer[]
   events        TaskEvent[]
@@ -522,13 +524,13 @@ enum TaskGoneRole {
 
 // Báo cáo tiến độ (docs 04, mục Báo cáo tiến độ): người theo dõi, người thực hiện gửi khi việc Đã giao / Đang làm; không sửa, không xóa
 model TaskReport {
-  id      Int      @id @default(autoincrement())
+  id      Int              @id @default(autoincrement())
   taskId  Int
-  task    Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task    Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
   // Người gửi; tài khoản đã xóa: null
   byId    String?
-  by      User?    @relation(fields: [byId], references: [id], onDelete: SetNull)
-  at      DateTime @db.Timestamptz(3)
+  by      User?            @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at      DateTime         @db.Timestamptz(3)
   // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
   content Json
   // Tệp đính kèm (tải lên từ máy), theo thứ tự chọn
@@ -661,20 +663,20 @@ model TaskSource {
 // Đoạn trích của việc (docs 06, mục Đoạn trích, Trình Preview): một chỗ trên tệp gốc của nguồn đang gắn với việc, hoặc tệp riêng của tổ hợp của việc.
 // Cùng một chỗ trích cho hai việc là hai dòng. Xóa việc, xóa tệp thì xóa đoạn trích; bỏ nguồn khỏi việc / tổ hợp thì xóa đoạn trích trên tệp đó (removeStrayCites)
 model TaskCite {
-  id       String     @id
-  taskId   Int
-  task     Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  fileId   String
-  file     FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  id     String     @id
+  taskId Int
+  task   Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fileId String
+  file   FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
   // Vị trí trên tệp theo loại tệp (CitePlaceSchema của shared): trang / sheet + vùng ô / mốc giờ / khung ảnh
-  place    Json
-  text     String
+  place  Json
+  text   String
   // Người thêm; AI trích hoặc tài khoản đã xóa: null
-  byId     String?
-  by       User?      @relation(fields: [byId], references: [id], onDelete: SetNull)
+  byId   String?
+  by     User?      @relation(fields: [byId], references: [id], onDelete: SetNull)
   // AI trích (hiện "AI trích")
-  ai       Boolean    @default(false)
-  at       DateTime   @default(now()) @db.Timestamptz(3)
+  ai     Boolean    @default(false)
+  at     DateTime   @default(now()) @db.Timestamptz(3)
 
   @@index([taskId])
   @@index([fileId])
@@ -692,18 +694,18 @@ model SourceShare {
 
 // Tệp lưu ở ổ đĩa máy chủ (như Cổng xử lí đơn). Mất tệp không lưu: máy chủ biết khi đọc tệp
 model FileObject {
-  id           String    @id
-  name         String
-  sizeBytes    Int
+  id          String    @id
+  name        String
+  sizeBytes   Int
   // Đường dẫn tương đối trong thư mục UPLOAD_DIR; tệp trên Google Drive: null
-  storagePath  String?
+  storagePath String?
   // Mã băm SHA-256 lúc tải lên, để biết tệp trên máy chủ đã bị sửa (Tệp đã sửa); tệp Drive: null
-  sha256       String?
+  sha256      String?
   // Lúc máy chủ thấy tệp khác mã băm lúc tải lên; chưa thấy: null
-  changedAt    DateTime? @db.Timestamptz(3)
+  changedAt   DateTime? @db.Timestamptz(3)
   // Lúc máy chủ thấy không còn tệp trên ổ đĩa (Mất tệp); thấy lại tệp: null. Kiểm lúc mở danh sách, trang nguồn, đọc tệp
-  missingAt    DateTime? @db.Timestamptz(3)
-  uploadedAt   DateTime  @default(now()) @db.Timestamptz(3)
+  missingAt   DateTime? @db.Timestamptz(3)
+  uploadedAt  DateTime  @default(now()) @db.Timestamptz(3)
 
   // Tệp trên Google Drive (docs 06, mục Tệp gốc từ Google Drive): không lưu trên ổ đĩa, máy chủ đọc bằng token của người chọn tệp mỗi lần cần.
   // Tệp tải lên: các cột drive* đều null
@@ -817,22 +819,22 @@ model SourceGroupShare {
 // Tin tức (docs 11): tin của nhóm sở hữu (nhóm cá nhân: tin Cá nhân), chữ thường, tệp đính kèm, cảm xúc. Không bình luận.
 // Nhóm sở hữu không đổi sau khi đăng. Xóa nhóm thì xóa tin; người đăng xóa tài khoản thì tin còn
 model Post {
-  id        String         @id
-  teamId    String
-  team      Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  id            String         @id
+  teamId        String
+  team          Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
   // Người đăng; tài khoản đã xóa: null
-  byId      String?
-  by        User?          @relation(fields: [byId], references: [id], onDelete: SetNull)
-  at        DateTime       @db.Timestamptz(3)
+  byId          String?
+  by            User?          @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at            DateTime       @db.Timestamptz(3)
   // Chữ thường, giữ xuống dòng; chỉ có tệp: ''
-  text      String
+  text          String
   // Lúc sửa gần nhất; chưa sửa: null
-  editedAt  DateTime?      @db.Timestamptz(3)
+  editedAt      DateTime?      @db.Timestamptz(3)
   // Các nhóm được chia sẻ: tin hiện thêm ở thẻ Tin tức của các nhóm này; gỡ khỏi nhóm, xóa nhóm thì bỏ dòng
-  shares    PostShare[]
-  files     PostFile[]
-  reactions PostReaction[]
-  reads     PostRead[]
+  shares        PostShare[]
+  files         PostFile[]
+  reactions     PostReaction[]
+  reads         PostRead[]
   notifications Notification[]
 
   @@index([teamId])
@@ -1011,6 +1013,9 @@ model Notification {
   // Tin không gắn việc, tin tức (Bạn không còn làm việc này): gửi khi người nhận còn ở nhóm
   teamId    String?
   team      Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Lời mời / yêu cầu vào ra nhóm của tin: gửi khi còn chờ (người được mời; người nhận còn quyền duyệt); xử lí xong thì xóa theo
+  requestId String?
+  request   MembershipRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
   // Nội dung thông báo (PushMessage), tên ngắn để gộp nhiều tin
   title     String
   body      String
@@ -1027,6 +1032,7 @@ model Notification {
   @@index([taskId])
   @@index([postId])
   @@index([teamId])
+  @@index([requestId])
 }
 
 // ---------- Sao lưu (docs 13, trang Sao lưu của Admin; chép Cổng xử lí đơn) ----------

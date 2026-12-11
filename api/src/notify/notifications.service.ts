@@ -8,7 +8,7 @@ import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@ne
 import { batchNotifyMessage, batchWaitUntil, canPushNow, notifyContent, type NotifyEvent, type NotifyType } from '@qlcv/shared';
 import { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
-import type { Notification } from '../generated/prisma/client';
+import type { Notification, Prisma } from '../generated/prisma/client';
 import { visibleTaskOf } from '../tasks/task-rows';
 import { NotifyService } from './notify.service';
 import { PushService } from './push.service';
@@ -19,12 +19,15 @@ const PENDING_CHECK_MS = 60_000;
 /** Tin đã gửi / đã bỏ giữ 30 ngày rồi xóa. */
 const KEEP_DONE_MS = 30 * 24 * 60 * 60_000;
 
+/** Vai trò duyệt được thành viên: quyền Duyệt thành viên hoặc Quản lí nhóm (như canApproveMembers của shared). */
+export const MEMBER_APPROVER_ROLE_WHERE = { permissions: { hasSome: ['approveMembers', 'manage'] } } satisfies Prisma.RoleWhereInput;
+
 /** Một tin cần ghi: gửi cho ai, sự việc gì, gắn với gì để lúc gửi kiểm người nhận còn thấy. */
 export interface Notice {
   userId: string;
   event: NotifyEvent;
-  /** gắn với: việc (còn thấy việc) · tin tức (còn thấy tin) · nhóm (còn ở nhóm) */
-  about: { taskId: number } | { postId: string } | { teamId: string };
+  /** gắn với: việc (còn thấy việc) · tin tức (còn thấy tin) · nhóm (còn ở nhóm) · lời mời / yêu cầu nhóm (còn chờ, người nhận còn quyền duyệt) · không gắn gì: luôn gửi */
+  about?: { taskId: number } | { postId: string } | { teamId: string } | { requestId: string };
 }
 
 @Injectable()
@@ -161,7 +164,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Người nhận còn thấy thứ tin nói tới không (dữ liệu không được xem thì coi như không có).
+   * Người nhận còn thấy thứ tin nói tới không (dữ liệu không được xem thì coi như không có); lời mời, yêu cầu nhóm: còn chờ, còn là việc của người nhận.
    * @param row  tin
    * @returns    true nếu còn thấy
    */
@@ -172,6 +175,13 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       return (await this.prisma.post.count({ where: { id: row.postId, OR: [{ team: inTeam }, { shares: { some: { team: inTeam } } }] } })) > 0;
     }
     if (row.teamId !== null) return (await this.prisma.member.count({ where: { teamId: row.teamId, userId: row.userId } })) > 0;
+    if (row.requestId !== null) {
+      // Lời mời: người được mời, còn là lời mời (chưa nhận) · xin vào, xin rời: người nhận còn duyệt được thành viên của nhóm
+      const request = await this.prisma.membershipRequest.findUnique({ where: { id: row.requestId } });
+      if (!request) return false;
+      if (request.userId === row.userId) return request.kind === 'invite';
+      return (await this.prisma.member.count({ where: { teamId: request.teamId, userId: row.userId, role: MEMBER_APPROVER_ROLE_WHERE } })) > 0;
+    }
     return true;
   }
 }

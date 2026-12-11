@@ -36,6 +36,21 @@ describe('notifyContent', () => {
     expect(long.url).toBe('/tin-cua-toi');
     expect(notifyContent({ type: 'news', postId: 'p1', teamName: 'Khoa Luật', byName: 'An', text: '  ', fileCount: 2 }).body).toBe('An đăng 2 tệp');
   });
+
+  it('nhóm: được mời mở Nhóm của tôi, xin vào / xin rời mở thẻ Thành viên, đã vào mở trang nhóm', () => {
+    const team = { teamId: 't1', teamName: 'Khoa Luật', byName: 'An' };
+    expect(notifyContent({ type: 'team', kind: 'invited', ...team })).toEqual({
+      title: 'Bạn được mời vào nhóm',
+      body: 'Khoa Luật · An mời',
+      url: '/nhom',
+      tag: 'qlcv-team-t1-invited',
+      subject: 'Khoa Luật',
+    });
+    expect(notifyContent({ type: 'team', kind: 'joinRequest', ...team })).toMatchObject({ title: 'Có người xin vào nhóm', body: 'Khoa Luật · An xin vào', url: '/nhom/t1/thanh-vien' });
+    expect(notifyContent({ type: 'team', kind: 'leaveRequest', ...team })).toMatchObject({ title: 'Có người xin rời nhóm', url: '/nhom/t1/thanh-vien' });
+    expect(notifyContent({ type: 'team', kind: 'approved', ...team })).toMatchObject({ title: 'Bạn đã vào nhóm', body: 'Khoa Luật · An duyệt', url: '/nhom/t1' });
+    expect(notifyContent({ type: 'team', kind: 'rejected', ...team })).toMatchObject({ title: 'Yêu cầu vào nhóm bị từ chối', body: 'Khoa Luật · An từ chối', url: '/nhom' });
+  });
 });
 
 describe('batchNotifyMessage', () => {
@@ -54,6 +69,11 @@ describe('batchNotifyMessage', () => {
   it('khác loại: "N thông báo mới"; cùng một việc thì mở việc đó', () => {
     const reported = { type: 'reported' as const, content: notifyContent({ type: 'reported', task: { ...task, id: 1, title: 'A' }, byName: 'Chi', allFinished: false }) };
     expect(batchNotifyMessage([assigned(1, 'A'), reported])).toEqual({ title: '2 thông báo mới', body: 'A', url: '/viec/1', tag: 'qlcv-batch' });
+  });
+
+  it('chỉ có tin về nhóm, khác trang: "N tin về nhóm", mở Nhóm của tôi', () => {
+    const team = (teamId: string, teamName: string) => ({ type: 'team' as const, content: notifyContent({ type: 'team', kind: 'joinRequest', teamId, teamName, byName: 'An' }) });
+    expect(batchNotifyMessage([team('t1', 'A'), team('t2', 'B')])).toEqual({ title: '2 tin về nhóm', body: 'A · B', url: '/nhom', tag: 'qlcv-batch' });
   });
 });
 

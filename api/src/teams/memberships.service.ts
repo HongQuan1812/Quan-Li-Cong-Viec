@@ -3,6 +3,7 @@
    Thông tin thành viên: tham gia thì ghi kèm (đủ trường bắt buộc); rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
    Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts), báo người duyệt, người còn lại của việc (TaskNotices);
    tệp Drive của người đó ở nguồn, tổ hợp của nhóm được chép lên máy chủ (copyDriveToServer, sau khi đã bỏ khỏi nhóm: rời bị chặn thì không chép).
+   Mời, xin vào / xin rời phải chờ duyệt, duyệt / từ chối yêu cầu vào: báo người liên quan (TeamNotices).
    Luật lấy từ shared (memberBlock, defaultJoinRoleId, needsJoinReview), không viết lại. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
@@ -32,6 +33,7 @@ import { FilesService, type UploadedFile } from '../files/files.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma } from '../generated/prisma/client';
 import { TaskNotices } from '../notify/task-notices';
+import { TeamNotices } from '../notify/team-notices';
 import { sendBackToPending } from '../tasks/workflow.service';
 import { MemberInfoService } from './member-info.service';
 import { PUBLIC_TEAM_INCLUDE, toPublicTeam } from './teams.service';
@@ -56,12 +58,15 @@ export class MembershipsService {
    * @param prisma             kết nối database
    * @param memberInfoService  ghi, xóa thông tin thành viên
    * @param filesService       xóa tệp không còn dùng, chép tệp Drive của người rời lên máy chủ
+   * @param taskNotices        báo việc về Chờ duyệt khi có người rời nhóm
+   * @param teamNotices        báo lời mời, yêu cầu vào ra nhóm, kết quả duyệt
    */
   constructor(
     private readonly prisma: PrismaService,
     private readonly memberInfoService: MemberInfoService,
     private readonly filesService: FilesService,
     private readonly taskNotices: TaskNotices,
+    private readonly teamNotices: TeamNotices,
   ) {}
 
   /* ---------- Phía người dùng: Nhóm của tôi ---------- */
@@ -104,7 +109,7 @@ export class MembershipsService {
    */
   async join(teamId: string, userId: string, infoInput: SaveMemberInfoRequest, uploads: ReadonlyMap<string, UploadedFile>): Promise<JoinTeamResponse> {
     // Ghi cùng tệp tự điền mới trong một giao dịch, xong thì xóa tệp không còn dùng (như writeThenCleanFiles)
-    const response = await this.memberInfoService.withAnswerFiles(infoInput, uploads, async (transaction, newFiles): Promise<JoinTeamResponse> => {
+    const response = await this.memberInfoService.withAnswerFiles(infoInput, uploads, async (transaction, newFiles): Promise<{ status: 'joined' } | { status: 'pending'; requestId: string }> => {
       // Nhóm, việc chờ của mình ở nhóm đó
       const team = await transaction.team.findUnique({ where: { id: teamId }, include: { roles: { orderBy: { position: 'asc' } } } });
       if (!team || team.personal) throw new ApiException(404, MEMBERSHIP_MESSAGES.cannotJoin);
@@ -119,9 +124,10 @@ export class MembershipsService {
 
       // Phải chờ duyệt: lời mời đổi thành yêu cầu vào (giữ người mời, vai trò), hoặc tạo yêu cầu mới
       if (needsJoinReview(team.approveIn, await this.canApprove(transaction, teamId, invite?.invitedById ?? null))) {
+        const requestId = invite?.id ?? `q-${randomUUID()}`;
         if (invite) await transaction.membershipRequest.update({ where: { id: invite.id }, data: { kind: 'join', createdAt: new Date() } });
-        else await transaction.membershipRequest.create({ data: { id: `q-${randomUUID()}`, teamId, userId, kind: 'join' } });
-        return { status: 'pending' };
+        else await transaction.membershipRequest.create({ data: { id: requestId, teamId, userId, kind: 'join' } });
+        return { status: 'pending', requestId };
       }
 
       // Vào luôn, vai trò người mời chọn (còn thì dùng), không thì vai trò mặc định
@@ -130,7 +136,8 @@ export class MembershipsService {
       return { status: 'joined' };
     });
     await this.filesService.removeUnused();
-    return response;
+    if (response.status === 'pending') this.teamNotices.requested(response.requestId);
+    return { status: response.status };
   }
 
   /**
@@ -158,14 +165,15 @@ export class MembershipsService {
    * @throws        422 chủ nhóm, người quản lí cuối cùng · 409 đã gửi yêu cầu rời
    */
   async leave(teamId: string, userId: string, access: TeamAccess): Promise<LeaveTeamResponse> {
-    const response = await this.writeThenCleanFiles(async (transaction): Promise<{ status: 'pending' } | { status: 'left'; sentBackIds: number[] }> => {
+    const response = await this.writeThenCleanFiles(async (transaction): Promise<{ status: 'pending'; requestId: string } | { status: 'left'; sentBackIds: number[] }> => {
       const block = memberBlock({ isOwner: access.isOwner, isManager: canManageTeam(access) }, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.leave[block]);
       const team = await transaction.team.findUniqueOrThrow({ where: { id: teamId } });
       if (team.approveOut) {
         if (await transaction.membershipRequest.findUnique({ where: { teamId_userId: { teamId, userId } } })) throw new ApiException(409, MEMBERSHIP_MESSAGES.leavePending);
-        await transaction.membershipRequest.create({ data: { id: `q-${randomUUID()}`, teamId, userId, kind: 'leave' } });
-        return { status: 'pending' };
+        const requestId = `q-${randomUUID()}`;
+        await transaction.membershipRequest.create({ data: { id: requestId, teamId, userId, kind: 'leave' } });
+        return { status: 'pending', requestId };
       }
       await transaction.member.delete({ where: { teamId_userId: { teamId, userId } } });
       await this.memberInfoService.deleteAnswers(transaction, teamId, userId);
@@ -174,7 +182,7 @@ export class MembershipsService {
     if (response.status === 'left') {
       this.taskNotices.sentBack(teamId, response.sentBackIds, userId, userId);
       await this.filesService.copyDriveToServer(teamId, userId);
-    }
+    } else this.teamNotices.requested(response.requestId);
     return { status: response.status };
   }
 
@@ -230,6 +238,7 @@ export class MembershipsService {
       data: { id: `q-${randomUUID()}`, teamId, userId: invitee.id, kind: 'invite', invitedById: userId, roleId: roleId ?? null },
       include: REQUEST_INCLUDE,
     });
+    this.teamNotices.invited(created.id);
     return this.toMembershipRequest(created, null);
   }
 
@@ -241,7 +250,7 @@ export class MembershipsService {
    * @throws           404 yêu cầu không còn (hoặc là lời mời) · 422 người xin rời là chủ nhóm / người quản lí cuối cùng
    */
   async approve(teamId: string, requestId: string, userId: string): Promise<void> {
-    const left = await this.writeThenCleanFiles(async (transaction): Promise<{ leaverId: string; sentBackIds: number[] } | null> => {
+    const decided = await this.writeThenCleanFiles(async (transaction): Promise<{ joinerId: string } | { leaverId: string; sentBackIds: number[] }> => {
       const request = await transaction.membershipRequest.findFirst({ where: { id: requestId, teamId, kind: { in: ['join', 'leave'] } }, include: REQUEST_INCLUDE });
       if (!request) throw new ApiException(404, MEMBERSHIP_MESSAGES.requestGone);
       await transaction.membershipRequest.delete({ where: { id: request.id } });
@@ -249,7 +258,7 @@ export class MembershipsService {
       if (request.kind === 'join') {
         const roles = await transaction.role.findMany({ where: { teamId }, orderBy: { position: 'asc' } });
         await transaction.member.create({ data: { teamId, userId: request.userId, roleId: request.roleId ?? defaultJoinRoleId(roles) } });
-        return null;
+        return { joinerId: request.userId };
       }
       const block = await this.blockOf(transaction, teamId, request.userId, await this.managerCount(transaction, teamId));
       if (block) throw new ApiException(422, MEMBER_BLOCK_MESSAGES.approveLeave[block](request.user.name));
@@ -257,10 +266,12 @@ export class MembershipsService {
       await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
       return { leaverId: request.userId, sentBackIds: await sendBackToPending(transaction, teamId, request.userId) };
     });
-    if (left) {
-      this.taskNotices.sentBack(teamId, left.sentBackIds, left.leaverId, userId);
-      await this.filesService.copyDriveToServer(teamId, left.leaverId);
+    if ('joinerId' in decided) {
+      this.teamNotices.decided(teamId, decided.joinerId, userId, 'approved');
+      return;
     }
+    this.taskNotices.sentBack(teamId, decided.sentBackIds, decided.leaverId, userId);
+    await this.filesService.copyDriveToServer(teamId, decided.leaverId);
   }
 
   /**
@@ -280,6 +291,7 @@ export class MembershipsService {
       // Từ chối yêu cầu vào: bỏ thông tin người đó đã gửi kèm
       if (request.kind === 'join') await this.memberInfoService.deleteAnswers(transaction, teamId, request.userId);
     });
+    if (request.kind === 'join') this.teamNotices.decided(teamId, request.userId, userId, 'rejected');
   }
 
   /**

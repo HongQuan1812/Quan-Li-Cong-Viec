@@ -2,7 +2,7 @@
    Trong app vẫn xem được đủ; cấu hình chỉ chọn những gì được nhắc thêm ra ngoài (Google Calendar, thiết bị). */
 
 /** Mã các loại tin, theo thứ tự trong bảng "Nhận tin gì, qua kênh nào". */
-export const NOTIFY_TYPES = ['assigned', 'approve', 'returned', 'reported', 'dueSoon', 'overdue', 'timeWindow', 'signupClose', 'news'] as const;
+export const NOTIFY_TYPES = ['assigned', 'approve', 'returned', 'reported', 'dueSoon', 'overdue', 'timeWindow', 'signupClose', 'news', 'team'] as const;
 export type NotifyType = (typeof NOTIFY_TYPES)[number];
 
 /** Hai kênh nhắc ra ngoài app. */
@@ -23,6 +23,11 @@ export const NOTIFY_TYPE_INFO: Record<NotifyType, { label: string; description: 
   timeWindow: { label: 'Việc có khung thời gian, buổi đã đăng kí', description: 'Ghi lên lịch đúng giờ bắt đầu, kết thúc', timed: true },
   signupClose: { label: 'Hạn đăng kí sắp đóng', description: 'Việc tự đăng kí bạn chưa đăng kí', timed: true },
   news: { label: 'Tin mới trong nhóm', description: 'Bài đăng mới ở Tin tức của các nhóm bạn ở', timed: false },
+  team: {
+    label: 'Lời mời và yêu cầu nhóm',
+    description: 'Bạn được mời vào nhóm; có người xin vào, xin rời nhóm bạn có quyền duyệt; yêu cầu vào nhóm của bạn được duyệt hoặc bị từ chối',
+    timed: false,
+  },
 };
 
 /* Nhắc trước (khung Nhắc hạn chót): mỗi lần nhắc là số phút trước hạn chót / hạn đăng kí.
@@ -107,6 +112,22 @@ export const MY_TASKS_PAGE_PATH = '/viec-cua-toi';
 
 /** Trang Tin của tôi (thông báo tin mới mở trang này). */
 export const MY_NEWS_PAGE_PATH = '/tin-cua-toi';
+
+/** Trang Nhóm của tôi (thông báo được mời, bị từ chối mở trang này); trang từng nhóm nằm dưới đường dẫn này. */
+export const MY_TEAMS_PAGE_PATH = '/nhom';
+
+/** Đoạn đường dẫn thẻ Thành viên của trang nhóm (thông báo xin vào, xin rời mở thẻ này: khung Chờ xử lí). */
+export const TEAM_MEMBERS_SEGMENT = 'thanh-vien';
+
+/**
+ * Đường dẫn trang một nhóm, hoặc một thẻ của trang nhóm.
+ * @param teamId   id nhóm
+ * @param segment  đoạn đường dẫn của thẻ; bỏ trống: thẻ chính (Phân công)
+ * @returns        vd '/nhom/t1', '/nhom/t1/thanh-vien'
+ */
+export function teamPagePathOf(teamId: string, segment = ''): string {
+  return `${MY_TEAMS_PAGE_PATH}/${encodeURIComponent(teamId)}${segment ? `/${segment}` : ''}`;
+}
 
 /**
  * Đường dẫn trang một việc.

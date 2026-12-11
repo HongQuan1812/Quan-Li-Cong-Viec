@@ -1,7 +1,7 @@
 /* LUẬT gửi tin theo sự việc (docs 12, mục Gửi tin): nội dung thông báo của từng loại tin, giờ yên lặng, gom tin.
    Máy chủ ghi tin chờ gửi (bảng Notification) khi có sự việc, rồi gửi lên thiết bị theo cấu hình của người nhận. */
 import { shiftVietnamTime } from './notify--reminders';
-import { MY_NEWS_PAGE_PATH, MY_TASKS_PAGE_PATH, taskPagePath, type NotifySettings, type NotifyType, type PushMessage } from './notify';
+import { MY_NEWS_PAGE_PATH, MY_TASKS_PAGE_PATH, MY_TEAMS_PAGE_PATH, TEAM_MEMBERS_SEGMENT, taskPagePath, teamPagePathOf, type NotifySettings, type NotifyType, type PushMessage } from './notify';
 
 /** Gom tin: đã gửi một thông báo thì các tin tới trong 10 phút sau chờ, hết 10 phút gửi chung một thông báo. */
 export const NOTIFY_BATCH_MINUTES = 10;
@@ -30,7 +30,13 @@ export type NotifyEvent =
   /** nhắc định kì: việc tự đăng kí mình chưa đăng kí sắp đóng đăng kí; closeAt giờ Việt Nam 'YYYY-MM-DDTHH:mm' */
   | { type: 'signupClose'; task: NotifyTask; closeAt: string }
   /** tin mới ở Tin tức của nhóm mình ở */
-  | { type: 'news'; postId: string; teamName: string; byName: string; text: string; fileCount: number };
+  | { type: 'news'; postId: string; teamName: string; byName: string; text: string; fileCount: number }
+  /** lời mời, yêu cầu vào ra nhóm: mình được byName mời (invited) · byName xin vào / xin rời nhóm mình duyệt được (joinRequest, leaveRequest) ·
+      yêu cầu vào của mình được byName duyệt (approved) / từ chối (rejected) */
+  | { type: 'team'; kind: TeamNoticeKind; teamId: string; teamName: string; byName: string };
+
+/** Các sự việc của loại tin Lời mời và yêu cầu nhóm. */
+export type TeamNoticeKind = 'invited' | 'joinRequest' | 'leaveRequest' | 'approved' | 'rejected';
 
 /** Thông báo của một tin, kèm tên ngắn (tên việc, tên nhóm) để gộp nhiều tin vào một thông báo. */
 export interface NotifyContent extends PushMessage {
@@ -94,6 +100,8 @@ export function notifyContent(event: NotifyEvent): NotifyContent {
     return { title: subject, body: shown ? `${event.byName}: ${shown}` : `${event.byName} đăng ${event.fileCount} tệp`, url: MY_NEWS_PAGE_PATH, tag: `qlcv-news-${event.postId}`, subject };
   }
 
+  if (event.type === 'team') return teamNotifyContent(event);
+
   const { task } = event;
   const about = { url: taskPagePath(task.id), tag: `qlcv-task-${task.id}`, subject: task.title };
   switch (event.type) {
@@ -118,6 +126,26 @@ export function notifyContent(event: NotifyEvent): NotifyContent {
   }
 }
 
+/** Dòng đậm, việc của người gây ra (sau tên nhóm ở dòng dưới), trang mở khi bấm của từng sự việc về nhóm. */
+const TEAM_NOTICE: Record<TeamNoticeKind, { title: string; action: string; url: (teamId: string) => string }> = {
+  invited: { title: 'Bạn được mời vào nhóm', action: 'mời', url: () => MY_TEAMS_PAGE_PATH },
+  joinRequest: { title: 'Có người xin vào nhóm', action: 'xin vào', url: (teamId) => teamPagePathOf(teamId, TEAM_MEMBERS_SEGMENT) },
+  leaveRequest: { title: 'Có người xin rời nhóm', action: 'xin rời', url: (teamId) => teamPagePathOf(teamId, TEAM_MEMBERS_SEGMENT) },
+  approved: { title: 'Bạn đã vào nhóm', action: 'duyệt', url: (teamId) => teamPagePathOf(teamId) },
+  rejected: { title: 'Yêu cầu vào nhóm bị từ chối', action: 'từ chối', url: () => MY_TEAMS_PAGE_PATH },
+};
+
+/**
+ * Thông báo của một sự việc về nhóm, vd "Bạn được mời vào nhóm · Phòng Đào tạo · Minh mời".
+ * Cùng nhóm, cùng sự việc thì cùng tag (vd nhiều người xin vào liền nhau: thông báo sau thay thông báo trước; khung Chờ xử lí vẫn đủ).
+ * @param event  sự việc
+ * @returns      nội dung thông báo
+ */
+function teamNotifyContent(event: Extract<NotifyEvent, { type: 'team' }>): NotifyContent {
+  const notice = TEAM_NOTICE[event.kind];
+  return { title: notice.title, body: `${event.teamName} · ${event.byName} ${notice.action}`, url: notice.url(event.teamId), tag: `qlcv-team-${event.teamId}-${event.kind}`, subject: event.teamName };
+}
+
 /** Dòng đậm của thông báo gộp nhiều tin cùng loại. */
 const BATCH_TITLE: Record<NotifyType, (count: number) => string> = {
   assigned: (count) => `${count} việc mới được giao cho bạn`,
@@ -129,6 +157,7 @@ const BATCH_TITLE: Record<NotifyType, (count: number) => string> = {
   timeWindow: (count) => `${count} việc sắp bắt đầu`,
   signupClose: (count) => `${count} việc sắp đóng đăng kí`,
   news: (count) => `${count} tin mới trong nhóm`,
+  team: (count) => `${count} tin về nhóm`,
 };
 
 /** Thông báo gộp kể tên tối đa 3 tin. */
@@ -136,7 +165,7 @@ const BATCH_SUBJECTS_SHOWN = 3;
 
 /**
  * Gộp nhiều tin chờ gửi của một người thành một thông báo (gom tin, hết giờ yên lặng), vd "3 việc mới được giao cho bạn".
- * Bấm vào: cùng một trang thì mở trang đó, không thì Tin của tôi (chỉ có tin mới) hoặc Việc của tôi.
+ * Bấm vào: cùng một trang thì mở trang đó, không thì Tin của tôi (chỉ có tin mới), Nhóm của tôi (chỉ có tin về nhóm) hoặc Việc của tôi.
  * @param items  các tin, cũ trước (ít nhất 1; một tin thì giữ nguyên)
  * @returns      một thông báo
  */
@@ -156,7 +185,8 @@ export function batchNotifyMessage(items: readonly { type: NotifyType; content: 
 
   // Trang mở khi bấm
   const urls = new Set(items.map((item) => item.content.url));
-  const url = urls.size === 1 ? first.content.url : items.every((item) => item.type === 'news') ? MY_NEWS_PAGE_PATH : MY_TASKS_PAGE_PATH;
+  const allOfType = (type: NotifyType) => items.every((item) => item.type === type);
+  const url = urls.size === 1 ? first.content.url : allOfType('news') ? MY_NEWS_PAGE_PATH : allOfType('team') ? MY_TEAMS_PAGE_PATH : MY_TASKS_PAGE_PATH;
   return { title, body, url, tag: 'qlcv-batch' };
 }
 

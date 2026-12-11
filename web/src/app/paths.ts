@@ -1,5 +1,5 @@
 /* Các trang của ứng dụng: đường dẫn (vd #/viec-cua-toi), tên hiện trên menu, bước của plan.md làm trang đó. */
-import { MY_NEWS_PAGE_PATH, MY_TASKS_PAGE_PATH, NOTIFY_PAGE_PATH } from '@qlcv/shared';
+import { MY_NEWS_PAGE_PATH, MY_TASKS_PAGE_PATH, MY_TEAMS_PAGE_PATH, NOTIFY_PAGE_PATH, TEAM_MEMBERS_SEGMENT, teamPagePathOf } from '@qlcv/shared';
 
 export { taskPagePath } from '@qlcv/shared';
 
@@ -26,7 +26,7 @@ export const PAGE_PATH: Record<Page, string> = {
   myNews: MY_NEWS_PAGE_PATH,
   myTasks: MY_TASKS_PAGE_PATH,
   // Trang của từng nhóm nằm dưới /nhom (teamPagePath), nên mục Nhóm của tôi trên menu sáng khi đang ở trang nhóm
-  myTeams: '/nhom',
+  myTeams: MY_TEAMS_PAGE_PATH,
   mySources: '/nguon-cua-toi',
   me: '/toi',
   // Các trang trong Cấu hình nằm dưới /cau-hinh, nên mục Cấu hình trên menu sáng khi đang ở các trang này
@@ -61,7 +61,7 @@ export type TeamTab = (typeof TEAM_TABS)[number];
 export const TEAM_TAB_SEGMENT: Record<TeamTab, string> = {
   news: 'tin-tuc',
   tasks: '',
-  members: 'thanh-vien',
+  members: TEAM_MEMBERS_SEGMENT,
   sources: 'nguon',
   settings: 'thiet-lap',
 };
@@ -76,8 +76,7 @@ export const TEAM_ROUTE = `${PAGE_PATH.myTeams}/:teamId`;
  * @returns       vd '/nhom/t1', '/nhom/t1/thanh-vien'
  */
 export function teamPagePath(teamId: string, tab: TeamTab = 'tasks'): string {
-  const segment = TEAM_TAB_SEGMENT[tab];
-  return `${PAGE_PATH.myTeams}/${encodeURIComponent(teamId)}${segment ? `/${segment}` : ''}`;
+  return teamPagePathOf(teamId, TEAM_TAB_SEGMENT[tab]);
 }
 
 /** Đường dẫn khai báo trong router của trang việc (như #viec/5 của bản mẫu). */

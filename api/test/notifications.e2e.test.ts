@@ -1,4 +1,5 @@
-/* Test gửi tin theo sự việc (10c, docs 12 mục Gửi tin): Được giao việc, Có việc chờ bạn duyệt, báo xong, đổi người, người rời nhóm, tin mới;
+/* Test gửi tin theo sự việc (10c, docs 12 mục Gửi tin): Được giao việc, Có việc chờ bạn duyệt, báo xong, đổi người, người rời nhóm, tin mới,
+   lời mời và yêu cầu nhóm (mời, xin vào / rời, duyệt / từ chối, yêu cầu đã xử lí thì bỏ tin đang chờ);
    không báo chính người làm; chỉ gửi người thấy được; tắt loại tin thì không gửi; giờ yên lặng chờ rồi gộp; gom tin 10 phút.
    Chỗ gửi thay bằng bản ghi lại. Nhóm, người dùng của test xóa khi xong (tin chờ gửi, thiết bị xóa theo).
    Mỗi người thử tắt giờ yên lặng, gom tin (trừ test về hai mục này) để kết quả không phụ thuộc giờ chạy test. */
@@ -163,6 +164,75 @@ describe('notifications', () => {
     await notifications.idle();
     await deleteTestUsers(app, TEST_EMAIL_PREFIX);
     await app.close();
+  });
+
+  /**
+   * Nhóm công khai duyệt khi vào, khi ra; chỉ chủ nhóm duyệt được.
+   * @returns  nhóm, chủ nhóm, hàm lấy id việc chờ của một người ở nhóm
+   */
+  const reviewedTeam = async () => {
+    const owner = await newPerson();
+    const team = TeamSchema.parse(
+      (
+        await call(owner.cookie, 'post', '/teams')
+          .send({ name: 'Nhóm thử duyệt', tag: `D${Math.random().toString(36).slice(2, 8)}`, visibility: 'public', approveIn: true, approveOut: true })
+          .expect(201)
+      ).body,
+    );
+    const requestIdOf = async (person: Person) => (await prisma.membershipRequest.findUniqueOrThrow({ where: { teamId_userId: { teamId: team.id, userId: person.userId } } })).id;
+    return { team, owner, requestIdOf };
+  };
+
+  it('mời vào nhóm: người được mời nhận "Bạn được mời vào nhóm", bấm mở Nhóm của tôi; người mời không nhận', async () => {
+    const { team, owner } = await reviewedTeam();
+    const invitee = await newPerson();
+    const { email } = await prisma.user.findUniqueOrThrow({ where: { id: invitee.userId } });
+    await call(owner.cookie, 'post', membershipPath('invites', { teamId: team.id })).send({ email }).expect(201);
+    expect(await received(invitee)).toEqual([{ title: 'Bạn được mời vào nhóm', body: 'Nhóm thử duyệt · Người Thử Nghiệm mời', url: '/nhom', tag: `qlcv-team-${team.id}-invited` }]);
+    expect(await received(owner)).toEqual([]);
+  });
+
+  it('xin vào: người duyệt nhận "Có người xin vào nhóm" (mở thẻ Thành viên); duyệt thì người xin nhận "Bạn đã vào nhóm", từ chối thì "bị từ chối"', async () => {
+    const { team, owner, requestIdOf } = await reviewedTeam();
+    const approved = await newPerson();
+    const rejected = await newPerson();
+    await call(approved.cookie, 'post', membershipPath('join', { teamId: team.id })).expect(200);
+    await call(rejected.cookie, 'post', membershipPath('join', { teamId: team.id })).expect(200);
+    expect(await received(owner)).toMatchObject([
+      { title: 'Có người xin vào nhóm', body: 'Nhóm thử duyệt · Người Thử Nghiệm xin vào', url: `/nhom/${team.id}/thanh-vien` },
+      { title: 'Có người xin vào nhóm' },
+    ]);
+
+    await call(owner.cookie, 'post', membershipPath('approve', { teamId: team.id, requestId: await requestIdOf(approved) })).expect(204);
+    await call(owner.cookie, 'delete', membershipPath('request', { teamId: team.id, requestId: await requestIdOf(rejected) })).expect(204);
+    expect(await received(approved)).toEqual([{ title: 'Bạn đã vào nhóm', body: 'Nhóm thử duyệt · Người Thử Nghiệm duyệt', url: `/nhom/${team.id}`, tag: `qlcv-team-${team.id}-approved` }]);
+    expect(await received(rejected)).toMatchObject([{ title: 'Yêu cầu vào nhóm bị từ chối', body: 'Nhóm thử duyệt · Người Thử Nghiệm từ chối', url: '/nhom' }]);
+  });
+
+  it('xin rời: người duyệt nhận "Có người xin rời nhóm"', async () => {
+    const { team, owner, requestIdOf } = await reviewedTeam();
+    const member = await newPerson();
+    await call(member.cookie, 'post', membershipPath('join', { teamId: team.id })).expect(200);
+    await call(owner.cookie, 'post', membershipPath('approve', { teamId: team.id, requestId: await requestIdOf(member) })).expect(204);
+    await clearSent();
+
+    await call(member.cookie, 'post', membershipPath('leave', { teamId: team.id })).expect(200);
+    expect(await received(owner)).toMatchObject([{ title: 'Có người xin rời nhóm', body: 'Nhóm thử duyệt · Người Thử Nghiệm xin rời', url: `/nhom/${team.id}/thanh-vien` }]);
+    expect(await received(member)).toEqual([]);
+  });
+
+  it('yêu cầu đã xử lí trong giờ yên lặng: tin đang chờ bị bỏ, hết giờ không gửi', async () => {
+    const { team, owner } = await reviewedTeam();
+    await setSettings(owner, quietAroundNow);
+    const asker = await newPerson();
+    await call(asker.cookie, 'post', membershipPath('join', { teamId: team.id })).expect(200);
+    await notifications.idle();
+    expect(await prisma.notification.count({ where: { userId: owner.userId, status: 'pending' } })).toBe(1);
+
+    await call(asker.cookie, 'delete', membershipPath('myRequest', { teamId: team.id })).expect(204);
+    await notifications.flush(minutesLater(180));
+    expect(await received(owner)).toEqual([]);
+    expect(await prisma.notification.count({ where: { userId: owner.userId } })).toBe(0);
   });
 
   it('giao việc: người thực hiện nhận "Bạn được giao việc mới", bấm mở trang việc; người giao không nhận', async () => {

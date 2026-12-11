@@ -104,6 +104,7 @@ Bảng loại tin × kênh, mỗi ô một ô tích. Dòng giới thiệu: "Tíc
 | Việc có khung thời gian, buổi đã đăng kí | Ghi lên lịch đúng giờ bắt đầu, kết thúc | ✓ | ✓ · ✓ |
 | Hạn đăng kí sắp đóng | Việc tự đăng kí bạn chưa đăng kí | ✓ | ✓ · ✓ |
 | Tin mới trong nhóm | Bài đăng mới ở Tin tức của các nhóm bạn ở | | — · ✓ |
+| Lời mời và yêu cầu nhóm | Bạn được mời vào nhóm; có người xin vào, xin rời nhóm bạn có quyền duyệt; yêu cầu vào nhóm của bạn được duyệt hoặc bị từ chối | | — · ✓ |
 
 ## Nhắc hạn chót
 
@@ -136,8 +137,13 @@ Máy chủ ghi một tin chờ gửi cho mỗi người nhận khi có sự vi�
 | | Người còn lại của việc | Việc bị đổi người hoặc trả lại | "Việc về Chờ duyệt để giao lại" |
 | Báo xong phần việc | Người theo dõi | Người thực hiện báo xong | "<Tên> báo xong phần việc" · tên việc (người cuối: "chờ bạn xác nhận hoàn thành") |
 | Đăng tin | Thành viên nhóm sở hữu, các nhóm được chia sẻ | Tin mới trong nhóm | "Tin mới ở <nhóm>" · người đăng: đầu nội dung |
+| Mời vào nhóm | Người được mời | Lời mời và yêu cầu nhóm | "Bạn được mời vào nhóm" · tên nhóm · người mời |
+| Xin vào nhóm phải chờ duyệt (tham gia nhóm công khai, nhận lời mời mà người mời không duyệt được) | Người có quyền Duyệt thành viên hoặc Quản lí nhóm | Lời mời và yêu cầu nhóm | "Có người xin vào nhóm" · tên nhóm · người xin |
+| Xin rời nhóm (nhóm bật duyệt khi ra) | Như trên, trừ người xin | Lời mời và yêu cầu nhóm | "Có người xin rời nhóm" · tên nhóm · người xin |
+| Duyệt yêu cầu vào | Người xin | Lời mời và yêu cầu nhóm | "Bạn đã vào nhóm" · tên nhóm · người duyệt |
+| Từ chối yêu cầu vào | Người xin | Lời mời và yêu cầu nhóm | "Yêu cầu vào nhóm bị từ chối" · tên nhóm · người từ chối |
 
-Bấm thông báo mở trang việc (tin mới: Tin của tôi). Sắp tới hạn, Đã quá hạn, Hạn đăng kí sắp đóng: mục Nhắc định kì dưới.
+Bấm thông báo mở trang việc (tin mới: Tin của tôi; được mời, bị từ chối: Nhóm của tôi; xin vào, xin rời: thẻ Thành viên của nhóm, khung Chờ xử lí; đã vào nhóm: trang nhóm). Lời mời, yêu cầu đã được xử lí (nhận lời, hủy, duyệt, từ chối) hoặc người nhận không còn quyền duyệt thì tin đang chờ gửi bị bỏ. Sắp tới hạn, Đã quá hạn, Hạn đăng kí sắp đóng: mục Nhắc định kì dưới.
 
 ### Nhắc định kì
 
