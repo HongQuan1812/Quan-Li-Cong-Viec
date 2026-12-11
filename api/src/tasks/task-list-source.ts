@@ -80,19 +80,29 @@ const listGroupSql = (userId: string) => Prisma.sql`(CASE
   WHEN t.due < now() THEN 'late' ELSE 'active' END)`;
 
 /**
- * Tên nhóm công việc (chữ hiện ở ô, để tìm kiếm).
- * @param workGroupId  biểu thức id nhóm công việc
- * @returns            biểu thức chữ; không có: NULL
+ * Các tag của việc t thuộc một danh sách tag (cột Tag), theo thứ tự tạo tag.
+ * @param tagTeamId  nhóm giữ danh sách tag hiện ở trang: thẻ Phân công: nhóm của việc (t."teamId") · trang "của tôi": nhóm cá nhân của người đang xem
+ * @returns          câu truy vấn con (FROM … WHERE …, chưa có SELECT)
  */
-const workGroupNameSql = (workGroupId: Prisma.Sql) => Prisma.sql`(SELECT w.name FROM "WorkGroup" w WHERE w.id = ${workGroupId})`;
+const taskTagsFromSql = (tagTeamId: Prisma.Sql) =>
+  Prisma.sql`FROM "TaskTag" tt JOIN "Tag" g ON g.id = tt."tagId" WHERE tt."taskId" = t.id AND g."teamId" = ${tagTeamId} AND g.kind = 'task'`;
 
 /**
- * Nhóm công việc của tôi của việc t (myWorkGroup của TaskSummary): việc cá nhân lưu ở việc, việc của nhóm lưu ở TaskMyWorkGroup.
- * @param userId  id người đang xem
- * @returns       biểu thức id nhóm công việc; chưa có: NULL
+ * Cột Tag của danh sách việc: một ô nhiều tag (lọc một tag: việc có tag đó; ô trống: chưa có tag), chữ để tìm là tên các tag.
+ * @param tagTeamId  nhóm giữ danh sách tag hiện ở trang (xem taskTagsFromSql)
+ * @returns          cột
  */
-const myWorkGroupSql = (userId: string) => Prisma.sql`(CASE WHEN t."teamId" = ${personalTeamId(userId)} THEN t."workGroupId"
-  ELSE (SELECT m."workGroupId" FROM "TaskMyWorkGroup" m WHERE m."taskId" = t.id AND m."userId" = ${userId}) END)`;
+function tagField(tagTeamId: Prisma.Sql): ListSourceField {
+  const from = taskTagsFromSql(tagTeamId);
+  return {
+    key: 'tag',
+    type: 'select',
+    value: Prisma.sql`(SELECT g.id ${from} ORDER BY g."createdAt", g.id LIMIT 1)`,
+    label: Prisma.sql`(SELECT string_agg(g.name, ', ' ORDER BY g."createdAt", g.id) ${from})`,
+    hasValue: (tagId) => Prisma.sql`EXISTS (SELECT 1 ${from} AND g.id = ${tagId})`,
+    allValues: Prisma.sql`SELECT g.id AS value ${from}`,
+  };
+}
 
 
 /**
@@ -150,18 +160,18 @@ const teamNameSql = () => Prisma.sql`(SELECT CASE WHEN tm.personal THEN 'Cá nh�
  * Nguồn danh sách việc (cột theo TASK_LIST_QUERY_FIELDS của shared, thêm cột group: nhóm của danh sách), chưa sắp xếp thì mới tạo lên trên.
  * @param where        các việc người đang xem thấy được
  * @param userId       id người đang xem
- * @param workGroupId  nhóm công việc hiện ở trang (thẻ Phân công: của nhóm; Việc của tôi: của tôi)
+ * @param tagTeamId    nhóm giữ danh sách tag hiện ở trang (thẻ Phân công: nhóm của việc; Việc của tôi: nhóm cá nhân, tag của tôi)
  * @param teamIds      các nhóm của danh sách (người để lọc là thành viên các nhóm này)
  * @param mine         Việc của tôi: thêm cột Nhóm
  * @returns            nguồn của danh sách
  */
-function taskListSource(where: Prisma.Sql, userId: string, workGroupId: Prisma.Sql, teamIds: readonly string[], mine: boolean): ListSource {
+function taskListSource(where: Prisma.Sql, userId: string, tagTeamId: Prisma.Sql, teamIds: readonly string[], mine: boolean): ListSource {
   const people = peopleOptionsSql(teamIds);
   const status = taskStatusSql();
   const fields: ListSourceField[] = [
     { key: 'group', type: 'select', value: listGroupSql(userId) },
     { key: 'title', type: 'text', value: Prisma.sql`t.title` },
-    { key: 'workGroup', type: 'select', value: workGroupId, label: workGroupNameSql(workGroupId) },
+    tagField(tagTeamId),
     { key: 'source', type: 'text', value: sourceTitlesSql },
     {
       key: 'originType',
@@ -220,7 +230,7 @@ function taskListSource(where: Prisma.Sql, userId: string, workGroupId: Prisma.S
  */
 export function teamTaskListSource(teamId: string, userId: string, seesAll: boolean, canApprove: boolean): ListSource {
   const visible = seesAll ? Prisma.sql`TRUE` : Prisma.sql`(t.status = 'signup' OR ${isMyTaskSql(userId, canApprove ? Prisma.sql`TRUE` : Prisma.sql`FALSE`)})`;
-  return taskListSource(Prisma.sql`t."teamId" = ${teamId} AND ${visible}`, userId, Prisma.sql`t."workGroupId"`, [teamId], false);
+  return taskListSource(Prisma.sql`t."teamId" = ${teamId} AND ${visible}`, userId, Prisma.sql`t."teamId"`, [teamId], false);
 }
 
 /**
@@ -234,7 +244,7 @@ export function myTaskListSource(userId: string, teamIds: readonly string[], app
   return taskListSource(
     Prisma.sql`${isOneOf(Prisma.sql`t."teamId"`, teamIds)} AND ${isMyTaskSql(userId, isOneOf(Prisma.sql`t."teamId"`, approveTeamIds))}`,
     userId,
-    myWorkGroupSql(userId),
+    Prisma.sql`${personalTeamId(userId)}`,
     teamIds,
     true,
   );
@@ -257,7 +267,7 @@ export function visibleTasksSql(userId: string, accessByTeam: ReadonlyMap<string
 
 /**
  * Công việc gắn nguồn này (trang nguồn) / Công việc của tổ hợp (trang tổ hợp): việc gắn nguồn / thuộc tổ hợp mình thấy được, ở mọi nhóm của mình;
- * cột như Việc của tôi (có cột Nhóm, nhóm công việc của tôi).
+ * cột như Việc của tôi (có cột Nhóm, tag của tôi).
  * @param link          nguồn hoặc tổ hợp
  * @param userId        id người đang xem
  * @param accessByTeam  quyền của mình ở mọi nhóm mình ở
@@ -268,7 +278,7 @@ export function linkedTaskListSource(link: TaskLink, userId: string, accessByTea
     'groupId' in link
       ? Prisma.sql`t."groupId" = ${link.groupId}`
       : Prisma.sql`EXISTS (SELECT 1 FROM "TaskSource" ls WHERE ls."taskId" = t.id AND ls."sourceId" = ${link.sourceId})`;
-  return taskListSource(Prisma.sql`${linked} AND ${visibleTasksSql(userId, accessByTeam)}`, userId, myWorkGroupSql(userId), [...accessByTeam.keys()], true);
+  return taskListSource(Prisma.sql`${linked} AND ${visibleTasksSql(userId, accessByTeam)}`, userId, Prisma.sql`${personalTeamId(userId)}`, [...accessByTeam.keys()], true);
 }
 
 /**

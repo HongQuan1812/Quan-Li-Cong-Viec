@@ -43,7 +43,7 @@ Thời gian ghi dạng `YYYY-MM-DDTHH:mm`, giờ Việt Nam. Bản thật nên l
 | `members` | `[{user, role, info}]` | `info`: thông tin đã cung cấp cho nhóm (mục Thông tin thành viên) |
 | `requests` | `[{id, type, user, by, role, info, at}]` | `type`: `invite` (chờ người được mời nhận) · `join` (chờ duyệt vào) · `leave` (chờ duyệt rời) |
 | `infoFields` | `[TeamInfoField]` | Thông tin thành viên phải cung cấp |
-| `workGroups` | `[{id, name}]` | Nhóm công việc của nhóm ([04](04-cong-viec.md), mục Nhóm công việc); tên không trùng trong nhóm. Ở nhóm cá nhân: nhóm công việc riêng của người đó |
+| `taskTags` | `[{id, name}]` | Tag công việc của nhóm ([04](04-cong-viec.md), mục Tag công việc); tên không trùng trong nhóm. Ở nhóm cá nhân: tag của tôi của người đó. Bản thật: bảng `Tag` loại `task` |
 
 Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (Mời thành viên, Xem thành viên, Thêm việc); người tạo là Trưởng nhóm.
 
@@ -74,8 +74,8 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `regs` | `[{user, at}]` | Lượt đăng kí |
 | `reads` | `[{user, at}]` | Ai đã bấm Đã đọc |
 | `arranged` | `{người: lí do}` | Lí do được xếp khi Chốt người, vd "2 buổi trong tháng · đăng kí 01/12 08:10" |
-| `wg` | chuỗi | Nhóm công việc (mã trong `workGroups` của nhóm của việc); `''` là chưa có. Việc cá nhân: nhóm công việc riêng |
-| `myWg` | `{người: mã}` | Nhóm công việc riêng của từng người gắn cho việc của nhóm (mã trong `workGroups` của nhóm cá nhân người đó); chỉ người đó thấy |
+| `tags` | [mã] | Tag của nhóm gắn cho việc (mã trong `taskTags` của nhóm của việc), tối đa 10; `[]` là chưa có. Việc cá nhân: tag của tôi |
+| `myTags` | `{người: [mã]}` | Tag của tôi từng người gắn cho việc của nhóm (mã trong `taskTags` của nhóm cá nhân người đó); chỉ người đó thấy. Bản thật: `tags`, `myTags` cùng ở bảng `TaskTag` (việc, tag) |
 | `srcs` | [nguồn] | Nguồn gắn với việc |
 | `grp` | tổ hợp | Việc thuộc tổ hợp (khi đó `srcs` = các nguồn của tổ hợp) |
 | `cites` | `[Cite]` | Đoạn trích |

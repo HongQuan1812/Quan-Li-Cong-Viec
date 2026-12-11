@@ -1,9 +1,9 @@
 /* Hộp Sửa công việc (openForm 'full' / 'edit' của bản mẫu): mở như lúc thêm việc, điền sẵn mọi thông tin.
-   Công việc (tên, nội dung, nhóm công việc: danh sách của nhóm của việc, việc cá nhân: của tôi) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
+   Công việc (tên, nội dung, tag: danh sách của nhóm của việc, việc cá nhân: tag của tôi) · Phân công (Theo dõi, Thực hiện: chỉ khi việc đã giao và người sửa có quyền Duyệt và giao việc; người còn giữ giữ mốc như Đổi người) · Thời gian.
    Nguồn (có quyền xem nguồn ở nhóm của việc): đổi nguồn, thêm nguồn mới (lưu khi hết 10 giây hoàn tác, trước khi sửa việc).
    Việc Chờ duyệt đổi người ở khung Dự kiến giao việc. Bấm Lưu thì đóng hộp, chờ 10 giây hoàn tác rồi mới gửi. */
 import { useState, type FormEvent } from 'react';
-import { canReassignTask, taskEditErrors, type EditTaskRequest, type RichTextDoc, type TaskDetail, type TaskFormErrors, type TaskWorkGroupInput } from '@qlcv/shared';
+import { canReassignTask, taskEditErrors, type EditTaskRequest, type RichTextDoc, type TaskDetail, type TaskFormErrors, type TagInput } from '@qlcv/shared';
 import { useTaskCites } from '../../api/cites';
 import { useTaskAssignees } from '../../api/tasks';
 import { Button } from '../../components/Button';
@@ -14,7 +14,7 @@ import { TaskSourceField, useHasSourceField } from './TaskSourceField';
 import { taskSourceDraftOf } from './taskSourceDraft';
 import { taskPlanDraftOf, taskPlanOf } from './taskPlanDraft';
 import { TaskTextFields } from './TaskTextFields';
-import { TaskWorkGroupField } from './TaskWorkGroupField';
+import { TagsField } from '../tags/TagsField';
 import { useTaskActions } from './useTaskActions';
 import styles from './TaskFormDialog.module.css';
 import { Form } from '../../components/Form';
@@ -54,7 +54,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
   const assignees = useTaskAssignees(task.team.id, withPeople);
   const [title, setTitle] = useState(task.title);
   const [content, setContent] = useState<RichTextDoc | null>(task.content);
-  const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(task.workGroup ? { id: task.workGroup.id } : null);
+  const [tags, setTags] = useState<TagInput[]>(() => task.tags.map((tag) => ({ id: tag.id })));
   const [plan, setPlan] = useState(() => taskPlanDraftOf(task));
   const sourceTeamId = task.team.personal ? null : task.team.id;
   const hasSourceField = useHasSourceField(sourceTeamId);
@@ -93,7 +93,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
     const taskInput: EditTaskRequest = {
       title,
       content: content ?? task.content,
-      workGroup,
+      tags,
       timeKind,
       due,
       start,
@@ -127,13 +127,15 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
           clearError('content');
         }}
       >
-        <TaskWorkGroupField
+        <TagsField
+          kind="task"
           scope={task.team.personal ? 'mine' : { teamId: task.team.id }}
-          value={workGroup}
-          error={errors.workGroup}
-          onChange={(nextWorkGroup) => {
-            setWorkGroup(nextWorkGroup);
-            clearError('workGroup');
+          value={tags}
+          hint="Gắn tag theo mảng (VD: Khảo thí, Tuyển sinh) để lọc cho dễ; gắn được nhiều tag. Bỏ trống được."
+          error={errors.tags}
+          onChange={(nextTags) => {
+            setTags(nextTags);
+            clearError('tags');
           }}
         />
       </TaskTextFields>

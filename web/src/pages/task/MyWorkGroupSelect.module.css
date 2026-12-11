@@ -1,4 +1,0 @@
-/* Ô chọn Nhóm công việc của tôi ở trang việc (theo .myWgSel trong todo-list.css của bản mẫu): ô nhỏ vừa dòng Thông tin chung. */
-.select{max-width:100%;min-height:30px;padding:2px 8px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:13px;cursor:pointer}
-.select:hover:not(:disabled){border-color:var(--accent)}
-.select:disabled{opacity:.6;cursor:default}

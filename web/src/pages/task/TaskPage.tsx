@@ -1,7 +1,7 @@
 /* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Đã đọc, Đăng kí / Hủy đăng kí, Tiếp nhận) ·
    thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Nguồn · Đăng kí (việc cho tự đăng kí) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
    khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) ·
-   khung Thông tin công việc (Thông tin chung có Nhóm công việc, ô chọn Nhóm công việc của tôi; Người liên quan có nút Đổi người; Lịch sử). */
+   khung Thông tin công việc (Thông tin chung có Tag, ô Tag của tôi; Người liên quan có nút Đổi người; Lịch sử). */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
@@ -53,7 +53,7 @@ import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TaskPlanSection } from './TaskPlanSection';
-import { MyWorkGroupSelect } from './MyWorkGroupSelect';
+import { MyTaskTagsField } from './MyTaskTagsField';
 import { TaskReportsSection } from './TaskReportsSection';
 import { TaskSignupButtons, TaskSignupSection } from './TaskSignupSection';
 import { TaskSourcesSection } from './TaskSourcesSection';
@@ -195,13 +195,26 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   // Mục Người liên quan: việc đã giao, kể cả việc đang chờ giao lại
   const showsPeople = assigned || task.regive !== null;
 
-  // Thông tin chung: nhóm, nhóm công việc (của nhóm; việc cá nhân không có), nhóm công việc của tôi, trạng thái, hạn đăng kí / số người cần (đang mở đăng kí),
+  // Thông tin chung: nhóm, tag (của nhóm; việc cá nhân không có), tag của tôi, trạng thái, hạn đăng kí / số người cần (đang mở đăng kí),
   // khung thời gian hoặc hạn chót, còn lại / quá hạn (việc đã giao, chưa xong)
   const lateClass = late ? styles.lateText : undefined;
   const generalRows: [string, ReactNode][] = [
     ['Nhóm', <TeamLink key="team" team={task.team} />],
-    ...(task.workGroup && !task.team.personal ? ([['Nhóm công việc', <span key="workGroup" className={styles.workGroupTag}>{task.workGroup.name}</span>]] as [string, ReactNode][]) : []),
-    ['Nhóm công việc của tôi', <MyWorkGroupSelect key="myWorkGroup" task={task} />],
+    ...(task.tags.length && !task.team.personal
+      ? ([
+          [
+            'Tag',
+            <span key="tags" className={styles.tags}>
+              {task.tags.map((tag) => (
+                <span key={tag.id} className={styles.tag}>
+                  {tag.name}
+                </span>
+              ))}
+            </span>,
+          ],
+        ] as [string, ReactNode][])
+      : []),
+    ['Tag của tôi', <MyTaskTagsField key="myTags" task={task} />],
     ['Trạng thái', <StatusPill key="status" status={status} />],
     ...(task.status === 'signup' && task.closeAt ? ([['Hạn đăng kí', formatDateTime(task.closeAt)], ['Số người cần', String(task.need ?? 1)]] as [string, ReactNode][]) : []),
     task.start && task.end

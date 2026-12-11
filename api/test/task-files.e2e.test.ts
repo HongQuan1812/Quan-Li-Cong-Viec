@@ -39,7 +39,7 @@ const TEST_EMAIL_PREFIX = 'thu-tep-rieng-viec-';
 const filledTask = (userId: string, changes: Partial<CreateTaskRequest> = {}): CreateTaskRequest => ({
   title: TEST_TITLE,
   content: plainTextToRichText('Nội dung thử'),
-  workGroup: null,
+  tags: [],
   assignMode: 'assign',
   followerId: userId,
   doerIds: [userId],
@@ -62,7 +62,7 @@ const filledTask = (userId: string, changes: Partial<CreateTaskRequest> = {}): C
 const editedTask = (changes: Partial<EditTaskRequest>): EditTaskRequest => ({
   title: TEST_TITLE,
   content: plainTextToRichText('Nội dung thử'),
-  workGroup: null,
+  tags: [],
   people: null,
   timeKind: 'due',
   due: '2099-12-31T17:00',

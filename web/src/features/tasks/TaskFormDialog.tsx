@@ -2,7 +2,7 @@
    nhóm không có quyền Thêm việc, hoặc không dùng được nguồn đang chọn: báo lỗi, khóa nút Thêm. Việc vào đâu theo quyền ở nhóm đã chọn (taskCreateMode):
    chỉ Thêm việc → "Thêm, chờ duyệt": chọn trước phân công, thời gian được (người không bắt buộc), duyệt xong mới giao / mở đăng kí ·
    có Duyệt và giao → giao ngay ("Thêm và giao") hoặc mở đăng kí ngay ("Mở đăng kí") · nhóm cá nhân → mình làm, mình theo dõi, không có ô phân công.
-   Đổi nhóm: Nhóm công việc, Phân công về trống, ô Nguồn theo nhóm mới. Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng. Ô Nhóm công việc: danh sách của nhóm (việc cá nhân: của tôi).
+   Đổi nhóm: Tag, Phân công về trống, ô Nguồn theo nhóm mới. Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng. Ô Tag: danh sách của nhóm (việc cá nhân: tag của tôi), chọn nhiều.
    Ô Nguồn (có quyền xem nguồn ở nhóm): chọn một nguồn hoặc một tổ hợp, hoặc thêm nguồn / tổ hợp mới (lưu trước, rồi thêm việc);
    thêm từ trang nguồn / trang tổ hợp thì chọn sẵn nguồn / tổ hợp đó. */
 import { useState, type FormEvent } from 'react';
@@ -19,7 +19,7 @@ import {
   type CreateTaskRequest,
   type RichTextDoc,
   type TaskFormErrors,
-  type TaskWorkGroupInput,
+  type TagInput,
   type Team,
   teamAccessOf,
 } from '@qlcv/shared';
@@ -42,7 +42,7 @@ import { TaskSourceField } from './TaskSourceField';
 import { NEW_GROUP_ID, NEW_SOURCE_ID, saveTaskSources, taskCiteInputsOf, taskSourceDraftAfterSave, taskSourceDraftOf, type TaskSourceDraft } from './taskSourceDraft';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
 import { TaskTextFields } from './TaskTextFields';
-import { TaskWorkGroupField } from './TaskWorkGroupField';
+import { TagsField } from '../tags/TagsField';
 import styles from './TaskFormDialog.module.css';
 import { Form } from '../../components/Form';
 import { createSourceInputOf } from '../sources/newSourceFile';
@@ -139,7 +139,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const groupPick = useSourceGroupPick(teamId, !!sourcePick?.canView).data;
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<RichTextDoc | null>(null);
-  const [workGroup, setWorkGroup] = useState<TaskWorkGroupInput>(null);
+  const [tags, setTags] = useState<TagInput[]>([]);
   const [sourceDraft, setSourceDraft] = useState(() =>
     target.group ? taskSourceDraftOf(target.group.sources, target.cites ?? [], target.group) : taskSourceDraftOf(target.source ? [target.source] : [], target.cites ?? []),
   );
@@ -152,7 +152,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const ownerTeamError = ownerTeamErrorOf(canCreate, sourceDraft, sourcePick, groupPick);
 
   /**
-   * Đổi Thuộc nhóm: Nhóm công việc, Phân công về trống (giao ngay: người theo dõi chọn sẵn là mình); nguồn mới, tổ hợp mới lưu vào nhóm mới.
+   * Đổi Thuộc nhóm: Tag, Phân công về trống (giao ngay: người theo dõi chọn sẵn là mình); nguồn mới, tổ hợp mới lưu vào nhóm mới.
    * @param nextTeamId  nhóm mới; Cá nhân: null
    */
   function changeTeam(nextTeamId: string | null) {
@@ -160,14 +160,14 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
     const assignsNow = !!nextTeam && taskCreateMode(teamAccessOf(nextTeam, user.id)) === 'assign';
     const { assignMode, followerId, doerIds, need, closeAt } = emptyTaskPlanDraft(assignsNow ? user.id : '');
     setTeamId(nextTeamId);
-    setWorkGroup(null);
+    setTags([]);
     setPlan((current) => ({ ...current, assignMode, followerId, doerIds, need, closeAt }));
     setSourceDraft((current) => ({
       ...current,
       newSource: current.newSource && { ...current.newSource, sourceInput: { ...current.newSource.sourceInput, teamId: nextTeamId } },
       newGroup: current.newGroup && { ...current.newGroup, placement: { ...current.newGroup.placement, teamId: nextTeamId } },
     }));
-    setErrors((current) => ({ ...current, workGroup: undefined, followerId: undefined, doerIds: undefined, need: undefined, closeAt: undefined }));
+    setErrors((current) => ({ ...current, tags: undefined, followerId: undefined, doerIds: undefined, need: undefined, closeAt: undefined }));
   }
 
   /**
@@ -190,7 +190,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (ownerTeamError) return;
-    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split, sourceIds: [], groupId: null, file: null };
+    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, tags, ...taskPlanOf(plan), split: plan.split, sourceIds: [], groupId: null, file: null };
     const found = taskCreateErrors(taskInput, peopleRequired, vietnamNow());
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
@@ -244,13 +244,15 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
         }}
       >
         <OwnerTeamField value={teamId} teams={myTeams} error={ownerTeamError} onChange={changeTeam} />
-        <TaskWorkGroupField
+        <TagsField
+          kind="task"
           scope={teamId ? { teamId } : 'mine'}
-          value={workGroup}
-          error={errors.workGroup}
-          onChange={(nextWorkGroup) => {
-            setWorkGroup(nextWorkGroup);
-            clearError('workGroup');
+          value={tags}
+          hint="Gắn tag theo mảng (VD: Khảo thí, Tuyển sinh) để lọc cho dễ; gắn được nhiều tag. Bỏ trống được."
+          error={errors.tags}
+          onChange={(nextTags) => {
+            setTags(nextTags);
+            clearError('tags');
           }}
         />
       </TaskTextFields>

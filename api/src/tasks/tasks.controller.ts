@@ -22,8 +22,6 @@ import {
   CreateTaskResponseSchema,
   CreateTaskRequestSchema,
   EditTaskRequestSchema,
-  SetMyWorkGroupRequestSchema,
-  WORK_GROUP_MESSAGES,
   TASK_ENDPOINTS,
   TASK_MESSAGES,
   TaskAssigneesResponseSchema,
@@ -45,7 +43,6 @@ import {
   canPickTaskPeople,
   type AcceptTaskRequest,
   type CreateTaskResponse,
-  type SetMyWorkGroupRequest,
   type TaskPeople,
   type TaskPlan,
   type TaskAssigneesResponse,
@@ -64,7 +61,6 @@ import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
 import { CurrentTeam, RequireTeam, type TeamContext } from '../teams/team-access.guard';
 import { TasksService } from './tasks.service';
-import { WorkGroupsService } from './work-groups.service';
 import { WorkflowService } from './workflow.service';
 
 /** Kiểm body phân công (lưu, Duyệt và giao); các ô bắt buộc kiểm ở WorkflowService. */
@@ -86,7 +82,6 @@ const taskFileInterceptor = FileInterceptor(TASK_FORM_PARTS.file, { limits: { fi
 const reportFilesInterceptor = FilesInterceptor(TASK_REPORT_FORM_PARTS.files, TASK_REPORT_FILES_MAX + 1, { limits: { fileSize: (SOURCE_FILE_MAX_MB + 1) * 1048576 } });
 
 /** Kiểm body nhóm công việc của tôi của một việc. */
-const setMyWorkGroupBody = new ZodValidationPipe(SetMyWorkGroupRequestSchema, WORK_GROUP_MESSAGES[422]);
 
 /**
  * Đọc id việc trên đường dẫn.
@@ -133,12 +128,10 @@ export class TasksController {
   /**
    * @param tasksService       đọc việc
    * @param workflowService    thêm việc, đổi trạng thái
-   * @param workGroupsService  nhóm công việc của tôi của một việc
    */
   constructor(
     private readonly tasksService: TasksService,
     private readonly workflowService: WorkflowService,
-    private readonly workGroupsService: WorkGroupsService,
   ) {}
 
   /** @throws  404 không ở nhóm · 422 tham số trang sai */
@@ -415,12 +408,5 @@ export class TasksController {
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
   markTaskRead(@Param('taskId') taskId: string, @CurrentUser() user: User): Promise<TaskDetail> {
     return this.workflowService.markTaskRead(parseTaskId(taskId), user.id);
-  }
-
-  /** @throws  404 không thấy việc · 422 nhóm công việc không phải của mình */
-  @Put(TASK_ENDPOINTS.taskMyWorkGroup)
-  @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
-  setMyWorkGroup(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(setMyWorkGroupBody) { workGroupId }: SetMyWorkGroupRequest): Promise<TaskDetail> {
-    return this.workGroupsService.setMine(parseTaskId(taskId), user.id, workGroupId);
   }
 }

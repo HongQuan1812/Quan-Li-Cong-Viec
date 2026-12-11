@@ -8,8 +8,8 @@ import { readTableState, saveTableState } from '../../components/table/tableStat
 import { createFilterGroup, quickFilterValue, setQuickFilter, toggleQuickFilter, toListFilters, type FilterGroup, type SortRules } from '../../components/table/tableTools';
 import { useSearchText } from '../../components/table/useSearchText';
 
-/** Các cột có ô thống kê bấm để lọc (Theo trạng thái, Theo nhóm công việc, Theo nhóm): đang lọc theo một cột này thì nút Thống kê có chấm xanh. */
-const STATS_FILTER_KEYS = ['status', 'workGroup', 'team'];
+/** Các cột có ô thống kê bấm để lọc (Theo trạng thái, Tag công việc, Theo nhóm): đang lọc theo một cột này thì nút Thống kê có chấm xanh. */
+const STATS_FILTER_KEYS = ['status', 'tag', 'team'];
 
 /** Hai cách xem danh sách việc: Danh sách (các nhóm trạng thái), Lịch (Năm / Tháng / Tuần). */
 export const TASK_LIST_MODES = [

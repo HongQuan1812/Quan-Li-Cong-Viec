@@ -23,7 +23,7 @@ import {
   sourceTypeOf,
   taskSpanDue,
   teamNameTagKey,
-  workGroupNameKey,
+  tagNameKey,
   type SeedDriveFileRef,
   type SeedMoment,
   type SeedTask,
@@ -148,11 +148,12 @@ try {
             position,
           })),
         },
-        workGroups: {
-          create: (seedTeam.workGroups ?? []).map((workGroup, position) => ({
-            id: `${seedTeam.id}-${workGroup.key}`,
-            name: workGroup.name,
-            nameKey: workGroupNameKey(workGroup.name),
+        tags: {
+          create: (seedTeam.taskTags ?? []).map((tag, position) => ({
+            id: `${seedTeam.id}-${tag.key}`,
+            kind: 'task' as const,
+            name: tag.name,
+            nameKey: tagNameKey(tag.name),
             createdAt: new Date(fromVietnamTime(seedTeam.createdAt).getTime() + position * 1000),
           })),
         },
@@ -222,7 +223,7 @@ try {
       data: {
         id: seedTask.id,
         teamId: seedTask.teamId,
-        workGroupId: seedTask.workGroup ? `${seedTask.teamId}-${seedTask.workGroup}` : null,
+        tags: { create: (seedTask.tags ?? []).map((tagKey) => ({ tagId: `${seedTask.teamId}-${tagKey}` })) },
         title: seedTask.title,
         content: plainTextToRichText(seedTask.content),
         status: seedTask.status,

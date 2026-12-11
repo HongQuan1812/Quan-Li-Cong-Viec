@@ -38,7 +38,7 @@ const TEST_EMAIL_PREFIX = 'thu-thong-bao-';
 const filledTask = (changes: Partial<CreateTaskRequest> = {}): CreateTaskRequest => ({
   title: 'Việc thử thông báo',
   content: plainTextToRichText('Nội dung thử'),
-  workGroup: null,
+  tags: [],
   assignMode: 'assign',
   followerId: '',
   doerIds: [],

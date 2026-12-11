@@ -1,4 +1,4 @@
-/* Thẻ Phân công của nhóm (board.js của bản mẫu): hàng thống kê (Theo trạng thái, Theo nhóm công việc; bấm để lọc), khung Danh sách công việc (tìm, Sắp xếp, Lọc),
+/* Thẻ Phân công của nhóm (board.js của bản mẫu): hàng thống kê (Theo trạng thái, Tag công việc; bấm để lọc), khung Danh sách công việc (tìm, Sắp xếp, Lọc),
    nút Thống kê (màn hình hẹp), nút Chốt người (quyền Duyệt và giao việc; docs 05: một nút cho cả nhóm, khác bản mẫu đặt ở thẻ Lịch),
    nút + Thêm việc (quyền Thêm việc; ở cách xem Lịch: bấm + ở một ngày / ô giờ, điền sẵn khung giờ). */
 import { useState } from 'react';
@@ -14,7 +14,7 @@ import { TaskListCard } from '../../features/tasks/TaskListCard';
 import { StatsButton, TaskStats, useTaskStatsLayout } from '../../features/tasks/TaskStats';
 import { useTaskListFields } from '../../features/tasks/useTaskListFields';
 import { teamTasksTableId, useTaskListView } from '../../features/tasks/useTaskListView';
-import { WorkGroupCard } from '../../features/tasks/WorkGroupCard';
+import { TagCard } from '../../features/tags/TagCard';
 import { useTeamOutlet } from './teamOutlet';
 
 /** Ổ khóa trước chữ Chốt người. */
@@ -50,7 +50,7 @@ function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
   const view = useTaskListView(teamTasksTableId(team.id));
   const fields = useTaskListFields(scope);
   const statsLayout = useTaskStatsLayout(false);
-  const workGroupCard = <WorkGroupCard scope={scope} view={view} />;
+  const tagCard = <TagCard kind="task" scope={scope} view={view} unit="việc" />;
 
   return (
     <>
@@ -59,10 +59,10 @@ function TeamTasks({ team, access }: { team: Team; access: TeamAccess }) {
         cards={
           <>
             <StatusCard scope={scope} view={view} />
-            {workGroupCard}
+            {tagCard}
           </>
         }
-        solo={workGroupCard}
+        solo={tagCard}
       />
       <TaskListCard
         scope={scope}

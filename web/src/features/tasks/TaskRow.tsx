@@ -1,7 +1,7 @@
-/* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi, nhãn nhóm công việc), trạng thái, hạn chót, người tạo / theo dõi / thực hiện,
+/* Một dòng việc của danh sách (todoRow của bản mẫu): ô đánh dấu, tên (kèm nhóm ở Việc của tôi, nhãn tag), trạng thái, hạn chót, người tạo / theo dõi / thực hiện,
    dòng nguồn (biểu tượng loại, tên nguồn, loại nguồn; không gắn nguồn: "Không có nguồn"), Chi tiết ›.
    Bấm dòng mở trang việc. Ô đánh dấu: bước tiếp theo của mình làm được bằng một cú bấm (báo xong, xác nhận hoàn thành) thì bấm là tích ô, gạch tên, chờ 10 giây
-   (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc. Chữ khớp ô tìm tô vàng (tên, nhóm, nhóm công việc, người, nguồn). */
+   (bấm lại là hoàn tác), hết giờ thì dòng thu lại rồi sang nhóm mới; không thì ô dẫn vào trang việc. Chữ khớp ô tìm tô vàng (tên, nhóm, tag, người, nguồn). */
 import { useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatTaskWhen, originTypeOf, taskStatusOf, taskTickOf, type TaskSummary } from '@qlcv/shared';
@@ -42,8 +42,8 @@ interface TaskRowProps {
   now: string;
   /** ghi nhóm của việc cạnh tên (Việc của tôi) */
   showTeam: boolean;
-  /** nhãn nhóm công việc: của nhóm (thẻ Phân công) · của tôi (Việc của tôi) */
-  workGroupView: 'team' | 'mine';
+  /** nhãn tag: của nhóm (thẻ Phân công) · của tôi (Việc của tôi) */
+  tagView: 'team' | 'mine';
   /** trang đang đứng: trang việc có nút quay lại về đây */
   backTo: BackTarget;
   /** chữ tìm đã gửi (tô vàng chữ khớp); không tìm: '' */
@@ -57,7 +57,7 @@ interface TaskRowProps {
  * @param props  xem TaskRowProps
  * @returns      <div>
  */
-export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, search, extra }: TaskRowProps) {
+export function TaskRow({ task, userId, now, showTeam, tagView, backTo, search, extra }: TaskRowProps) {
   const status = taskStatusOf(task, now);
   const tick = taskTickOf(task, userId, task.canApprove);
   const completed = task.status === 'done';
@@ -66,7 +66,7 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
   // Đang mở đăng kí: số người đã đăng kí / cần (như bản mẫu)
   const doers =
     task.status === 'signup' ? `${task.signupCount}/${task.need ?? 1} người đã đăng kí` : task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
-  const workGroup = workGroupView === 'mine' ? task.myWorkGroup : task.workGroup;
+  const tags = tagView === 'mine' ? task.myTags : task.tags;
   const linkProps = { to: taskPagePath(task.id), state: { backTo } };
   const key = taskKey(task.id);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -112,11 +112,11 @@ export function TaskRow({ task, userId, now, showTeam, workGroupView, backTo, se
                 <Highlight text={task.team.personal ? 'Cá nhân' : `Nhóm ${task.team.name}`} query={search} />
               </span>
             )}
-            {workGroup && (
-              <span className={styles.workGroup} title={workGroupView === 'mine' ? 'Nhóm công việc của riêng bạn' : 'Nhóm công việc'}>
-                <Highlight text={workGroup.name} query={search} />
+            {tags.map((tag) => (
+              <span key={tag.id} className={styles.tag} title={tagView === 'mine' ? 'Tag của riêng bạn' : 'Tag'}>
+                <Highlight text={tag.name} query={search} />
               </span>
-            )}
+            ))}
           </span>
           <span className={styles.meta}>
             <StatusPill status={status} small />

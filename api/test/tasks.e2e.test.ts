@@ -94,7 +94,7 @@ const signupPlan = (changes: Partial<TaskPlan> = {}): TaskPlan =>
 const filledTask = (changes: Partial<CreateTaskRequest> = {}): CreateTaskRequest => ({
   title: 'Việc thử',
   content: plainTextToRichText('Nội dung thử'),
-  workGroup: null,
+  tags: [],
   ...assignPlan(),
   split: 'one',
   sourceIds: [],

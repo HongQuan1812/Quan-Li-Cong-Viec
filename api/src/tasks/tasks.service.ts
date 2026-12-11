@@ -87,14 +87,14 @@ export class TasksService {
   }
 
   /**
-   * Số việc mình thấy được ở từng nhóm công việc của một nhóm (khung Theo nhóm công việc của thẻ Phân công).
+   * Số việc mình thấy được có từng tag công việc của một nhóm (khung Tag công việc của thẻ Phân công); việc nhiều tag đếm ở mỗi tag.
    * @param teamId  id nhóm
    * @param access  quyền của mình ở nhóm
    * @param userId  id người đang xem
-   * @returns       số việc theo id nhóm công việc; chưa có nhóm công việc: khóa ''
+   * @returns       số việc theo id tag; chưa có tag: khóa ''
    */
-  countTeamTasksByWorkGroup(teamId: string, access: TeamAccess, userId: string): Promise<Record<string, number>> {
-    return countListByField(this.prisma, this.teamSource(teamId, access, userId), 'workGroup');
+  countTeamTasksByTag(teamId: string, access: TeamAccess, userId: string): Promise<Record<string, number>> {
+    return countListByField(this.prisma, this.teamSource(teamId, access, userId), 'tag');
   }
 
   /**
@@ -233,12 +233,12 @@ export class TasksService {
   }
 
   /**
-   * Số việc ở Việc của tôi theo từng nhóm công việc của tôi (khung Theo nhóm công việc của Việc của tôi).
+   * Số việc ở Việc của tôi có từng tag của tôi (khung Tag công việc của Việc của tôi); việc nhiều tag đếm ở mỗi tag.
    * @param userId  id người đang xem
-   * @returns       số việc theo id nhóm công việc; chưa có nhóm công việc: khóa ''
+   * @returns       số việc theo id tag; chưa có tag: khóa ''
    */
-  async countMyTasksByWorkGroup(userId: string): Promise<Record<string, number>> {
-    return countListByField(this.prisma, (await this.mySource(userId)).source, 'workGroup');
+  async countMyTasksByTag(userId: string): Promise<Record<string, number>> {
+    return countListByField(this.prisma, (await this.mySource(userId)).source, 'tag');
   }
 
   /**

@@ -26,7 +26,7 @@ const DUE = '2099-12-31T17:00';
 const filledTask = (changes: Partial<CreateTaskRequest> = {}): CreateTaskRequest => ({
   title: 'Việc thử nhắc hạn',
   content: plainTextToRichText('Nội dung thử'),
-  workGroup: null,
+  tags: [],
   assignMode: 'assign',
   followerId: '',
   doerIds: [],

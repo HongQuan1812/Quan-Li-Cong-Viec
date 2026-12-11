@@ -1,5 +1,5 @@
 /* Khung biểu đồ thống kê (chartCard của bản mẫu): tên khung, nút ↻, phần bên phải tên (tổng số), thân biểu đồ.
-   Dùng ở khung Theo trạng thái, Theo nhóm, Theo nhóm công việc (thẻ Phân công, Việc của tôi), Dung lượng nguồn (Kho nguồn, Nguồn của tôi). */
+   Dùng ở khung Theo trạng thái, Theo nhóm, Tag công việc (thẻ Phân công, Việc của tôi), Dung lượng nguồn (Kho nguồn, Nguồn của tôi). */
 import type { ReactNode } from 'react';
 import styles from './ChartCard.module.css';
 

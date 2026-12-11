@@ -16,8 +16,8 @@ export const canApproveTask = (access: TeamAccess) => can(access, 'approve');
 /** Xem được danh sách người chọn làm người theo dõi, người thực hiện: thêm việc, hoặc duyệt (Duyệt và giao, Đổi người). */
 export const canPickTaskPeople = (access: TeamAccess) => canCreateTask(access) || canApproveTask(access);
 
-/** Tạo, đổi tên, xóa nhóm công việc của nhóm (canEditWgs của bản mẫu): quyền Thêm việc; nhóm cá nhân (nhóm công việc của tôi) có đủ mọi quyền nên luôn được. */
-export const canEditWorkGroups = (access: TeamAccess) => canCreateTask(access);
+/** Tạo, đổi tên, xóa tag công việc của nhóm (canEditWgs của bản mẫu): quyền Thêm việc; nhóm cá nhân (tag của tôi) có đủ mọi quyền nên luôn được. */
+export const canEditTaskTags = (access: TeamAccess) => canCreateTask(access);
 
 /**
  * Thêm việc thì việc vào đâu (docs 04, mục Thêm việc): nhóm cá nhân → mình làm, mình theo dõi, vào thẳng Đang làm ·

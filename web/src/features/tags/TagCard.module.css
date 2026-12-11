@@ -1,12 +1,11 @@
-/* Khung Theo nhóm công việc (theo .wgLg, .wgRow, .wgActs, .wgFoot trong todo-list.css của bản mẫu). */
-/* danh sách nhóm dài thì cuộn: hiện tối đa --work-group-rows dòng (mặc định 7: hàng thống kê, khung trượt Thống kê; khung nằm riêng ở trang đặt 4), mỗi dòng 35px + khe 2px */
-.list{display:grid;gap:2px;max-height:calc(var(--work-group-rows,7) * 37px - 2px);overflow-y:auto;scrollbar-width:thin}
-/* cột: biểu tượng · tên (co theo chữ) · chỗ nút sửa, xóa · khoảng trống · số việc · tỉ lệ; số việc và % luôn thẳng cột */
-.list .item{grid-template-columns:16px minmax(0,max-content) 0 minmax(0,1fr) 2.6em 3.2em}
-.list .item.editable{grid-template-columns:16px minmax(0,max-content) 54px minmax(0,1fr) 2.6em 3.2em}
+/* Khung tag (Tag công việc, Tag nguồn) (theo .wgLg, .wgRow, .wgActs, .wgFoot trong todo-list.css của bản mẫu); không có cột tỉ lệ. */
+/* danh sách tag dài thì cuộn: hiện tối đa --tag-rows dòng (mặc định 7: hàng thống kê, khung trượt Thống kê; khung nằm riêng ở trang đặt 4), mỗi dòng 35px + khe 2px */
+.list{display:grid;gap:2px;max-height:calc(var(--tag-rows,7) * 37px - 2px);overflow-y:auto;scrollbar-width:thin}
+/* cột: biểu tượng · tên (co theo chữ) · chỗ nút sửa, xóa · khoảng trống · số mục; số mục luôn thẳng cột */
+.list .item{grid-template-columns:16px minmax(0,max-content) 0 minmax(0,1fr) 2.6em}
+.list .item.editable{grid-template-columns:16px minmax(0,max-content) 54px minmax(0,1fr) 2.6em}
 .list .item>span{grid-column:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .list .item>b{grid-column:5;text-align:right}
-.list .item>small{grid-column:6}
 /* lớp phủ đúng khung cột của dòng: bản sao tên vô hình ở cột 2, hai nút ở cột 3 nên luôn nằm ngay sau tên; tên dài thì rút gọn bằng … chứ không đè lên nút */
 .row{position:relative}
 .list .actions{position:absolute;inset:0;display:grid;gap:10px;align-items:center;padding:6px 8px;border:1px solid transparent;font-size:13px;pointer-events:none}
@@ -19,7 +18,7 @@
 .trash:hover{background:var(--danger-soft);color:var(--danger)}
 /* đang chờ 10 giây (tạo, đổi tên, xóa) */
 .pending{opacity:.5}
-/* hàng cuối: câu nhắc (khi chưa có nhóm) bên trái, nút Tạo bên phải, cùng một hàng; khung cao theo hàng thống kê thì hàng cuối nằm ở đáy khung */
+/* hàng cuối: câu nhắc (khi chưa có tag) bên trái, nút Tạo bên phải, cùng một hàng; khung cao theo hàng thống kê thì hàng cuối nằm ở đáy khung */
 .card{display:flex;flex-direction:column}
 .foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:auto;padding-top:12px}
 .add{margin-left:auto;flex:none}

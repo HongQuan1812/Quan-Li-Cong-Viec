@@ -40,7 +40,7 @@ const FIRST_PAGE: ListQuery = { page: 1, pageSize: 100, search: '', sort: [], fi
 const filledTask = (userId: string, changes: Partial<CreateTaskRequest> = {}): CreateTaskRequest => ({
   title: TEST_TITLE,
   content: plainTextToRichText('Nội dung thử'),
-  workGroup: null,
+  tags: [],
   assignMode: 'assign',
   followerId: userId,
   doerIds: [userId],

@@ -1,6 +1,6 @@
 /* Vòng đời công việc (docs 04): mọi lần đổi trạng thái việc đi qua đây (như forms/workflow.service.ts của Cổng).
    Mỗi thao tác ghi một sự kiện vào Lịch sử (TaskEvent) cùng lúc đổi việc.
-   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc; ô Nhóm công việc: WorkGroupsService.resolveForTask) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
+   Thêm việc (lặp lại thì một việc cho cả đợt hoặc mỗi buổi một việc; ô Tag: resolveTagInputs của tags/tag-lists) · khung Phân công của việc Chờ duyệt: lưu, Duyệt và giao · tiếp nhận ·
    báo xong, xác nhận hoàn thành · sửa, đổi người, xóa (sửa, đổi người không ghi Lịch sử, như bản mẫu) · báo cáo tiến độ (mục riêng, không vào Lịch sử) ·
    người rời nhóm: việc về Chờ duyệt (sendBackToPending, MembershipsService gọi), giao lại ở khung Phân công ·
    Chốt người (docs 05): đề xuất người cho các việc đã hết hạn đăng kí của nhóm, giao các việc đã chốt.
@@ -8,7 +8,9 @@
 import { Injectable } from '@nestjs/common';
 import {
   TASK_ACCEPT_EVENT,
+  TAG_MESSAGES,
   TASK_MESSAGES,
+  canEditTaskTags,
   allTaskDoersFinished,
   arrangeReason,
   planArrangement,
@@ -65,7 +67,7 @@ import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
 import { checkTaskFile, checkTaskSourceChoice, removeStrayCites, taskSourceLinks } from './task-sources';
 import { TasksService } from './tasks.service';
-import { WorkGroupsService } from './work-groups.service';
+import { resolveTagInputs } from '../tags/tag-lists';
 
 /** Một sự kiện sắp ghi vào Lịch sử. */
 interface TaskEventInput {
@@ -263,7 +265,6 @@ export class WorkflowService {
   /**
    * @param prisma             ghi việc, đọc thành viên
    * @param tasksService       đọc việc mình thấy được
-   * @param workGroupsService  nhóm công việc chọn ở form việc
    * @param filesService       lưu tệp đính kèm báo cáo, tệp riêng của việc, dọn tệp khi xóa việc
    * @param driveFiles         kiểm tệp riêng chọn trên Google Drive
    * @param taskNotices        báo tin cho người liên quan
@@ -271,7 +272,6 @@ export class WorkflowService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tasksService: TasksService,
-    private readonly workGroupsService: WorkGroupsService,
     private readonly filesService: FilesService,
     private readonly driveFiles: DriveFilesService,
     private readonly taskNotices: TaskNotices,
@@ -306,7 +306,7 @@ export class WorkflowService {
     const { sourceIds, groupId } = await checkTaskSourceChoice(this.prisma, teamId, access, userId, taskInput);
     const taskFile = await checkTaskFile(this.driveFiles, access, userId, taskInput, upload, false);
     const newFile = taskFile.keep ? null : taskFile.newFile;
-    const workGroupId = await this.workGroupsService.resolveForTask(teamId, access, taskInput.workGroup);
+    const tagIds = await resolveTagInputs(this.prisma, teamId, 'task', taskInput.tags, canEditTaskTags(access), TAG_MESSAGES.editForbidden.task);
 
     // Mốc tiếp nhận của người thêm (chỉ việc giao ngay), trạng thái lúc thêm
     const now = new Date();
@@ -348,7 +348,7 @@ export class WorkflowService {
             ...taskColumns,
             ...part,
             series,
-            workGroupId,
+            tags: { createMany: { data: tagIds.map((tagId) => ({ tagId })) } },
             createdById: userId,
             createdAt: now,
             assignedAt: status === 'assigned' || status === 'doing' ? now : null,
@@ -509,10 +509,15 @@ export class WorkflowService {
     if (firstError) throw new ApiException(422, firstError);
     if (people) await this.assertTaskMembers(taskId, userId, people);
 
-    // Nhóm công việc (tạo mới nếu gõ tên mới): chỉ khi sửa được, để không tạo dư nhóm công việc
+    // Tag của nhóm (tạo mới nếu gõ tên mới): chỉ khi sửa được, để không tạo dư tag; thay các tag của nhóm đang gắn, không đụng tag của tôi của mọi người
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (!canEditTask(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
-    const workGroupId = await this.workGroupsService.resolveForTask(row.teamId, access, taskInput.workGroup);
+    const tagIds = await resolveTagInputs(this.prisma, row.teamId, 'task', taskInput.tags, canEditTaskTags(access), TAG_MESSAGES.editForbidden.task);
+    const teamTagIds = row.tags.filter((link) => link.tag.teamId === row.teamId).map((link) => link.tag.id);
+    const tags: Prisma.TaskUpdateInput['tags'] = {
+      deleteMany: { tagId: { in: teamTagIds.filter((tagId) => !tagIds.includes(tagId)) } },
+      createMany: { data: tagIds.filter((tagId) => !teamTagIds.includes(tagId)).map((tagId) => ({ tagId })) },
+    };
 
     // Nguồn: null là giữ nguyên; nguồn đã gắn giữ lúc gắn, nguồn mới ghi lúc gắn là bây giờ; vào tổ hợp khác thì ghi lúc, người gắn tổ hợp
     const kept = row.sources.map((link) => link.source.id);
@@ -555,7 +560,7 @@ export class WorkflowService {
         return {
           title: taskInput.title.trim(),
           content: taskInput.content as unknown as Prisma.InputJsonValue,
-          workGroup: workGroupId ? { connect: { id: workGroupId } } : { disconnect: true },
+          tags,
           ...timeColumns(taskInput),
           ...(people ? reassignData(task, people) : {}),
           ...(sources ? { sources } : {}),

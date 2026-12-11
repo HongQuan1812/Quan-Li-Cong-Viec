@@ -1,0 +1,21 @@
+/* Ô Tag chọn nhiều (TagPicker.tsx): khung như ô nhập, các nhãn tag và ô gõ xuống dòng khi hết chỗ; danh sách như GroupSelect. */
+.box{position:relative;min-width:0}
+.field{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:42px;padding:6px 10px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);cursor:text;transition:border-color .15s,box-shadow .15s}
+.field:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 14%,transparent)}
+.field[aria-invalid="true"]{border-color:var(--danger);box-shadow:0 0 0 4px color-mix(in srgb,var(--danger) 12%,transparent)}
+.disabled{background:var(--surface-2);cursor:default}
+/* nhãn tag như nhãn tag ở dòng việc; tag mới (tạo khi lưu) viền nét đứt */
+.chip{display:inline-flex;align-items:center;gap:2px;max-width:100%;min-height:26px;padding:2px 4px 2px 10px;border:1px solid transparent;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+.disabled .chip{padding-right:10px}
+.draft{border-style:dashed;border-color:var(--accent)}
+.remove{display:grid;place-items:center;flex:none;width:20px;height:20px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer}
+.remove:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+/* ô gõ không viền, chiếm phần còn lại của hàng */
+.field .input{flex:1 1 120px;width:auto;min-width:80px;min-height:28px;padding:2px 4px;border:0;background:none;box-shadow:none}
+.field .input:focus{box-shadow:none}
+.field .input[readonly]{background:none;border:0;padding-right:4px;cursor:default}
+.list{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:30;max-height:280px;overflow-y:auto;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);display:grid;gap:2px;animation:pop .12s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.option{display:flex;align-items:center;width:100%;min-height:36px;padding:7px 10px;border:0;border-radius:8px;background:transparent;color:var(--fg);font-size:14px;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.option[aria-selected="true"]{background:var(--hover)}
+.create{color:var(--accent);font-weight:500}

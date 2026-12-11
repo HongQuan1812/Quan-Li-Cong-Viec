@@ -19,7 +19,7 @@ import { SOURCE_ENDPOINTS } from './sources';
 import { TASK_ENDPOINTS } from './tasks';
 import { TEAM_SETTINGS_ENDPOINTS } from './team-settings';
 import { TEAM_ENDPOINTS } from './teams';
-import { WORK_GROUP_ENDPOINTS } from './work-groups';
+import { TAG_ENDPOINTS } from './tags';
 
 export * from './accounts';
 export * from './auth';
@@ -44,7 +44,7 @@ export * from './task-reports';
 export * from './tasks';
 export * from './team-settings';
 export * from './teams';
-export * from './work-groups';
+export * from './tags';
 
 /** Mọi đường dẫn API, theo nhóm. Vd ENDPOINTS.health.check */
 export const ENDPOINTS = {
@@ -68,5 +68,5 @@ export const ENDPOINTS = {
   tasks: TASK_ENDPOINTS,
   teamSettings: TEAM_SETTINGS_ENDPOINTS,
   teams: TEAM_ENDPOINTS,
-  workGroups: WORK_GROUP_ENDPOINTS,
+  tags: TAG_ENDPOINTS,
 } as const;

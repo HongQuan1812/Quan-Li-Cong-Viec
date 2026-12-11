@@ -1,5 +1,5 @@
 /* Một dòng chú thích bấm để lọc (legendButton của bản mẫu): dấu màu, tên, số, tỉ lệ; đang lọc theo dòng này thì viền, nền màu nhấn.
-   Dùng ở khung Theo nhóm công việc, Theo trạng thái, Dung lượng nguồn (di chuột thì làm nổi lát cùng khóa ở biểu đồ). */
+   Dùng ở khung tag (Tag công việc, Tag nguồn) (không có tỉ lệ), Theo trạng thái, Dung lượng nguồn (di chuột thì làm nổi lát cùng khóa ở biểu đồ). */
 import type { ReactNode } from 'react';
 import styles from './LegendButton.module.css';
 
@@ -7,13 +7,13 @@ interface LegendButtonProps {
   label: string;
   /** số, hoặc chữ (vd dung lượng '1.6 MB') */
   amount: ReactNode;
-  /** tỉ lệ phần trăm, đã làm tròn */
-  percentage: number;
+  /** tỉ lệ phần trăm, đã làm tròn; không có thì không hiện (vd khung tag (Tag công việc, Tag nguồn): một mục đếm ở nhiều dòng) */
+  percentage?: number;
   /** đang lọc theo dòng này */
   selected: boolean;
   /** màu của dấu */
   color: string;
-  /** dấu riêng thay cho ô vuông màu (vd biểu tượng nhóm công việc) */
+  /** dấu riêng thay cho ô vuông màu (vd biểu tượng tag) */
   marker?: ReactNode;
   /** lớp thêm (vd chia cột riêng) */
   className?: string;
@@ -47,7 +47,7 @@ export function LegendButton({ label, amount, percentage, selected, color, marke
       )}
       <span>{label}</span>
       <b>{amount}</b>
-      <small>{percentage}%</small>
+      {percentage !== undefined && <small>{percentage}%</small>}
     </button>
   );
 }

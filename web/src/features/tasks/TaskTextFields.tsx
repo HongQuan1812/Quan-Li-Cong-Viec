@@ -1,4 +1,4 @@
-/* Nhóm ô Công việc (tên, nội dung, rồi ô Nhóm công việc) của hộp Thêm việc mới và hộp Sửa công việc (openForm của bản mẫu). */
+/* Nhóm ô Công việc (tên, nội dung, rồi ô Tag) của hộp Thêm việc mới và hộp Sửa công việc (openForm của bản mẫu). */
 import type { ReactNode } from 'react';
 import type { RichTextDoc, TaskFormErrors } from '@qlcv/shared';
 import { Field } from '../../components/Field';
@@ -12,7 +12,7 @@ interface TaskTextFieldsProps {
   errors: TaskFormErrors;
   onTitleChange: (title: string) => void;
   onContentChange: (content: RichTextDoc) => void;
-  /** ô thêm sau Nội dung (ô Nhóm công việc) */
+  /** ô thêm sau Nội dung (ô Tag) */
   children?: ReactNode;
 }
 

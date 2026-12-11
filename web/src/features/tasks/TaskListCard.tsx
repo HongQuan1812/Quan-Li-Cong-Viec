@@ -72,7 +72,7 @@ export function TaskListCard({ scope, title = 'Danh sách công việc', actions
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const countsQuery = useTaskGroupCounts(scope, view.criteria);
-  const workGroupView = scopeTeamId(scope) ? 'team' : 'mine';
+  const tagView = scopeTeamId(scope) ? 'team' : 'mine';
   const loadError = loadErrorMessage(countsQuery);
   const now = vietnamNow();
   // ↻: tải lại số việc, mọi trang đang hiện của các nhóm đang mở, lịch
@@ -126,7 +126,7 @@ export function TaskListCard({ scope, title = 'Danh sách công việc', actions
                     userId={user.id}
                     now={now}
                     showTeam={showTeam}
-                    workGroupView={workGroupView}
+                    tagView={tagView}
                     backTo={backTo}
                     rowExtra={rowExtra}
                   />
@@ -152,7 +152,7 @@ interface TaskGroupProps {
   userId: string;
   now: string;
   showTeam: boolean;
-  workGroupView: 'team' | 'mine';
+  tagView: 'team' | 'mine';
   backTo: BackTarget;
   rowExtra?: (task: TaskSummary) => ReactNode;
 }
@@ -163,7 +163,7 @@ interface TaskGroupProps {
  * @param props  xem TaskGroupProps
  * @returns      <details>
  */
-function TaskGroup({ group, count, scope, filters, search, sorting, userId, now, showTeam, workGroupView, backTo, rowExtra }: TaskGroupProps) {
+function TaskGroup({ group, count, scope, filters, search, sorting, userId, now, showTeam, tagView, backTo, rowExtra }: TaskGroupProps) {
   const open = openTaskGroups.useHas(group);
   // Giữ nguồn theo danh sách (scope dựng lại mỗi lần vẽ, scopeKey đại diện cho nó)
   const scopeKey = scopeKeyOf(scope);
@@ -208,7 +208,7 @@ function TaskGroup({ group, count, scope, filters, search, sorting, userId, now,
         ) : list.rows.length ? (
           <>
             {list.rows.map((task) => (
-              <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} workGroupView={workGroupView} backTo={backTo} search={search} extra={rowExtra?.(task)} />
+              <TaskRow key={task.id} task={task} userId={userId} now={now} showTeam={showTeam} tagView={tagView} backTo={backTo} search={search} extra={rowExtra?.(task)} />
             ))}
             <LoadMore hasMore={list.hasMore} loading={list.isLoadingMore} onLoadMore={list.loadMore} shownCount={list.rows.length} />
           </>

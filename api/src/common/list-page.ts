@@ -37,6 +37,8 @@ export interface ListSourceField {
   options?: Prisma.Sql;
   /** Chỉ cột select một ô nhiều giá trị (vd người thực hiện): điều kiện "ô có giá trị này" thay cho so bằng value; value chỉ dùng để biết ô trống */
   hasValue?: (value: string) => Prisma.Sql;
+  /** Chỉ cột select một ô nhiều giá trị: câu truy vấn trả mọi giá trị của ô (cột value), để đếm theo từng giá trị (countListByField: một dòng đếm ở mỗi giá trị) */
+  allValues?: Prisma.Sql;
   /** false: ô tìm không tìm trong cột này (vd Tệp gốc: mọi dòng đều ghi "Tải lên") */
   searchable?: false;
 }
@@ -298,12 +300,23 @@ export async function findListIds<Id extends string | number>(db: Prisma.Transac
  * @param source    nguồn
  * @param key       tên cột
  * @param criteria  tìm, lọc; bỏ trống = mọi dòng thấy được
- * @returns         số dòng theo giá trị (giá trị không có dòng nào thì không có mặt); ô trống đếm chung ở khóa ''
+ * @returns         số dòng theo giá trị (giá trị không có dòng nào thì không có mặt; ô nhiều giá trị: dòng đếm ở mỗi giá trị); ô trống đếm chung ở khóa ''
  */
 export async function countListByField(db: Prisma.TransactionClient, source: ListSource, key: string, criteria?: ListCriteria): Promise<Record<string, number>> {
   const field = source.fields.find((candidate) => candidate.key === key);
   if (!field) throw new Error(`Danh sách không có cột ${key}`);
   const where = criteria ? whereOf(source, criteria) : (source.where ?? ALWAYS);
+
+  // Ô nhiều giá trị: một dòng đếm ở mỗi giá trị của ô, ô trống đếm riêng
+  if (field.allValues) {
+    const [rows, [empty]] = await Promise.all([
+      db.$queryRaw<{ value: string; count: number }[]>`
+        SELECT cell.value::text AS value, count(*)::int AS count FROM ${source.from} CROSS JOIN LATERAL (${field.allValues}) cell WHERE ${where} GROUP BY 1`,
+      db.$queryRaw<[{ count: number }]>`SELECT count(*)::int AS count FROM ${source.from} WHERE ${where} AND ${isEmptyCell(field)}`,
+    ]);
+    return Object.fromEntries([...rows.map((row) => [row.value, row.count] as const), ...(empty.count ? [['', empty.count] as const] : [])]);
+  }
+
   const rows = await db.$queryRaw<{ value: string; count: number }[]>`
     SELECT coalesce((${field.value})::text, '') AS value, count(*)::int AS count FROM ${source.from} WHERE ${where} GROUP BY 1`;
   return Object.fromEntries(rows.map((row) => [row.value, row.count]));

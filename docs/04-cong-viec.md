@@ -37,7 +37,7 @@ Form Thêm việc có ô **Thuộc nhóm** (khác bản mẫu: bản mẫu thêm
 - Gồm **Cá nhân** và mọi nhóm mình đang ở. Chọn sẵn chỗ đang đứng: trang nhóm (thẻ Phân công, Lịch) → nhóm đó; Việc của tôi → Cá nhân; trang nguồn → nhóm sở hữu nguồn (nguồn cá nhân của mình: Cá nhân; mình chỉ xem nhờ nhóm được chia sẻ: nhóm được chia sẻ đầu tiên mình ở, theo tên).
 - Chọn nhóm mình không có quyền Thêm việc: báo lỗi "Bạn không có quyền Thêm việc ở nhóm này.", khóa nút Thêm; người dùng đổi sang nhóm khác (vd Cá nhân).
 - Nguồn đang chọn ở ô Nguồn mà nhóm đã chọn không dùng được (không phải nguồn của nhóm, không được chia sẻ cho nhóm): báo lỗi "Nhóm này không dùng được nguồn đang chọn.", khóa nút Thêm.
-- Đổi nhóm thì form đổi theo quyền ở nhóm mới (bảng dưới); ô Nhóm công việc, Phân công, Nguồn theo nhóm mới (Nhóm công việc, Phân công về trống).
+- Đổi nhóm thì form đổi theo quyền ở nhóm mới (bảng dưới); ô Tag, Phân công, Nguồn theo nhóm mới (Tag, Phân công về trống).
 - Sửa việc không có ô này: không đổi nhóm của việc.
 
 | Người thêm có | Kết quả |
@@ -122,57 +122,59 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 - Hộp Sửa: tên, nội dung, thời gian; người duyệt sửa việc đã giao thì có thêm ô Theo dõi, Thực hiện (như Đổi người). Cách chọn người làm, số người cần, hạn đăng kí không sửa ở đây.
 - Sửa, đổi người không ghi vào Lịch sử (như bản mẫu). Xóa là xóa hẳn việc, kể cả Lịch sử.
 
-## Nhóm công việc
+## Tag công việc
 
-Gom các việc cùng một mảng (VD: Khảo thí, Tốt nghiệp, Đăng ký học phần) để lọc cho dễ. Mỗi việc thuộc **tối đa một** nhóm công việc; bỏ trống được.
+Gắn tag cho việc theo mảng (VD: Khảo thí, Tốt nghiệp, Đăng ký học phần) để lọc cho dễ. Mỗi việc gắn được **nhiều tag** (tối đa 10); bỏ trống được.
 
 | Loại | Danh sách nằm ở | Ai thấy | Ai tạo, đổi tên, xóa |
 |---|---|---|---|
-| Nhóm công việc của nhóm | Nhóm (`workGroups`) | Mọi người thấy việc | Người có quyền **Thêm việc** (`create`) |
-| Nhóm công việc của tôi | Nhóm cá nhân của mình | Chỉ mình | Chính mình |
+| Tag của nhóm | Nhóm (`taskTags`) | Mọi người thấy việc | Người có quyền **Thêm việc** (`create`) |
+| Tag của tôi | Nhóm cá nhân của mình | Chỉ mình | Chính mình |
 
 ```
-Theo nhóm công việc                         3 nhóm
- ◆ Khảo thí                5   42%   ✎ 🗑
- ◆ Tốt nghiệp              3   25%   ✎ 🗑
- ◆ Đăng ký học phần        3   25%   ✎ 🗑
- ◆ Chưa có nhóm công việc  1    8%
- [+ Tạo nhóm công việc]
+Tag công việc                  3 tag
+ ◆ Khảo thí            5   ✎ 🗑
+ ◆ Tốt nghiệp          3   ✎ 🗑
+ ◆ Đăng ký học phần    3   ✎ 🗑
+ ◆ Chưa có tag         1
+ [+ Tạo tag]
+
+Ô Tag (form việc, trang việc):  [Khảo thí ×] [Tốt nghiệp ×] [gõ để tìm hoặc tạo tag…]
+                                 └─ Tuyển sinh · Đăng ký học phần · + Tạo tag “Tuyển…”
 ```
 
 | Chỗ | Luật |
 |---|---|
-| Khung **Theo nhóm công việc** | Ở thẻ Phân công (nhóm công việc của nhóm) và Việc của tôi (nhóm công việc của tôi). Mỗi nhóm một dòng: số việc, tỉ lệ, màu chấm theo thứ tự; dòng cuối **Chưa có nhóm công việc**. Bấm một dòng để lọc danh sách việc, bấm lại thì bỏ. Nút ✎ đổi tên, 🗑 xóa, **+ Tạo nhóm công việc** chỉ hiện với người sửa được |
-| Form việc | Ô **Nhóm công việc** trong vùng Công việc (sau Nội dung): chọn trong danh sách, dòng đầu "Không thuộc nhóm công việc nào", dòng cuối **+ Tạo nhóm công việc mới** (gõ tên ngay trong form; gõ trùng tên nhóm đã có thì chọn nhóm đó). Nhóm mới chỉ lưu khi bấm Lưu / Thêm và việc được xếp vào nhóm đó |
-| Trang việc, khung Thông tin chung | Dòng **Nhóm công việc** (nhóm công việc của nhóm, nếu có) và ô chọn **Nhóm công việc của tôi** (chỉ mình thấy; gắn cho việc nào mình xem được cũng được; có dòng tạo nhóm mới) |
-| Danh sách việc | Tên nhóm công việc hiện cạnh tên việc. Các trang "của tôi" hiện nhóm công việc của tôi, trang nhóm hiện nhóm công việc của nhóm |
-| Bảng, lọc | Cột **Nhóm công việc** (lọc, sắp xếp; "Chưa có nhóm công việc" xếp cuối). Trang "của tôi": lọc theo nhóm công việc của tôi |
-| Tên | Bắt buộc, tối đa 60 kí tự, không trùng tên nhóm công việc khác trong cùng danh sách (không phân biệt hoa thường) |
-| Đổi tên | Mọi việc của nhóm đó hiện tên mới |
-| Xóa | Việc không bị xóa, chỉ về **Chưa có nhóm công việc**; hoàn tác được. Đang lọc theo nhóm đó thì bỏ lọc. Xóa nhóm công việc của tôi thì bỏ luôn ở các việc của nhóm khác mình đã gắn |
+| Khung **Tag công việc** | Ở thẻ Phân công (tag của nhóm) và Việc của tôi (tag của tôi). Mỗi tag một dòng: số việc có tag đó, màu chấm theo thứ tự; dòng cuối **Chưa có tag**. Việc nhiều tag được đếm ở mỗi tag, nên khung **không có tỉ lệ %**. Bấm một dòng để lọc danh sách việc, bấm lại thì bỏ. Nút ✎ đổi tên, 🗑 xóa, **+ Tạo tag** chỉ hiện với người sửa được |
+| Ô **Tag** | Các tag đang gắn hiện thành nhãn, mỗi nhãn có nút × để bỏ. Gõ vào ô để tìm trong danh sách (không phân biệt hoa thường, dấu), bấm một dòng để gắn. Người tạo được tag thì có dòng cuối **+ Tạo tag “<chữ đang gõ>”** (Enter khi không có dòng nào khớp cũng là tạo); gõ trùng tên tag đã có thì gắn tag đó. Đủ 10 tag thì không gắn thêm |
+| Form việc | Ô **Tag** trong vùng Công việc (sau Nội dung), danh sách là tag của nhóm của việc (việc cá nhân: tag của tôi). Tag mới chỉ lưu khi bấm Lưu / Thêm |
+| Trang việc, khung Thông tin chung | Dòng **Tag** (tag của nhóm, nếu có) và ô **Tag của tôi** (chỉ mình thấy; gắn cho việc nào mình xem được cũng được; gõ tên mới là tạo tag của tôi). Gắn / bỏ xong, bấm ra ngoài ô thì mới chờ 10 giây hoàn tác (gắn / bỏ nhiều tag chỉ một lần chờ); trong lúc chờ ô hiện các tag mới và khóa lại |
+| Danh sách việc | Tag hiện thành nhãn nhỏ cạnh tên việc. Các trang "của tôi" hiện tag của tôi, trang nhóm hiện tag của nhóm |
+| Bảng, lọc | Cột **Tag** (chỉ lọc, không sắp xếp): lọc một tag là các việc có tag đó; Trống là việc chưa có tag. Trang "của tôi": lọc theo tag của tôi |
+| Tên | Bắt buộc, tối đa 60 kí tự, không trùng tên tag khác trong cùng danh sách (không phân biệt hoa thường) |
+| Đổi tên | Mọi việc có tag đó hiện tên mới |
+| Xóa | Việc không bị xóa, chỉ bỏ tag đó khỏi việc (việc không còn tag nào thì về **Chưa có tag**); hoàn tác được. Đang lọc theo tag đó thì bỏ lọc. Xóa tag của tôi thì bỏ luôn ở các việc của nhóm khác mình đã gắn |
 
-Việc cá nhân lưu nhóm công việc của tôi ở `wg` (như việc của nhóm); việc của nhóm lưu ở `myWg[<người>]`, không đụng nhóm công việc của nhóm.
-
-- Tạo, đổi tên, xóa nhóm công việc và đổi ô **Nhóm công việc của tôi** ở trang việc đều chờ 10 giây hoàn tác (như mọi thao tác). Đang chờ xóa thì dòng ở khung mờ đi.
-- Số việc ở khung **Theo nhóm công việc** đếm mọi việc mình thấy ở trang đó, không theo lọc. Đang lọc theo một nhóm công việc thì số việc ở từng nhóm của Danh sách công việc (Cần thực hiện, Quá hạn…) đếm theo lọc.
-- Trang việc: việc cá nhân không có dòng **Nhóm công việc** (nhóm công việc của việc cá nhân là của tôi, nằm ở ô chọn).
-- Bản thật lưu ở bảng `WorkGroup` (nhóm công việc của tôi là nhóm công việc của nhóm cá nhân), cột `Task.workGroupId`, bảng `TaskMyWorkGroup` (việc, người, nhóm công việc) thay cho `myWg`. Tên không trùng trong nhóm nhờ khóa (nhóm, tên chữ thường).
+- Tạo, đổi tên, xóa tag và đổi ô **Tag của tôi** ở trang việc đều chờ 10 giây hoàn tác (như mọi thao tác). Đang chờ xóa thì dòng ở khung mờ đi.
+- Số việc ở khung **Tag công việc** đếm mọi việc mình thấy ở trang đó, không theo lọc. Đang lọc theo một tag thì số việc ở từng nhóm của Danh sách công việc (Cần thực hiện, Quá hạn…) đếm theo lọc.
+- Trang việc: việc cá nhân không có dòng **Tag** (tag của việc cá nhân là tag của tôi, nằm ở ô Tag của tôi).
+- Bản thật lưu ở bảng `Tag` (loại `task`, theo nhóm; tag của tôi là tag của nhóm cá nhân) và bảng `TaskTag` (việc, tag). Tag của nhóm và tag của tôi gắn cho một việc cùng nằm ở `TaskTag`, phân biệt bằng nhóm của tag: tag của nhóm cá nhân người nào thì chỉ người đó thấy. Tên không trùng nhờ khóa (nhóm, loại, tên chữ thường).
 
 ## Bảng việc, thống kê
 
 Thẻ Phân công và Việc của tôi: hàng thống kê, rồi khung **Danh sách công việc** (ô tìm, Sắp xếp, Lọc, các nhóm theo trạng thái).
 
 ```
-Theo trạng thái    22 việc   Theo nhóm      9 việc chưa xong   Theo nhóm công việc   3 nhóm
- (vành khuyên)  ■ Đã giao 3   ┌ Phòng Đào tạo  5 việc ┐            ◆ Khảo thí   5  42%
+Theo trạng thái    22 việc   Theo nhóm      9 việc chưa xong   Tag công việc   3 tag
+ (vành khuyên)  ■ Đã giao 3   ┌ Phòng Đào tạo  5 việc ┐            ◆ Khảo thí   5
                 ■ Đang làm 6  │ ▬▬▬▬▬▬▬▬▬▬▬▬▬         │            …
                 …             └ ● Đang làm 3 · ● Quá hạn 2 ┘
 ```
 
 | Chỗ | Luật |
 |---|---|
-| Ô tìm | Tìm trong tên, nội dung, nhóm công việc, người tạo, người theo dõi, người thực hiện, người đăng kí (Việc của tôi: thêm tên nhóm); không phân biệt hoa thường, dấu; chữ khớp tô vàng ở dòng việc |
-| Cột (Sắp xếp, Lọc) | Công việc · Nhóm công việc · Tạo (người tạo, hoặc AI) · Ngày tạo · **Thời hạn** · Trạng thái · Theo dõi · Thực hiện (chỉ lọc) · Người liên quan (theo dõi hoặc thực hiện; chỉ lọc) · Nhóm (chỉ Việc của tôi). Nguồn, Loại nguồn thêm ở bước Nguồn. Người để lọc: thành viên nhóm (Việc của tôi: thành viên mọi nhóm của mình). Chưa sắp xếp: việc mới tạo lên trên |
+| Ô tìm | Tìm trong tên, nội dung, tag, người tạo, người theo dõi, người thực hiện, người đăng kí (Việc của tôi: thêm tên nhóm); không phân biệt hoa thường, dấu; chữ khớp tô vàng ở dòng việc |
+| Cột (Sắp xếp, Lọc) | Công việc · Tag (chỉ lọc) · Tạo (người tạo, hoặc AI) · Ngày tạo · **Thời hạn** · Trạng thái · Theo dõi · Thực hiện (chỉ lọc) · Người liên quan (theo dõi hoặc thực hiện; chỉ lọc) · Nhóm (chỉ Việc của tôi). Nguồn, Loại nguồn thêm ở bước Nguồn. Người để lọc: thành viên nhóm (Việc của tôi: thành viên mọi nhóm của mình). Chưa sắp xếp: việc mới tạo lên trên |
 | Nhóm của danh sách | Số việc ở từng nhóm (Cần thực hiện, Quá hạn…) đếm theo tìm, lọc |
 | Khung **Theo trạng thái** | Vành khuyên và chú thích: số việc, tỉ lệ từng trạng thái hiện. Chờ duyệt chỉ có khi mình có quyền Duyệt và giao việc hoặc Xem mọi việc (Việc của tôi: ở bất kì nhóm nào). Di chuột lên lát hoặc dòng chú thích thì hai bên làm nổi nhau. Bấm dòng để lọc theo trạng thái, bấm lại thì bỏ |
 | Khung **Theo nhóm** (chỉ Việc của tôi) | Mỗi nhóm mình ở (kể cả Cá nhân) một thẻ: số việc đang mở đăng kí của nhóm và việc chưa xong mình thực hiện hoặc theo dõi (Đang mở đăng kí, Đã giao, Đang làm, Sắp tới hạn, Quá hạn), thanh chia đoạn theo trạng thái, số từng trạng thái. Xếp nhiều việc lên trước, bằng nhau thì nhiều Quá hạn trước, rồi theo tên. Nhiều nhóm thì cuộn trong khung. Bấm thẻ để lọc theo nhóm, bấm lại thì bỏ. Tên dài bị cắt: di chuột (điện thoại: chạm một lần, chạm lại mới lọc) thì hiện đủ tên |

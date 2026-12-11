@@ -4,7 +4,7 @@
 /* vành khuyên và chú thích đứng giữa khung (ba khung một hàng, khung trượt) */
 .three [data-donut],.sheet [data-donut]{justify-content:center}
 /* khung nằm riêng ở trang (màn hình hẹp): tiêu đề cỡ như "Danh sách công việc"; Theo nhóm công việc hiện tối đa 4 dòng, dài hơn thì cuộn */
-.solo{--work-group-rows:4}
+.solo{--tag-rows:4}
 .solo section h2{font-size:17px}
 /* khung trượt: các khung xếp dọc, mỗi khung rộng hết khung trượt */
 .sheet{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;padding:20px}

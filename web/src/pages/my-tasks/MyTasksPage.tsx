@@ -1,5 +1,5 @@
 /* Trang Việc của tôi (my-tasks.js của bản mẫu): việc mình thực hiện, theo dõi, chờ mình duyệt, gom từ mọi nhóm, kèm việc cá nhân mình tự thêm.
-   Hàng thống kê ba khung: Theo trạng thái, Theo nhóm, Theo nhóm công việc (nhóm công việc của tôi); bấm để lọc. Khung Danh sách công việc: tìm, Sắp xếp, Lọc (thêm cột Nhóm).
+   Hàng thống kê ba khung: Theo trạng thái, Theo nhóm, Tag công việc (tag của tôi); bấm để lọc. Khung Danh sách công việc: tìm, Sắp xếp, Lọc (thêm cột Nhóm).
    + Thêm việc thêm việc cá nhân (chỉ mình thấy, mình tự làm); ở cách xem Lịch, bấm + ở một ngày / ô giờ cũng thêm việc cá nhân, điền sẵn khung giờ. */
 import { useState } from 'react';
 import { useMyTeams } from '../../api/teams';
@@ -13,7 +13,7 @@ import { StatsButton, TaskStats, useTaskStatsLayout } from '../../features/tasks
 import { TeamLoadCard } from '../../features/tasks/TeamLoadCard';
 import { useTaskListFields } from '../../features/tasks/useTaskListFields';
 import { useTaskListView } from '../../features/tasks/useTaskListView';
-import { WorkGroupCard } from '../../features/tasks/WorkGroupCard';
+import { TagCard } from '../../features/tags/TagCard';
 import pageStyles from '../../styles/page.module.css';
 
 /**
@@ -26,7 +26,7 @@ export function MyTasksPage() {
   const view = useTaskListView('myTasks');
   const fields = useTaskListFields('mine');
   const statsLayout = useTaskStatsLayout(true);
-  const workGroupCard = <WorkGroupCard scope="mine" view={view} />;
+  const tagCard = <TagCard kind="task" scope="mine" view={view} unit="việc" />;
 
   return (
     <div className={pageStyles.page}>
@@ -40,10 +40,10 @@ export function MyTasksPage() {
           <>
             <StatusCard scope="mine" view={view} />
             <TeamLoadCard view={view} />
-            {workGroupCard}
+            {tagCard}
           </>
         }
-        solo={workGroupCard}
+        solo={tagCard}
       />
       <TaskListCard
         scope="mine"

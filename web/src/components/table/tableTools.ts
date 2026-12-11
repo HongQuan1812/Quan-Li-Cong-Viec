@@ -175,7 +175,7 @@ export function quickFilterValue(group: FilterGroup, fieldKey: string): string |
  * bấm lại đúng giá trị đó thì bỏ lọc. Nhóm con và điều kiện cột khác giữ nguyên.
  * @param group     nhóm lọc gốc
  * @param fieldKey  cột
- * @param value     giá trị vừa bấm; null = ô trống (vd Chưa có nhóm công việc)
+ * @param value     giá trị vừa bấm; null = ô trống (vd Chưa có tag)
  * @returns         nhóm lọc gốc mới
  */
 export function toggleQuickFilter(group: FilterGroup, fieldKey: string, value: string | null): FilterGroup {

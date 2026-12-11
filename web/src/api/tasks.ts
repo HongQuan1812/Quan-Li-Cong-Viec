@@ -55,11 +55,8 @@ import { SOURCES_KEY } from './sources';
 /** Khóa lưu tạm mọi dữ liệu việc trong TanStack Query. */
 export const TASKS_KEY = ['tasks'] as const;
 
-/** Nhóm công việc của trang nào: của một nhóm (thẻ Phân công) · của tôi (Việc của tôi). */
-export type WorkGroupScope = { teamId: string } | 'mine';
-
 /** Danh sách việc nào: việc của một nhóm (thẻ Phân công) · Việc của tôi (gom mọi nhóm của mình, kèm việc cá nhân) · Công việc gắn nguồn này (trang nguồn) · Công việc của tổ hợp (trang tổ hợp). */
-export type TaskListScope = WorkGroupScope | TaskLink;
+export type TaskListScope = { teamId: string } | 'mine' | TaskLink;
 
 /**
  * Nhóm của danh sách việc: thẻ Phân công của nhóm nào; Việc của tôi, Công việc gắn nguồn này (gom nhiều nhóm, cột như Việc của tôi): null.

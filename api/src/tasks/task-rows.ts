@@ -1,16 +1,17 @@
 /* Đọc việc từ database và đổi sang dạng hợp đồng API (TaskSummary, TaskDetail). Dùng chung cho đọc danh sách, trang việc, sau khi thêm / đổi việc. */
-import type { RichTextDoc, TaskDetail, TaskSignupMark, TaskSignupPeople, TaskSummary, TeamAccess } from '@qlcv/shared';
+import type { RichTextDoc, Tag, TaskDetail, TaskSignupMark, TaskSignupPeople, TaskSummary, TeamAccess } from '@qlcv/shared';
 import { TaskRepeatSchema, canApproveTask, canSeeTask, canSources, canViewMembers, sourceTypeOf } from '@qlcv/shared';
 import type { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { sourceFileOf } from '../files/files.service';
 import type { Prisma } from '../generated/prisma/client';
+import { personalTeamId } from '../teams/personal-team';
 
 /** Người, gọn: id và họ tên. */
 const PERSON_SELECT = { select: { id: true, name: true } } as const;
 
-/** Nhóm công việc, gọn: id và tên. */
-const WORK_GROUP_SELECT = { select: { id: true, name: true } } as const;
+/** Tag gắn cho việc (mọi lớp: tag của nhóm, tag của tôi của mọi người; toTaskSummary chỉ lấy lớp người đang xem thấy). */
+const TASK_TAGS_SELECT = { select: { tag: { select: { id: true, name: true, teamId: true, createdAt: true } } } } as const;
 
 /** Những người đã rời ở một lần giao lại, theo thứ tự rời. */
 const GONE_SELECT = { select: { user: PERSON_SELECT, role: true }, orderBy: { position: 'asc' } } as const;
@@ -20,7 +21,7 @@ const TASK_SOURCE_ORDER = [{ linkedAt: 'asc' }, { sourceId: 'asc' }] as const;
 
 /**
  * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
- * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
+ * tag của nhóm và tag của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
  * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước; tổ hợp, tệp riêng, nguồn gắn đầu tiên (dòng nguồn ở dòng việc).
  */
 export const TASK_INCLUDE = {
@@ -29,8 +30,7 @@ export const TASK_INCLUDE = {
   approvedBy: PERSON_SELECT,
   follower: PERSON_SELECT,
   doers: { include: { user: PERSON_SELECT }, orderBy: { position: 'asc' } },
-  workGroup: WORK_GROUP_SELECT,
-  myWorkGroups: { select: { userId: true, workGroup: WORK_GROUP_SELECT } },
+  tags: TASK_TAGS_SELECT,
   regives: { where: { doneAt: null }, select: { id: true, at: true, gone: GONE_SELECT } },
   registrations: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
   reads: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
@@ -119,6 +119,20 @@ const signupMarkOf = (row: TaskRow, userId: string): TaskSignupMark | null =>
  * @param userId  người đang xem (nhóm công việc của tôi)
  * @returns       việc ở danh sách
  */
+/**
+ * Các tag của việc thuộc danh sách tag của một nhóm, theo thứ tự tạo tag.
+ * @param row     việc
+ * @param teamId  nhóm giữ danh sách tag
+ * @returns       các tag
+ */
+function tagsOfTeam(row: TaskRow, teamId: string): Tag[] {
+  return row.tags
+    .map((link) => link.tag)
+    .filter((tag) => tag.teamId === teamId)
+    .sort((first, second) => first.createdAt.getTime() - second.createdAt.getTime() || first.id.localeCompare(second.id))
+    .map(({ id, name }) => ({ id, name }));
+}
+
 export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string): TaskSummary {
   const pendingRegive = pendingRegiveOf(row);
   return {
@@ -142,9 +156,9 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
     followerAcceptedAt: vietnamTimeOrNull(row.followerAcceptedAt),
     doers: row.doers.map((doer) => ({ user: doer.user, acceptedAt: vietnamTimeOrNull(doer.acceptedAt), finishedAt: vietnamTimeOrNull(doer.finishedAt) })),
     canApprove: canApproveTask(access),
-    workGroup: row.workGroup,
-    // Việc cá nhân: nhóm công việc của việc là của tôi; việc của nhóm: nhóm công việc của tôi đã gắn
-    myWorkGroup: row.team.personal ? row.workGroup : (row.myWorkGroups.find((link) => link.userId === userId)?.workGroup ?? null),
+    // Tag của nhóm: tag của nhóm của việc · tag của tôi: tag của nhóm cá nhân người đang xem (việc cá nhân của mình: trùng nhau)
+    tags: tagsOfTeam(row, row.teamId),
+    myTags: tagsOfTeam(row, personalTeamId(userId)),
     regive: pendingRegive ? { at: toVietnamTime(pendingRegive.at), gone: pendingRegive.gone } : null,
     signupCount: row.registrations.length,
     mySignup: signupMarkOf(row, userId),

@@ -193,11 +193,11 @@ describe('toggleQuickFilter / quickFilterValue (bấm ô thống kê để lọc
     expect(quickFilterValue(filters, 'status')).toBeUndefined();
   });
 
-  it('ô trống (vd Chưa có nhóm công việc): lọc "Trống", bấm lại thì bỏ; hai điều kiện cùng cột thì không coi là ô thống kê', () => {
-    const empty = toggleQuickFilter(createFilterGroup(), 'workGroup', null);
-    expect(empty.children[0]).toMatchObject({ fieldKey: 'workGroup', operator: 'empty' });
-    expect(quickFilterValue(empty, 'workGroup')).toBeNull();
-    expect(quickFilterValue(toggleQuickFilter(empty, 'workGroup', null), 'workGroup')).toBeUndefined();
+  it('ô trống (vd Chưa có tag): lọc "Trống", bấm lại thì bỏ; hai điều kiện cùng cột thì không coi là ô thống kê', () => {
+    const empty = toggleQuickFilter(createFilterGroup(), 'tag', null);
+    expect(empty.children[0]).toMatchObject({ fieldKey: 'tag', operator: 'empty' });
+    expect(quickFilterValue(empty, 'tag')).toBeNull();
+    expect(quickFilterValue(toggleQuickFilter(empty, 'tag', null), 'tag')).toBeUndefined();
     expect(quickFilterValue(createFilterGroup('and', [ruleOf('status', { value: 'nop' }), ruleOf('status', { value: 'xet' })]), 'status')).toBeUndefined();
   });
 });

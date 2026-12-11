@@ -1,6 +1,6 @@
-/* Hàng thống kê đầu trang (statsRow, statsSolo, statsButton, statsSheet của bản mẫu; docs 09): thẻ Phân công (Theo trạng thái, Theo nhóm công việc),
+/* Hàng thống kê đầu trang (statsRow, statsSolo, statsButton, statsSheet của bản mẫu; docs 09): thẻ Phân công (Theo trạng thái, Tag công việc),
    Việc của tôi (thêm Theo nhóm, ba khung). Đủ chỗ thì các khung nằm cùng một hàng. Màn hình hẹp (dưới 1100 px; ba khung: dưới 1300 px) thì hàng ẩn đi:
-   khung Theo nhóm công việc vẫn nằm ở trang, nút Thống kê ở đầu Danh sách công việc mở mọi khung trong khung trượt từ phải
+   khung Tag công việc vẫn nằm ở trang, nút Thống kê ở đầu Danh sách công việc mở mọi khung trong khung trượt từ phải
    (đang lọc theo một ô thống kê thì nút có chấm xanh). Màn hình rộng ra thì khung trượt tự đóng. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button, ButtonLabel } from '../../components/Button';
@@ -42,7 +42,7 @@ interface TaskStatsProps {
   layout: TaskStatsLayout;
   /** các khung của hàng, theo thứ tự */
   cards: ReactNode;
-  /** khung vẫn nằm ở trang khi hàng ẩn (Theo nhóm công việc) */
+  /** khung vẫn nằm ở trang khi hàng ẩn (Tag công việc) */
   solo: ReactNode;
 }
 
@@ -57,7 +57,7 @@ export function TaskStats({ layout, cards, solo }: TaskStatsProps) {
     <>
       <div className={styles.solo}>{solo}</div>
       <Sheet open={layout.open} onClose={() => layout.setOpen(false)} title="Thống kê">
-        {/* chỉ dựng các khung khi mở, để khung Theo nhóm công việc không có hai bản cùng lúc */}
+        {/* chỉ dựng các khung khi mở, để khung Tag công việc không có hai bản cùng lúc */}
         <div className={styles.sheet}>{layout.open && cards}</div>
       </Sheet>
     </>
