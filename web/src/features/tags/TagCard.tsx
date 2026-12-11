@@ -1,5 +1,5 @@
 /* Khung Tag công việc, Tag nguồn (wgCard của bản mẫu; docs 04, mục Tag công việc · docs 06, mục Tag nguồn): thẻ Phân công, Kho nguồn (tag của nhóm) ·
-   Việc của tôi, Nguồn của tôi (tag của tôi). Tag nguồn: thẻ Nguồn đếm nguồn, thẻ Tổ hợp nguồn đếm tổ hợp.
+   Việc của tôi, Nguồn của tôi (tag cá nhân). Tag nguồn: thẻ Nguồn đếm nguồn, thẻ Tổ hợp nguồn đếm tổ hợp.
    Mỗi tag một dòng: biểu tượng màu theo thứ tự, tên, số mục có tag đó; dòng cuối Chưa có tag. Một mục nhiều tag đếm ở mỗi tag nên không có tỉ lệ %.
    Bấm một dòng để lọc danh sách (điều kiện cột Tag ở tầng ngoài của bảng Lọc; Chưa có: "Trống"), bấm lại thì bỏ.
    Người sửa được: nút sửa, xóa ngay sau tên (lớp phủ có bản sao tên vô hình đẩy nút tới đúng chỗ, vì nút không nằm được trong nút của dòng),
@@ -46,7 +46,7 @@ type OpenDialog = { tag: TagStat | null } | null;
 
 interface TagCardProps {
   kind: TagKind;
-  /** của nhóm nào; 'mine' = tag của tôi (trang "của tôi") */
+  /** của nhóm nào; 'mine' = tag cá nhân (trang "của tôi") */
   scope: TagScope;
   /** cách xem của danh sách (lọc theo tag) */
   view: QuickFilterView;
@@ -124,7 +124,7 @@ export function TagCard({ kind, scope, view, unit, items, className = '' }: TagC
       </div>
       {(!list.tags.length || list.canEdit) && (
         <div className={styles.foot}>
-          {!list.tags.length && <p className={styles.empty}>{mine ? 'Chưa có tag nào. Tag của tôi chỉ mình bạn thấy.' : 'Chưa có tag nào.'}</p>}
+          {!list.tags.length && <p className={styles.empty}>{mine ? 'Chưa có tag nào. Tag cá nhân chỉ mình bạn thấy.' : 'Chưa có tag nào.'}</p>}
           {list.canEdit && (
             <Button size="sm" className={styles.add} onClick={() => setDialog({ tag: null })}>
               + Tạo tag

@@ -142,7 +142,7 @@ const teamNameSql = () => Prisma.sql`(SELECT CASE WHEN tm.personal THEN 'Cá nh�
  * Nguồn danh sách việc (cột theo TASK_LIST_QUERY_FIELDS của shared, thêm cột group: nhóm của danh sách), chưa sắp xếp thì mới tạo lên trên.
  * @param where        các việc người đang xem thấy được
  * @param userId       id người đang xem
- * @param tagTeamId    nhóm giữ danh sách tag hiện ở trang (thẻ Phân công: nhóm của việc; Việc của tôi: nhóm cá nhân, tag của tôi)
+ * @param tagTeamId    nhóm giữ danh sách tag hiện ở trang (thẻ Phân công: nhóm của việc; Việc của tôi: nhóm cá nhân, tag cá nhân)
  * @param teamIds      các nhóm của danh sách (người để lọc là thành viên các nhóm này)
  * @param mine         Việc của tôi: thêm cột Nhóm
  * @returns            nguồn của danh sách
@@ -249,7 +249,7 @@ export function visibleTasksSql(userId: string, accessByTeam: ReadonlyMap<string
 
 /**
  * Công việc gắn nguồn này (trang nguồn) / Công việc của tổ hợp (trang tổ hợp): việc gắn nguồn / thuộc tổ hợp mình thấy được, ở mọi nhóm của mình;
- * cột như Việc của tôi (có cột Nhóm, tag của tôi).
+ * cột như Việc của tôi (có cột Nhóm, tag cá nhân).
  * @param link          nguồn hoặc tổ hợp
  * @param userId        id người đang xem
  * @param accessByTeam  quyền của mình ở mọi nhóm mình ở

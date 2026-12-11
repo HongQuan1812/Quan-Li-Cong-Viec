@@ -115,11 +115,12 @@ Người có `approve` bấm **Duyệt và giao** (phải đủ người theo d�
 | Thao tác | Ai | Ghi chú |
 |---|---|---|
 | Sửa (cả form) | `canEditCites`: việc chưa xong; người duyệt hoặc người thêm (người theo dõi, người thực hiện thì không) | Người duyệt sửa được cả người làm |
+| Sửa (chỉ tag) | Mọi người xem được việc, kể cả việc Hoàn thành | Mở cùng form Sửa: mọi ô khóa, chỉ ô **Tag cá nhân** đổi được; đầu form ghi "Bạn chỉ đổi được tag." |
 | Đổi người | `approve`, việc đã giao chưa xong | Người còn giữ thì giữ mốc tiếp nhận, xong phần việc. Người mới phải tiếp nhận; chưa đủ thì về Đã giao. Đổi người theo dõi thì người mới phải tiếp nhận lại |
 | Xóa | `approve`, hoặc người thêm (không phải việc AI) | Có 10 giây hoàn tác |
 
-- Nút **Sửa**, **Xóa** ở đầu trang việc; **Đổi người** ở mục Người liên quan (việc Đã giao, Đang làm). Việc Chờ duyệt: người duyệt có thêm nút Sửa ở mục Nội dung; đổi người ở khung Dự kiến giao việc.
-- Hộp Sửa: Thuộc nhóm (khóa), tên, nội dung, tag, thời gian, nguồn; người duyệt sửa việc đã giao thì có thêm ô Theo dõi, Thực hiện (như Đổi người). Cách chọn người làm, số người cần, hạn đăng kí không sửa ở đây.
+- Nút **Sửa** ở đầu trang việc: ai xem được việc cũng có (mục trên). **Xóa** ở đầu trang việc; **Đổi người** ở mục Người liên quan (việc Đã giao, Đang làm). Việc Chờ duyệt: người duyệt có thêm nút Sửa ở mục Nội dung; đổi người ở khung Dự kiến giao việc.
+- Hộp Sửa: Thuộc nhóm (khóa), tên, nội dung, các ô tag (mục Tag công việc), thời gian, nguồn; người duyệt sửa việc đã giao thì có thêm ô Theo dõi, Thực hiện (như Đổi người). Cách chọn người làm, số người cần, hạn đăng kí không sửa ở đây.
 - Sửa, đổi người không ghi vào Lịch sử (như bản mẫu). Xóa là xóa hẳn việc, kể cả Lịch sử.
 
 ## Tag công việc
@@ -129,7 +130,7 @@ Gắn tag cho việc theo mảng (VD: Khảo thí, Tốt nghiệp, Đăng ký h�
 | Loại | Danh sách nằm ở | Ai thấy | Ai tạo, đổi tên, xóa |
 |---|---|---|---|
 | Tag của nhóm | Nhóm (`taskTags`) | Mọi người thấy việc | Người có quyền **Thêm việc** (`create`) |
-| Tag của tôi | Nhóm cá nhân của mình | Chỉ mình | Chính mình |
+| Tag cá nhân | Nhóm cá nhân của mình | Chỉ mình | Chính mình |
 
 ```
 Tag công việc                  3 tag
@@ -145,20 +146,20 @@ Tag công việc                  3 tag
 
 | Chỗ | Luật |
 |---|---|
-| Khung **Tag công việc** | Ở thẻ Phân công (tag của nhóm) và Việc của tôi (tag của tôi). Mỗi tag một dòng: số việc có tag đó, màu chấm theo thứ tự; dòng cuối **Chưa có tag**. Việc nhiều tag được đếm ở mỗi tag, nên khung **không có tỉ lệ %**. Bấm một dòng để lọc danh sách việc, bấm lại thì bỏ. Nút ✎ đổi tên, 🗑 xóa, **+ Tạo tag** chỉ hiện với người sửa được |
+| Khung **Tag công việc** | Ở thẻ Phân công (tag của nhóm) và Việc của tôi (tag cá nhân). Mỗi tag một dòng: số việc có tag đó, màu chấm theo thứ tự; dòng cuối **Chưa có tag**. Việc nhiều tag được đếm ở mỗi tag, nên khung **không có tỉ lệ %**. Bấm một dòng để lọc danh sách việc, bấm lại thì bỏ. Nút ✎ đổi tên, 🗑 xóa, **+ Tạo tag** chỉ hiện với người sửa được |
 | Ô **Tag** | Các tag đang gắn hiện thành nhãn, mỗi nhãn có nút × để bỏ. Gõ vào ô để tìm trong danh sách (không phân biệt hoa thường, dấu), bấm một dòng để gắn. Người tạo được tag thì có dòng cuối **+ Tạo tag “<chữ đang gõ>”** (Enter khi không có dòng nào khớp cũng là tạo); gõ trùng tên tag đã có thì gắn tag đó. Đủ 10 tag thì không gắn thêm |
-| Form việc | Ô **Tag theo nhóm** trong vùng Công việc (sau Nội dung), danh sách là tag của nhóm của việc (việc cá nhân: tag của tôi). Tag mới chỉ lưu khi bấm Lưu / Thêm |
-| Trang việc, khung Thông tin chung | Dòng **Tag** (tag của nhóm, nếu có) và ô **Tag của tôi** (chỉ mình thấy; gắn cho việc nào mình xem được cũng được; gõ tên mới là tạo tag của tôi). Gắn / bỏ xong, bấm ra ngoài ô thì mới chờ 10 giây hoàn tác (gắn / bỏ nhiều tag chỉ một lần chờ); trong lúc chờ ô hiện các tag mới và khóa lại |
-| Danh sách việc | Tag hiện thành nhãn nhỏ cạnh tên việc. Các trang "của tôi" hiện tag của tôi, trang nhóm hiện tag của nhóm |
-| Bảng, lọc | Cột **Tag** (chỉ lọc, không sắp xếp): lọc một tag là các việc có tag đó; Trống là việc chưa có tag. Trang "của tôi": lọc theo tag của tôi |
+| Form việc | Trong vùng Công việc (sau Nội dung) có hai ô: **Tag nhóm <tên nhóm của việc>** (form Thêm: nhóm đang chọn ở Thuộc nhóm; khóa khi không sửa được việc: "Cần quyền sửa việc để đổi.") và **Tag cá nhân** ("Chỉ mình bạn thấy."; luôn đổi được). Việc cá nhân chỉ có ô Tag cá nhân. Tag mới chỉ lưu khi bấm Lưu / Thêm; Sửa: hết 10 giây hoàn tác thì lưu việc rồi lưu Tag cá nhân (chỉ khi có đổi) |
+| Trang việc, khung Thông tin chung | Dòng **Tag nhóm <tên nhóm>** và **Tag cá nhân**, cùng tên như ô ở form; chỉ hiện nhãn (chưa có: "—"), đổi ở form Sửa |
+| Danh sách việc | Tag hiện thành nhãn nhỏ cạnh tên việc. Các trang "của tôi" hiện tag cá nhân, trang nhóm hiện tag của nhóm |
+| Bảng, lọc | Cột **Tag** (chỉ lọc, không sắp xếp): lọc một tag là các việc có tag đó; Trống là việc chưa có tag. Trang "của tôi": lọc theo tag cá nhân |
 | Tên | Bắt buộc, tối đa 60 kí tự, không trùng tên tag khác trong cùng danh sách (không phân biệt hoa thường) |
 | Đổi tên | Mọi việc có tag đó hiện tên mới |
-| Xóa | Việc không bị xóa, chỉ bỏ tag đó khỏi việc (việc không còn tag nào thì về **Chưa có tag**); hoàn tác được. Đang lọc theo tag đó thì bỏ lọc. Xóa tag của tôi thì bỏ luôn ở các việc của nhóm khác mình đã gắn |
+| Xóa | Việc không bị xóa, chỉ bỏ tag đó khỏi việc (việc không còn tag nào thì về **Chưa có tag**); hoàn tác được. Đang lọc theo tag đó thì bỏ lọc. Xóa tag cá nhân thì bỏ luôn ở các việc của nhóm khác mình đã gắn |
 
-- Tạo, đổi tên, xóa tag và đổi ô **Tag của tôi** ở trang việc đều chờ 10 giây hoàn tác (như mọi thao tác). Đang chờ xóa thì dòng ở khung mờ đi.
+- Tạo, đổi tên, xóa tag đều chờ 10 giây hoàn tác (như mọi thao tác). Đang chờ xóa thì dòng ở khung mờ đi.
 - Số việc ở khung **Tag công việc** đếm mọi việc mình thấy ở trang đó, không theo lọc. Đang lọc theo một tag thì số việc ở từng nhóm của Danh sách công việc (Cần thực hiện, Quá hạn…) đếm theo lọc.
-- Trang việc: việc cá nhân không có dòng **Tag** (tag của việc cá nhân là tag của tôi, nằm ở ô Tag của tôi).
-- Bản thật lưu ở bảng `Tag` (loại `task`, theo nhóm; tag của tôi là tag của nhóm cá nhân) và bảng `TaskTag` (việc, tag). Tag của nhóm và tag của tôi gắn cho một việc cùng nằm ở `TaskTag`, phân biệt bằng nhóm của tag: tag của nhóm cá nhân người nào thì chỉ người đó thấy. Tên không trùng nhờ khóa (nhóm, loại, tên chữ thường).
+- Việc cá nhân: không có ô / dòng Tag nhóm (tag của việc cá nhân là tag cá nhân).
+- Bản thật lưu ở bảng `Tag` (loại `task`, theo nhóm; tag cá nhân là tag của nhóm cá nhân) và bảng `TaskTag` (việc, tag). Tag của nhóm và tag cá nhân gắn cho một việc cùng nằm ở `TaskTag`, phân biệt bằng nhóm của tag: tag của nhóm cá nhân người nào thì chỉ người đó thấy. Tên không trùng nhờ khóa (nhóm, loại, tên chữ thường).
 
 ## Bảng việc, thống kê
 

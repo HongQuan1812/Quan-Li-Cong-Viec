@@ -1,6 +1,6 @@
 /* Thẻ Dung lượng nguồn và khung Danh sách nguồn (sources() của bản mẫu, docs 06): dùng ở trang Nguồn của tôi và thẻ Kho nguồn của nhóm.
    Hàng thống kê: thẻ Dung lượng nguồn, khung Tag nguồn (SourceStatsRow).
-   Bảng: Tên nguồn (nhãn tag: Kho nguồn tag của nhóm, Nguồn của tôi tag của tôi; dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
+   Bảng: Tên nguồn (nhãn tag: Kho nguồn tag của nhóm, Nguồn của tôi tag cá nhân; dòng phụ: Nguồn của tôi ghi nhóm sở hữu, nhóm được chia sẻ; Kho nguồn ghi "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ) · Loại (nhãn loại, dòng phụ đuôi tệp) · Tệp gốc (nơi lưu, nhãn Mất tệp / Tệp đã sửa) ·
    Ban hành (chủ thể, ngày) · Trích việc · Tạo (người, ngày) · nút xóa (người sửa được; khóa khi còn việc gắn), Chi tiết ›; tìm (cả trong tóm tắt) / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định ngày ban hành mới trước.
    Bấm dòng mở trang nguồn; bấm một loại ở thẻ Dung lượng nguồn thì lọc bảng theo loại đó (phần Tổ hợp: sang thẻ Tổ hợp nguồn, lọc Có tệp riêng).
    Hàng thẻ Nguồn · Tổ hợp nguồn trên cùng khung. Dòng nguồn (SourceRow) dùng lại ở bảng Nguồn trong tổ hợp của trang tổ hợp (không có nút xóa).

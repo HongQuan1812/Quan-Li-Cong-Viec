@@ -1,5 +1,5 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
-   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, tag của tôi của một việc,
+   phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, tag cá nhân của một việc,
    đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (docs 05), Công việc gắn nguồn này ở trang nguồn (docs 06).
    Nguồn của việc: chọn ở form việc, một trong ba (sourceIds: một nguồn riêng lẻ · groupId: việc thuộc tổ hợp · file: tệp riêng của việc), dòng nguồn ở dòng việc (origin),
    mục Nguồn ở trang việc (sources, group, file). Thêm / sửa việc có tệp riêng tải lên gửi multipart (TASK_FORM_PARTS), không có thì gửi JSON như cũ.
@@ -86,7 +86,7 @@ export const TASK_ENDPOINTS = {
   completeTask: '/tasks/:taskId/complete',
   /** POST multipart (TASK_REPORT_FORM_PARTS: AddTaskReportRequest, tệp đính kèm) → TaskDetail: thêm báo cáo tiến độ (người theo dõi, người thực hiện, việc Đã giao / Đang làm: canReportTask) */
   taskReports: '/tasks/:taskId/reports',
-  /** PUT SetMyTagsRequest → TaskDetail: đặt các tag của tôi của việc (ai xem được việc cũng được; tên mới thì tạo tag của tôi; việc cá nhân: tag của việc) */
+  /** PUT SetMyTagsRequest → TaskDetail: đặt các tag cá nhân của việc (ai xem được việc cũng được; tên mới thì tạo tag cá nhân; việc cá nhân: tag của việc) */
   taskMyTags: '/tasks/:taskId/my-tags',
   /** POST → TaskDetail: đăng kí việc đang mở đăng kí (còn hạn, chưa đăng kí: canRegisterTask) · DELETE → TaskDetail: hủy đăng kí (canUnregisterTask), vẫn tính là đã đọc */
   taskRegistration: '/tasks/:taskId/registration',
@@ -248,7 +248,7 @@ export function taskReportsPath(taskId: number): string {
 }
 
 /**
- * Đường dẫn API tag của tôi của một việc.
+ * Đường dẫn API tag cá nhân của một việc.
  * @param taskId  id việc
  * @returns       vd '/tasks/5/my-tags'
  */
@@ -434,9 +434,9 @@ export const TaskSummarySchema = z.object({
   doers: z.array(TaskDoerSchema),
   /** người đang xem duyệt và giao được việc ở nhóm này */
   canApprove: z.boolean(),
-  /** tag của nhóm gắn cho việc (trong danh sách của nhóm của việc; việc cá nhân: tag của tôi), theo thứ tự tạo tag */
+  /** tag của nhóm gắn cho việc (trong danh sách của nhóm của việc; việc cá nhân: tag cá nhân), theo thứ tự tạo tag */
   tags: z.array(TagSchema),
-  /** tag của tôi người đang xem gắn cho việc (việc cá nhân: như tags), theo thứ tự tạo tag */
+  /** tag cá nhân người đang xem gắn cho việc (việc cá nhân: như tags), theo thứ tự tạo tag */
   myTags: z.array(TagSchema),
   /** việc Chờ duyệt vì có người rời nhóm, đang chờ giao lại; không: null */
   regive: TaskRegiveSchema.nullable(),
@@ -751,7 +751,7 @@ export type TaskFileInput = z.infer<typeof TaskFileInputSchema>;
 export const CreateTaskRequestSchema = TaskPlanSchema.extend({
   title: z.string().trim(),
   content: RichTextDocSchema,
-  /** ô Tag: tag của nhóm của việc (việc cá nhân: tag của tôi); tên mới thì tạo */
+  /** ô Tag: tag của nhóm của việc (việc cá nhân: tag cá nhân); tên mới thì tạo */
   tags: TagInputsSchema.default([]),
   /** khung thời gian lặp lại: Tạo thành một việc / mỗi buổi một việc; không lặp thì bỏ qua */
   split: z.enum(TASK_SPLIT_MODES),
@@ -791,7 +791,7 @@ export type CreateTaskResponse = z.infer<typeof CreateTaskResponseSchema>;
 export const AcceptTaskRequestSchema = z.object({ role: z.enum(TASK_ACCEPT_ROLES) });
 export type AcceptTaskRequest = z.infer<typeof AcceptTaskRequestSchema>;
 
-/** Body của PUT tag của tôi của một việc (ô Tag của tôi ở trang việc): các tag của tôi mới của việc; tên mới thì tạo tag của tôi. */
+/** Body của PUT tag cá nhân của một việc (ô Tag cá nhân ở trang việc): các tag cá nhân mới của việc; tên mới thì tạo tag cá nhân. */
 export const SetMyTagsRequestSchema = z.object({ tags: TagInputsSchema });
 export type SetMyTagsRequest = z.infer<typeof SetMyTagsRequestSchema>;
 

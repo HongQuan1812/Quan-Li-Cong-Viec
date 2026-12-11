@@ -1,5 +1,5 @@
 /* Test tag nguồn (docs 06, mục Tag nguồn): khung Tag nguồn đếm nguồn / tổ hợp, lọc bảng theo tag; mỗi nhóm có mục trong Kho nguồn gắn tag của nhóm đó
-   (Thêm, sửa nguồn ở nhóm đó); tag của tôi; ô Tag của form nguồn, tổ hợp; thôi chia sẻ thì bỏ tag của nhóm đó.
+   (Thêm, sửa nguồn ở nhóm đó); tag cá nhân; ô Tag của form nguồn, tổ hợp; thôi chia sẻ thì bỏ tag của nhóm đó.
    Cần database đã migrate và seed (Phòng Đào tạo có 3 tag nguồn, Cộng tác viên 1). Dữ liệu mẫu chỉ đọc; thử ghi trên nhóm do tài khoản test tạo. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -150,7 +150,7 @@ describe('tag nguồn', () => {
     expect((await tagCard(await loginAs(app, 'u1'), teamTagsPath('t2', 'source'))).counts).toEqual({ 'Tư vấn tuyển sinh': 1 });
   });
 
-  it('ô Tag của form nguồn; gắn tag cho nguồn nhóm khác chia sẻ; thôi chia sẻ thì bỏ tag của nhóm đó; tag của tôi chỉ mình thấy', async () => {
+  it('ô Tag của form nguồn; gắn tag cho nguồn nhóm khác chia sẻ; thôi chia sẻ thì bỏ tag của nhóm đó; tag cá nhân chỉ mình thấy', async () => {
     const owner = await createTestUser(app, TEST_EMAIL_PREFIX);
     const other = await createTestUser(app, TEST_EMAIL_PREFIX);
     const teamA = await newTeam(owner.cookie, 'Nhóm A thử tag nguồn');
@@ -176,7 +176,7 @@ describe('tag nguồn', () => {
     await call(owner.cookie, 'put', sourceTagsPath(source.id)).send({ teamId: 't1', tags: [] }).expect(422);
     await call(other.cookie, 'put', sourceTagsPath(source.id)).send({ teamId: null, tags: [] }).expect(404);
 
-    // Tag của tôi: chỉ mình thấy, ở Nguồn của tôi
+    // Tag cá nhân: chỉ mình thấy, ở Nguồn của tôi
     const mine = SourceDetailSchema.parse((await call(owner.cookie, 'put', sourceTagsPath(source.id)).send({ teamId: null, tags: [{ name: 'Riêng tôi' }] }).expect(200)).body);
     expect(mine.myTags.map((tag) => tag.name)).toEqual(['Riêng tôi']);
     expect((await tagCard(owner.cookie, myTagsPath('source'))).counts).toEqual({ 'Riêng tôi': 1 });
@@ -191,7 +191,7 @@ describe('tag nguồn', () => {
     await call(owner.cookie, 'put', sourceSharesPath(source.id)).send({ teamIds: [] }).expect(200);
     expect((await tagCard(owner.cookie, teamTagsPath(teamB.id, 'source'))).counts).toEqual({ 'Cần dịch': 0 });
 
-    // Nguồn cá nhân: tag của nguồn là tag của tôi
+    // Nguồn cá nhân: tag của nguồn là tag cá nhân
     const personal = await addSource(owner.cookie, filledSource(null, { tags: [{ name: 'Riêng tôi' }] }));
     expect([personal.teamTags, personal.myTags.map((tag) => tag.name)]).toEqual([[], ['Riêng tôi']]);
   });

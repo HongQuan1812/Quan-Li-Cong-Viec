@@ -1,5 +1,5 @@
 /* Test nhóm API Tag (docs 04, mục Tag công việc): danh sách kèm số việc (việc nhiều tag đếm ở mỗi tag), tạo, đổi tên, xóa; ô Tag của form việc;
-   tag của tôi gắn cho việc; lọc danh sách việc theo tag. Cần database đã migrate và seed (Phòng Đào tạo có 3 tag công việc).
+   tag cá nhân gắn cho việc; lọc danh sách việc theo tag. Cần database đã migrate và seed (Phòng Đào tạo có 3 tag công việc).
    Dữ liệu mẫu chỉ đọc; thử ghi trên nhóm do tài khoản test tạo (xóa khi xong). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
@@ -189,7 +189,7 @@ describe('tags', () => {
     expect(TaskDetailSchema.parse((await call(owner.cookie, 'put', taskPath(created.id)).send(edit).expect(200)).body).tags).toEqual([created.tags[1]]);
   });
 
-  it('tag của tôi: chỉ mình thấy, gắn cho việc nào mình xem được, tên mới thì tạo; sửa việc không đụng tag của tôi; lọc Việc của tôi theo tag của tôi; xóa thì bỏ ở các việc đã gắn', async () => {
+  it('tag cá nhân: chỉ mình thấy, gắn cho việc nào mình xem được, tên mới thì tạo; sửa việc không đụng tag cá nhân; lọc Việc của tôi theo tag cá nhân; xóa thì bỏ ở các việc đã gắn', async () => {
     const { owner, team, addTask } = await ownTeam();
     const task = await addTask({ tags: [{ name: 'Của nhóm' }] });
     const mine = TagSchema.parse((await call(owner.cookie, 'post', myTagsPath('task')).send({ name: 'Việc gấp tuần này' }).expect(201)).body);
@@ -203,7 +203,7 @@ describe('tags', () => {
     const myList = TagListResponseSchema.parse((await call(owner.cookie, 'get', myTagsPath('task')).expect(200)).body);
     expect([myList.tags.map((tag) => [tag.name, tag.count]), myList.canEdit]).toEqual([[['Việc gấp tuần này', 1], ['Đọc lại', 1]], true]);
 
-    // Sửa việc (ô Tag của nhóm) không đụng tag của tôi
+    // Sửa việc (ô Tag của nhóm) không đụng tag cá nhân
     const edited = TaskDetailSchema.parse((await call(owner.cookie, 'put', taskPath(task.id)).send({ ...filledTask(owner.userId), tags: [], people: null }).expect(200)).body);
     expect([edited.tags, edited.myTags.length]).toEqual([[], 2]);
 
@@ -213,7 +213,7 @@ describe('tags', () => {
     await call(other.cookie, 'put', taskMyTagsPath(task.id)).send({ tags: [{ id: mine.id }] }).expect(404);
     await call(other.cookie, 'delete', myTagPath('task', mine.id)).expect(404);
 
-    // Việc cá nhân: tag của việc là tag của tôi
+    // Việc cá nhân: tag của việc là tag cá nhân
     const personal = CreateTaskResponseSchema.parse(
       (
         await call(owner.cookie, 'post', ENDPOINTS.tasks.personalTasks)
@@ -225,7 +225,7 @@ describe('tags', () => {
     const cleared = TaskDetailSchema.parse((await call(owner.cookie, 'put', taskMyTagsPath(personal.id)).send({ tags: [] }).expect(200)).body);
     expect([cleared.tags, cleared.myTags]).toEqual([[], []]);
 
-    // Xóa tag của tôi: bỏ luôn ở việc của nhóm đã gắn
+    // Xóa tag cá nhân: bỏ luôn ở việc của nhóm đã gắn
     await call(owner.cookie, 'delete', myTagPath('task', mine.id)).expect(204);
     expect(TaskDetailSchema.parse((await call(owner.cookie, 'get', taskPath(task.id)).expect(200)).body).myTags.map((tag) => tag.name)).toEqual(['Đọc lại']);
     expect((await call(owner.cookie, 'put', taskMyTagsPath(task.id)).send({ tags: [{ id: mine.id }] }).expect(422)).body.message).toBe(TAG_MESSAGES.notInList);

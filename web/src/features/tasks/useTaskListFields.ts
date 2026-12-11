@@ -12,7 +12,7 @@ import { scopeTeamId, useTaskStats, type TaskListScope } from '../../api/tasks';
  */
 export function useTaskListFields(scope: TaskListScope) {
   const showsProposed = useTaskStats(scope).data?.showsProposed ?? false;
-  // Việc của tôi, Công việc gắn nguồn này: cột như Việc của tôi (cột Nhóm, tag của tôi)
+  // Việc của tôi, Công việc gắn nguồn này: cột như Việc của tôi (cột Nhóm, tag cá nhân)
   const teamId = scopeTeamId(scope);
   const tags = useTags('task', teamId ? { teamId } : 'mine').data?.tags;
   const mine = !teamId;

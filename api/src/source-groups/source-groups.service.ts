@@ -190,7 +190,7 @@ export class SourceGroupsService {
   }
 
   /**
-   * Số tổ hợp ở Nguồn của tôi có từng tag của tôi (khung Tag nguồn, thẻ Tổ hợp nguồn).
+   * Số tổ hợp ở Nguồn của tôi có từng tag cá nhân (khung Tag nguồn, thẻ Tổ hợp nguồn).
    * @param userId  người xem
    * @returns       số tổ hợp theo id tag, khóa '' = chưa có tag
    */
@@ -406,7 +406,7 @@ export class SourceGroupsService {
 
     const now = new Date();
     await this.filesService.withNewFiles(newFiles, async (transaction, files) => {
-      // Ô Tag: thay các tag của nhóm sở hữu (tổ hợp cá nhân: tag của tôi), không đụng tag của nhóm khác, của người khác
+      // Ô Tag: thay các tag của nhóm sở hữu (tổ hợp cá nhân: tag cá nhân), không đụng tag của nhóm khác, của người khác
       await transaction.sourceGroup.update({
         where: { id: groupId },
         data: {
@@ -489,7 +489,7 @@ export class SourceGroupsService {
   /**
    * Thay các tag của một nhóm hoặc của tôi cho tổ hợp (mục Tag ở trang tổ hợp; đã chờ 10 giây ở giao diện), như SourcesService.setTags.
    * @param groupId    id tổ hợp
-   * @param tagsInput  nhóm (null: tag của tôi), các tag mới
+   * @param tagsInput  nhóm (null: tag cá nhân), các tag mới
    * @param userId     người đặt
    * @returns          tổ hợp sau khi đổi
    * @throws           ApiException 404 không xem được · 422 nhóm không có tổ hợp trong Kho nguồn, tag không thuộc danh sách · 403 không có Thêm, sửa nguồn ở nhóm

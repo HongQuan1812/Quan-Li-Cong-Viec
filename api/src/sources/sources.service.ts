@@ -266,7 +266,7 @@ export class SourcesService {
   }
 
   /**
-   * Số nguồn ở Nguồn của tôi có từng tag của tôi (khung Tag nguồn, thẻ Nguồn).
+   * Số nguồn ở Nguồn của tôi có từng tag cá nhân (khung Tag nguồn, thẻ Nguồn).
    * @param userId  người xem
    * @returns       số nguồn theo id tag, khóa '' = chưa có tag
    */
@@ -459,9 +459,9 @@ export class SourcesService {
 
   /**
    * Thay các tag của một nhóm (nguồn ở Kho nguồn của nhóm, mình có Thêm, sửa nguồn ở đó) hoặc của tôi cho nguồn (mục Tag ở trang nguồn; đã chờ 10 giây ở giao diện).
-   * Không đụng tag của nhóm khác, tag của tôi của người khác. Tên mới thì tạo tag trong danh sách đó.
+   * Không đụng tag của nhóm khác, tag cá nhân của người khác. Tên mới thì tạo tag trong danh sách đó.
    * @param sourceId   id nguồn
-   * @param tagsInput  nhóm (null: tag của tôi), các tag mới
+   * @param tagsInput  nhóm (null: tag cá nhân), các tag mới
    * @param userId     người đặt
    * @returns          nguồn sau khi đổi
    * @throws           ApiException 404 không xem được · 422 nhóm không có nguồn trong Kho nguồn, tag không thuộc danh sách · 403 không có Thêm, sửa nguồn ở nhóm
@@ -580,7 +580,7 @@ export class SourcesService {
     this.check(sourceInput, newFile, false);
     const tagIds = await resolveTagInputs(this.prisma, row.teamId, 'source', sourceInput.tags, true, TAG_MESSAGES.editForbidden.source);
 
-    // Ô Tag: thay các tag của nhóm sở hữu (nguồn cá nhân: tag của tôi), không đụng tag của nhóm khác, của người khác
+    // Ô Tag: thay các tag của nhóm sở hữu (nguồn cá nhân: tag cá nhân), không đụng tag của nhóm khác, của người khác
     const fields = {
       title: sourceInput.title.trim(),
       issuer: sourceInput.issuer.trim(),

@@ -83,7 +83,7 @@ export const teamOptionsSql = (teamIds: readonly string[]) =>
 /**
  * Nguồn danh sách nguồn.
  * @param teamIds     các nhóm của danh sách (Kho nguồn: một nhóm)
- * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc, cột Tag là tag của nhóm đó · Nguồn của tôi (null): thêm cột Nhóm, cột Tag là tag của tôi
+ * @param viewTeamId  Kho nguồn đang xem: thêm cột lọc Thuộc, cột Tag là tag của nhóm đó · Nguồn của tôi (null): thêm cột Nhóm, cột Tag là tag cá nhân
  * @param viewerId      người xem (tên nhóm cá nhân)
  * @param visibleTasks  việc t mình xem được (visibleTasksSql): cột Trích việc
  * @returns             nguồn của danh sách

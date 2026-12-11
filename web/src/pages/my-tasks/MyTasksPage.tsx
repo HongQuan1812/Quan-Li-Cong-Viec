@@ -1,5 +1,5 @@
 /* Trang Việc của tôi (my-tasks.js của bản mẫu): việc mình thực hiện, theo dõi, chờ mình duyệt, gom từ mọi nhóm, kèm việc cá nhân mình tự thêm.
-   Hàng thống kê ba khung: Theo trạng thái, Theo nhóm, Tag công việc (tag của tôi); bấm để lọc. Khung Danh sách công việc: tìm, Sắp xếp, Lọc (thêm cột Nhóm).
+   Hàng thống kê ba khung: Theo trạng thái, Theo nhóm, Tag công việc (tag cá nhân); bấm để lọc. Khung Danh sách công việc: tìm, Sắp xếp, Lọc (thêm cột Nhóm).
    + Thêm việc thêm việc cá nhân (chỉ mình thấy, mình tự làm); ở cách xem Lịch, bấm + ở một ngày / ô giờ cũng thêm việc cá nhân, điền sẵn khung giờ. */
 import { useState } from 'react';
 import { useMyTeams } from '../../api/teams';

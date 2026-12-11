@@ -4,7 +4,9 @@
    Tệp gốc: mỗi nguồn một tệp, Từ máy (kéo thả, chọn tệp) / Google Drive (chọn tệp trên Drive của mình; sửa nguồn có tệp Drive thì mở sẵn thẻ Google Drive),
    đổi qua lại thì tệp đã chọn giữ nguyên, chọn tệp mới ở bên nào cũng thay tệp cũ; bấm tên tệp để xem;
    Transcript (tệp ghi âm); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
-   Ô Tag (sau Chia sẻ cho): tag nguồn của nhóm ở Thuộc nhóm (Cá nhân: tag của tôi); đổi Thuộc nhóm thì bỏ các tag đã chọn (docs 06, mục Tag nguồn).
+   Các ô tag (sau Chia sẻ cho; docs 06, mục Tag nguồn): thêm: Tag nhóm <Thuộc nhóm> (Cá nhân: không có), Tag cá nhân; đổi Thuộc nhóm thì bỏ các tag nhóm đã chọn ·
+   sửa: mỗi nhóm của mình có nguồn trong Kho nguồn một ô (không gắn được thì khóa), Tag cá nhân. Ô của nhóm sở hữu gửi cùng nguồn, các ô khác lưu sau.
+   Ai xem được nguồn cũng mở được hộp Sửa: không có Thêm, sửa nguồn thì các ô của nguồn khóa, chỉ đổi được tag.
    Bấm Lưu nguồn: đóng hộp, chờ 10 giây hoàn tác rồi gửi; thêm xong thì mở trang nguồn (như bản mẫu).
    Thêm từ form việc, form tổ hợp (+ Thêm nguồn ở ô Nguồn): Thuộc nhóm khóa theo nhóm của việc / tổ hợp, tên điền sẵn; nguồn lưu cùng lúc với việc / tổ hợp
    (form giữ nguồn mới).
@@ -16,7 +18,7 @@ import {
   SOURCE_FILE_HINT,
   canEditSources,
   canShareSources,
-  ownerTagsOf,
+  TAG_MESSAGES,
   type CreateSourceRequest,
   type EditSourceRequest,
   sourceFileError,
@@ -29,6 +31,8 @@ import {
   type SourceFormErrors,
   type TagInput,
 } from '@qlcv/shared';
+import { TagLayerFields } from '../tags/TagLayerFields';
+import { changedTagLayers, newTagLayers, ownerTagLayerKey, sourceTagLayers, tagValuesOf, type TagLayerChange } from '../tags/tagLayers';
 import { useSourceIssuers, useSourceShareTeams } from '../../api/sources';
 import { useMyTeams } from '../../api/teams';
 import { Button } from '../../components/Button';
@@ -48,7 +52,6 @@ import { newFileInfo, newFilePreview, type NewSourceFile } from './newSourceFile
 import { FilePreview } from '../file-preview/FilePreview';
 import formStyles from '../tasks/TaskFormDialog.module.css';
 import { EditedShareTeams, ShareTeamChoices } from './ShareTeamChoices';
-import { SourceTagsField } from '../tags/SourceTagsField';
 import { TranscriptField } from './TranscriptField';
 import { Form } from '../../components/Form';
 
@@ -56,6 +59,8 @@ import { Form } from '../../components/Form';
 export interface NewSourceDraft {
   sourceInput: CreateSourceRequest;
   file: NewSourceFile;
+  /** các ô tag lưu sau khi thêm nguồn (Tag cá nhân) */
+  tagChanges: TagLayerChange[];
 }
 
 /** Nhóm sở hữu, nhóm được chia sẻ của nguồn mới (ô Thuộc nhóm, Chia sẻ cho). */
@@ -75,8 +80,11 @@ interface SourceFormDialogProps {
   /** đang mở; đóng: null */
   target: SourceFormTarget | null;
   onClose: () => void;
-  /** bấm Lưu nguồn (đã kiểm): các ô (tệp Drive: sourceInput.drive), Thuộc nhóm (Cá nhân: null) và Chia sẻ cho, tệp gốc mới (sửa mà giữ tệp cũ: null) */
-  onSubmit: (sourceInput: EditSourceRequest, placement: SourcePlacement, file: NewSourceFile | null) => void;
+  /**
+   * Bấm Lưu nguồn (đã kiểm): các ô (tệp Drive: sourceInput.drive; tags: ô của nhóm sở hữu), Thuộc nhóm (Cá nhân: null) và Chia sẻ cho,
+   * tệp gốc mới (sửa mà giữ tệp cũ: null), các ô tag khác có đổi (lưu sau nguồn)
+   */
+  onSubmit: (sourceInput: EditSourceRequest, placement: SourcePlacement, file: NewSourceFile | null, tagChanges: TagLayerChange[]) => void;
 }
 
 /**
@@ -112,7 +120,14 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   const canShare = editing ? editing.canShare : teamId === null || (!!owner && canShareSources(teamAccessOf(owner, userId)));
   const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
   const [sharedTeamIds, setSharedTeamIds] = useState<string[]>(() => editing?.shared.map((team) => team.id) ?? []);
-  const [tags, setTags] = useState<TagInput[]>(() => (editing ? ownerTagsOf(editing).map((tag) => ({ id: tag.id })) : []));
+  // Sửa mà không có Thêm, sửa nguồn: chỉ đổi được tag
+  const canEdit = editing?.canEdit ?? true;
+  // Các ô tag: sửa: các nhóm có nguồn trong Kho nguồn (lúc mở form); thêm: nhóm ở Thuộc nhóm
+  const [editingTagLayers] = useState(() => editing && sourceTagLayers(editing));
+  const ownerName = locked?.teamName ?? ownerTeams.find((team) => team.id === teamId)?.name ?? '';
+  const tagLayers = editingTagLayers ?? newTagLayers(teamId ? { id: teamId, name: ownerName } : null);
+  const ownerKey = ownerTagLayerKey(teamId);
+  const [tagValues, setTagValues] = useState(() => (editingTagLayers ? tagValuesOf(editingTagLayers) : {}));
   const [title, setTitle] = useState(editing?.title ?? locked?.title ?? '');
   const [issuer, setIssuer] = useState(editing?.issuer ?? '');
   const [date, setDate] = useState(() => dateTimeValueOf(editing?.date ?? vietnamNow()));
@@ -153,6 +168,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   function submit(event: FormEvent) {
     event.preventDefault();
     const drive = file?.kind === 'drive' ? file.picked.choice : null;
+    const tags: TagInput[] = tagValues[ownerKey] ?? [];
     const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: isAudio ? transcript : '', drive, tags };
     const found = sourceFormErrors(sourceInput, file && newFileInfo(file), !keptFile);
     setErrors(found);
@@ -160,12 +176,13 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
     onClose();
     // Sửa: gửi mọi nhóm đang tích (như hộp Chia sẻ); thêm: chỉ nhóm còn trong danh sách của nhóm sở hữu đang chọn
     const allowed = editing ? sharedTeamIds : canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [];
-    onSubmit(sourceInput, { teamId, sharedTeamIds: allowed }, file);
+    onSubmit(sourceInput, { teamId, sharedTeamIds: allowed }, file, changedTagLayers(tagLayers, tagValues, canEdit ? ownerKey : null));
   }
 
 
   return (
     <Form className={formStyles.form} onSubmit={submit}>
+      {!canEdit && <p className={formStyles.note}>{TAG_MESSAGES.onlyTags}</p>}
       <FieldGroup title="Thông tin nguồn">
         <Field label="Tên nguồn" required error={errors.title}>
           <input
@@ -173,7 +190,8 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             placeholder="VD: Kết luận giao ban phòng tuần 49"
             value={title}
             aria-invalid={!!errors.title}
-            autoFocus
+            autoFocus={canEdit}
+            disabled={!canEdit}
             onChange={(event) => {
               setTitle(event.target.value);
               clearError('title');
@@ -190,23 +208,24 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             hint="Cá nhân: chỉ bạn và các nhóm được chia sẻ thấy."
             onChange={(nextTeamId) => {
               setTeamId(nextTeamId);
-              setTags([]);
+              setTagValues((current) => ({ [ownerTagLayerKey(null)]: current[ownerTagLayerKey(null)] ?? [] }));
             }}
           />
         )}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
-        <SourceTagsField
-          ownerTeamId={teamId}
-          value={tags}
-          onChange={(nextTags) => {
-            setTags(nextTags);
+        <TagLayerFields
+          kind="source"
+          layers={tagLayers}
+          values={tagValues}
+          error={errors.tags}
+          onChange={(key, nextTags) => {
+            setTagValues((current) => ({ ...current, [key]: nextTags }));
             clearError('tags');
           }}
-          error={errors.tags}
         />
       </FieldGroup>
 
-      <FieldGroup title="Tệp gốc" required>
+      <FieldGroup title="Tệp gốc" required locked={!canEdit}>
         <Field label="Tệp gốc" hideLabel hint="Mỗi nguồn một tệp." error={errors.file} tag="div">
           <Segmented
             name="source-file-from"
@@ -270,9 +289,9 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
         </Field>
       </FieldGroup>
 
-      <FieldGroup title="Nội dung tóm tắt">
+      <FieldGroup title="Nội dung tóm tắt" locked={!canEdit}>
         <Field label="Nội dung tóm tắt" hideLabel tag="div">
-          <RichTextEditor label="Nội dung tóm tắt" placeholder="Tóm tắt nội dung tệp gốc…" value={summary} tall onChange={setSummary} />
+          <RichTextEditor label="Nội dung tóm tắt" placeholder="Tóm tắt nội dung tệp gốc…" value={summary} tall disabled={!canEdit} onChange={setSummary} />
         </Field>
       </FieldGroup>
 

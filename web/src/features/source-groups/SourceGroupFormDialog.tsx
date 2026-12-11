@@ -4,20 +4,21 @@
    nguồn đang tích còn trong danh sách mới thì giữ; + Thêm nguồn (Thêm, sửa nguồn ở nhóm sở hữu) mở hộp Thêm nguồn khóa Thuộc nhóm, nguồn mới lưu cùng tổ hợp ·
    + Tạo tổ hợp ở form việc: Thuộc nhóm khóa theo nhóm của việc, tên điền sẵn. Tệp riêng của tổ hợp: Từ máy (kéo thả, chọn nhiều tệp) / Google Drive
    (chọn trên Drive thì thêm vào danh sách), bấm tên tệp để xem, gỡ tệp. Bấm Lưu tổ hợp: đóng hộp, trang chờ 10 giây hoàn tác rồi gửi.
-   Ô Tag (sau Chia sẻ cho): tag nguồn của nhóm ở Thuộc nhóm (Cá nhân: tag của tôi); đổi Thuộc nhóm thì bỏ các tag đã chọn (docs 06, mục Tag nguồn). */
+   Các ô tag (sau Chia sẻ cho; docs 06, mục Tag nguồn) như form nguồn: thêm: Tag nhóm <Thuộc nhóm>, Tag cá nhân · sửa: mỗi nhóm của mình có tổ hợp trong Kho nguồn một ô, Tag cá nhân.
+   Ai xem được tổ hợp cũng mở được hộp Sửa: không có Thêm, sửa nguồn thì các ô của tổ hợp khóa, chỉ đổi được tag. */
 import { useId, useState, type FormEvent } from 'react';
 import {
   EMPTY_RICH_TEXT_DOC,
   SOURCE_FILE_ACCEPT,
   SOURCE_FILE_HINT,
   SOURCE_GROUP_MESSAGES,
+  TAG_MESSAGES,
   SOURCE_MESSAGES,
   SOURCE_TYPE_LABEL,
   canEditSources,
   canShareSources,
   formatDateTime,
   normalizeText,
-  ownerTagsOf,
   sourceFileError,
   sourceGroupFormErrors,
   teamAccessOf,
@@ -47,7 +48,8 @@ import { FilePreview, type PreviewFile } from '../file-preview/FilePreview';
 import { FileList, FileRow, FileStateBadge } from '../files/FileRow';
 import { pickTeamNote } from '../sources/pickTeamNote';
 import { EditedShareTeams, ShareTeamChoices } from '../sources/ShareTeamChoices';
-import { SourceTagsField } from '../tags/SourceTagsField';
+import { TagLayerFields } from '../tags/TagLayerFields';
+import { changedTagLayers, newTagLayers, ownerTagLayerKey, sourceTagLayers, tagValuesOf, type TagLayerChange } from '../tags/tagLayers';
 import { SourceFormDialog, type NewSourceDraft, type SourceLockedOwner } from '../sources/SourceFormDialog';
 import { newFileInfo, newFilePreview, newSourceDescription, type NewSourceFile } from '../sources/newSourceFile';
 import { EditedOwnerTeamField, OwnerTeamField } from '../teams/OwnerTeamField';
@@ -66,6 +68,8 @@ export interface SourceGroupFormResult {
   newSources: { draft: NewSourceDraft; position: number }[];
   /** tệp riêng mới: tải lên từ máy hoặc chọn trên Drive */
   files: NewSourceFile[];
+  /** các ô tag có đổi, lưu sau tổ hợp (ô của nhóm sở hữu đi trong groupInput.tags) */
+  tagChanges: TagLayerChange[];
 }
 
 /** Mở hộp: thêm tổ hợp (chọn sẵn nhóm ở Thuộc nhóm; Cá nhân: null; + Tạo tổ hợp ở form việc: locked) hoặc sửa một tổ hợp. */
@@ -124,7 +128,14 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
   const shareTeams = (useSourceShareTeams(canShare).data ?? []).filter((team) => team.id !== teamId);
   const [sharedTeamIds, setSharedTeamIds] = useState<string[]>(() => editing?.shared.map((team) => team.id) ?? []);
 
-  const [tags, setTags] = useState<TagInput[]>(() => (editing ? ownerTagsOf(editing).map((tag) => ({ id: tag.id })) : []));
+  // Sửa mà không có Thêm, sửa nguồn: chỉ đổi được tag
+  const canEdit = editing?.canEdit ?? true;
+  // Các ô tag: sửa: các nhóm có tổ hợp trong Kho nguồn (lúc mở form); thêm: nhóm ở Thuộc nhóm
+  const [editingTagLayers] = useState(() => editing && sourceTagLayers(editing));
+  const tagLayers = editingTagLayers ?? newTagLayers(teamId ? { id: teamId, name: ownerName } : null);
+  const ownerKey = ownerTagLayerKey(teamId);
+  const [tagValues, setTagValues] = useState(() => (editingTagLayers ? tagValuesOf(editingTagLayers) : {}));
+  const tags: TagInput[] = tagValues[ownerKey] ?? [];
   const [title, setTitle] = useState(editing?.title ?? locked?.title ?? '');
   const [description, setDescription] = useState<RichTextDoc | null>(editing?.description ?? null);
   const [errors, setErrors] = useState<SourceGroupFormErrors>({});
@@ -203,11 +214,13 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
       placement: { teamId, sharedTeamIds: editing ? sharedTeamIds : canShare ? sharedTeamIds.filter((id) => shareTeams.some((team) => team.id === id)) : [] },
       newSources: added,
       files: newFiles,
+      tagChanges: changedTagLayers(tagLayers, tagValues, canEdit ? ownerKey : null),
     });
   }
 
   return (
     <Form className={formStyles.form} onSubmit={submit}>
+      {!canEdit && <p className={formStyles.note}>{TAG_MESSAGES.onlyTags}</p>}
       <FieldGroup title="Thông tin tổ hợp">
         <Field label="Tên tổ hợp" required error={errors.title}>
           <input
@@ -215,7 +228,8 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
             placeholder="VD: Giao ban phòng tuần 49"
             value={title}
             aria-invalid={!!errors.title}
-            autoFocus
+            autoFocus={canEdit}
+            disabled={!canEdit}
             onChange={(event) => {
               setTitle(event.target.value);
               setErrors((now) => ({ ...now, title: undefined }));
@@ -232,26 +246,27 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
             hint={SOURCE_GROUP_MESSAGES.ownerHint}
             onChange={(nextTeamId) => {
               setTeamId(nextTeamId);
-              setTags([]);
+              setTagValues((current) => ({ [ownerTagLayerKey(null)]: current[ownerTagLayerKey(null)] ?? [] }));
             }}
           />
         )}
         {canShare && shareTeams.length > 0 && <ShareTeamChoices label="Chia sẻ cho" teams={shareTeams} checked={sharedTeamIds} onChange={setSharedTeamIds} />}
-        <SourceTagsField
-          ownerTeamId={teamId}
-          value={tags}
-          onChange={(nextTags) => {
-            setTags(nextTags);
+        <TagLayerFields
+          kind="source"
+          layers={tagLayers}
+          values={tagValues}
+          error={errors.tags}
+          onChange={(key, nextTags) => {
+            setTagValues((current) => ({ ...current, [key]: nextTags }));
             setErrors((now) => ({ ...now, tags: undefined }));
           }}
-          error={errors.tags}
         />
         <Field label="Mô tả" tag="div">
-          <RichTextEditor label="Mô tả" placeholder="Tổ hợp gom những nguồn nào, để làm gì…" value={description} onChange={setDescription} />
+          <RichTextEditor label="Mô tả" placeholder="Tổ hợp gom những nguồn nào, để làm gì…" value={description} disabled={!canEdit} onChange={setDescription} />
         </Field>
       </FieldGroup>
 
-      <FieldGroup title="Nguồn">
+      <FieldGroup title="Nguồn" locked={!canEdit}>
         <ChoiceList
           label="Nguồn"
           hideLabel
@@ -295,7 +310,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
         </ChoiceList>
       </FieldGroup>
 
-      <FieldGroup title="Tệp riêng của tổ hợp">
+      <FieldGroup title="Tệp riêng của tổ hợp" locked={!canEdit}>
         <Field label="Tệp riêng của tổ hợp" hideLabel hint={SOURCE_GROUP_MESSAGES.filesHint} error={errors.files} tag="div">
           <Segmented
             name="group-file-from"
@@ -339,10 +354,10 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
       <SourceFormDialog
         target={addingSource ? { kind: 'add', teamId, locked: { teamName: ownerName, hint: SOURCE_GROUP_MESSAGES.newSourceHint, title: query.trim() } } : null}
         onClose={() => setAddingSource(false)}
-        onSubmit={(sourceInput, placement, file) => {
+        onSubmit={(sourceInput, placement, file, tagChanges) => {
           // nguồn mới lên đầu danh sách, tích sẵn
           setChecked((list) => [...list, `${NEW_SOURCE_PREFIX}${newSources.length}`]);
-          setNewSources((list) => [...list, { sourceInput: { ...sourceInput, ...placement }, file: file! }]);
+          setNewSources((list) => [...list, { sourceInput: { ...sourceInput, ...placement }, file: file!, tagChanges }]);
           setQuery('');
         }}
       />

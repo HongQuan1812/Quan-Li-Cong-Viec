@@ -1,5 +1,5 @@
 /* Nhóm API Tag (docs 04, mục Tag công việc): tag của nhóm (mọi thành viên xem; tạo, đổi tên, xóa theo quyền của loại) ·
-   tag của tôi (danh sách của nhóm cá nhân, luôn sửa được). Đặt tag của tôi cho một việc: PUT /tasks/:taskId/my-tags. */
+   tag cá nhân (danh sách của nhóm cá nhân, luôn sửa được). Đặt tag cá nhân cho một việc: PUT /tasks/:taskId/my-tags. */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
@@ -36,10 +36,10 @@ import { TagsService } from './tags.service';
 /** Kiểm body tạo, đổi tên (tên kiểm ở tag-lists). */
 const tagBody = new ZodValidationPipe(TagRequestSchema, TAG_MESSAGES[422]);
 
-/** Kiểm body đặt tag của tôi của một việc. */
+/** Kiểm body đặt tag cá nhân của một việc. */
 const setMyTagsBody = new ZodValidationPipe(SetMyTagsRequestSchema, TAG_MESSAGES[422]);
 
-/** Quyền ở nhóm cá nhân: đủ mọi quyền (tag của tôi luôn sửa được). */
+/** Quyền ở nhóm cá nhân: đủ mọi quyền (tag cá nhân luôn sửa được). */
 const PERSONAL_ACCESS: TeamAccess = { isOwner: true, personal: true, permissions: [...ALL_TEAM_PERMISSIONS] };
 
 /**
@@ -69,7 +69,7 @@ function parseTagItems(text: string | undefined): SourceTagItems {
 @Controller()
 @RequireLogin()
 export class TagsController {
-  /** @param tagsService  đọc, tạo, đổi tên, xóa tag; tag của tôi của một việc */
+  /** @param tagsService  đọc, tạo, đổi tên, xóa tag; tag cá nhân của một việc */
   constructor(private readonly tagsService: TagsService) {}
 
   /** @throws  404 không ở nhóm, loại không có */

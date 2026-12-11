@@ -10,7 +10,7 @@ import { personalTeamId } from '../teams/personal-team';
 /** Người, gọn: id và họ tên. */
 const PERSON_SELECT = { select: { id: true, name: true } } as const;
 
-/** Tag gắn cho việc (mọi lớp: tag của nhóm, tag của tôi của mọi người; toTaskSummary chỉ lấy lớp người đang xem thấy). */
+/** Tag gắn cho việc (mọi lớp: tag của nhóm, tag cá nhân của mọi người; toTaskSummary chỉ lấy lớp người đang xem thấy). */
 const TASK_TAGS_SELECT = { select: { tag: { select: { id: true, name: true, teamId: true, createdAt: true } } } } as const;
 
 /** Những người đã rời ở một lần giao lại, theo thứ tự rời. */
@@ -21,7 +21,7 @@ const TASK_SOURCE_ORDER = [{ linkedAt: 'asc' }, { sourceId: 'asc' }] as const;
 
 /**
  * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
- * tag của nhóm và tag của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
+ * tag của nhóm và tag cá nhân mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
  * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước; tổ hợp, tệp riêng, nguồn gắn đầu tiên (dòng nguồn ở dòng việc).
  */
 export const TASK_INCLUDE = {
@@ -156,7 +156,7 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
     followerAcceptedAt: vietnamTimeOrNull(row.followerAcceptedAt),
     doers: row.doers.map((doer) => ({ user: doer.user, acceptedAt: vietnamTimeOrNull(doer.acceptedAt), finishedAt: vietnamTimeOrNull(doer.finishedAt) })),
     canApprove: canApproveTask(access),
-    // Tag của nhóm: tag của nhóm của việc · tag của tôi: tag của nhóm cá nhân người đang xem (việc cá nhân của mình: trùng nhau)
+    // Tag của nhóm: tag của nhóm của việc · tag cá nhân: tag của nhóm cá nhân người đang xem (việc cá nhân của mình: trùng nhau)
     tags: tagsOfTeam(row, row.teamId),
     myTags: tagsOfTeam(row, personalTeamId(userId)),
     regive: pendingRegive ? { at: toVietnamTime(pendingRegive.at), gone: pendingRegive.gone } : null,

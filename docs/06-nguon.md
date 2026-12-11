@@ -13,7 +13,7 @@ Trích dẫn chỉ ghi vào **việc** (đoạn trích của việc), không bao
 
 ## Thêm, sửa nguồn
 
-Cần `editSources`. Form (hai ô Thuộc nhóm, Chia sẻ cho dùng chung với hộp Đăng tin, [11](11-tin-tuc.md)):
+Thêm cần `editSources`. Sửa: ai xem được nguồn cũng mở được form; không có `editSources` ở nhóm sở hữu thì mọi ô khóa, chỉ đổi được các ô tag của mình (mục Tag nguồn), đầu form ghi "Bạn chỉ đổi được tag." Form (hai ô Thuộc nhóm, Chia sẻ cho dùng chung với hộp Đăng tin, [11](11-tin-tuc.md)):
 
 ```
 Thuộc nhóm *  [ Phòng Đào tạo ▾ ]        ← Cá nhân · các nhóm mình được thêm / đăng
@@ -227,7 +227,7 @@ Gom nhiều nguồn cùng một việc, vd "Giao ban phòng tuần 48" = kết l
 
 Việc thuộc tổ hợp (`grp`) thì nguồn của việc là mọi nguồn của tổ hợp. Tệp riêng của tổ hợp cũng trích dẫn được (coi như nguồn ảo `gf:<tổ hợp>:<tệp>`).
 
-- **Quyền** như nguồn: xem khi có một trong ba quyền nguồn ở nhóm sở hữu hoặc một nhóm được chia sẻ; thêm, sửa cần `editSources`, chia sẻ cần `shareSources` ở nhóm sở hữu. Nhóm được chia sẻ chỉ xem, gắn vào việc, trích.
+- **Quyền** như nguồn: xem khi có một trong ba quyền nguồn ở nhóm sở hữu hoặc một nhóm được chia sẻ; thêm, sửa cần `editSources`, chia sẻ cần `shareSources` ở nhóm sở hữu. Nút Sửa như nguồn: ai xem được cũng có, không có `editSources` thì chỉ đổi được các ô tag. Nhóm được chia sẻ chỉ xem, gắn vào việc, trích.
 - **Xem được tổ hợp thì xem được mọi nguồn trong tổ hợp** (trang nguồn, tệp gốc), kể cả nguồn không chia sẻ cho nhóm mình; nguồn đó không hiện ở Kho nguồn của nhóm mình (khác bản mẫu: bản mẫu không nói).
 - Ô Nguồn của form tổ hợp: nguồn của nhóm sở hữu và nhóm khác chia sẻ cho (Cá nhân: Nguồn của tôi). Sửa tổ hợp: nguồn đang có mà nay không còn trong danh sách (nhóm thôi được chia sẻ) vẫn giữ được.
 - Sửa nguồn của tổ hợp thì mọi việc thuộc tổ hợp đổi nguồn theo (gắn thêm nguồn mới, bỏ nguồn đã bỏ khỏi tổ hợp).
@@ -267,26 +267,26 @@ Gắn tag cho nguồn, tổ hợp để lọc cho dễ (VD: Kết luận, Biên 
 | Loại | Danh sách nằm ở | Gắn cho | Ai gắn, tạo, đổi tên, xóa |
 |---|---|---|---|
 | Tag của nhóm | Nhóm (`sourceTags`) | Mọi nguồn, tổ hợp **ở Kho nguồn của nhóm đó**: của nhóm, và của nhóm khác chia sẻ cho | Người có **Thêm, sửa nguồn** (`editSources`) ở nhóm đó |
-| Tag của tôi | Nhóm cá nhân của mình | Mọi nguồn, tổ hợp mình xem được | Chính mình |
+| Tag cá nhân | Nhóm cá nhân của mình | Mọi nguồn, tổ hợp mình xem được | Chính mình |
 
 ```
 Nguồn X của nhóm A, chia sẻ cho nhóm B:
   Kho nguồn của A: X mang tag của A      (người A gắn)
   Kho nguồn của B: X mang tag của B      (người B gắn; A không thấy)
-  Nguồn của tôi:   X mang tag của tôi    (chỉ mình thấy)
+  Nguồn của tôi:   X mang tag cá nhân    (chỉ mình thấy)
 ```
 
 | Chỗ | Luật |
 |---|---|
-| Khung **Tag nguồn** | Ở Kho nguồn (tag của nhóm) và Nguồn của tôi (tag của tôi), cạnh thẻ Dung lượng nguồn. Thẻ Nguồn đếm số nguồn, thẻ Tổ hợp nguồn đếm số tổ hợp có từng tag (đếm mọi mục ở trang đó, không theo lọc); dòng cuối **Chưa có tag**; không có %. Bấm một dòng để lọc bảng của thẻ đang mở, bấm lại thì bỏ. ✎ 🗑 **+ Tạo tag** chỉ hiện với người sửa được |
-| Form Thêm / sửa nguồn, tổ hợp | Ô **Tag theo nhóm** ở mục Thông tin nguồn / Thông tin tổ hợp (sau Chia sẻ cho): tag của nhóm ở Thuộc nhóm (Cá nhân: tag của tôi). Đổi Thuộc nhóm thì bỏ các tag đã chọn. Tag mới chỉ lưu khi bấm Lưu / Thêm |
-| Trang nguồn, trang tổ hợp | Mục **Tag** ở khung bên phải: mỗi nhóm mình vào được Kho nguồn có mục này một dòng (tên nhóm; nhóm sở hữu trước, rồi nhóm được chia sẻ theo tên), rồi dòng **Của tôi**. Dòng của nhóm mình có Thêm, sửa nguồn là ô Tag sửa được; không thì chỉ hiện nhãn (chưa có: "—"). Gắn / bỏ xong, bấm ra ngoài ô thì chờ 10 giây hoàn tác như ô Tag của tôi ở trang việc |
-| Danh sách | Dòng nguồn, thẻ tổ hợp: tag hiện thành nhãn nhỏ dưới tên. Kho nguồn hiện tag của nhóm đó, Nguồn của tôi hiện tag của tôi |
+| Khung **Tag nguồn** | Ở Kho nguồn (tag của nhóm) và Nguồn của tôi (tag cá nhân), cạnh thẻ Dung lượng nguồn. Thẻ Nguồn đếm số nguồn, thẻ Tổ hợp nguồn đếm số tổ hợp có từng tag (đếm mọi mục ở trang đó, không theo lọc); dòng cuối **Chưa có tag**; không có %. Bấm một dòng để lọc bảng của thẻ đang mở, bấm lại thì bỏ. ✎ 🗑 **+ Tạo tag** chỉ hiện với người sửa được |
+| Form Thêm / sửa nguồn, tổ hợp | Ở mục Thông tin nguồn / Thông tin tổ hợp (sau Chia sẻ cho): mỗi nhóm một ô **Tag nhóm <tên nhóm>**, rồi ô **Tag cá nhân** ("Chỉ mình bạn thấy."; luôn đổi được). Mỗi người chỉ thấy ô của nhóm mình ở. Form Thêm: ô của nhóm ở Thuộc nhóm (Cá nhân: chỉ ô Tag cá nhân), đổi Thuộc nhóm thì bỏ các tag nhóm đã chọn. Form Sửa: mỗi nhóm mình ở có mục trong Kho nguồn một ô (nhóm sở hữu trước, rồi nhóm được chia sẻ theo tên); không có Thêm, sửa nguồn ở nhóm đó thì ô khóa ("Cần quyền Thêm, sửa nguồn ở nhóm này để đổi."). Tag mới chỉ lưu khi bấm Lưu / Thêm; Sửa: hết 10 giây hoàn tác thì lưu bản sửa, rồi lưu tag của từng ô có đổi |
+| Trang nguồn, trang tổ hợp | Mục **Tag** ở khung bên phải: các dòng như các ô ở form Sửa (**Tag nhóm <tên nhóm>**…, **Tag cá nhân**); chỉ hiện nhãn (chưa có: "—"), đổi ở form Sửa |
+| Danh sách | Dòng nguồn, thẻ tổ hợp: tag hiện thành nhãn nhỏ dưới tên. Kho nguồn hiện tag của nhóm đó, Nguồn của tôi hiện tag cá nhân |
 | Bảng, lọc | Cột **Tag** (chỉ lọc, không sắp xếp) ở bảng nguồn và danh sách tổ hợp; tìm được theo tên tag |
 | Thôi chia sẻ | Nhóm thôi được chia sẻ thì các tag của nhóm đó gắn cho mục bị bỏ (chia sẻ lại thì gắn lại từ đầu) |
 
-- Nguồn, tổ hợp cá nhân: tag của mục là tag của tôi (như việc cá nhân).
-- Bản thật lưu ở bảng `Tag` (loại `source`) và bảng `SourceTag` (nguồn, tag), `SourceGroupTag` (tổ hợp, tag). Tag của các nhóm và tag của tôi gắn cho một mục cùng nằm ở đó, phân biệt bằng nhóm của tag.
+- Nguồn, tổ hợp cá nhân: tag của mục là tag cá nhân (như việc cá nhân).
+- Bản thật lưu ở bảng `Tag` (loại `source`) và bảng `SourceTag` (nguồn, tag), `SourceGroupTag` (tổ hợp, tag). Tag của các nhóm và tag cá nhân gắn cho một mục cùng nằm ở đó, phân biệt bằng nhóm của tag.
 
 ## Danh sách nguồn
 

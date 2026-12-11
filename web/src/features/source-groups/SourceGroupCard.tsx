@@ -1,5 +1,5 @@
 /* Thẻ tổ hợp ở lưới Tổ hợp nguồn (groupCard của bản mẫu, docs 06): biểu tượng, tên, trạng thái trích việc; mô tả (chữ thường); tối đa 3 nguồn
-   (biểu tượng loại, tên), còn lại "và N nguồn khác"; nhãn tag (Kho nguồn: tag của nhóm; Nguồn của tôi: tag của tôi); dòng nhóm (như dòng nguồn); chân thẻ "N nguồn · K tệp riêng · người tạo", ngày tạo;
+   (biểu tượng loại, tên), còn lại "và N nguồn khác"; nhãn tag (Kho nguồn: tag của nhóm; Nguồn của tôi: tag cá nhân); dòng nhóm (như dòng nguồn); chân thẻ "N nguồn · K tệp riêng · người tạo", ngày tạo;
    nhãn Mất tệp / Tệp đã sửa; góc dưới phải: nút xóa (người sửa được; khóa khi còn việc thuộc tổ hợp), đang chờ xóa thì thẻ mờ đi, ghi "Đang chờ xóa".
    Bấm thẻ mở trang tổ hợp. */
 import { Link } from 'react-router';

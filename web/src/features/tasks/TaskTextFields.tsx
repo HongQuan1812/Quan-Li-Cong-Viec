@@ -1,4 +1,4 @@
-/* Nhóm ô Công việc (tên, nội dung, rồi ô Tag) của hộp Thêm việc mới và hộp Sửa công việc (openForm của bản mẫu). */
+/* Nhóm ô Công việc (tên, nội dung, rồi các ô tag) của hộp Thêm việc mới và hộp Sửa công việc (openForm của bản mẫu). */
 import type { ReactNode } from 'react';
 import type { RichTextDoc, TaskFormErrors } from '@qlcv/shared';
 import { Field } from '../../components/Field';
@@ -12,7 +12,9 @@ interface TaskTextFieldsProps {
   errors: TaskFormErrors;
   onTitleChange: (title: string) => void;
   onContentChange: (content: RichTextDoc) => void;
-  /** ô thêm sau Nội dung (ô Tag) */
+  /** khóa tên, nội dung (form Sửa của người chỉ đổi được tag) */
+  locked?: boolean;
+  /** ô thêm sau Nội dung (các ô tag) */
   children?: ReactNode;
 }
 
@@ -21,7 +23,7 @@ interface TaskTextFieldsProps {
  * @param props  xem TaskTextFieldsProps
  * @returns      nhóm ô
  */
-export function TaskTextFields({ title, content, errors, onTitleChange, onContentChange, children }: TaskTextFieldsProps) {
+export function TaskTextFields({ title, content, errors, onTitleChange, onContentChange, locked = false, children }: TaskTextFieldsProps) {
   return (
     <FieldGroup title="Công việc">
       <Field label="Tên công việc" required error={errors.title}>
@@ -30,7 +32,8 @@ export function TaskTextFields({ title, content, errors, onTitleChange, onConten
           placeholder="VD: Rà soát danh sách sinh viên dự thi"
           value={title}
           aria-invalid={!!errors.title}
-          autoFocus
+          autoFocus={!locked}
+          disabled={locked}
           onChange={(event) => onTitleChange(event.target.value)}
         />
       </Field>
@@ -41,6 +44,7 @@ export function TaskTextFields({ title, content, errors, onTitleChange, onConten
           value={content}
           invalid={!!errors.content}
           tall
+          disabled={locked}
           onChange={onContentChange}
         />
       </Field>

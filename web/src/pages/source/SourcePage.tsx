@@ -1,5 +1,5 @@
 /* Trang nguồn (#/nguon/<id>; sourcePage của bản mẫu, docs 06 mục Trang nguồn).
-   Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa, Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc gắn,
+   Đầu trang: nhãn "Nguồn · <loại>", tên nguồn, nút Thông tin nguồn, Sửa (ai xem được cũng có; không có Thêm, sửa nguồn thì chỉ đổi được tag), Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc gắn,
    chờ 10 giây hoàn tác, xóa xong thì về trang trước).
    Bên trái: Nội dung tóm tắt, Tệp gốc (bấm mở trình xem tệp, ghi âm kèm transcript; nhãn Mất tệp / Tệp đã sửa; Mất tệp thì nút Thay tệp mở form sửa),
    Công việc gắn nguồn này (khung Danh sách công việc: việc mình xem được ở mọi nhóm; + Thêm việc chọn sẵn nguồn này).
@@ -142,12 +142,12 @@ function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; 
   const headActions = (
     <>
       <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
+      <Button disabled={deleting} onClick={() => setEditing(true)}>
+        <EditIcon size={16} />
+        Sửa
+      </Button>
       {source.canEdit && (
         <>
-          <Button disabled={deleting} onClick={() => setEditing(true)}>
-            <EditIcon size={16} />
-            Sửa
-          </Button>
           <DeleteButton
             what="nguồn"
             name={source.title}
@@ -189,7 +189,7 @@ function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; 
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
-          <SourceItemTagsSection kind="source" item={source} storageKey={TAGS_STORAGE_KEY} />
+          <SourceItemTagsSection item={source} storageKey={TAGS_STORAGE_KEY} />
           <PanelSection title="Tổ hợp" count={source.groups.length} storageKey={GROUPS_STORAGE_KEY}>
             {source.groups.length ? (
               <ItemList>
@@ -211,7 +211,7 @@ function SourceLoaded({ source, backButton, backPath }: { source: SourceDetail; 
       <SourceFormDialog
         target={editing ? { kind: 'edit', source } : null}
         onClose={() => setEditing(false)}
-        onSubmit={(sourceInput, placement, file) => scheduleSave(source.id, sourceInput, uploadOf(file), changedShares(source.shared, placement.sharedTeamIds))}
+        onSubmit={(sourceInput, placement, file, tagChanges) => scheduleSave(source, sourceInput, uploadOf(file), changedShares(source.shared, placement.sharedTeamIds), tagChanges)}
       />
       <SourceFilePreview target={preview} onClose={() => setPreview(null)} />
       <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />

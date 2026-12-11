@@ -233,7 +233,7 @@ export class TasksService {
   }
 
   /**
-   * Số việc ở Việc của tôi có từng tag của tôi (khung Tag công việc của Việc của tôi); việc nhiều tag đếm ở mỗi tag.
+   * Số việc ở Việc của tôi có từng tag cá nhân (khung Tag công việc của Việc của tôi); việc nhiều tag đếm ở mỗi tag.
    * @param userId  id người đang xem
    * @returns       số việc theo id tag; chưa có tag: khóa ''
    */

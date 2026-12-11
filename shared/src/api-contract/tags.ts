@@ -1,7 +1,7 @@
 /* HỢP ĐỒNG nhóm API Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): gắn tag cho việc, nguồn, tổ hợp để lọc; mỗi mục nhiều tag.
-   Tag của nhóm: danh sách của nhóm, người sửa được (việc: Thêm việc; nguồn: Thêm, sửa nguồn) tạo, đổi tên, xóa · tag của tôi: danh sách của nhóm cá nhân, chỉ mình thấy.
+   Tag của nhóm: danh sách của nhóm, người sửa được (việc: Thêm việc; nguồn: Thêm, sửa nguồn) tạo, đổi tên, xóa · tag cá nhân: danh sách của nhóm cá nhân, chỉ mình thấy.
    Mỗi loại một danh sách riêng (TAG_KINDS); nguồn và tổ hợp dùng chung loại source. Danh sách trả kèm số mục mình thấy được có từng tag (khung Tag công việc, Tag nguồn).
-   Gắn tag của tôi cho một việc: TASK_ENDPOINTS.taskMyTags · gắn tag của một nhóm / của tôi cho nguồn, tổ hợp: SOURCE_ENDPOINTS.tags, SOURCE_GROUP_ENDPOINTS.tags. */
+   Gắn tag cá nhân cho một việc: TASK_ENDPOINTS.taskMyTags · gắn tag của một nhóm / của tôi cho nguồn, tổ hợp: SOURCE_ENDPOINTS.tags, SOURCE_GROUP_ENDPOINTS.tags. */
 import { z } from 'zod';
 import { normalizeText } from '../business-rules/lists--display-text';
 
@@ -29,7 +29,7 @@ export const TAG_ENDPOINTS = {
   teamTags: '/teams/:teamId/tags/:kind',
   /** PUT TagRequest → Tag: đổi tên · DELETE → 204: xóa, bỏ tag khỏi mọi mục (người sửa được) */
   teamTag: '/teams/:teamId/tags/:kind/:tagId',
-  /** GET [?items=sources|groups, loại source] → TagListResponse: tag của tôi, kèm số mục ở trang "của tôi" · POST TagRequest → Tag (201): tạo */
+  /** GET [?items=sources|groups, loại source] → TagListResponse: tag cá nhân, kèm số mục ở trang "của tôi" · POST TagRequest → Tag (201): tạo */
   myTags: '/tags/mine/:kind',
   /** PUT TagRequest → Tag: đổi tên · DELETE → 204: xóa, bỏ luôn ở các mục đã gắn */
   myTag: '/tags/mine/:kind/:tagId',
@@ -57,7 +57,7 @@ export function teamTagPath(teamId: string, kind: TagKind, tagId: string): strin
 }
 
 /**
- * Đường dẫn API danh sách tag của tôi.
+ * Đường dẫn API danh sách tag cá nhân.
  * @param kind  loại tag
  * @returns     vd '/tags/mine/task'
  */
@@ -66,7 +66,7 @@ export function myTagsPath(kind: TagKind): string {
 }
 
 /**
- * Đường dẫn API một tag của tôi.
+ * Đường dẫn API một tag cá nhân.
  * @param kind   loại tag
  * @param tagId  id tag
  * @returns      vd '/tags/mine/task/tag-…'
@@ -80,7 +80,7 @@ export function myTagPath(kind: TagKind, tagId: string): string {
 /** Số kí tự nhiều nhất của tên tag. */
 export const TAG_NAME_MAX = 60;
 
-/** Số tag nhiều nhất gắn cho một mục (mỗi lớp: tag của nhóm, tag của tôi). */
+/** Số tag nhiều nhất gắn cho một mục (mỗi lớp: tag của nhóm, tag cá nhân). */
 export const TAGS_PER_ITEM_MAX = 10;
 
 /** Một tag (nhãn cạnh tên việc, ô Tag). */
@@ -108,7 +108,7 @@ export type TagRequest = z.infer<typeof TagRequestSchema>;
 
 /**
  * Một tag chọn ở ô Tag: tag có sẵn ({ id }) · tạo mới ngay trong ô ({ name }; trùng tên tag đã có thì máy chủ gắn tag đó).
- * Danh sách là của nhóm của mục (mục cá nhân, ô Tag của tôi: tag của tôi).
+ * Danh sách là của nhóm của mục (mục cá nhân, ô Tag cá nhân: tag cá nhân).
  */
 export const TagInputSchema = z.union([z.object({ id: z.string() }), z.object({ name: z.string() })]);
 export type TagInput = z.infer<typeof TagInputSchema>;
@@ -118,7 +118,7 @@ export const TagInputsSchema = z.array(TagInputSchema).max(TAGS_PER_ITEM_MAX);
 
 /**
  * Tag của một nhóm gắn cho nguồn / tổ hợp (mục Tag ở trang nguồn, tổ hợp): mỗi nhóm mình vào được Kho nguồn có mục đó một dòng.
- * Nhóm cá nhân không có ở đây (tag của tôi: myTags).
+ * Nhóm cá nhân không có ở đây (tag cá nhân: myTags).
  */
 export const ItemTeamTagsSchema = z.object({
   team: z.object({ id: z.string(), name: z.string() }),
@@ -128,9 +128,18 @@ export const ItemTeamTagsSchema = z.object({
 });
 export type ItemTeamTags = z.infer<typeof ItemTeamTagsSchema>;
 
-/** Body của PUT tag của nguồn / tổ hợp: thay các tag của một nhóm (null: tag của tôi). Tên mới thì tạo tag (cần quyền sửa danh sách). */
+/** Body của PUT tag của nguồn / tổ hợp: thay các tag của một nhóm (null: tag cá nhân). Tên mới thì tạo tag (cần quyền sửa danh sách). */
 export const SetItemTagsRequestSchema = z.object({ teamId: z.string().nullable(), tags: TagInputsSchema });
 export type SetItemTagsRequest = z.infer<typeof SetItemTagsRequestSchema>;
+
+/**
+ * Tên ô / dòng tag ở form, khung Thông tin (docs 04, mục Tag công việc · docs 06, mục Tag nguồn).
+ * @param teamName  tên nhóm giữ danh sách; tag cá nhân: null
+ * @returns         vd 'Tag nhóm Phòng Đào tạo' · 'Tag cá nhân'
+ */
+export function tagLayerLabel(teamName: string | null): string {
+  return teamName === null ? 'Tag cá nhân' : `Tag nhóm ${teamName}`;
+}
 
 /**
  * Tên tag đã chuẩn hóa: bỏ khoảng trắng hai đầu, gộp khoảng trắng liền nhau.
@@ -202,8 +211,17 @@ export const TAG_MESSAGES = {
   renamed: (name: string) => `Đã đổi tên tag thành “${name}”`,
   /** DELETE: kèm số mục bỏ tag */
   deleted: (name: string, count: number, unit: string) => `Đã xóa tag “${name}”${count ? `, bỏ khỏi ${count} ${unit}` : ''}`,
-  /** PUT tag của tôi của một mục */
-  mineSaved: 'Đã lưu tag của bạn',
+  /** Lưu tag ở form Sửa của người chỉ đổi được tag */
+  saved: 'Đã lưu tag',
+  /** Đầu form Sửa của người chỉ được xem (docs 09, mục Form) */
+  onlyTags: 'Bạn chỉ đổi được tag.',
+  /** Dòng gợi ý dưới ô Tag cá nhân */
+  personalHint: 'Chỉ mình bạn thấy.',
+  /** Ô tag của nhóm khóa ở form Sửa, theo loại */
+  teamLocked: {
+    task: 'Cần quyền sửa việc để đổi.',
+    source: 'Cần quyền Thêm, sửa nguồn ở nhóm này để đổi.',
+  } satisfies Record<TagKind, string>,
   nameRequired: 'Nhập tên tag.',
   nameTooLong: `Tên tag tối đa ${TAG_NAME_MAX} kí tự.`,
   nameTaken: 'Đã có tag tên này.',

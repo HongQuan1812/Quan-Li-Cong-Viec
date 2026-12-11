@@ -128,7 +128,7 @@ export const SourceSummarySchema = z.object({
   extract: z.enum(SOURCE_EXTRACT_STATUSES),
   /** tag của từng nhóm mình vào được Kho nguồn có nguồn này (nhóm sở hữu trước, rồi theo tên); không có nhóm cá nhân */
   teamTags: z.array(ItemTeamTagsSchema),
-  /** tag của tôi (nguồn cá nhân của mình: tag của nguồn), theo thứ tự tạo tag */
+  /** tag cá nhân (nguồn cá nhân của mình: tag của nguồn), theo thứ tự tạo tag */
   myTags: z.array(TagSchema),
 });
 export type SourceSummary = z.infer<typeof SourceSummarySchema>;
@@ -228,7 +228,7 @@ const sourceFields = {
   transcript: z.string().max(TRANSCRIPT_MAX_LENGTH).default(''),
   /** tệp gốc chọn trên Google Drive (thay tệp); tệp từ máy hoặc giữ tệp cũ: null */
   drive: DriveFileChoiceSchema.nullable().default(null),
-  /** ô Tag: tag của nhóm sở hữu (nguồn cá nhân: tag của tôi); tên mới thì tạo. Sửa: thay các tag của nhóm sở hữu */
+  /** ô Tag: tag của nhóm sở hữu (nguồn cá nhân: tag cá nhân); tên mới thì tạo. Sửa: thay các tag của nhóm sở hữu */
   tags: TagInputsSchema.default([]),
 };
 
@@ -328,7 +328,7 @@ export const SOURCE_OWNER_OPTIONS = [
 export const SOURCE_LIST_DEFAULT_SORTING: ListSortRule[] = [{ id: 'date', desc: true }];
 
 /**
- * Tag của một nguồn / tổ hợp hiện ở danh sách: Kho nguồn: tag của nhóm đang xem · Nguồn của tôi: tag của tôi.
+ * Tag của một nguồn / tổ hợp hiện ở danh sách: Kho nguồn: tag của nhóm đang xem · Nguồn của tôi: tag cá nhân.
  * @param item        nguồn / tổ hợp
  * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null
  * @returns           các tag
@@ -338,7 +338,7 @@ export function listTagsOf(item: Pick<SourceSummary, 'teamTags' | 'myTags'>, vie
 }
 
 /**
- * Tag của nhóm sở hữu gắn cho nguồn / tổ hợp (ô Tag của form sửa): mục cá nhân của mình: tag của tôi.
+ * Tag của nhóm sở hữu gắn cho nguồn / tổ hợp (ô Tag của form sửa): mục cá nhân của mình: tag cá nhân.
  * @param item  nguồn / tổ hợp
  * @returns     các tag
  */
@@ -348,7 +348,7 @@ export function ownerTagsOf(item: Pick<SourceSummary, 'team' | 'teamTags' | 'myT
 
 /**
  * Cột Tag của bảng nguồn, danh sách tổ hợp (chỉ lọc): lọc một tag là mục có tag đó; Trống: chưa có tag.
- * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null (tag của tôi)
+ * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null (tag cá nhân)
  * @param tags        lựa chọn (tag ở khung Tag nguồn)
  * @returns           cột
  */

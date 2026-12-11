@@ -1,26 +1,29 @@
 /* Thêm, sửa, chia sẻ tổ hợp chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ở trang (không ở form) vì form đóng ngay khi bấm Lưu tổ hợp.
-   Nguồn mới thêm trong form tổ hợp lưu trước, rồi mới lưu tổ hợp (nguồn mới đứng đúng chỗ đã tích). */
+   Nguồn mới thêm trong form tổ hợp lưu trước, rồi mới lưu tổ hợp (nguồn mới đứng đúng chỗ đã tích); các ô tag khác ô của nhóm sở hữu lưu sau tổ hợp. */
 import { useNavigate } from 'react-router';
-import { SOURCE_GROUP_MESSAGES, SOURCE_MESSAGES } from '@qlcv/shared';
+import { SOURCE_GROUP_MESSAGES, SOURCE_MESSAGES, TAG_MESSAGES, type SourceGroupSummary } from '@qlcv/shared';
 import { useCreateSourceGroup, useShareSourceGroup, useUpdateSourceGroup } from '../../api/sourceGroups';
-import { useCreateSource } from '../../api/sources';
+import { useSaveItemTagChanges } from '../../api/tags';
 import { sourceGroupPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { useUndoable } from '../undo/UndoProvider';
 import type { NewSourceDraft } from '../sources/SourceFormDialog';
-import { createSourceInputOf } from '../sources/newSourceFile';
+import { useCreateSourceFromForm } from '../sources/useCreateSourceFromForm';
 import type { SourceGroupFormResult } from './SourceGroupFormDialog';
 
 /**
- * Lưu tổ hợp mới từ form (form Thêm tổ hợp, + Tạo tổ hợp ở form việc): lưu các nguồn mới trước, xếp vào đúng chỗ đã tích, rồi lưu tổ hợp.
+ * Lưu tổ hợp mới từ form (form Thêm tổ hợp, + Tạo tổ hợp ở form việc): lưu các nguồn mới trước, xếp vào đúng chỗ đã tích, rồi lưu tổ hợp, rồi các ô tag lưu sau.
  * @returns  create: nhận những gì form gửi, trả về tổ hợp vừa thêm · isPending: đang lưu
  */
 export function useCreateGroupFromForm() {
-  const createSource = useCreateSource();
+  const createSource = useCreateSourceFromForm();
   const createGroup = useCreateSourceGroup();
+  const saveTagChanges = useSaveItemTagChanges('group');
   const create = async (result: SourceGroupFormResult) => {
-    const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync(createSourceInputOf(draft)));
-    return createGroup.mutateAsync({ groupInput: { ...result.groupInput, ...result.placement, sourceIds }, files: result.files });
+    const sourceIds = await withNewSources(result, createSource.create);
+    const created = await createGroup.mutateAsync({ groupInput: { ...result.groupInput, ...result.placement, sourceIds }, files: result.files });
+    await saveTagChanges(created.id, result.tagChanges);
+    return created;
   };
   return { create, isPending: createSource.isPending || createGroup.isPending };
 }
@@ -45,10 +48,11 @@ export function useSourceGroupActions() {
   const navigate = useNavigate();
   const toast = useToast();
   const undoable = useUndoable();
-  const createSource = useCreateSource();
+  const createSource = useCreateSourceFromForm();
   const createFromForm = useCreateGroupFromForm().create;
   const updateGroup = useUpdateSourceGroup();
   const shareGroup = useShareSourceGroup();
+  const saveTagChanges = useSaveItemTagChanges('group');
 
   /**
    * Gửi, báo kết quả.
@@ -82,20 +86,27 @@ export function useSourceGroupActions() {
     });
 
   /**
-   * Sửa tổ hợp; đổi ô Chia sẻ cho thì lưu xong bản sửa mới lưu chia sẻ.
-   * @param groupId       id tổ hợp
+   * Sửa tổ hợp: lưu bản sửa rồi các ô tag có đổi (không có Thêm, sửa nguồn: chỉ các ô tag), rồi chia sẻ (đổi ô Chia sẻ cho).
+   * @param group         tổ hợp đang sửa
    * @param result        những gì form gửi
    * @param shareTeamIds  các nhóm được chia sẻ mới; không đổi: null
    */
-  const scheduleSave = (groupId: string, result: SourceGroupFormResult, shareTeamIds: string[] | null) =>
+  const scheduleSave = (group: Pick<SourceGroupSummary, 'id' | 'title' | 'canEdit'>, result: SourceGroupFormResult, shareTeamIds: string[] | null) =>
     undoable.run({
-      key: `sua-to-hop:${groupId}`,
-      message: `Lưu tổ hợp ${result.groupInput.title.trim()}`,
+      key: `sua-to-hop:${group.id}`,
+      message: `Lưu tổ hợp ${group.title}`,
       perform: async () => {
-        const saved = await send(async () => {
-          const sourceIds = await withNewSources(result, (draft) => createSource.mutateAsync(createSourceInputOf(draft)));
-          return updateGroup.mutateAsync({ groupId, groupInput: { ...result.groupInput, sourceIds }, files: result.files });
-        }, SOURCE_GROUP_MESSAGES.saved);
+        const groupId = group.id;
+        const saveTags = () => saveTagChanges(groupId, result.tagChanges).then(() => true);
+        const saved = group.canEdit
+          ? await send(async () => {
+              const sourceIds = await withNewSources(result, createSource.create);
+              await updateGroup.mutateAsync({ groupId, groupInput: { ...result.groupInput, sourceIds }, files: result.files });
+              return saveTags();
+            }, SOURCE_GROUP_MESSAGES.saved)
+          : result.tagChanges.length
+            ? await send(saveTags, TAG_MESSAGES.saved)
+            : true;
         if (saved && shareTeamIds) await send(() => shareGroup.mutateAsync({ groupId, teamIds: shareTeamIds }), SOURCE_MESSAGES.sharesSaved);
       },
     });

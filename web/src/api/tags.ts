@@ -1,5 +1,5 @@
 /* Hook gọi API Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): danh sách kèm số mục (khung Tag công việc, Tag nguồn; ô Tag), tạo, đổi tên, xóa;
-   tag của tôi của một việc; tag của một nhóm / của tôi của nguồn, tổ hợp.
+   tag cá nhân của một việc; tag của một nhóm / của tôi của nguồn, tổ hợp.
    Khóa lưu tạm nằm dưới khóa gốc của loại (tag công việc: khóa việc; tag nguồn: khóa nguồn, gồm cả tổ hợp): thêm / đổi / xóa mục thì số mục ở khung cũng tải lại.
    Đổi tag thì tải lại mọi dữ liệu của loại (tên mới hiện ở mọi dòng). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -87,7 +87,7 @@ export function useTagMutations(kind: TagKind) {
 }
 
 /**
- * Đặt tag của tôi cho một việc: mutateAsync({ taskId, tags }) → việc sau khi đổi (tên mới thì máy chủ tạo tag của tôi).
+ * Đặt tag cá nhân cho một việc: mutateAsync({ taskId, tags }) → việc sau khi đổi (tên mới thì máy chủ tạo tag cá nhân).
  * @returns  kết quả useMutation
  */
 export function useSetMyTaskTags() {
@@ -102,7 +102,7 @@ export function useSetMyTaskTags() {
 export type SourceTagItem = 'source' | 'group';
 
 /**
- * Thay các tag của một nhóm / của tôi cho nguồn, tổ hợp: mutateAsync({ itemId, teamId, tags }) (teamId null: tag của tôi; tên mới thì máy chủ tạo tag).
+ * Thay các tag của một nhóm / của tôi cho nguồn, tổ hợp: mutateAsync({ itemId, teamId, tags }) (teamId null: tag cá nhân; tên mới thì máy chủ tạo tag).
  * @param item  nguồn hay tổ hợp
  * @returns     kết quả useMutation
  */
@@ -113,4 +113,16 @@ export function useSetItemTags(item: SourceTagItem) {
       apiFetch<unknown>(item === 'source' ? sourceTagsPath(itemId) : sourceGroupTagsPath(itemId), { method: 'PUT', body: JSON.stringify(tagsInput) }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: SOURCES_KEY }),
   });
+}
+
+/**
+ * Lưu các ô tag có đổi của form nguồn, tổ hợp (mỗi ô một lần PUT, lần lượt): hàm (itemId, changes).
+ * @param item  nguồn hay tổ hợp
+ * @returns     hàm lưu; xong khi mọi ô đã lưu
+ */
+export function useSaveItemTagChanges(item: SourceTagItem) {
+  const setItemTags = useSetItemTags(item);
+  return async (itemId: string, changes: readonly SetItemTagsRequest[]) => {
+    for (const change of changes) await setItemTags.mutateAsync({ itemId, ...change });
+  };
 }

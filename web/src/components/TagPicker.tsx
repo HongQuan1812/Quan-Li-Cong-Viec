@@ -2,7 +2,7 @@
    (không phân biệt hoa thường, dấu), bấm một dòng để gắn. Người tạo được tag có dòng cuối "+ Tạo tag “…”" (Enter khi không có dòng nào khớp cũng là tạo);
    gõ trùng tên tag đã có thì gắn tag đó. Đủ TAGS_PER_ITEM_MAX tag thì không gắn thêm.
    Bàn phím: ↑ ↓ chuyển dòng · Enter chọn · Backspace ở ô trống bỏ tag cuối · Esc đóng danh sách. Bấm ra ngoài thì đóng.
-   Dùng ở form việc (ô Tag) và trang việc (ô Tag của tôi). */
+   Dùng ở form việc (ô Tag) và trang việc (ô Tag cá nhân). */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { TAGS_PER_ITEM_MAX, TAG_NAME_MAX, matchingTags, normalizeTagName, tagNameKey, type Tag, type TagInput } from '@qlcv/shared';
 import { CloseIcon } from './CloseIcon';

@@ -2,13 +2,15 @@
    nhóm không có quyền Thêm việc, hoặc không dùng được nguồn đang chọn: báo lỗi, khóa nút Thêm. Việc vào đâu theo quyền ở nhóm đã chọn (taskCreateMode):
    chỉ Thêm việc → "Thêm, chờ duyệt": chọn trước phân công, thời gian được (người không bắt buộc), duyệt xong mới giao / mở đăng kí ·
    có Duyệt và giao → giao ngay ("Thêm và giao") hoặc mở đăng kí ngay ("Mở đăng kí") · nhóm cá nhân → mình làm, mình theo dõi, không có ô phân công.
-   Đổi nhóm: Tag, Phân công về trống, ô Nguồn theo nhóm mới. Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng. Ô Tag: danh sách của nhóm (việc cá nhân: tag của tôi), chọn nhiều.
+   Đổi nhóm: Tag nhóm, Phân công về trống, ô Nguồn theo nhóm mới. Khung thời gian lặp lại: Tạo thành một việc cho cả đợt, hoặc mỗi buổi một việc riêng.
+   Ô tag: Tag nhóm <nhóm đã chọn> (gửi cùng việc), Tag cá nhân (gắn cho từng việc vừa thêm); Cá nhân chỉ có Tag cá nhân.
    Ô Nguồn (có quyền xem nguồn ở nhóm): chọn một nguồn hoặc một tổ hợp, hoặc thêm nguồn / tổ hợp mới (lưu trước, rồi thêm việc);
    thêm từ trang nguồn / trang tổ hợp thì chọn sẵn nguồn / tổ hợp đó. */
 import { useState, type FormEvent } from 'react';
 import {
   CITE_MESSAGES,
   EMPTY_RICH_TEXT_DOC,
+  TAG_MESSAGES,
   TASK_MESSAGES,
   canCreateTask,
   taskCreateMode,
@@ -25,7 +27,7 @@ import {
 } from '@qlcv/shared';
 import { useSaveTaskCites } from '../../api/cites';
 import { useSourceGroupPick } from '../../api/sourceGroups';
-import { useCreateSource, useSourcePick } from '../../api/sources';
+import { useSourcePick } from '../../api/sources';
 import { fetchTask, useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { useMyTeams } from '../../api/teams';
 import { Button } from '../../components/Button';
@@ -42,10 +44,12 @@ import { TaskSourceField } from './TaskSourceField';
 import { NEW_GROUP_ID, NEW_SOURCE_ID, saveTaskSources, taskCiteInputsOf, taskSourceDraftAfterSave, taskSourceDraftOf, type TaskSourceDraft } from './taskSourceDraft';
 import { emptyTaskPlanDraft, taskPlanOf } from './taskPlanDraft';
 import { TaskTextFields } from './TaskTextFields';
-import { TagsField } from '../tags/TagsField';
+import { TagLayerFields } from '../tags/TagLayerFields';
+import { changedTagLayers, newTagLayers, ownerTagLayerKey, type TagValues } from '../tags/tagLayers';
+import { useSetMyTaskTags } from '../../api/tags';
 import styles from './TaskFormDialog.module.css';
 import { Form } from '../../components/Form';
-import { createSourceInputOf } from '../sources/newSourceFile';
+import { useCreateSourceFromForm } from '../sources/useCreateSourceFromForm';
 
 /** Mở hộp: ô Thuộc nhóm chọn sẵn (Cá nhân: null), khung thời gian, nguồn chọn sẵn, đoạn trích nháp. */
 export interface TaskFormTarget {
@@ -122,9 +126,10 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const { user } = useAuth();
   const toast = useToast();
   const createTask = useCreateTask();
-  const createSource = useCreateSource();
+  const createSource = useCreateSourceFromForm();
   const createGroup = useCreateGroupFromForm();
   const saveTaskCites = useSaveTaskCites();
+  const setMyTaskTags = useSetMyTaskTags();
 
   // Thuộc nhóm: cách thêm theo quyền ở nhóm đã chọn
   const [teamId, setTeamId] = useState(target.teamId);
@@ -139,7 +144,10 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const groupPick = useSourceGroupPick(teamId, !!sourcePick?.canView).data;
   const [title, setTitle] = useState('');
   const [content, setContent] = useState<RichTextDoc | null>(null);
-  const [tags, setTags] = useState<TagInput[]>([]);
+  // Các ô tag: Tag nhóm <nhóm đã chọn> (gửi cùng việc; Cá nhân: không có), Tag cá nhân (lưu sau khi thêm việc)
+  const tagLayers = newTagLayers(team ? { id: team.id, name: team.name } : null);
+  const ownerKey = ownerTagLayerKey(teamId);
+  const [tagValues, setTagValues] = useState<TagValues>({});
   const [sourceDraft, setSourceDraft] = useState(() =>
     target.group ? taskSourceDraftOf(target.group.sources, target.cites ?? [], target.group) : taskSourceDraftOf(target.source ? [target.source] : [], target.cites ?? []),
   );
@@ -152,7 +160,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   const ownerTeamError = ownerTeamErrorOf(canCreate, sourceDraft, sourcePick, groupPick);
 
   /**
-   * Đổi Thuộc nhóm: Tag, Phân công về trống (giao ngay: người theo dõi chọn sẵn là mình); nguồn mới, tổ hợp mới lưu vào nhóm mới.
+   * Đổi Thuộc nhóm: Tag nhóm, Phân công về trống (Tag cá nhân giữ nguyên) (giao ngay: người theo dõi chọn sẵn là mình); nguồn mới, tổ hợp mới lưu vào nhóm mới.
    * @param nextTeamId  nhóm mới; Cá nhân: null
    */
   function changeTeam(nextTeamId: string | null) {
@@ -160,7 +168,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
     const assignsNow = !!nextTeam && taskCreateMode(teamAccessOf(nextTeam, user.id)) === 'assign';
     const { assignMode, followerId, doerIds, need, closeAt } = emptyTaskPlanDraft(assignsNow ? user.id : '');
     setTeamId(nextTeamId);
-    setTags([]);
+    setTagValues((current) => ({ [ownerTagLayerKey(null)]: current[ownerTagLayerKey(null)] ?? [] }));
     setPlan((current) => ({ ...current, assignMode, followerId, doerIds, need, closeAt }));
     setSourceDraft((current) => ({
       ...current,
@@ -190,12 +198,14 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (ownerTeamError) return;
+    const tags: TagInput[] = tagValues[ownerKey] ?? [];
+    const personalTags = teamId ? (changedTagLayers(tagLayers, tagValues, ownerKey)[0]?.tags ?? null) : null;
     const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, tags, ...taskPlanOf(plan), split: plan.split, sourceIds: [], groupId: null, file: null };
     const found = taskCreateErrors(taskInput, peopleRequired, vietnamNow());
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     try {
-      const saved = await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(createSourceInputOf(newSource)), createGroup: createGroup.create });
+      const saved = await saveTaskSources(sourceDraft, { createSource: createSource.create, createGroup: createGroup.create });
       taskInput.sourceIds = saved.sourceIds;
       taskInput.groupId = saved.groupId;
       taskInput.file = saved.file;
@@ -211,6 +221,12 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
           toast(error instanceof Error ? error.message : CITE_MESSAGES[422], 'error'),
         );
       }
+      // Tag cá nhân: gắn cho từng việc vừa thêm; lỗi thì báo, việc vẫn đã thêm
+      if (personalTags) {
+        await Promise.all(tasks.map((task) => setMyTaskTags.mutateAsync({ taskId: task.id, tags: personalTags }))).catch((error: unknown) =>
+          toast(error instanceof Error ? error.message : TAG_MESSAGES[422], 'error'),
+        );
+      }
       revealTasks(tasks, user.id);
       target.onCreated?.();
       onClose();
@@ -219,7 +235,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
     }
   }
 
-  const saving = createTask.isPending || createSource.isPending || createGroup.isPending || saveTaskCites.isPending;
+  const saving = createTask.isPending || createSource.isPending || createGroup.isPending || saveTaskCites.isPending || setMyTaskTags.isPending;
   // Chữ trên nút Thêm: chờ duyệt · mở đăng kí ngay · giao ngay
   const submitLabel = mode === 'propose' ? 'Thêm, chờ duyệt' : withPeople && plan.assignMode === 'signup' ? 'Mở đăng kí' : 'Thêm và giao';
 
@@ -244,14 +260,13 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
         }}
       >
         <OwnerTeamField value={teamId} teams={myTeams} error={ownerTeamError} onChange={changeTeam} />
-        <TagsField
+        <TagLayerFields
           kind="task"
-          scope={teamId ? { teamId } : 'mine'}
-          value={tags}
-          hint="Gắn tag theo mảng (VD: Khảo thí, Tuyển sinh) để lọc cho dễ; gắn được nhiều tag. Bỏ trống được."
+          layers={tagLayers}
+          values={tagValues}
           error={errors.tags}
-          onChange={(nextTags) => {
-            setTags(nextTags);
+          onChange={(key, nextTags) => {
+            setTagValues((current) => ({ ...current, [key]: nextTags }));
             clearError('tags');
           }}
         />

@@ -1,5 +1,5 @@
 /* Trang tổ hợp (#/to-hop/<id>; groupPage của bản mẫu, docs 06 mục Tổ hợp).
-   Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa, Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc thuộc tổ hợp,
+   Đầu trang: nhãn "Tổ hợp nguồn", tên tổ hợp, nút Thông tin tổ hợp, Sửa (ai xem được cũng có; không có Thêm, sửa nguồn thì chỉ đổi được tag), Xóa (Thêm, sửa nguồn ở nhóm sở hữu; Xóa khóa khi còn việc thuộc tổ hợp,
    chờ 10 giây hoàn tác, xóa xong thì về trang trước).
    Bên trái: Mô tả · Nguồn và tệp riêng (một khung; nút Xem tệp mở Trình Preview của tổ hợp ở tệp đầu): Nguồn (bảng như danh sách nguồn: dòng phụ là tên tệp gốc,
    bấm mở trang nguồn), Tệp riêng (có tệp Mất tệp thì nút Thay tệp mở form sửa; bấm mở Trình Preview của tổ hợp: tệp gốc của mọi nguồn rồi tệp riêng, dải tab tệp, đoạn trích của mọi tệp;
@@ -141,12 +141,12 @@ function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail
   const headActions = (
     <>
       <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
+      <Button disabled={deleting} onClick={() => setEditing(true)}>
+        <EditIcon size={16} />
+        Sửa
+      </Button>
       {group.canEdit && (
         <>
-          <Button disabled={deleting} onClick={() => setEditing(true)}>
-            <EditIcon size={16} />
-            Sửa
-          </Button>
           <DeleteButton
             what="tổ hợp"
             name={group.title}
@@ -234,7 +234,7 @@ function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail
 
         <InfoPanel panel={sidePanel} title={SIDE_PANEL_TITLE}>
           <InfoSection title="Thông tin chung" storageKey={GENERAL_STORAGE_KEY} rows={generalRows} />
-          <SourceItemTagsSection kind="group" item={group} storageKey={TAGS_STORAGE_KEY} />
+          <SourceItemTagsSection item={group} storageKey={TAGS_STORAGE_KEY} />
           <OwnerShareSection item={group} noun="tổ hợp" storageKey={SHARE_STORAGE_KEY} onShare={() => setSharing(true)} />
           <PanelSection title="Lịch sử" count={group.history.length} storageKey={HISTORY_STORAGE_KEY}>
             <Timeline events={historyEvents(group)} />
@@ -242,7 +242,7 @@ function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail
         </InfoPanel>
       </InfoPanelColumns>
 
-      <SourceGroupFormDialog target={editing ? { kind: 'edit', group } : null} onClose={() => setEditing(false)} onSubmit={(result) => scheduleSave(group.id, result, changedShares(group.shared, result.placement.sharedTeamIds))} />
+      <SourceGroupFormDialog target={editing ? { kind: 'edit', group } : null} onClose={() => setEditing(false)} onSubmit={(result) => scheduleSave(group, result, changedShares(group.shared, result.placement.sharedTeamIds))} />
       <GroupFilePreview target={previewing} onClose={() => setPreviewing(null)} />
       <TaskFormDialog target={taskForm} onClose={() => setTaskForm(null)} />
       <ShareSourceDialog item={sharing ? group : null} onClose={() => setSharing(false)} onSubmit={(teamIds) => scheduleShare(group.id, group.title, teamIds)} />

@@ -62,6 +62,8 @@ interface TaskSourceFieldProps {
   currentGroup?: TaskGroup | null;
   draft: TaskSourceDraft;
   onChange: (draft: TaskSourceDraft) => void;
+  /** khóa (form Sửa của người chỉ đổi được tag) */
+  locked?: boolean;
 }
 
 /** Một nguồn mở được Trình Preview: tên, loại, ngày ban hành, nhóm (việc cá nhân), tệp gốc. */
@@ -96,7 +98,7 @@ export function TaskSourceField(props: TaskSourceFieldProps) {
   const pick = useSourcePick(props.teamId).data;
   if (!pick?.canView) return null;
   return (
-    <FieldGroup title="Nguồn">
+    <FieldGroup title="Nguồn" locked={props.locked}>
       <SourceField {...props} pick={pick} />
     </FieldGroup>
   );
@@ -330,8 +332,8 @@ function SourcePicker({
             : null
         }
         onClose={() => setAdding(false)}
-        onSubmit={(sourceInput, placement, file) => {
-          onChange({ ...draft, picked: NEW_SOURCE_ID, newSource: { sourceInput: { ...sourceInput, ...placement }, file: file! } });
+        onSubmit={(sourceInput, placement, file, tagChanges) => {
+          onChange({ ...draft, picked: NEW_SOURCE_ID, newSource: { sourceInput: { ...sourceInput, ...placement }, file: file!, tagChanges } });
           setQuery('');
         }}
       />

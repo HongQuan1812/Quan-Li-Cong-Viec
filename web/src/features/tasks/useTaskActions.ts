@@ -3,7 +3,7 @@
    Trang việc (nút ở đầu trang: Tiếp nhận, Đã đọc, Đăng kí / Hủy đăng kí; hàng nút ở đáy, hộp Sửa, Đổi người, Thêm báo cáo tiến độ, nút Xóa) dùng; ô tích ở danh sách việc dùng lại (hết giờ thì dòng thu lại rồi mới gửi, như bản mẫu).
    Xóa: lúc chờ thì nút Xóa đổi thành "Đang chờ xóa"; xóa xong mà còn đang ở trang của việc đó thì về trang trước (như bản mẫu). */
 import { useNavigate } from 'react-router';
-import { TASK_MESSAGES, type AddTaskReportRequest, type EditTaskRequest, type TaskAcceptRole, type TaskPeople, type TaskSummary, type TaskTick } from '@qlcv/shared';
+import { TAG_MESSAGES, TASK_MESSAGES, type AddTaskReportRequest, type EditTaskRequest, type TagInput, type TaskAcceptRole, type TaskPeople, type TaskSummary, type TaskTick } from '@qlcv/shared';
 import {
   useAcceptTask,
   useAddTaskReport,
@@ -17,7 +17,7 @@ import {
   useUnregisterTask,
 } from '../../api/tasks';
 import { useSaveTaskCites } from '../../api/cites';
-import { useCreateSource } from '../../api/sources';
+import { useSetMyTaskTags } from '../../api/tags';
 import { taskPagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { flash } from '../../lib/flash';
@@ -27,7 +27,7 @@ import { useCreateGroupFromForm } from '../source-groups/useSourceGroupActions';
 import { useUndoable } from '../undo/UndoProvider';
 import { taskKey } from './taskKey';
 import { saveTaskSources, taskCiteInputsOf, type TaskSourceDraft } from './taskSourceDraft';
-import { createSourceInputOf } from '../sources/newSourceFile';
+import { useCreateSourceFromForm } from '../sources/useCreateSourceFromForm';
 
 /**
  * Tên hộp chờ từ câu báo xong (như change() của bản mẫu): bỏ chữ "Đã" đầu câu.
@@ -63,9 +63,10 @@ export function useTaskActions() {
   const finishTask = useFinishTask();
   const completeTask = useCompleteTask();
   const editTask = useEditTask();
-  const createSource = useCreateSource();
+  const createSource = useCreateSourceFromForm().create;
   const createGroup = useCreateGroupFromForm();
   const saveTaskCites = useSaveTaskCites();
+  const setMyTaskTags = useSetMyTaskTags();
   const reassignTask = useReassignTask();
   const addTaskReport = useAddTaskReport();
   const deleteTask = useDeleteTask();
@@ -131,21 +132,25 @@ export function useTaskActions() {
     /** Đã đọc: báo đã biết việc, chưa đăng kí. */
     scheduleMarkRead: (task: TaskSummary) => schedule(task, TASK_MESSAGES.markedRead, () => markTaskRead.mutateAsync(task.id)),
     /**
-     * Sửa việc (hộp Sửa công việc).
-     * @param sourceDraft  ô Nguồn (form có ô Nguồn): hết giờ mới lưu nguồn / tổ hợp mới (nếu có), rồi gửi các nguồn, tổ hợp; không có ô Nguồn: null, giữ nguyên
+     * Sửa việc (hộp Sửa công việc): lưu việc, rồi Tag cá nhân (nếu có đổi).
+     * @param taskInput     các ô; người chỉ đổi được tag: null (chỉ lưu Tag cá nhân)
+     * @param sourceDraft   ô Nguồn (form có ô Nguồn): hết giờ mới lưu nguồn / tổ hợp mới (nếu có), rồi gửi các nguồn, tổ hợp; không có ô Nguồn: null, giữ nguyên
+     * @param personalTags  Tag cá nhân mới; không đổi: null
      */
-    scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest, sourceDraft: TaskSourceDraft | null) =>
-      schedule(task, TASK_MESSAGES.saved, async () => {
-        // Nguồn mới lưu trước; sửa việc xong thì lưu đoạn trích nháp (chỉ đoạn của nguồn việc gắn)
-        const saved = sourceDraft && (await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(createSourceInputOf(newSource)), createGroup: createGroup.create }));
-        const edited = await editTask.mutateAsync({
-          taskId: task.id,
-          taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null, groupId: saved?.groupId ?? null, file: saved?.file ?? null },
-          upload: saved?.upload ?? null,
-        });
-        const cites = sourceDraft && saved && taskCiteInputsOf(sourceDraft, saved, edited.file?.id ?? null);
-        if (cites) await saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } });
-        return edited;
+    scheduleEdit: (task: TaskSummary, taskInput: EditTaskRequest | null, sourceDraft: TaskSourceDraft | null, personalTags: TagInput[] | null) =>
+      schedule(task, taskInput ? TASK_MESSAGES.saved : TAG_MESSAGES.saved, async () => {
+        if (taskInput) {
+          // Nguồn mới lưu trước; sửa việc xong thì lưu đoạn trích nháp (chỉ đoạn của nguồn việc gắn)
+          const saved = sourceDraft && (await saveTaskSources(sourceDraft, { createSource, createGroup: createGroup.create }));
+          const edited = await editTask.mutateAsync({
+            taskId: task.id,
+            taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null, groupId: saved?.groupId ?? null, file: saved?.file ?? null },
+            upload: saved?.upload ?? null,
+          });
+          const cites = sourceDraft && saved && taskCiteInputsOf(sourceDraft, saved, edited.file?.id ?? null);
+          if (cites) await saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } });
+        }
+        if (personalTags) await setMyTaskTags.mutateAsync({ taskId: task.id, tags: personalTags });
       }),
     /** Đổi người của việc đã giao (hộp Đổi người). */
     scheduleReassign: (task: TaskSummary, people: TaskPeople) => schedule(task, TASK_MESSAGES.reassigned, () => reassignTask.mutateAsync({ taskId: task.id, people })),

@@ -1,5 +1,5 @@
 /* Tag của nguồn, tổ hợp (docs 06, mục Tag nguồn): mỗi nhóm có mục trong Kho nguồn (nhóm sở hữu, nhóm được chia sẻ) gắn tag nguồn của nhóm đó,
-   người có Thêm, sửa nguồn ở nhóm đó gắn được; tag của tôi (nhóm cá nhân) ai xem được mục cũng gắn được. Mục cá nhân: tag của mục là tag của tôi. */
+   người có Thêm, sửa nguồn ở nhóm đó gắn được; tag cá nhân (nhóm cá nhân) ai xem được mục cũng gắn được. Mục cá nhân: tag của mục là tag cá nhân. */
 import { TAG_MESSAGES, canEditSources, canSources, type ItemTeamTags, type Tag } from '@qlcv/shared';
 import { ApiException } from '../common/api-exception';
 import type { Viewer } from '../sources/source-access';
@@ -48,11 +48,11 @@ export function itemTagsOf(links: readonly ItemTagLink[], team: TeamRow, shares:
 
 /**
  * Nhóm giữ danh sách tag mà một lần đặt tag của mục được đổi (PUT tags của nguồn, tổ hợp).
- * @param teamId         nhóm chọn; null: tag của tôi
+ * @param teamId         nhóm chọn; null: tag cá nhân
  * @param ownerTeamId    nhóm sở hữu mục
  * @param sharedTeamIds  các nhóm được chia sẻ
  * @param viewer         người đặt
- * @returns              id nhóm (tag của tôi: nhóm cá nhân)
+ * @returns              id nhóm (tag cá nhân: nhóm cá nhân)
  * @throws               ApiException 422 mục không ở Kho nguồn của nhóm, mình không vào được Kho nguồn đó · 403 không có Thêm, sửa nguồn ở nhóm đó
  */
 export function tagLayerOf(teamId: string | null, ownerTeamId: string, sharedTeamIds: readonly string[], viewer: Viewer): string {

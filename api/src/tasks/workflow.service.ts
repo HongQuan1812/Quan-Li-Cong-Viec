@@ -509,7 +509,7 @@ export class WorkflowService {
     if (firstError) throw new ApiException(422, firstError);
     if (people) await this.assertTaskMembers(taskId, userId, people);
 
-    // Tag của nhóm (tạo mới nếu gõ tên mới): chỉ khi sửa được, để không tạo dư tag; thay các tag của nhóm đang gắn, không đụng tag của tôi của mọi người
+    // Tag của nhóm (tạo mới nếu gõ tên mới): chỉ khi sửa được, để không tạo dư tag; thay các tag của nhóm đang gắn, không đụng tag cá nhân của mọi người
     const { row, access } = await this.tasksService.findVisibleTask(taskId, userId);
     if (!canEditTask(canApproveTask(access), toTaskSummary(row, access, userId), userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
     const tagIds = await resolveTagInputs(this.prisma, row.teamId, 'task', taskInput.tags, canEditTaskTags(access), TAG_MESSAGES.editForbidden.task);

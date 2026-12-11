@@ -1,5 +1,5 @@
 /* Danh sách tag của một nhóm theo loại (docs 04, mục Tag công việc): đọc, tạo, đổi tên, xóa, đổi ô Tag (form, trang mục) thành id tag.
-   Hàm thuần trên Prisma, dùng chung cho TagsService (khung tag (Tag công việc, Tag nguồn), tag của tôi của một mục) và nơi lưu mục (thêm / sửa việc).
+   Hàm thuần trên Prisma, dùng chung cho TagsService (khung tag (Tag công việc, Tag nguồn), tag cá nhân của một mục) và nơi lưu mục (thêm / sửa việc).
    Tên không trùng trong danh sách (khóa teamId + kind + nameKey); hai người tạo cùng tên cùng lúc thì người sau nhận lỗi trùng tên. */
 import { randomUUID } from 'node:crypto';
 import { TAG_MESSAGES, normalizeTagName, tagNameError, tagNameKey, type Tag, type TagInput, type TagKind } from '@qlcv/shared';
@@ -15,7 +15,7 @@ const TAG_COLUMNS = { id: true, name: true } as const;
 /**
  * Mọi tag của một danh sách, theo thứ tự tạo.
  * @param db      kết nối
- * @param teamId  nhóm giữ danh sách (nhóm cá nhân: tag của tôi)
+ * @param teamId  nhóm giữ danh sách (nhóm cá nhân: tag cá nhân)
  * @param kind    loại tag
  * @returns       các tag
  */
@@ -114,11 +114,11 @@ export async function removeTag(db: Db, teamId: string, kind: TagKind, tagId: st
 }
 
 /**
- * Ô Tag (form mục, ô Tag của tôi) → id các tag, theo thứ tự chọn, bỏ trùng: chọn có sẵn thì phải thuộc danh sách;
+ * Ô Tag (form mục, ô Tag cá nhân) → id các tag, theo thứ tự chọn, bỏ trùng: chọn có sẵn thì phải thuộc danh sách;
  * gõ tên mới thì trùng tên tag đã có là gắn tag đó, không thì tạo (cần quyền sửa danh sách).
  * Gọi sau khi đã kiểm xong các ô khác, để form lỗi thì không tạo dư tag.
  * @param db       kết nối
- * @param teamId   nhóm giữ danh sách (nhóm của mục; tag của tôi: nhóm cá nhân)
+ * @param teamId   nhóm giữ danh sách (nhóm của mục; tag cá nhân: nhóm cá nhân)
  * @param kind     loại tag
  * @param inputs   các tag đã chọn (đã kiểm tên, số tag bằng tagInputsError)
  * @param canEdit  người lưu tạo được tag mới

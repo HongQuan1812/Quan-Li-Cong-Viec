@@ -1,5 +1,5 @@
 /* Hộp Tạo / Sửa tag (openWgForm của bản mẫu): một ô Tên tag; trùng tên tag khác trong cùng danh sách thì báo ngay dưới ô (máy chủ kiểm lại).
-   Tên hộp: Sửa tag · Tạo tag của tôi (chỉ mình thấy) · Tạo tag. Bấm Tạo / Lưu thì đóng hộp, nơi mở hộp hẹn gửi sau 10 giây. */
+   Tên hộp: Sửa tag · Tạo tag cá nhân (chỉ mình thấy) · Tạo tag. Bấm Tạo / Lưu thì đóng hộp, nơi mở hộp hẹn gửi sau 10 giây. */
 import { useState, type FormEvent } from 'react';
 import { TAG_NAME_MAX, normalizeTagName, tagNameError, type Tag } from '@qlcv/shared';
 import { Button } from '../../components/Button';
@@ -10,7 +10,7 @@ import { Form } from '../../components/Form';
 
 interface TagDialogProps {
   open: boolean;
-  /** tag của tôi (chữ gợi ý khác) */
+  /** tag cá nhân (chữ gợi ý khác) */
   mine: boolean;
   /** tag đang đổi tên; tạo mới: null */
   tag: Tag | null;
@@ -27,7 +27,7 @@ interface TagDialogProps {
  * @returns      hộp thoại
  */
 export function TagDialog({ open, mine, tag, existing, onClose, onSubmit }: TagDialogProps) {
-  const title = tag ? 'Sửa tag' : mine ? 'Tạo tag của tôi' : 'Tạo tag';
+  const title = tag ? 'Sửa tag' : mine ? 'Tạo tag cá nhân' : 'Tạo tag';
   return (
     <Modal open={open} onClose={onClose} title={title}>
       {open && <TagForm key={tag?.id ?? 'new'} mine={mine} tag={tag} existing={existing} onClose={onClose} onSubmit={onSubmit} />}

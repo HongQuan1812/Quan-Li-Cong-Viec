@@ -43,8 +43,8 @@ Thời gian ghi dạng `YYYY-MM-DDTHH:mm`, giờ Việt Nam. Bản thật nên l
 | `members` | `[{user, role, info}]` | `info`: thông tin đã cung cấp cho nhóm (mục Thông tin thành viên) |
 | `requests` | `[{id, type, user, by, role, info, at}]` | `type`: `invite` (chờ người được mời nhận) · `join` (chờ duyệt vào) · `leave` (chờ duyệt rời) |
 | `infoFields` | `[TeamInfoField]` | Thông tin thành viên phải cung cấp |
-| `taskTags` | `[{id, name}]` | Tag công việc của nhóm ([04](04-cong-viec.md), mục Tag công việc); tên không trùng trong nhóm. Ở nhóm cá nhân: tag của tôi của người đó. Bản thật: bảng `Tag` loại `task` |
-| `sourceTags` | `[{id, name}]` | Tag nguồn của nhóm, dùng chung cho nguồn và tổ hợp ([06](06-nguon.md), mục Tag nguồn). Ở nhóm cá nhân: tag của tôi. Bản thật: bảng `Tag` loại `source` |
+| `taskTags` | `[{id, name}]` | Tag công việc của nhóm ([04](04-cong-viec.md), mục Tag công việc); tên không trùng trong nhóm. Ở nhóm cá nhân: tag cá nhân của người đó. Bản thật: bảng `Tag` loại `task` |
+| `sourceTags` | `[{id, name}]` | Tag nguồn của nhóm, dùng chung cho nguồn và tổ hợp ([06](06-nguon.md), mục Tag nguồn). Ở nhóm cá nhân: tag cá nhân. Bản thật: bảng `Tag` loại `source` |
 
 Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (Mời thành viên, Xem thành viên, Thêm việc); người tạo là Trưởng nhóm.
 
@@ -75,8 +75,8 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `regs` | `[{user, at}]` | Lượt đăng kí |
 | `reads` | `[{user, at}]` | Ai đã bấm Đã đọc |
 | `arranged` | `{người: lí do}` | Lí do được xếp khi Chốt người, vd "2 buổi trong tháng · đăng kí 01/12 08:10" |
-| `tags` | [mã] | Tag của nhóm gắn cho việc (mã trong `taskTags` của nhóm của việc), tối đa 10; `[]` là chưa có. Việc cá nhân: tag của tôi |
-| `myTags` | `{người: [mã]}` | Tag của tôi từng người gắn cho việc của nhóm (mã trong `taskTags` của nhóm cá nhân người đó); chỉ người đó thấy. Bản thật: `tags`, `myTags` cùng ở bảng `TaskTag` (việc, tag) |
+| `tags` | [mã] | Tag của nhóm gắn cho việc (mã trong `taskTags` của nhóm của việc), tối đa 10; `[]` là chưa có. Việc cá nhân: tag cá nhân |
+| `myTags` | `{người: [mã]}` | Tag cá nhân từng người gắn cho việc của nhóm (mã trong `taskTags` của nhóm cá nhân người đó); chỉ người đó thấy. Bản thật: `tags`, `myTags` cùng ở bảng `TaskTag` (việc, tag) |
 | `srcs` | [nguồn] | Nguồn gắn với việc |
 | `grp` | tổ hợp | Việc thuộc tổ hợp (khi đó `srcs` = các nguồn của tổ hợp) |
 | `cites` | `[Cite]` | Đoạn trích |
@@ -107,7 +107,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `transcript` | Transcript người dùng tạo / dán (ghi âm) |
 | `noTranscript` | Đã xóa transcript mẫu |
 | `by`, `createdAt` | |
-| `tags` | `{nhóm: [mã]}` | Tag của từng nhóm có nguồn trong Kho nguồn (mã trong `sourceTags` của nhóm đó; nhóm cá nhân: tag của tôi của người đó), mỗi nhóm tối đa 10. Bản thật: bảng `SourceTag` (nguồn, tag) |
+| `tags` | `{nhóm: [mã]}` | Tag của từng nhóm có nguồn trong Kho nguồn (mã trong `sourceTags` của nhóm đó; nhóm cá nhân: tag cá nhân của người đó), mỗi nhóm tối đa 10. Bản thật: bảng `SourceTag` (nguồn, tag) |
 
 ## Tổ hợp (`db.groups`)
 

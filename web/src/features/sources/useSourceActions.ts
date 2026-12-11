@@ -1,10 +1,14 @@
-/* Thêm, sửa, chia sẻ nguồn chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ở trang (không ở form) vì form đóng ngay khi bấm Lưu nguồn. */
+/* Thêm, sửa, chia sẻ nguồn chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ở trang (không ở form) vì form đóng ngay khi bấm Lưu nguồn.
+   Các ô tag khác ô của nhóm sở hữu lưu sau nguồn (docs 06, mục Tag nguồn). */
 import { useNavigate } from 'react-router';
-import { SOURCE_MESSAGES, type CreateSourceRequest, type EditSourceRequest } from '@qlcv/shared';
-import { useCreateSource, useShareSource, useUpdateSource } from '../../api/sources';
+import { SOURCE_MESSAGES, TAG_MESSAGES, type EditSourceRequest, type SetItemTagsRequest, type SourceSummary } from '@qlcv/shared';
+import { useShareSource, useUpdateSource } from '../../api/sources';
+import { useSaveItemTagChanges } from '../../api/tags';
 import { sourcePagePath } from '../../app/paths';
 import { useToast } from '../../components/Toast';
 import { useUndoable } from '../undo/UndoProvider';
+import type { NewSourceDraft } from './SourceFormDialog';
+import { useCreateSourceFromForm } from './useCreateSourceFromForm';
 
 /**
  * Các thao tác ghi nguồn.
@@ -14,9 +18,10 @@ export function useSourceActions() {
   const navigate = useNavigate();
   const toast = useToast();
   const undoable = useUndoable();
-  const createSource = useCreateSource();
+  const createSource = useCreateSourceFromForm().create;
   const updateSource = useUpdateSource();
   const shareSource = useShareSource();
+  const saveTagChanges = useSaveItemTagChanges('source');
 
   /**
    * Gửi, báo kết quả.
@@ -37,32 +42,44 @@ export function useSourceActions() {
 
   /**
    * Thêm nguồn; thêm xong thì mở trang nguồn (như tạo nhóm).
-   * @param sourceInput  các ô, nhóm ở Thuộc nhóm
-   * @param file         tệp gốc tải lên; tệp từ Drive (sourceInput.drive): null
+   * @param draft  các ô, nhóm ở Thuộc nhóm, tệp gốc, các ô tag lưu sau
    */
-  const scheduleCreate = (sourceInput: CreateSourceRequest, file: File | null) =>
+  const scheduleCreate = (draft: NewSourceDraft) =>
     undoable.run({
       key: `them-nguon:${Date.now()}`,
-      message: `Thêm nguồn ${sourceInput.title.trim()}`,
+      message: `Thêm nguồn ${draft.sourceInput.title.trim()}`,
       perform: async () => {
-        const created = await send(() => createSource.mutateAsync({ sourceInput, file }), SOURCE_MESSAGES.created);
+        const created = await send(() => createSource(draft), SOURCE_MESSAGES.created);
         if (created) navigate(sourcePagePath(created.id));
       },
     });
 
   /**
-   * Sửa nguồn; đổi ô Chia sẻ cho thì lưu xong bản sửa mới lưu chia sẻ.
-   * @param sourceId      id nguồn
+   * Sửa nguồn: lưu bản sửa rồi các ô tag có đổi (không có Thêm, sửa nguồn: chỉ các ô tag), rồi chia sẻ (đổi ô Chia sẻ cho).
+   * @param source        nguồn đang sửa
    * @param sourceInput   các ô
    * @param file          tệp gốc mới; giữ tệp cũ: null
    * @param shareTeamIds  các nhóm được chia sẻ mới; không đổi: null
+   * @param tagChanges    các ô tag có đổi (trừ ô gửi cùng bản sửa)
    */
-  const scheduleSave = (sourceId: string, sourceInput: EditSourceRequest, file: File | null, shareTeamIds: string[] | null) =>
+  const scheduleSave = (
+    source: Pick<SourceSummary, 'id' | 'title' | 'canEdit'>,
+    sourceInput: EditSourceRequest,
+    file: File | null,
+    shareTeamIds: string[] | null,
+    tagChanges: readonly SetItemTagsRequest[],
+  ) =>
     undoable.run({
-      key: `sua-nguon:${sourceId}`,
-      message: `Lưu nguồn ${sourceInput.title.trim()}`,
+      key: `sua-nguon:${source.id}`,
+      message: `Lưu nguồn ${source.title}`,
       perform: async () => {
-        const saved = await send(() => updateSource.mutateAsync({ sourceId, sourceInput, file }), SOURCE_MESSAGES.saved);
+        const sourceId = source.id;
+        const saveTags = () => saveTagChanges(sourceId, tagChanges).then(() => true);
+        const saved = source.canEdit
+          ? await send(async () => (await updateSource.mutateAsync({ sourceId, sourceInput, file })) && saveTags(), SOURCE_MESSAGES.saved)
+          : tagChanges.length
+            ? await send(saveTags, TAG_MESSAGES.saved)
+            : true;
         if (saved && shareTeamIds) await send(() => shareSource.mutateAsync({ sourceId, teamIds: shareTeamIds }), SOURCE_MESSAGES.sharesSaved);
       },
     });

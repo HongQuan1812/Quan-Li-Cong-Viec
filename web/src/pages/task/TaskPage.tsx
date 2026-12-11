@@ -1,7 +1,7 @@
 /* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Đã đọc, Đăng kí / Hủy đăng kí, Tiếp nhận) ·
    thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Nguồn · Đăng kí (việc cho tự đăng kí) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
    khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) ·
-   khung Thông tin công việc (Thông tin chung có Tag, ô Tag của tôi; Người liên quan có nút Đổi người; Lịch sử). */
+   khung Thông tin công việc (Thông tin chung có Tag nhóm, Tag cá nhân: chỉ xem, đổi ở hộp Sửa; Người liên quan có nút Đổi người; Lịch sử). */
 import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
@@ -11,7 +11,6 @@ import {
   canAcceptTask,
   canCompleteTask,
   canDeleteTask,
-  canEditTask,
   canFinishTask,
   canReassignTask,
   canReportTask,
@@ -49,12 +48,12 @@ import { taskHistoryEvents } from '../../features/tasks/taskHistory';
 import { taskKey } from '../../features/tasks/taskKey';
 import { useTaskActions, useTaskDeleting } from '../../features/tasks/useTaskActions';
 import { TeamLink } from '../../features/teams/TeamLink';
-import { TagChips } from '../../components/TagChips';
 import { flash } from '../../lib/flash';
 import { formatDateTime, formatDuration } from '../../lib/format';
 import pageStyles from '../../styles/page.module.css';
 import { TaskPlanSection } from './TaskPlanSection';
-import { MyTaskTagsField } from './MyTaskTagsField';
+import { tagLayerRows } from '../../features/tags/tagLayerRows';
+import { taskTagLayers } from '../../features/tags/tagLayers';
 import { TaskReportsSection } from './TaskReportsSection';
 import { TaskSignupButtons, TaskSignupSection } from './TaskSignupSection';
 import { TaskSourcesSection } from './TaskSourcesSection';
@@ -196,20 +195,12 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   // Mục Người liên quan: việc đã giao, kể cả việc đang chờ giao lại
   const showsPeople = assigned || task.regive !== null;
 
-  // Thông tin chung: nhóm, tag (của nhóm; việc cá nhân không có), tag của tôi, trạng thái, hạn đăng kí / số người cần (đang mở đăng kí),
+  // Thông tin chung: nhóm, Tag nhóm (việc cá nhân không có), Tag cá nhân, trạng thái, hạn đăng kí / số người cần (đang mở đăng kí),
   // khung thời gian hoặc hạn chót, còn lại / quá hạn (việc đã giao, chưa xong)
   const lateClass = late ? styles.lateText : undefined;
   const generalRows: [string, ReactNode][] = [
     ['Nhóm', <TeamLink key="team" team={task.team} />],
-    ...(task.tags.length && !task.team.personal
-      ? ([
-          [
-            'Tag',
-            <TagChips key="tags" tags={task.tags} />,
-          ],
-        ] as [string, ReactNode][])
-      : []),
-    ['Tag của tôi', <MyTaskTagsField key="myTags" task={task} />],
+    ...tagLayerRows(taskTagLayers(task, false)),
     ['Trạng thái', <StatusPill key="status" status={status} />],
     ...(task.status === 'signup' && task.closeAt ? ([['Hạn đăng kí', formatDateTime(task.closeAt)], ['Số người cần', String(task.need ?? 1)]] as [string, ReactNode][]) : []),
     task.start && task.end
@@ -221,18 +212,16 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
     generalRows.push(left < 0 ? ['Quá hạn', <span key="late" className={styles.lateText}>{formatDuration(-left)}</span>] : ['Còn lại', formatDuration(left)]);
   }
 
-  // Nút ở đầu trang: mở khung Thông tin công việc · Sửa (việc chưa xong; người duyệt, theo dõi, thêm việc) · Xóa (người duyệt, người thêm việc; đang chờ xóa thì ghi "Đang chờ xóa") ·
+  // Nút ở đầu trang: mở khung Thông tin công việc · Sửa (ai xem được việc cũng có; không sửa được việc thì chỉ đổi được Tag cá nhân) · Xóa (người duyệt, người thêm việc; đang chờ xóa thì ghi "Đang chờ xóa") ·
   // Đã đọc, Đăng kí / Hủy đăng kí (việc còn nhận đăng kí) · Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
   const pending = isPending(task.id);
   const headActions = (
     <>
       <InfoPanelToggle panel={sidePanel} label={SIDE_PANEL_TITLE} />
-      {canEditTask(task.canApprove, task, user.id) && (
-        <Button disabled={pending} onClick={() => setDialog({ kind: 'edit', title: 'Sửa công việc' })}>
-          <EditIcon size={16} />
-          Sửa
-        </Button>
-      )}
+      <Button disabled={pending} onClick={() => setDialog({ kind: 'edit', title: 'Sửa công việc' })}>
+        <EditIcon size={16} />
+        Sửa
+      </Button>
       {(deleting || canDeleteTask(task.canApprove, task, user.id)) && (
         <DeleteButton what="công việc" name={task.title} pending={deleting} disabled={pending} onDelete={() => scheduleDelete(task, backPath)} />
       )}

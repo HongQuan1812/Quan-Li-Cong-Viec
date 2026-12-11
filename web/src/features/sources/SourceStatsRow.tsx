@@ -1,5 +1,5 @@
 /* Hàng thống kê đầu thẻ Nguồn / Tổ hợp nguồn của Kho nguồn, Nguồn của tôi (docs 06): thẻ Dung lượng nguồn, khung Tag nguồn
-   (Kho nguồn: tag của nhóm; Nguồn của tôi: tag của tôi; thẻ Nguồn đếm nguồn, thẻ Tổ hợp nguồn đếm tổ hợp). Bấm một dòng tag thì lọc bảng của thẻ đang mở. */
+   (Kho nguồn: tag của nhóm; Nguồn của tôi: tag cá nhân; thẻ Nguồn đếm nguồn, thẻ Tổ hợp nguồn đếm tổ hợp). Bấm một dòng tag thì lọc bảng của thẻ đang mở. */
 import { quickFilterValue, toggleQuickFilter, type FilterGroup } from '../../components/table/tableTools';
 import { TagCard } from '../tags/TagCard';
 import type { SourceLibrary } from './SourceLibraryTabs';

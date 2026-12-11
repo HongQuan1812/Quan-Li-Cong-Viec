@@ -1,6 +1,6 @@
 /* Tệp mới chọn ở form nguồn (tệp gốc) và form tổ hợp (tệp riêng): tải lên từ máy (gửi kèm multipart) hoặc chọn trên Google Drive
    (gửi lựa chọn trong source.drive / group.driveFiles, máy chủ đọc từ Drive). Dùng ở form và nơi giữ nguồn, tổ hợp mới chưa lưu (form việc, form tổ hợp). */
-import { SOURCE_TYPE_LABEL, driveFilePath, formatDateTime, sourceTypeOf, type CreateSourceRequest, type DriveFileChoice } from '@qlcv/shared';
+import { SOURCE_TYPE_LABEL, driveFilePath, formatDateTime, sourceTypeOf, type CreateSourceRequest, type DriveFileChoice, type SetItemTagsRequest } from '@qlcv/shared';
 import type { DriveFilePick } from '../drive/DriveFilePane';
 import { localFilePreview, type PreviewFile } from '../file-preview/FilePreview';
 
@@ -51,10 +51,11 @@ export function newFilePreview(file: NewSourceFile): PreviewFile {
   };
 }
 
-/** Nguồn mới chưa lưu (form việc, form tổ hợp): các ô, tệp gốc. */
+/** Nguồn mới chưa lưu (form việc, form tổ hợp): các ô, tệp gốc, các ô tag lưu sau khi thêm (Tag cá nhân). */
 interface NewSourceLike {
   sourceInput: CreateSourceRequest;
   file: NewSourceFile;
+  tagChanges: readonly SetItemTagsRequest[];
 }
 
 /**

@@ -1,6 +1,6 @@
 /* Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): khung Tag công việc, Tag nguồn (danh sách kèm số mục mình thấy được có từng tag), tạo, đổi tên, xóa;
-   đặt tag của tôi cho một việc ở trang việc. Tag của tôi là tag của nhóm cá nhân; mục cá nhân dùng tag của tôi làm tag của mục.
-   Quyền sửa tag của nhóm theo loại (việc: Thêm việc; nguồn: Thêm, sửa nguồn); tag của tôi luôn sửa được. Tag nguồn của nhóm chỉ đọc được khi vào được Kho nguồn. */
+   đặt tag cá nhân cho một việc ở trang việc. Tag cá nhân là tag của nhóm cá nhân; mục cá nhân dùng tag cá nhân làm tag của mục.
+   Quyền sửa tag của nhóm theo loại (việc: Thêm việc; nguồn: Thêm, sửa nguồn); tag cá nhân luôn sửa được. Tag nguồn của nhóm chỉ đọc được khi vào được Kho nguồn. */
 import { Injectable } from '@nestjs/common';
 import {
   TAG_MESSAGES,
@@ -72,7 +72,7 @@ export class TagsService {
   }
 
   /**
-   * Tag của tôi kèm số mục ở trang "của tôi" có từng tag (khung Tag công việc ở Việc của tôi, Tag nguồn ở Nguồn của tôi).
+   * Tag cá nhân kèm số mục ở trang "của tôi" có từng tag (khung Tag công việc ở Việc của tôi, Tag nguồn ở Nguồn của tôi).
    * @param kind    loại tag
    * @param userId  id người đang xem
    * @param items   loại source: đếm nguồn hay tổ hợp
@@ -119,7 +119,7 @@ export class TagsService {
   }
 
   /**
-   * Xóa tag: mục chỉ bỏ tag đó; tag của tôi thì bỏ luôn ở các mục của nhóm khác mình đã gắn.
+   * Xóa tag: mục chỉ bỏ tag đó; tag cá nhân thì bỏ luôn ở các mục của nhóm khác mình đã gắn.
    * @param teamId  nhóm giữ danh sách
    * @param kind    loại tag
    * @param access  quyền ở nhóm
@@ -132,11 +132,11 @@ export class TagsService {
   }
 
   /**
-   * Đặt tag của tôi cho một việc mình xem được (ô Tag của tôi ở trang việc; đã chờ 10 giây ở giao diện); tên mới thì tạo tag của tôi.
-   * Chỉ đổi tag của nhóm cá nhân mình, không đụng tag của nhóm và tag của tôi của người khác (việc cá nhân: tag của việc là tag của tôi).
+   * Đặt tag cá nhân cho một việc mình xem được (ô Tag cá nhân ở trang việc; đã chờ 10 giây ở giao diện); tên mới thì tạo tag cá nhân.
+   * Chỉ đổi tag của nhóm cá nhân mình, không đụng tag của nhóm và tag cá nhân của người khác (việc cá nhân: tag của việc là tag cá nhân).
    * @param taskId  id việc
    * @param userId  người đang xem
-   * @param inputs  các tag của tôi mới
+   * @param inputs  các tag cá nhân mới
    * @returns       việc sau khi đổi
    * @throws        ApiException 404 không thấy việc · 422 tag không phải của mình, tên sai, quá nhiều tag
    */
@@ -145,7 +145,7 @@ export class TagsService {
     const myTeamId = personalTeamId(userId);
     const tagIds = await resolveTagInputs(this.prisma, myTeamId, 'task', inputs, true, TAG_MESSAGES.editForbidden.task);
 
-    // Thay các tag của tôi đang gắn bằng các tag mới
+    // Thay các tag cá nhân đang gắn bằng các tag mới
     const mineNow = row.tags.filter((link) => link.tag.teamId === myTeamId).map((link) => link.tag.id);
     await this.prisma.$transaction([
       this.prisma.taskTag.deleteMany({ where: { taskId, tagId: { in: mineNow.filter((tagId) => !tagIds.includes(tagId)) } } }),

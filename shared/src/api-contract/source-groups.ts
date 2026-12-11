@@ -107,7 +107,7 @@ export const SourceGroupSummarySchema = z.object({
   extract: z.enum(SOURCE_EXTRACT_STATUSES),
   /** tag của từng nhóm mình vào được Kho nguồn có tổ hợp này (nhóm sở hữu trước, rồi theo tên); không có nhóm cá nhân */
   teamTags: z.array(ItemTeamTagsSchema),
-  /** tag của tôi (tổ hợp cá nhân của mình: tag của tổ hợp) */
+  /** tag cá nhân (tổ hợp cá nhân của mình: tag của tổ hợp) */
   myTags: z.array(TagSchema),
 });
 export type SourceGroupSummary = z.infer<typeof SourceGroupSummarySchema>;
@@ -162,7 +162,7 @@ const groupFields = {
   sourceIds: z.array(z.string()).max(SOURCE_GROUP_SOURCES_MAX).default([]),
   /** tệp riêng mới chọn trên Google Drive, thêm vào sau tệp tải lên */
   driveFiles: z.array(DriveFileChoiceSchema).max(SOURCE_GROUP_FILES_MAX).default([]),
-  /** ô Tag: tag của nhóm sở hữu (tổ hợp cá nhân: tag của tôi); tên mới thì tạo. Sửa: thay các tag của nhóm sở hữu */
+  /** ô Tag: tag của nhóm sở hữu (tổ hợp cá nhân: tag cá nhân); tên mới thì tạo. Sửa: thay các tag của nhóm sở hữu */
   tags: TagInputsSchema.default([]),
 };
 

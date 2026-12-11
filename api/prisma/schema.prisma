@@ -205,7 +205,7 @@ model Team {
   infoFields         TeamInfoField[]
   memberInfos        MemberInfo[]
   tasks              Task[]
-  // Tag của nhóm theo loại (nhóm cá nhân: tag của tôi)
+  // Tag của nhóm theo loại (nhóm cá nhân: tag cá nhân)
   tags               Tag[]
   // Nguồn nhóm sở hữu (Thuộc nhóm)
   sources            Source[]
@@ -563,7 +563,7 @@ enum TagKind {
   source
 }
 
-// Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): gắn cho mục để lọc. Danh sách của từng nhóm theo loại; của nhóm cá nhân là tag của tôi
+// Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): gắn cho mục để lọc. Danh sách của từng nhóm theo loại; của nhóm cá nhân là tag cá nhân
 model Tag {
   id        String   @id
   teamId    String
@@ -582,7 +582,7 @@ model Tag {
   @@unique([teamId, kind, nameKey])
 }
 
-// Tag gắn cho nguồn: tag nguồn của các nhóm có nguồn trong Kho nguồn (nhóm sở hữu, nhóm được chia sẻ) và tag của tôi của từng người (nhóm cá nhân)
+// Tag gắn cho nguồn: tag nguồn của các nhóm có nguồn trong Kho nguồn (nhóm sở hữu, nhóm được chia sẻ) và tag cá nhân của từng người (nhóm cá nhân)
 model SourceTag {
   sourceId String
   source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
@@ -604,7 +604,7 @@ model SourceGroupTag {
   @@index([tagId])
 }
 
-// Tag gắn cho việc: tag của nhóm của việc (mọi người thấy việc thấy) và tag của tôi của từng người (tag của nhóm cá nhân người đó, chỉ người đó thấy)
+// Tag gắn cho việc: tag của nhóm của việc (mọi người thấy việc thấy) và tag cá nhân của từng người (tag của nhóm cá nhân người đó, chỉ người đó thấy)
 model TaskTag {
   taskId Int
   task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)

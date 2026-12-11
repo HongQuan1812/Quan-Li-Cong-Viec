@@ -1,4 +1,4 @@
-/* Module tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): khung Tag công việc, Tag nguồn, tạo / đổi tên / xóa tag, tag của tôi của một việc.
+/* Module tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): khung Tag công việc, Tag nguồn, tạo / đổi tên / xóa tag, tag cá nhân của một việc.
    Đếm việc, nguồn, tổ hợp bằng TasksService, SourcesService, SourceGroupsService. Kiểm quyền theo nhóm bằng TeamAccessGuard của TeamsModule.
    Lưu tag ở form việc, form nguồn, tổ hợp, mục Tag của trang nguồn, tổ hợp dùng hàm của tag-lists, item-tags ngay trong service của mục. */
 import { Module } from '@nestjs/common';
