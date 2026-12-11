@@ -108,7 +108,7 @@ describe('source-groups', () => {
     expect((await groupsPage(await loginAs(app, 'u2'), teamSourceGroupsPath('t1'), { filters: equals('extract', 'done') })).groups.map((group) => group.id)).toEqual(['g4', 'g1']);
 
     const storage = SourceStorageResponseSchema.parse((await call(viewer, 'get', teamSourcesStoragePath('t1')).expect(200)).body);
-    expect(storage).toMatchObject({ groupCount: 4, groupFiles: { files: 1, size: 0 } });
+    expect(storage).toMatchObject({ groupCount: 4, privateFiles: { files: 1, size: 0 } });
 
     // Không có quyền nguồn ở t2: 403; không ở nhóm: 404
     await call(await loginAs(app, 'u7'), 'get', teamSourceGroupsPath('t2')).expect(403);

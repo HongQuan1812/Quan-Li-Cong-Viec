@@ -4,13 +4,15 @@
    (khi sửa được đoạn trích của việc). Việc thuộc tổ hợp: dòng tổ hợp đứng đầu (biểu tượng thư mục, tên sang trang tổ hợp, "Tổ hợp · N nguồn · K tệp riêng"),
    rồi các nguồn của tổ hợp, rồi các tệp riêng (bấm tên mở Trình Preview của tổ hợp, không có quyền xem nguồn thì chỉ là chữ; đoạn trích, + Thêm đoạn trích như nguồn).
    Việc thuộc tổ hợp xem được: đoạn trích, + Thêm đoạn trích của nguồn cũng mở Trình Preview của tổ hợp (dải tab tệp gốc của mọi nguồn rồi tệp riêng).
-   Việc không gắn nguồn thì không có mục. */
+   Việc có tệp riêng: một dòng tệp (ai xem được việc cũng mở được, bấm tên mở Trình Preview), "<loại> · Tệp riêng của việc", đoạn trích, + Thêm đoạn trích như nguồn.
+   Việc không gắn nguồn, tổ hợp, tệp riêng thì không có mục. */
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { SOURCE_TYPE_LABEL, formatDateTime, sourceTypeOf, type TaskDetail, type TaskSource } from '@qlcv/shared';
 import { useTaskCites } from '../../api/cites';
 import { sourceGroupPagePath, sourcePagePath, taskPagePath } from '../../app/paths';
 import { useCiteRemover } from '../../features/file-preview/useCiteRemover';
+import { FilePreview } from '../../features/file-preview/FilePreview';
 import type { CitePreviewOptions } from '../../features/file-preview/useCitePreview';
 import { FileStateBadge } from '../../features/files/FileRow';
 import { FolderIcon } from '../../features/source-groups/FolderIcon';
@@ -26,12 +28,13 @@ import styles from './TaskPage.module.css';
  * @returns     <section>, hoặc null khi việc không gắn nguồn
  */
 export function TaskSourcesSection({ task }: { task: TaskDetail }) {
-  const citesQuery = useTaskCites(task.id, task.sources.length > 0 || !!task.group);
+  const citesQuery = useTaskCites(task.id, task.sources.length > 0 || !!task.group || !!task.file);
   const remover = useCiteRemover();
   const [preview, setPreview] = useState<SourcePreviewTarget | null>(null);
   const [groupPreview, setGroupPreview] = useState<GroupPreviewTarget | null>(null);
-  const group = task.group;
-  if (!task.sources.length && !group) return null;
+  const [filePreview, setFilePreview] = useState<CitePreviewOptions | null>(null);
+  const { group, file: taskFile } = task;
+  if (!task.sources.length && !group && !taskFile) return null;
 
   // Đoạn đang chờ xóa (thanh Hoàn tác) thì ẩn
   const cites = (citesQuery.data?.cites ?? []).filter((cite) => !remover.isRemoving(cite.id));
@@ -129,8 +132,30 @@ export function TaskSourcesSection({ task }: { task: TaskDetail }) {
             </li>
           );
         })}
+        {taskFile && (
+          <li className={styles.sourceItem}>
+            <span className={styles.sourceIcon}>
+              <SourceTypeIcon type={sourceTypeOf(taskFile.name) ?? 'text'} size={18} />
+            </span>
+            <button type="button" className={`${styles.sourceName} ${styles.fileLink}`} onClick={() => setFilePreview({})}>
+              {taskFile.name}
+            </button>
+            <small>
+              {SOURCE_TYPE_LABEL[sourceTypeOf(taskFile.name) ?? 'text']} · Tệp riêng của việc <FileStateBadge file={taskFile} />
+            </small>
+            <div className={styles.sourceCites}>
+              <SourceCiteList
+                cites={cites.filter((cite) => cite.fileId === taskFile.id)}
+                onOpen={(cite) => setFilePreview({ selectedCiteId: cite.id })}
+                onRemove={canEditCites ? remover.remove : undefined}
+              />
+            </div>
+            {canEditCites && <AddCiteButton className={styles.sourceAddCite} missing={taskFile.missing} onClick={() => setFilePreview({ startAdding: true })} />}
+          </li>
+        )}
       </ul>
       <SourceFilePreview target={preview} onClose={() => setPreview(null)} />
+      <FilePreview file={filePreview && taskFile} cites={filePreview ? { taskId: task.id, ...filePreview } : undefined} onClose={() => setFilePreview(null)} />
       <GroupFilePreview target={groupPreview} onClose={() => setGroupPreview(null)} />
     </section>
   );

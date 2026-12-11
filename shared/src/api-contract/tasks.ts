@@ -1,7 +1,8 @@
 /* HỢP ĐỒNG nhóm API Công việc (docs 04): danh sách việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc,
    phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận, báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc,
    đăng kí / hủy đăng kí / Đã đọc việc đang mở đăng kí, Chốt người (docs 05), Công việc gắn nguồn này ở trang nguồn (docs 06).
-   Nguồn của việc: chọn ở form việc (sourceIds, hoặc groupId: việc thuộc tổ hợp), dòng nguồn ở dòng việc (origin), mục Nguồn ở trang việc (sources, group).
+   Nguồn của việc: chọn ở form việc, một trong ba (sourceIds: một nguồn riêng lẻ · groupId: việc thuộc tổ hợp · file: tệp riêng của việc), dòng nguồn ở dòng việc (origin),
+   mục Nguồn ở trang việc (sources, group, file). Thêm / sửa việc có tệp riêng tải lên gửi multipart (TASK_FORM_PARTS), không có thì gửi JSON như cũ.
    Công việc của tổ hợp ở trang tổ hợp như Công việc gắn nguồn này (linkedTasksPaths).
    Danh sách phân trang ở máy chủ như mọi danh sách (docs 09): tìm, Sắp xếp, Lọc theo các cột TASK_LIST_QUERY_FIELDS; mỗi nhóm của danh sách (Cần thực hiện, Quá hạn…)
    hỏi bằng tham số group (ngoài bộ lọc của người dùng), tải từng trang khi cuộn; số việc của từng nhóm hỏi riêng (counts). Khung thống kê (Theo trạng thái, Theo nhóm) hỏi stats.
@@ -18,6 +19,7 @@ import type { TableField } from '../business-rules/lists--query';
 import { vietnamNow } from '../business-rules/vietnam-time';
 import type { FieldOption, FieldType } from '../aux-schema/lists';
 import { ListPageMetaSchema, PersonSchema } from './common';
+import { DriveFileChoiceSchema } from './drive';
 import { SourceFileSchema } from './files';
 import { WORK_GROUP_NAME_MAX, WORK_GROUP_MESSAGES, WorkGroupSchema, normalizeWorkGroupName } from './work-groups';
 
@@ -26,7 +28,7 @@ import { WORK_GROUP_NAME_MAX, WORK_GROUP_MESSAGES, WorkGroupSchema, normalizeWor
 export const TASK_ENDPOINTS = {
   /** GET ?<một trang> (listQueryParams ở common.ts, cột TASK_LIST_QUERY_FIELDS)&group=<nhóm của danh sách, bỏ trống được> → TaskPageResponse:
    *  một trang việc của nhóm mình thấy được (thẻ Phân công), chưa sắp xếp thì mới tạo lên trên ·
-   *  POST CreateTaskRequest → CreateTaskResponse (201): thêm việc (quyền Thêm việc) */
+   *  POST CreateTaskRequest (JSON, hoặc multipart TASK_FORM_PARTS khi có tệp riêng tải lên) → CreateTaskResponse (201): thêm việc (quyền Thêm việc) */
   teamTasks: '/teams/:teamId/tasks',
   /** GET ?search=…&filters=… (như teamTasks, không cần trang) → TaskGroupCountsResponse: số việc mình thấy được, khớp tìm, lọc, ở từng nhóm của danh sách (thẻ Phân công) */
   teamTaskCounts: '/teams/:teamId/tasks/counts',
@@ -67,7 +69,7 @@ export const TASK_ENDPOINTS = {
   groupTaskStats: '/source-groups/:groupId/tasks/stats',
   /** GET ?from&to&search&filters → TaskCalendarResponse: cách xem Lịch của Công việc của tổ hợp */
   groupTaskCalendar: '/source-groups/:groupId/tasks/calendar',
-  /** GET → TaskDetail: trang việc; không thấy được thì 404 · PUT EditTaskRequest → TaskDetail: sửa việc (canEditTask; kèm đổi người: canReassignTask) ·
+  /** GET → TaskDetail: trang việc; không thấy được thì 404 · PUT EditTaskRequest (JSON hoặc multipart như thêm việc) → TaskDetail: sửa việc (canEditTask; kèm đổi người: canReassignTask) ·
    *  DELETE → 204: xóa việc (canDeleteTask) */
   task: '/tasks/:taskId',
   /** PUT TaskPeople → TaskDetail: đổi người theo dõi, người thực hiện của việc đã giao chưa xong (quyền Duyệt và giao việc) */
@@ -339,16 +341,38 @@ export type TaskGone = z.infer<typeof TaskGoneSchema>;
 export const TaskRegiveSchema = z.object({ at: z.string(), gone: z.array(TaskGoneSchema) });
 export type TaskRegive = z.infer<typeof TaskRegiveSchema>;
 
-/** Nguồn của việc ở dòng việc (taskOrigin của bản mẫu): việc thuộc tổ hợp: tên tổ hợp; còn lại: nguồn gắn đầu tiên, tên và loại. */
+/** Nguồn của việc ở dòng việc (taskOrigin của bản mẫu): việc thuộc tổ hợp: tên tổ hợp · tệp riêng: tên tệp, loại theo đuôi tệp · còn lại: nguồn gắn, tên và loại. */
 export const TaskOriginSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('source'), title: z.string(), type: z.enum(SOURCE_TYPES) }),
   z.object({ kind: z.literal('group'), title: z.string() }),
+  z.object({ kind: z.literal('file'), title: z.string(), type: z.enum(SOURCE_TYPES) }),
 ]);
 export type TaskOrigin = z.infer<typeof TaskOriginSchema>;
 
 /** Giá trị Tổ hợp ở cột Loại nguồn của danh sách việc (việc thuộc tổ hợp). */
 export const TASK_ORIGIN_GROUP = 'group';
 export const TASK_ORIGIN_GROUP_LABEL = 'Tổ hợp';
+/** Giá trị Tệp riêng ở cột Loại nguồn của danh sách việc (việc có tệp riêng). */
+export const TASK_ORIGIN_FILE = 'file';
+export const TASK_ORIGIN_FILE_LABEL = 'Tệp riêng';
+
+/** Lựa chọn của cột Loại nguồn, theo thứ tự: các loại nguồn, Tổ hợp, Tệp riêng. */
+export const ORIGIN_TYPE_OPTIONS: FieldOption[] = [
+  ...SOURCE_TYPES.map((type) => ({ value: type, label: SOURCE_TYPE_LABEL[type] })),
+  { value: TASK_ORIGIN_GROUP, label: TASK_ORIGIN_GROUP_LABEL },
+  { value: TASK_ORIGIN_FILE, label: TASK_ORIGIN_FILE_LABEL },
+];
+
+/**
+ * Lựa chọn của cột Loại nguồn cho nguồn của một việc.
+ * @param origin  nguồn của việc ở dòng việc; không có: null
+ * @returns       lựa chọn (giá trị, tên); không có nguồn: null
+ */
+export function originTypeOf(origin: TaskOrigin | null): FieldOption | null {
+  if (!origin) return null;
+  const value = origin.kind === 'group' ? TASK_ORIGIN_GROUP : origin.kind === 'file' ? TASK_ORIGIN_FILE : origin.type;
+  return ORIGIN_TYPE_OPTIONS.find((option) => option.value === value)!;
+}
 
 /** Tổ hợp của việc ở mục Nguồn của trang việc: tên, số nguồn, tệp riêng; mở được trang tổ hợp không (có quyền xem nguồn ở nhóm của việc). */
 export const TaskGroupSchema = z.object({
@@ -488,6 +512,8 @@ export const TaskDetailSchema = TaskSummarySchema.extend({
   sources: z.array(TaskSourceSchema),
   /** mục Nguồn: tổ hợp của việc; không thuộc tổ hợp: null */
   group: TaskGroupSchema.nullable(),
+  /** mục Nguồn: tệp riêng của việc (ai xem được việc cũng mở được); không có: null */
+  file: SourceFileSchema.nullable(),
 });
 export type TaskDetail = z.infer<typeof TaskDetailSchema>;
 
@@ -583,10 +609,10 @@ export function taskListFields({ mine, showsProposed, workGroups }: { mine: bool
       key: 'originType',
       label: 'Loại nguồn',
       type: 'select',
-      getValue: (task) => (task.origin ? (task.origin.kind === 'group' ? TASK_ORIGIN_GROUP : task.origin.type) : null),
-      getLabel: (task) => (task.origin ? (task.origin.kind === 'group' ? TASK_ORIGIN_GROUP_LABEL : SOURCE_TYPE_LABEL[task.origin.type]) : ''),
-      options: [...SOURCE_TYPES.map((type) => ({ value: type, label: SOURCE_TYPE_LABEL[type] })), { value: TASK_ORIGIN_GROUP, label: TASK_ORIGIN_GROUP_LABEL }],
-      getOrder: (task) => (task.origin ? (task.origin.kind === 'group' ? SOURCE_TYPES.length : SOURCE_TYPES.indexOf(task.origin.type)) : SOURCE_TYPES.length + 1),
+      getValue: (task) => originTypeOf(task.origin)?.value ?? null,
+      getLabel: (task) => originTypeOf(task.origin)?.label ?? '',
+      options: ORIGIN_TYPE_OPTIONS,
+      getOrder: (task) => (task.origin ? ORIGIN_TYPE_OPTIONS.findIndex((option) => option.value === originTypeOf(task.origin)!.value) : ORIGIN_TYPE_OPTIONS.length),
     },
     {
       key: 'createdBy',
@@ -711,8 +737,22 @@ export type TaskPlan = z.infer<typeof TaskPlanSchema>;
 export const TaskWorkGroupInputSchema = z.union([z.object({ id: z.string() }), z.object({ name: z.string() })]).nullable();
 export type TaskWorkGroupInput = z.infer<typeof TaskWorkGroupInputSchema>;
 
-/** Các nguồn gắn với việc (ô Nguồn): nguồn của nhóm của việc hoặc nhóm khác chia sẻ cho; việc cá nhân: nguồn ở Nguồn của tôi. */
-export const TaskSourceIdsSchema = z.array(z.string()).max(50);
+/** Nguồn riêng lẻ của việc (ô Nguồn): tối đa một nguồn, của nhóm của việc hoặc nhóm khác chia sẻ cho; việc cá nhân: nguồn ở Nguồn của tôi. */
+export const TaskSourceIdsSchema = z.array(z.string()).max(1, 'Mỗi việc chỉ gắn một nguồn riêng lẻ. Muốn nhiều nguồn thì dùng tổ hợp.');
+
+/** Tên trường multipart của thêm / sửa việc có tệp riêng tải lên: 'task' là JSON (CreateTaskRequest / EditTaskRequest), 'file' là tệp. */
+export const TASK_FORM_PARTS = { task: 'task', file: 'file' } as const;
+
+/**
+ * Thẻ Tệp riêng của ô Nguồn: giữ tệp đang có (sửa việc) · tệp tải lên (gửi ở trường 'file' của multipart) · tệp chọn trên Google Drive (tài khoản Drive của mình, id tệp).
+ * Có tệp riêng thì không có nguồn riêng lẻ, tổ hợp (sourceIds rỗng, groupId null).
+ */
+export const TaskFileInputSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('keep') }),
+  z.object({ kind: z.literal('upload') }),
+  z.object({ kind: z.literal('drive'), drive: DriveFileChoiceSchema }),
+]);
+export type TaskFileInput = z.infer<typeof TaskFileInputSchema>;
 
 /** Body của POST thêm việc (form Thêm việc mới): tên, nội dung, nhóm công việc, phân công, thời gian. Nhóm cá nhân bỏ qua phân công (mình làm, mình theo dõi). */
 export const CreateTaskRequestSchema = TaskPlanSchema.extend({
@@ -725,6 +765,8 @@ export const CreateTaskRequestSchema = TaskPlanSchema.extend({
   sourceIds: TaskSourceIdsSchema.default([]),
   /** ô Nguồn, Tổ hợp nguồn: việc thuộc tổ hợp này (nguồn của việc là các nguồn của tổ hợp, sourceIds bỏ qua); không: null */
   groupId: z.string().nullable().default(null),
+  /** ô Nguồn, Tệp riêng: tệp tải lên hoặc từ Drive (không có 'keep'); không: null. Mỗi buổi một việc thì các việc dùng chung tệp */
+  file: TaskFileInputSchema.nullable().default(null),
 });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
 
@@ -741,6 +783,8 @@ export const EditTaskRequestSchema = TaskTimeSchema.extend({
   sourceIds: TaskSourceIdsSchema.nullable().default(null),
   /** ô Nguồn, Tổ hợp nguồn: việc thuộc tổ hợp này (sourceIds bỏ qua); nguồn riêng lẻ: null (việc ra khỏi tổ hợp). sourceIds null thì bỏ qua */
   groupId: z.string().nullable().default(null),
+  /** ô Nguồn, Tệp riêng: giữ / tải lên / từ Drive; không có tệp riêng: null (bỏ tệp đang có). sourceIds null thì bỏ qua */
+  file: TaskFileInputSchema.nullable().default(null),
 });
 export type EditTaskRequest = z.infer<typeof EditTaskRequestSchema>;
 
@@ -977,11 +1021,14 @@ export const TASK_MESSAGES = {
   /** Nguồn không có, hoặc nhóm của việc không dùng được (không của nhóm, không được chia sẻ cho nhóm) (422) */
   sourceNotAllowed: 'Nguồn không còn, hoặc nhóm của việc không dùng được nguồn này.',
   groupNotAllowed: 'Tổ hợp không còn, hoặc nhóm của việc không dùng được tổ hợp này.',
+  /** Gửi cùng lúc tệp riêng với nguồn riêng lẻ / tổ hợp, giữ tệp riêng khi việc chưa có, báo tải lên mà không gửi tệp (422) */
+  fileChoiceInvalid: 'Việc chỉ có một trong ba: một nguồn riêng lẻ, một tổ hợp, hoặc một tệp riêng.',
   /** Ô Thuộc nhóm của form Thêm việc: chọn nhóm mình không có quyền Thêm việc */
   teamCannotCreate: 'Bạn không có quyền Thêm việc ở nhóm này.',
   /** Ô Thuộc nhóm của form Thêm việc: nhóm đã chọn không dùng được nguồn đang chọn ở ô Nguồn */
   teamCannotUseSource: 'Nhóm này không dùng được nguồn đang chọn.',
   teamCannotUseGroup: 'Nhóm này không dùng được tổ hợp đang chọn.',
+  teamCannotUseFile: 'Nhóm này không cho thêm tệp riêng (cần quyền Thêm, sửa nguồn).',
   /** Việc không có, hoặc mình không thấy được (404) */
   404: 'Không có công việc này, hoặc bạn không xem được.',
   /** Body sai định dạng (422) */

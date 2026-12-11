@@ -1,8 +1,8 @@
 /* Nhóm API Công việc: việc của nhóm (thẻ Phân công), Việc của tôi, trang việc, thêm việc, phân công của việc Chờ duyệt (lưu, Duyệt và giao), tiếp nhận,
    báo xong, xác nhận hoàn thành, sửa, đổi người, xóa, báo cáo tiến độ, nhóm công việc của tôi của một việc.
    GET /tasks/mine, /tasks/mine/counts khai báo trước GET /tasks/:taskId để không bị route có tham số bắt mất. */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFile as UploadedPart, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   AcceptTaskRequestSchema,
@@ -16,6 +16,7 @@ import {
   AddTaskReportRequestSchema,
   SOURCE_FILE_MAX_MB,
   TASK_REPORT_FILES_MAX,
+  TASK_FORM_PARTS,
   TASK_REPORT_FORM_PARTS,
   TASK_REPORT_MESSAGES,
   CreateTaskResponseSchema,
@@ -43,9 +44,7 @@ import {
   canCreateTask,
   canPickTaskPeople,
   type AcceptTaskRequest,
-  type CreateTaskRequest,
   type CreateTaskResponse,
-  type EditTaskRequest,
   type SetMyWorkGroupRequest,
   type TaskPeople,
   type TaskPlan,
@@ -59,7 +58,7 @@ import {
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { ApiException } from '../common/api-exception';
 import { readListQuery } from '../common/list-page';
-import { readMultipartForm, type MulterFile } from '../common/multipart-form';
+import { readJsonOrMultipart, readMultipartForm, type MulterFile } from '../common/multipart-form';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
@@ -68,14 +67,8 @@ import { TasksService } from './tasks.service';
 import { WorkGroupsService } from './work-groups.service';
 import { WorkflowService } from './workflow.service';
 
-/** Kiểm body thêm việc (sai định dạng thì 422); các ô bắt buộc kiểm ở WorkflowService theo cách thêm. */
-const createTaskBody = new ZodValidationPipe(CreateTaskRequestSchema, TASK_MESSAGES[422]);
-
 /** Kiểm body phân công (lưu, Duyệt và giao); các ô bắt buộc kiểm ở WorkflowService. */
 const taskPlanBody = new ZodValidationPipe(TaskPlanSchema, TASK_MESSAGES[422]);
-
-/** Kiểm body sửa việc; các ô bắt buộc kiểm ở WorkflowService. */
-const editTaskBody = new ZodValidationPipe(EditTaskRequestSchema, TASK_MESSAGES[422]);
 
 /** Kiểm body Chốt người; người được tích kiểm ở WorkflowService. */
 const arrangeTasksBody = new ZodValidationPipe(ArrangeTasksRequestSchema, TASK_MESSAGES[422]);
@@ -87,6 +80,9 @@ const taskPeopleBody = new ZodValidationPipe(TaskPeopleSchema, TASK_MESSAGES[422
 const acceptTaskBody = new ZodValidationPipe(AcceptTaskRequestSchema, TASK_MESSAGES[422]);
 
 /** Nhận tệp đính kèm báo cáo tới hơn cỡ tối đa một chút (tệp quá cỡ báo bằng câu của shared, 422), quá số tệp thêm một để báo bằng câu của shared. */
+/** Tệp riêng tải lên khi thêm / sửa việc (multipart TASK_FORM_PARTS); body JSON không tệp vẫn nhận như cũ. Thân các ô kiểm như body JSON (sai định dạng thì 422). */
+const taskFileInterceptor = FileInterceptor(TASK_FORM_PARTS.file, { limits: { fileSize: (SOURCE_FILE_MAX_MB + 1) * 1048576 } });
+
 const reportFilesInterceptor = FilesInterceptor(TASK_REPORT_FORM_PARTS.files, TASK_REPORT_FILES_MAX + 1, { limits: { fileSize: (SOURCE_FILE_MAX_MB + 1) * 1048576 } });
 
 /** Kiểm body nhóm công việc của tôi của một việc. */
@@ -177,12 +173,19 @@ export class TasksController {
     return this.tasksService.teamTaskStats(team.id, access, user.id);
   }
 
-  /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc · 422 ô sai, người được chọn không ở nhóm */
+  /** @throws  404 không ở nhóm · 403 thiếu quyền Thêm việc, gắn nguồn / tệp riêng mà thiếu quyền xem nguồn · 422 ô sai, người được chọn không ở nhóm, tệp riêng sai */
   @Post(TASK_ENDPOINTS.teamTasks)
   @RequireTeam(canCreateTask, TASK_MESSAGES.createForbidden)
+  @UseInterceptors(taskFileInterceptor)
   @ApiCreatedResponse({ schema: openApiSchemaOf(CreateTaskResponseSchema) })
-  createTeamTask(@CurrentTeam() { team, access }: TeamContext, @CurrentUser() user: User, @Body(createTaskBody) taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
-    return this.workflowService.createTask(team.id, access, user.id, taskInput);
+  createTeamTask(
+    @CurrentTeam() { team, access }: TeamContext,
+    @CurrentUser() user: User,
+    @Body() body: unknown,
+    @UploadedPart() file: MulterFile | undefined,
+  ): Promise<CreateTaskResponse> {
+    const { input, upload } = readJsonOrMultipart(body, TASK_FORM_PARTS.task, file, CreateTaskRequestSchema, TASK_MESSAGES[422]);
+    return this.workflowService.createTask(team.id, access, user.id, input, upload);
   }
 
   /** @throws  404 không ở nhóm · 403 thiếu quyền Duyệt và giao việc */
@@ -293,11 +296,13 @@ export class TasksController {
     return this.tasksService.countLinkedTasks({ groupId }, user.id, readListQuery(queryParams, TASK_LIST_QUERY_FIELDS));
   }
 
-  /** @throws  422 ô sai */
+  /** @throws  422 ô sai, tệp riêng sai */
   @Post(TASK_ENDPOINTS.personalTasks)
+  @UseInterceptors(taskFileInterceptor)
   @ApiCreatedResponse({ schema: openApiSchemaOf(CreateTaskResponseSchema) })
-  createPersonalTask(@CurrentUser() user: User, @Body(createTaskBody) taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
-    return this.workflowService.createPersonalTask(user.id, taskInput);
+  createPersonalTask(@CurrentUser() user: User, @Body() body: unknown, @UploadedPart() file: MulterFile | undefined): Promise<CreateTaskResponse> {
+    const { input, upload } = readJsonOrMultipart(body, TASK_FORM_PARTS.task, file, CreateTaskRequestSchema, TASK_MESSAGES[422]);
+    return this.workflowService.createPersonalTask(user.id, input, upload);
   }
 
   /** @throws  404 việc không có hoặc không thấy được */
@@ -307,11 +312,13 @@ export class TasksController {
     return this.tasksService.getTask(parseTaskId(taskId), user.id);
   }
 
-  /** @throws  404 không thấy việc · 403 không sửa được, có người mà không đổi người được · 422 ô sai, người không ở nhóm */
+  /** @throws  404 không thấy việc · 403 không sửa được, có người mà không đổi người được · 422 ô sai, người không ở nhóm, tệp riêng sai */
   @Put(TASK_ENDPOINTS.task)
+  @UseInterceptors(taskFileInterceptor)
   @ApiOkResponse({ schema: openApiSchemaOf(TaskDetailSchema) })
-  editTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body(editTaskBody) taskInput: EditTaskRequest): Promise<TaskDetail> {
-    return this.workflowService.editTask(parseTaskId(taskId), user.id, taskInput);
+  editTask(@Param('taskId') taskId: string, @CurrentUser() user: User, @Body() body: unknown, @UploadedPart() file: MulterFile | undefined): Promise<TaskDetail> {
+    const { input, upload } = readJsonOrMultipart(body, TASK_FORM_PARTS.task, file, EditTaskRequestSchema, TASK_MESSAGES[422]);
+    return this.workflowService.editTask(parseTaskId(taskId), user.id, input, upload);
   }
 
   /** @throws  404 không thấy việc · 403 không xóa được */

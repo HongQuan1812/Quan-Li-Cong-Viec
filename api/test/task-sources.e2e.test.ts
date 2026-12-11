@@ -55,6 +55,7 @@ const filledTask = (userId: string, changes: Partial<CreateTaskRequest> = {}): C
   split: 'one',
   sourceIds: [],
   groupId: null,
+  file: null,
   ...changes,
 });
 
@@ -88,7 +89,7 @@ describe('task-sources', () => {
 
   it('thêm việc gắn nguồn: nguồn của nhóm, nguồn được chia sẻ; nguồn nhóm không dùng được 422; trang việc, dòng việc ghi nguồn', async () => {
     const approver = await loginAs(app, 'u3');
-    const task = await addTask(approver, teamTasksPath('t1'), filledTask('u3', { sourceIds: ['s1', 's1'] }));
+    const task = await addTask(approver, teamTasksPath('t1'), filledTask('u3', { sourceIds: ['s1'] }));
     expect(task.origin).toEqual({ kind: 'source', title: 'Kết luận họp giao ban phòng tuần 48', type: 'text' });
     const detail = TaskDetailSchema.parse((await call(approver, 'get', taskPath(task.id)).expect(200)).body);
     expect(detail.sources).toMatchObject([{ id: 's1', type: 'text', file: { name: expect.any(String), missing: false }, viewable: true }]);
@@ -97,6 +98,9 @@ describe('task-sources', () => {
     const refused = await call(approver, 'post', teamTasksPath('t1')).send(filledTask('u3', { sourceIds: ['s20'] })).expect(422);
     expect(refused.body.message).toBe(TASK_MESSAGES.sourceNotAllowed);
     await call(approver, 'post', teamTasksPath('t1')).send(filledTask('u3', { sourceIds: ['khong-co'] })).expect(422);
+
+    // Mỗi việc một nguồn riêng lẻ: hai nguồn thì 422
+    await call(approver, 'post', teamTasksPath('t1')).send(filledTask('u3', { sourceIds: ['s1', 's2'] })).expect(422);
 
     // s4 của Phòng Đào tạo chia sẻ cho Cộng tác viên: việc của t2 gắn được
     const coordinator = await loginAs(app, 'u1');

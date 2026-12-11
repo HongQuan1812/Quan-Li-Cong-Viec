@@ -156,12 +156,12 @@ export type SourcePageResponse = z.infer<typeof SourcePageResponseSchema>;
 /** Dung lượng một loại nguồn: số nguồn, dung lượng (byte). */
 const StorageTypeSchema = z.object({ sources: z.number().int().min(0), size: z.number().int().min(0) });
 
-/** Trả về từ GET thẻ Dung lượng nguồn (sourceStorageOf của shared): theo loại, phần Tổ hợp (tệp riêng), phần Google Drive, tổng tải lên, tổng gồm Drive,
-    số nguồn, số tổ hợp, số tệp, số tệp mất. Các loại, phần Tổ hợp chỉ tính tệp tải lên. */
+/** Trả về từ GET thẻ Dung lượng nguồn (sourceStorageOf của shared): theo loại, phần Tệp riêng (tổ hợp, việc), phần Google Drive, tổng tải lên, tổng gồm Drive,
+    số nguồn, số tổ hợp, số tệp, số tệp mất. Các loại, phần Tệp riêng chỉ tính tệp tải lên. */
 export const SourceStorageResponseSchema = z.object({
   types: z.object(Object.fromEntries(SOURCE_TYPES.map((type) => [type, StorageTypeSchema])) as Record<SourceType, typeof StorageTypeSchema>),
-  /** phần Tổ hợp: số tệp riêng, dung lượng (tệp của nguồn trong tổ hợp đã tính ở loại của nguồn đó) */
-  groupFiles: z.object({ files: z.number().int().min(0), size: z.number().int().min(0) }),
+  /** phần Tệp riêng: số tệp riêng của tổ hợp và của việc mình xem được, dung lượng (tệp của nguồn trong tổ hợp đã tính ở loại của nguồn đó) */
+  privateFiles: z.object({ files: z.number().int().min(0), size: z.number().int().min(0) }),
   /** phần Google Drive: tệp trên Drive còn đọc được (tệp gốc, tệp riêng), cỡ theo Drive */
   drive: z.object({ files: z.number().int().min(0), size: z.number().int().min(0) }),
   /** dung lượng tải lên (chiếm máy chủ) */

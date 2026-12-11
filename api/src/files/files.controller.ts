@@ -1,8 +1,8 @@
-/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp, tệp của trường kiểu Tệp, tệp đính kèm báo cáo tiến độ, tệp của tin để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
-   Đã kiểm tra tệp đã sửa (người sửa được nguồn / tổ hợp chứa tệp). */
+/* Nhóm API files: lấy nội dung tệp gốc, tệp riêng của tổ hợp / của việc, tệp của trường kiểu Tệp, tệp đính kèm báo cáo tiến độ, tệp của tin để xem, tải về (chép từ Cổng xử lí đơn; quyền theo chỗ chứa tệp);
+   Đã kiểm tra tệp đã sửa (người sửa được nguồn / tổ hợp / việc chứa tệp). */
 import { Controller, Get, Param, Put, Res, StreamableFile } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
-import { FILE_ENDPOINTS, FILE_MESSAGES, FileCheckStateSchema, SourceFileSchema, canEditSources, type FileCheckState, type SourceFile } from '@qlcv/shared';
+import { FILE_ENDPOINTS, FILE_MESSAGES, FileCheckStateSchema, SourceFileSchema, canApproveTask, canEditSources, canEditTask, type FileCheckState, type SourceFile } from '@qlcv/shared';
 import type { Response } from 'express';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
 import { ApiException } from '../common/api-exception';
@@ -10,7 +10,7 @@ import { PrismaService } from '../common/prisma.service';
 import type { Prisma, User } from '../generated/prisma/client';
 import { openApiSchemaOf } from '../common/swagger';
 import { accessByTeamOf, groupViewById, sourceViewById } from '../sources/source-access';
-import { visibleTaskOf } from '../tasks/task-rows';
+import { toTaskSummary, visibleTaskOf } from '../tasks/task-rows';
 import { memberInfoAccessOf } from '../teams/member-info-access';
 import { contentTypeOf } from './file-content-type';
 import { FilesService, type FileContent } from './files.service';
@@ -40,6 +40,7 @@ export function sendFile(response: Response, fileName: string, content: FileCont
 const FILE_OWNERS_INCLUDE = {
   source: { select: { id: true } },
   groupFile: { select: { groupId: true } },
+  tasks: { select: { id: true } },
   profileValue: { select: { field: { select: { userId: true } }, memberInfos: { select: { teamId: true } } } },
   memberInfo: { select: { teamId: true, userId: true } },
   reportFile: { select: { report: { select: { taskId: true } } } },
@@ -120,12 +121,19 @@ export class FilesController {
   }
 
   /**
-   * Người xem bấm được Đã kiểm tra không: sửa được nguồn chứa tệp gốc / tổ hợp chứa tệp riêng (Thêm, sửa nguồn ở nhóm sở hữu); tệp kiểu Tệp: không.
+   * Người xem bấm được Đã kiểm tra không: sửa được nguồn chứa tệp gốc / tổ hợp chứa tệp riêng (Thêm, sửa nguồn ở nhóm sở hữu), sửa được một việc dùng tệp riêng;
+   * tệp kiểu Tệp: không.
    * @param file      tệp kèm chỗ chứa
    * @param viewerId  người xem
    * @returns         true = bấm được
    */
   private async canCheck(file: Prisma.FileObjectGetPayload<{ include: typeof FILE_OWNERS_INCLUDE }>, viewerId: string): Promise<boolean> {
+    // Tệp riêng của việc: sửa được một việc dùng tệp
+    for (const { id } of file.tasks) {
+      const visible = await visibleTaskOf(this.prisma, id, viewerId);
+      if (visible && canEditTask(canApproveTask(visible.access), toTaskSummary(visible.row, visible.access, viewerId), viewerId)) return true;
+    }
+    if (file.tasks.length) return false;
     const view = file.source
       ? await sourceViewById(this.prisma, file.source.id, viewerId)
       : file.groupFile
@@ -136,7 +144,7 @@ export class FilesController {
 
   /**
    * Người xem có xem được tệp không, theo chỗ chứa tệp: nguồn, tổ hợp (xem được nguồn, tổ hợp) · giá trị kiểu Tệp ở trang Tôi, câu tự điền
-   * (chính chủ, hoặc xem được thông tin của người đó ở nhóm đang dùng tệp) · tệp đính kèm báo cáo tiến độ (xem được việc) ·
+   * (chính chủ, hoặc xem được thông tin của người đó ở nhóm đang dùng tệp) · tệp đính kèm báo cáo tiến độ (xem được việc) · tệp riêng của việc (xem được một việc dùng tệp) ·
    * tệp của tin (ở nhóm sở hữu hoặc một nhóm được chia sẻ, docs 11).
    * @param file      tệp kèm chỗ chứa
    * @param viewerId  người xem
@@ -146,6 +154,8 @@ export class FilesController {
     if (file.source) return !!(await sourceViewById(this.prisma, file.source.id, viewerId));
     if (file.groupFile) return !!(await groupViewById(this.prisma, file.groupFile.groupId, viewerId));
     if (file.reportFile) return !!(await visibleTaskOf(this.prisma, file.reportFile.report.taskId, viewerId));
+    for (const { id } of file.tasks) if (await visibleTaskOf(this.prisma, id, viewerId)) return true;
+    if (file.tasks.length) return false;
     if (file.postFile) {
       const { post } = file.postFile;
       return !!(await this.prisma.member.count({ where: { userId: viewerId, teamId: { in: [post.teamId, ...post.shares.map((share) => share.teamId)] } } }));

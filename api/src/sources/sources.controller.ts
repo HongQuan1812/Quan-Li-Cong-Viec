@@ -148,8 +148,8 @@ export class SourcesController {
   @Get(SOURCE_ENDPOINTS.teamStorage)
   @RequireTeam(canSources, TEAM_PERMISSION_MESSAGES.sources)
   @ApiOkResponse({ schema: openApiSchemaOf(SourceStorageResponseSchema) })
-  teamStorage(@CurrentTeam() { team }: TeamContext): Promise<SourceStorageResponse> {
-    return this.sourcesService.teamStorage(team.id);
+  teamStorage(@CurrentTeam() { team }: TeamContext, @CurrentUser() user: User): Promise<SourceStorageResponse> {
+    return this.sourcesService.teamStorage(team.id, user.id);
   }
 
   /**

@@ -138,8 +138,12 @@ export function useTaskActions() {
       schedule(task, TASK_MESSAGES.saved, async () => {
         // Nguồn mới lưu trước; sửa việc xong thì lưu đoạn trích nháp (chỉ đoạn của nguồn việc gắn)
         const saved = sourceDraft && (await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(createSourceInputOf(newSource)), createGroup: createGroup.create }));
-        const edited = await editTask.mutateAsync({ taskId: task.id, taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null, groupId: saved?.groupId ?? null } });
-        const cites = sourceDraft && saved && taskCiteInputsOf(sourceDraft, saved);
+        const edited = await editTask.mutateAsync({
+          taskId: task.id,
+          taskInput: { ...taskInput, sourceIds: saved?.sourceIds ?? null, groupId: saved?.groupId ?? null, file: saved?.file ?? null },
+          upload: saved?.upload ?? null,
+        });
+        const cites = sourceDraft && saved && taskCiteInputsOf(sourceDraft, saved, edited.file?.id ?? null);
         if (cites) await saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } });
         return edited;
       }),

@@ -155,9 +155,19 @@ describe('cites', () => {
     expect((await call(owner, 'post', taskCitesPath(7)).send({ fileId: 'df1', place: { page: 1 }, text: '  ' }).expect(422)).body.message).toBe('Nhập nội dung đoạn trích');
     await call(owner, 'post', taskCitesPath(7)).send({ fileId: 'df1', place: { page: 0 }, text: 'Thử' }).expect(422);
 
-    // Việc 16 của Cộng tác viên t2: s1 không chia sẻ cho t2
+    // Việc 16 của Cộng tác viên t2 đang gắn s20: mỗi việc một nguồn riêng lẻ, không gắn thêm s1
     const coordinator = await loginAs(app, 'u1');
-    expect((await call(coordinator, 'post', taskCitesPath(16)).send({ fileId: 'df1', place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(TASK_MESSAGES.sourceNotAllowed);
+    expect((await call(coordinator, 'post', taskCitesPath(16)).send({ fileId: 'df1', place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(CITE_MESSAGES.fileNotAllowed);
+
+    // Bỏ s20 khỏi việc 16: s1 không chia sẻ cho t2
+    const prisma = app.get(PrismaService);
+    const link = await prisma.taskSource.findUniqueOrThrow({ where: { taskId_sourceId: { taskId: 16, sourceId: 's20' } } });
+    await prisma.taskSource.delete({ where: { taskId_sourceId: { taskId: 16, sourceId: 's20' } } });
+    try {
+      expect((await call(coordinator, 'post', taskCitesPath(16)).send({ fileId: 'df1', place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(TASK_MESSAGES.sourceNotAllowed);
+    } finally {
+      await prisma.taskSource.create({ data: link });
+    }
   });
 
   it('tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp nhận đoạn trích; việc thuộc tổ hợp không gắn thêm nguồn ngoài tổ hợp', async () => {

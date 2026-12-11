@@ -54,3 +54,26 @@ export function readMultipartForm<Schema extends z.ZodType>(
   }
   return { input: new ZodValidationPipe(schema, errorMessage).transform(json), uploads: (files ?? []).map(uploadOfMulter) };
 }
+
+/**
+ * Đọc body gửi được hai cách: JSON như thường, hoặc multipart gồm một trường chữ là chuỗi JSON và một tệp (vd thêm / sửa việc có tệp riêng tải lên).
+ * Có tệp, hoặc có trường chữ dạng chuỗi thì coi là multipart. Phần chữ kiểm như body JSON (ZodValidationPipe).
+ * @param body          body đã đọc (JSON, hoặc các trường chữ của multipart)
+ * @param part          tên trường chữ của multipart
+ * @param file          tệp multer; không gửi: undefined
+ * @param schema        schema của phần chữ
+ * @param errorMessage  câu báo khi phần chữ hỏng, hoặc sai mà schema không có câu riêng
+ * @returns             phần chữ đã kiểm, tệp tải lên (không có: null)
+ * @throws              422 phần chữ thiếu, hỏng hoặc sai dạng
+ */
+export function readJsonOrMultipart<Schema extends z.ZodType>(
+  body: unknown,
+  part: string,
+  file: MulterFile | undefined,
+  schema: Schema,
+  errorMessage: string,
+): { input: z.output<Schema>; upload: UploadedFile | null } {
+  const partText = body && typeof body === 'object' ? (body as Record<string, unknown>)[part] : undefined;
+  const input = file || typeof partText === 'string' ? readMultipartForm(partText, undefined, schema, errorMessage).input : new ZodValidationPipe(schema, errorMessage).transform(body);
+  return { input, upload: file ? uploadOfMulter(file) : null };
+}

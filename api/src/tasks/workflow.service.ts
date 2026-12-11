@@ -57,12 +57,13 @@ import {
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
 import { fromVietnamTime, toVietnamTime } from '../common/vietnam-time';
-import { FilesService, type UploadedFile } from '../files/files.service';
+import { DriveFilesService } from '../drive/drive-files.service';
+import { FilesService, type NewFile, type UploadedFile } from '../files/files.service';
 import { TaskNotices } from '../notify/task-notices';
 import { Prisma, type FileObject } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
 import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
-import { checkTaskSourceChoice, removeStrayCites, taskSourceLinks } from './task-sources';
+import { checkTaskFile, checkTaskSourceChoice, removeStrayCites, taskSourceLinks } from './task-sources';
 import { TasksService } from './tasks.service';
 import { WorkGroupsService } from './work-groups.service';
 
@@ -263,7 +264,8 @@ export class WorkflowService {
    * @param prisma             ghi việc, đọc thành viên
    * @param tasksService       đọc việc mình thấy được
    * @param workGroupsService  nhóm công việc chọn ở form việc
-   * @param filesService       lưu tệp đính kèm báo cáo, dọn tệp khi xóa việc
+   * @param filesService       lưu tệp đính kèm báo cáo, tệp riêng của việc, dọn tệp khi xóa việc
+   * @param driveFiles         kiểm tệp riêng chọn trên Google Drive
    * @param taskNotices        báo tin cho người liên quan
    */
   constructor(
@@ -271,6 +273,7 @@ export class WorkflowService {
     private readonly tasksService: TasksService,
     private readonly workGroupsService: WorkGroupsService,
     private readonly filesService: FilesService,
+    private readonly driveFiles: DriveFilesService,
     private readonly taskNotices: TaskNotices,
   ) {}
 
@@ -280,15 +283,17 @@ export class WorkflowService {
    * có Duyệt và giao → giao ngay cho người đã chọn, hoặc mở đăng kí ngay · nhóm cá nhân → mình làm, mình theo dõi.
    * Việc giao ngay: người thêm tự nhận phần của mình (là người thực hiện thì đã tiếp nhận, là người theo dõi thì đã tiếp nhận theo dõi); ai cũng đã tiếp nhận thì vào thẳng Đang làm.
    * Lặp lại, Tạo thành mỗi buổi một việc: mỗi lần lặp một việc riêng (không lặp), cùng đầu việc là tên công việc; việc cho tự đăng kí cũng có đầu việc.
+   * Tệp riêng lưu cùng giao dịch với việc; mỗi buổi một việc thì các việc dùng chung tệp.
    * @param teamId     nhóm của việc
    * @param access     quyền của người thêm ở nhóm (đã có quyền Thêm việc)
    * @param userId     người thêm
    * @param taskInput  dữ liệu form
+   * @param upload     tệp riêng tải lên; không có: null
    * @returns          các việc vừa thêm, theo thứ tự buổi
-   * @throws           ApiException 422 ô sai, người được chọn không ở nhóm, nhóm công việc không thuộc nhóm, nguồn nhóm không dùng được ·
-   *                   403 tạo nhóm công việc mới, gắn nguồn mà thiếu quyền
+   * @throws           ApiException 422 ô sai, người được chọn không ở nhóm, nhóm công việc không thuộc nhóm, nguồn nhóm không dùng được, tệp riêng sai ·
+   *                   403 tạo nhóm công việc mới, gắn nguồn / tệp riêng mà thiếu quyền
    */
-  async createTask(teamId: string, access: TeamAccess, userId: string, taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
+  async createTask(teamId: string, access: TeamAccess, userId: string, taskInput: CreateTaskRequest, upload: UploadedFile | null = null): Promise<CreateTaskResponse> {
     // Nhóm cá nhân: luôn giao cho mình, bỏ qua phân công gửi lên
     const mode = taskCreateMode(access);
     const plan: TaskPlan = mode === 'personal' ? { ...taskInput, assignMode: 'assign', followerId: userId, doerIds: [userId] } : taskInput;
@@ -299,6 +304,8 @@ export class WorkflowService {
     const columns = planColumns(plan);
     await this.assertMembers(teamId, columns);
     const { sourceIds, groupId } = await checkTaskSourceChoice(this.prisma, teamId, access, userId, taskInput);
+    const taskFile = await checkTaskFile(this.driveFiles, access, userId, taskInput, upload, false);
+    const newFile = taskFile.keep ? null : taskFile.newFile;
     const workGroupId = await this.workGroupsService.resolveForTask(teamId, access, taskInput.workGroup);
 
     // Mốc tiếp nhận của người thêm (chỉ việc giao ngay), trạng thái lúc thêm
@@ -328,10 +335,11 @@ export class WorkflowService {
       : [{}];
     const series = eachSession || plan.assignMode === 'signup' ? title : null;
 
-    // Ghi trong một transaction: id tăng dần theo thứ tự buổi
-    const rows = await this.prisma.$transaction(
-      parts.map((part) =>
-        this.prisma.task.create({
+    // Ghi trong một transaction (kèm tệp riêng): id tăng dần theo thứ tự buổi
+    const writeTasks = async (transaction: Prisma.TransactionClient, file: FileObject | null) => {
+      const created: TaskRow[] = [];
+      for (const part of parts) {
+        const row = await transaction.task.create({
           data: {
             teamId,
             title,
@@ -349,11 +357,17 @@ export class WorkflowService {
             events: { create: events },
             sources: { createMany: { data: taskSourceLinks(sourceIds, userId, now) } },
             ...(groupId ? { groupId, groupLinkedAt: now, groupLinkedById: userId } : {}),
+            ...(file ? { fileId: file.id, fileAddedAt: now, fileAddedById: userId } : {}),
           },
           include: TASK_INCLUDE,
-        }),
-      ),
-    );
+        });
+        created.push(row);
+      }
+      return created;
+    };
+    const rows = newFile
+      ? await this.filesService.withNewFile(newFile, writeTasks)
+      : await this.prisma.$transaction((transaction) => writeTasks(transaction, null));
     const tasks = rows.map((row) => toTaskSummary(row, access, userId));
     this.taskNotices.created(tasks, userId);
     return { tasks };
@@ -363,12 +377,13 @@ export class WorkflowService {
    * Thêm việc cá nhân (Việc của tôi): việc vào nhóm cá nhân của mình.
    * @param userId     người thêm
    * @param taskInput  dữ liệu form
+   * @param upload     tệp riêng tải lên; không có: null
    * @returns          các việc vừa thêm
    */
-  async createPersonalTask(userId: string, taskInput: CreateTaskRequest): Promise<CreateTaskResponse> {
+  async createPersonalTask(userId: string, taskInput: CreateTaskRequest, upload: UploadedFile | null = null): Promise<CreateTaskResponse> {
     const teamId = personalTeamId(userId);
     const member = await this.prisma.member.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } }, include: { team: true, role: true } });
-    return this.createTask(teamId, teamAccessOfMember(member, userId), userId, taskInput);
+    return this.createTask(teamId, teamAccessOfMember(member, userId), userId, taskInput, upload);
   }
 
   /**
@@ -482,11 +497,13 @@ export class WorkflowService {
    * @param taskId     id việc
    * @param userId     người sửa
    * @param taskInput  dữ liệu form
+   * @param upload     tệp riêng tải lên; không có: null
    * @returns          việc sau khi sửa
    * @throws           ApiException 404 không thấy việc · 403 không sửa được (canEditTask), có người mà không đổi người được (canReassignTask),
-   *                   tạo nhóm công việc mới, gắn nguồn mới mà thiếu quyền · 422 ô sai, người không ở nhóm, nhóm công việc không thuộc nhóm, nguồn nhóm không dùng được
+   *                   tạo nhóm công việc mới, gắn nguồn / tệp riêng mới mà thiếu quyền · 422 ô sai, người không ở nhóm, nhóm công việc không thuộc nhóm,
+   *                   nguồn nhóm không dùng được, tệp riêng sai
    */
-  async editTask(taskId: number, userId: string, taskInput: EditTaskRequest): Promise<TaskDetail> {
+  async editTask(taskId: number, userId: string, taskInput: EditTaskRequest, upload: UploadedFile | null = null): Promise<TaskDetail> {
     const { people } = taskInput;
     const firstError = Object.values(taskEditErrors(taskInput))[0];
     if (firstError) throw new ApiException(422, firstError);
@@ -507,6 +524,19 @@ export class WorkflowService {
       deleteMany: { sourceId: { notIn: checked.sourceIds } },
       createMany: { data: taskSourceLinks(checked.sourceIds.filter((sourceId) => !kept.includes(sourceId)), userId, now) },
     };
+
+    // Tệp riêng: giữ, thay bằng tệp mới (lưu cùng giao dịch), hoặc bỏ (tệp không việc nào dùng thì xóa sau khi lưu); form không có ô Nguồn thì giữ
+    if (!taskInput.sourceIds && (taskInput.file || upload)) throw new ApiException(422, TASK_MESSAGES.fileChoiceInvalid);
+    const taskFile = taskInput.sourceIds
+      ? await checkTaskFile(this.driveFiles, access, userId, { sourceIds: taskInput.sourceIds, groupId: taskInput.groupId, file: taskInput.file }, upload, !!row.fileId)
+      : ({ keep: true } as const);
+    const newFiles: NewFile[] = !taskFile.keep && taskFile.newFile ? [taskFile.newFile] : [];
+    const fileColumns = (files: readonly FileObject[]): Prisma.TaskUpdateInput =>
+      taskFile.keep
+        ? {}
+        : files[0]
+          ? { file: { connect: { id: files[0].id } }, fileAddedAt: now, fileAddedBy: { connect: { id: userId } } }
+          : { file: { disconnect: true }, fileAddedAt: null, fileAddedBy: { disconnect: true } };
     const group: Prisma.TaskUpdateInput =
       !checked || checked.groupId === row.groupId
         ? {}
@@ -515,23 +545,30 @@ export class WorkflowService {
           : { group: { disconnect: true }, groupLinkedAt: null, groupLinkedBy: { disconnect: true } };
 
     let before: TaskSummary | undefined;
-    const detail = await this.changeLockedTask(taskId, userId, (task) => {
-      if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
-      if (people && !canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
-      before = task;
-      return {
-        title: taskInput.title.trim(),
-        content: taskInput.content as unknown as Prisma.InputJsonValue,
-        workGroup: workGroupId ? { connect: { id: workGroupId } } : { disconnect: true },
-        ...timeColumns(taskInput),
-        ...(people ? reassignData(task, people) : {}),
-        ...(sources ? { sources } : {}),
-        ...group,
-      };
-    });
+    const detail = await this.changeLockedTask(
+      taskId,
+      userId,
+      (task, _now, files) => {
+        if (!canEditTask(task.canApprove, task, userId)) throw new ApiException(403, TASK_MESSAGES.editForbidden);
+        if (people && !canReassignTask(task.canApprove, task)) throw new ApiException(403, TASK_MESSAGES.reassignForbidden);
+        before = task;
+        return {
+          title: taskInput.title.trim(),
+          content: taskInput.content as unknown as Prisma.InputJsonValue,
+          workGroup: workGroupId ? { connect: { id: workGroupId } } : { disconnect: true },
+          ...timeColumns(taskInput),
+          ...(people ? reassignData(task, people) : {}),
+          ...(sources ? { sources } : {}),
+          ...group,
+          ...fileColumns(files),
+        };
+      },
+      newFiles,
+    );
 
-    // Đổi nguồn: bỏ đoạn trích trên tệp của nguồn / tổ hợp đã bỏ; đổi người: báo người mới, người bị bỏ
+    // Đổi nguồn: bỏ đoạn trích trên tệp của nguồn / tổ hợp / tệp riêng đã bỏ, xóa tệp riêng không việc nào dùng; đổi người: báo người mới, người bị bỏ
     if (checked) await removeStrayCites(this.prisma, [taskId]);
+    if (!taskFile.keep) await this.filesService.removeUnused();
     if (people && before) this.taskNotices.peopleChanged(before, detail, userId);
     return detail;
   }
@@ -593,7 +630,7 @@ export class WorkflowService {
         const content = reportInput.content as unknown as Prisma.InputJsonValue;
         return { reports: { create: { byId: userId, at: now, content, files: { create: files.map((file, position) => ({ fileId: file.id, position })) } } } };
       },
-      uploads,
+      uploads.map((upload) => ({ upload })),
     );
   }
 
@@ -736,8 +773,8 @@ export class WorkflowService {
    * (vd hai người tiếp nhận cùng lúc, người sau chuyển việc sang Đang làm; báo xong rồi xác nhận ngay).
    * @param taskId  id việc
    * @param userId  người thao tác
-   * @param change   kiểm việc vừa đọc lại (ném ApiException nếu không được), trả các cột đổi kèm sự kiện; now là giờ thao tác, files là dòng tệp của uploads
-   * @param uploads  tệp lưu lên máy chủ cùng giao dịch (tệp đính kèm báo cáo); giao dịch không thành thì xóa
+   * @param change    kiểm việc vừa đọc lại (ném ApiException nếu không được), trả các cột đổi kèm sự kiện; now là giờ thao tác, files là dòng tệp của newFiles
+   * @param newFiles  tệp mới ghi cùng giao dịch (tệp đính kèm báo cáo, tệp riêng của việc: tải lên hoặc từ Drive); giao dịch không thành thì xóa tệp tải lên
    * @returns        việc sau khi đổi
    * @throws         ApiException 404 không thấy việc · lỗi change ném ra
    */
@@ -745,10 +782,10 @@ export class WorkflowService {
     taskId: number,
     userId: string,
     change: (task: TaskSummary, now: Date, files: readonly FileObject[]) => Prisma.TaskUpdateInput,
-    uploads: readonly UploadedFile[] = [],
+    newFiles: readonly NewFile[] = [],
   ): Promise<TaskDetail> {
     const { access } = await this.tasksService.findVisibleTask(taskId, userId);
-    const updated = await this.filesService.withStored(uploads, async (tx, files) => {
+    const updated = await this.filesService.withNewFiles(newFiles, async (tx, files) => {
       await tx.$queryRaw`SELECT id FROM "Task" WHERE id = ${taskId} FOR UPDATE`;
       const row = await tx.task.findUniqueOrThrow({ where: { id: taskId }, include: TASK_INCLUDE });
       return tx.task.update({ where: { id: taskId }, data: change(toTaskSummary(row, access, userId), new Date(), files), include: TASK_DETAIL_INCLUDE });

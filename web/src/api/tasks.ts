@@ -18,6 +18,7 @@ import {
   taskReadPath,
   taskRegistrationPath,
   taskReportsPath,
+  TASK_FORM_PARTS,
   TASK_REPORT_FORM_PARTS,
   TASK_LIST_GROUP_PARAM,
   teamTaskCountsPath,
@@ -192,8 +193,15 @@ export function useTaskStats(scope: TaskListScope) {
  * @returns       kết quả useQuery; lỗi 404 khi không có hoặc không thấy được
  */
 export function useTask(taskId: number) {
-  return useQuery({ queryKey: taskQueryKey(taskId), queryFn: () => apiFetch<TaskDetail>(taskPath(taskId)) });
+  return useQuery({ queryKey: taskQueryKey(taskId), queryFn: () => fetchTask(taskId) });
 }
+
+/**
+ * Đọc trang một việc một lần (vd lấy id tệp riêng của việc vừa thêm để lưu đoạn trích nháp).
+ * @param taskId  id việc
+ * @returns       TaskDetail
+ */
+export const fetchTask = (taskId: number) => apiFetch<TaskDetail>(taskPath(taskId));
 
 /**
  * Khóa lưu tạm của trang một việc.
@@ -262,14 +270,24 @@ export function useArrangeTasks() {
 }
 
 /**
- * Thêm việc: mutateAsync({ teamId, taskInput }) → các việc vừa thêm (mỗi buổi một việc thì nhiều việc). teamId null = việc cá nhân (Việc của tôi).
+ * Body thêm / sửa việc: có tệp riêng tải lên thì multipart (TASK_FORM_PARTS), không thì JSON.
+ * @param taskInput  các ô của form
+ * @param upload     tệp riêng tải lên; không có: null
+ * @returns          body cho fetch
+ */
+const taskBody = (taskInput: CreateTaskRequest | EditTaskRequest, upload: File | null) =>
+  upload ? multipartBody(TASK_FORM_PARTS.task, taskInput, [[TASK_FORM_PARTS.file, upload]]) : JSON.stringify(taskInput);
+
+/**
+ * Thêm việc: mutateAsync({ teamId, taskInput, upload }) → các việc vừa thêm (mỗi buổi một việc thì nhiều việc). teamId null = việc cá nhân (Việc của tôi).
+ * upload: tệp riêng tải lên (thẻ Tệp riêng của ô Nguồn); không có: bỏ trống.
  * @returns  kết quả useMutation
  */
 export function useCreateTask() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ teamId, taskInput }: { teamId: string | null; taskInput: CreateTaskRequest }) =>
-      apiFetch<CreateTaskResponse>(teamId ? teamTasksPath(teamId) : ENDPOINTS.tasks.personalTasks, { method: 'POST', body: JSON.stringify(taskInput) }),
+    mutationFn: ({ teamId, taskInput, upload = null }: { teamId: string | null; taskInput: CreateTaskRequest; upload?: File | null }) =>
+      apiFetch<CreateTaskResponse>(teamId ? teamTasksPath(teamId) : ENDPOINTS.tasks.personalTasks, { method: 'POST', body: taskBody(taskInput, upload) }),
     onSuccess: () => invalidateTaskData(queryClient),
   });
 }
@@ -365,13 +383,14 @@ export function useMarkTaskRead() {
 }
 
 /**
- * Sửa việc (hộp Sửa công việc): mutateAsync({ taskId, taskInput }) → việc sau khi sửa.
+ * Sửa việc (hộp Sửa công việc): mutateAsync({ taskId, taskInput, upload }) → việc sau khi sửa. upload: tệp riêng mới tải lên; không có: bỏ trống.
  * @returns  kết quả useMutation
  */
 export function useEditTask() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ taskId, taskInput }: { taskId: number; taskInput: EditTaskRequest }) => apiFetch<TaskDetail>(taskPath(taskId), { method: 'PUT', body: JSON.stringify(taskInput) }),
+    mutationFn: ({ taskId, taskInput, upload = null }: { taskId: number; taskInput: EditTaskRequest; upload?: File | null }) =>
+      apiFetch<TaskDetail>(taskPath(taskId), { method: 'PUT', body: taskBody(taskInput, upload) }),
     onSuccess: () => invalidateTaskData(queryClient),
   });
 }

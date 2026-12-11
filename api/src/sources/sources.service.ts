@@ -178,24 +178,34 @@ export class SourcesService {
 
   /**
    * Kiểm tệp gốc của mọi nguồn ở các nhóm còn trên ổ đĩa không (Mất tệp), trước khi lọc cột Tệp gốc, đếm dung lượng.
-   * @param teamIds  các nhóm của danh sách
+   * @param teamIds      các nhóm của danh sách
+   * @param taskFileIds  tệp riêng của việc cũng kiểm (thẻ Dung lượng); không có: []
    */
-  private async checkFiles(teamIds: string[]): Promise<void> {
+  private async checkFiles(teamIds: string[], taskFileIds: readonly string[] = []): Promise<void> {
     await this.filesService.checkMissing(
-      await this.prisma.fileObject.findMany({ where: { OR: [{ source: sourcesOfTeams(teamIds) }, { groupFile: { group: groupsOfTeams(teamIds) } }] } }),
+      await this.prisma.fileObject.findMany({
+        where: { OR: [{ source: sourcesOfTeams(teamIds) }, { groupFile: { group: groupsOfTeams(teamIds) } }, { id: { in: [...taskFileIds] } }] },
+      }),
     );
   }
 
   /**
-   * Thẻ Dung lượng nguồn: mọi nguồn, tổ hợp ở các nhóm (không theo tìm, lọc của bảng).
+   * Thẻ Dung lượng nguồn: mọi nguồn, tổ hợp ở các nhóm, tệp riêng của việc mình xem được ở các nhóm (không theo tìm, lọc của bảng).
+   * Các buổi dùng chung một tệp riêng thì tính một lần.
    * @param teamIds  các nhóm của danh sách
+   * @param viewer   người xem
    * @returns        theo SourceStorageResponseSchema
    */
-  private async storage(teamIds: string[]): Promise<SourceStorageResponse> {
-    await this.checkFiles(teamIds);
+  private async storage(teamIds: string[], viewer: Viewer): Promise<SourceStorageResponse> {
+    const taskFiles = await this.prisma.$queryRaw<{ fileId: string }[]>`
+      SELECT DISTINCT t."fileId" FROM "Task" t
+      WHERE t."fileId" IS NOT NULL AND t."teamId" IN (${Prisma.join(teamIds.length ? teamIds : [''])}) AND ${visibleTasksSql(viewer.userId, viewer.accessByTeam)}`;
+    const taskFileIds = taskFiles.map((row) => row.fileId);
+    await this.checkFiles(teamIds, taskFileIds);
     const fileSelect = { select: { sizeBytes: true, missingAt: true, driveFileId: true } } as const;
     const rows = await this.prisma.source.findMany({ where: sourcesOfTeams(teamIds), select: { type: true, file: fileSelect } });
     const groups = await this.prisma.sourceGroup.findMany({ where: groupsOfTeams(teamIds), select: { files: { select: { file: fileSelect } } } });
+    const taskFileRows = await this.prisma.fileObject.findMany({ where: { id: { in: taskFileIds } }, select: fileSelect.select });
     const itemOf = (file: { sizeBytes: number; missingAt: Date | null; driveFileId: string | null }) => ({
       size: file.sizeBytes,
       missing: !!file.missingAt,
@@ -203,7 +213,7 @@ export class SourcesService {
     });
     return sourceStorageOf(
       rows.map((row) => ({ type: row.type, ...itemOf(row.file) })),
-      { groupCount: groups.length, files: groups.flatMap((group) => group.files.map(({ file }) => itemOf(file))) },
+      { groupCount: groups.length, files: [...groups.flatMap((group) => group.files.map(({ file }) => itemOf(file))), ...taskFileRows.map(itemOf)] },
     );
   }
 
@@ -241,10 +251,11 @@ export class SourcesService {
   /**
    * Thẻ Dung lượng nguồn của Kho nguồn một nhóm (quyền đã kiểm ở TeamAccessGuard).
    * @param teamId  nhóm
+   * @param userId  người xem (tệp riêng chỉ tính của việc mình xem được)
    * @returns       dung lượng
    */
-  teamStorage(teamId: string): Promise<SourceStorageResponse> {
-    return this.storage([teamId]);
+  async teamStorage(teamId: string, userId: string): Promise<SourceStorageResponse> {
+    return this.storage([teamId], await this.viewerOf(userId));
   }
 
   /**
@@ -253,7 +264,8 @@ export class SourcesService {
    * @returns       dung lượng
    */
   async mineStorage(userId: string): Promise<SourceStorageResponse> {
-    return this.storage(this.sourceTeams(await this.viewerOf(userId)));
+    const viewer = await this.viewerOf(userId);
+    return this.storage(this.sourceTeams(viewer), viewer);
   }
 
   /**

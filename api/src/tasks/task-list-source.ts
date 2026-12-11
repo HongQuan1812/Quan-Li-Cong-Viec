@@ -3,11 +3,10 @@
    Cùng luật với shared: canSeeTask / isMyTask (tasks--access.ts), taskListGroupOf (tasks--list.ts), taskStatusOf (tasks--status.ts); đổi luật ở shared thì sửa cả ở đây
    (test e2e của danh sách việc so hai bên). */
 import {
+  ORIGIN_TYPE_OPTIONS,
   SOON_DAYS,
-  SOURCE_TYPES,
-  SOURCE_TYPE_LABEL,
+  TASK_ORIGIN_FILE,
   TASK_ORIGIN_GROUP,
-  TASK_ORIGIN_GROUP_LABEL,
   TASK_AI_CREATOR,
   TASK_LOAD_STATUSES,
   TASK_STATUSES,
@@ -131,13 +130,15 @@ const taskSourcesSql = Prisma.sql`"TaskSource" ts JOIN "Source" so ON so.id = ts
 const TASK_SOURCE_ORDER = Prisma.sql`ts."linkedAt", ts."sourceId"`;
 /** Tên tổ hợp của việc t (không thuộc tổ hợp: null). */
 const groupTitleSql = Prisma.sql`(SELECT g.title FROM "SourceGroup" g WHERE g.id = t."groupId")`;
-/** Tên tổ hợp và các nguồn của việc t, tổ hợp rồi nguồn gắn đầu tiên trước (tìm, lọc cột Nguồn; sắp xếp theo tổ hợp / nguồn đầu);
-    loại của nguồn gắn đầu tiên, việc thuộc tổ hợp: TASK_ORIGIN_GROUP (cột Loại nguồn). */
-const sourceTitlesSql = Prisma.sql`nullif(concat_ws(' · ', ${groupTitleSql}, (SELECT string_agg(so.title, ' · ' ORDER BY ${TASK_SOURCE_ORDER}) FROM ${taskSourcesSql})), '')`;
-const originTypeSql = Prisma.sql`(CASE WHEN t."groupId" IS NOT NULL THEN ${TASK_ORIGIN_GROUP} ELSE (SELECT so.type::text FROM ${taskSourcesSql} ORDER BY ${TASK_SOURCE_ORDER} LIMIT 1) END)`;
-/** Tên và thứ tự các lựa chọn của cột Loại nguồn: các loại nguồn, rồi Tổ hợp. */
-const ORIGIN_TYPE_LABEL: Record<string, string> = { ...SOURCE_TYPE_LABEL, [TASK_ORIGIN_GROUP]: TASK_ORIGIN_GROUP_LABEL };
-const ORIGIN_TYPE_ORDER = Object.fromEntries([...SOURCE_TYPES, TASK_ORIGIN_GROUP].map((type, index) => [type, index]));
+/** Tên tệp riêng của việc t (không có: null). */
+const fileNameSql = Prisma.sql`(SELECT f.name FROM "FileObject" f WHERE f.id = t."fileId")`;
+/** Tên tổ hợp, tệp riêng và các nguồn của việc t, tổ hợp rồi tệp riêng rồi nguồn gắn đầu tiên trước (tìm, lọc cột Nguồn; sắp xếp theo tổ hợp / tệp riêng / nguồn đầu);
+    loại của nguồn gắn đầu tiên, việc thuộc tổ hợp: TASK_ORIGIN_GROUP, có tệp riêng: TASK_ORIGIN_FILE (cột Loại nguồn). */
+const sourceTitlesSql = Prisma.sql`nullif(concat_ws(' · ', ${groupTitleSql}, ${fileNameSql}, (SELECT string_agg(so.title, ' · ' ORDER BY ${TASK_SOURCE_ORDER}) FROM ${taskSourcesSql})), '')`;
+const originTypeSql = Prisma.sql`(CASE WHEN t."groupId" IS NOT NULL THEN ${TASK_ORIGIN_GROUP} WHEN t."fileId" IS NOT NULL THEN ${TASK_ORIGIN_FILE} ELSE (SELECT so.type::text FROM ${taskSourcesSql} ORDER BY ${TASK_SOURCE_ORDER} LIMIT 1) END)`;
+/** Tên và thứ tự các lựa chọn của cột Loại nguồn: các loại nguồn, Tổ hợp, Tệp riêng (ORIGIN_TYPE_OPTIONS của shared). */
+const ORIGIN_TYPE_LABEL: Record<string, string> = Object.fromEntries(ORIGIN_TYPE_OPTIONS.map((option) => [option.value, option.label]));
+const ORIGIN_TYPE_ORDER = Object.fromEntries(ORIGIN_TYPE_OPTIONS.map((option, index) => [option.value, index]));
 
 /**
  * Tên nhóm của việc t: nhóm cá nhân là "Cá nhân" (như dòng việc).
@@ -167,7 +168,7 @@ function taskListSource(where: Prisma.Sql, userId: string, workGroupId: Prisma.S
       type: 'select',
       value: originTypeSql,
       label: sqlCase(originTypeSql, ORIGIN_TYPE_LABEL),
-      order: Prisma.sql`coalesce(${sqlCase(originTypeSql, ORIGIN_TYPE_ORDER)}, ${SOURCE_TYPES.length + 1})`,
+      order: Prisma.sql`coalesce(${sqlCase(originTypeSql, ORIGIN_TYPE_ORDER)}, ${ORIGIN_TYPE_OPTIONS.length})`,
       searchable: false,
     },
     {

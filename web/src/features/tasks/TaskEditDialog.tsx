@@ -63,6 +63,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
       task.sources.map((source) => ({ id: source.id, fileId: source.file.id })),
       null,
       task.group && { id: task.group.id, fileIds: task.group.files.map((file) => file.id) },
+      task.file,
     ),
   );
   // Đoạn trích đã lưu của việc: tải xong thì thành đoạn trích nháp của form (chưa tải xong thì không gửi, để không xóa nhầm)
@@ -102,6 +103,7 @@ function TaskEditForm({ task, onClose }: { task: TaskDetail; onClose: () => void
       people: withPeople ? { followerId, doerIds } : null,
       sourceIds: null,
       groupId: null,
+      file: null,
     };
     const found = taskEditErrors(taskInput);
     setErrors(found);

@@ -1,7 +1,7 @@
-/* Thẻ Dung lượng nguồn (storageCard của bản mẫu, docs 06): Kho nguồn, Nguồn của tôi (cả thẻ Nguồn lẫn Tổ hợp nguồn). Thanh chia đoạn theo loại nguồn, phần Tổ hợp
-   (tệp riêng của tổ hợp) và phần Google Drive (tệp trên Drive, không tính vào các loại), mỗi phần ghi số nguồn / số tệp, dung lượng, tỉ lệ; tệp đã mất không tính dung lượng.
+/* Thẻ Dung lượng nguồn (storageCard của bản mẫu, docs 06): Kho nguồn, Nguồn của tôi (cả thẻ Nguồn lẫn Tổ hợp nguồn). Thanh chia đoạn theo loại nguồn, phần Tệp riêng
+   (tệp riêng của tổ hợp và của việc) và phần Google Drive (tệp trên Drive, không tính vào các loại), mỗi phần ghi số nguồn / số tệp, dung lượng, tỉ lệ; tệp đã mất không tính dung lượng.
    Góc phải: dung lượng tải lên (chữ to) / tổng gồm cả Drive · số tệp, số tệp mất. Đếm mọi nguồn, tổ hợp của trang (không theo tìm, lọc).
-   Bấm một phần để lọc (nơi dùng quyết định lọc bảng nào: loại, Google Drive lọc Danh sách nguồn, Tổ hợp lọc Danh sách tổ hợp theo Có tệp riêng), bấm lại thì bỏ. */
+   Bấm một phần để lọc (nơi dùng quyết định lọc bảng nào: loại, Google Drive lọc Danh sách nguồn, Tệp riêng lọc Danh sách tổ hợp theo Có tệp riêng), bấm lại thì bỏ. */
 import { useState } from 'react';
 import { SOURCE_STORE_DRIVE, SOURCE_TYPES, SOURCE_TYPE_LABEL, formatStorageSize, type SourceType } from '@qlcv/shared';
 import { useSourceStorage } from '../../api/sources';
@@ -20,7 +20,7 @@ const PART_COLOR: Record<StoragePart, string> = {
   drive: 'var(--s-duyet-fg)',
 };
 
-/** Một phần của thẻ: một loại nguồn, Tổ hợp (tệp riêng của tổ hợp), hoặc Google Drive. */
+/** Một phần của thẻ: một loại nguồn, Tệp riêng (của tổ hợp, của việc), hoặc Google Drive. */
 export type StoragePart = SourceType | 'group' | 'drive';
 
 /**
@@ -72,7 +72,7 @@ export function SourceStorageCard({ path, selected, onToggle }: SourceStorageCar
       size: storage.types[type].size,
       color: PART_COLOR[type],
     })),
-    { key: 'group', label: `Tổ hợp · ${storage.groupFiles.files} tệp riêng`, size: storage.groupFiles.size, color: PART_COLOR.group },
+    { key: 'group', label: `Tệp riêng · ${storage.privateFiles.files} tệp`, size: storage.privateFiles.size, color: PART_COLOR.group },
     { key: 'drive', label: `Google Drive · ${storage.drive.files} tệp`, size: storage.drive.size, color: PART_COLOR.drive },
   ];
   const summary = `${storage.fileCount} tệp${storage.lostCount ? `, ${storage.lostCount} mất tệp` : ''}`;

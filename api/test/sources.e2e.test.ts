@@ -114,7 +114,7 @@ describe('sources', () => {
     const storage = SourceStorageResponseSchema.parse((await call(viewer, 'get', teamSourcesStoragePath('t1')).expect(200)).body);
     expect(storage).toMatchObject({ sourceCount: 15, groupCount: 4, fileCount: 17, lostCount: 3 });
     expect(storage.types.audio.sources).toBe(5);
-    expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size + storage.groupFiles.size);
+    expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size + storage.privateFiles.size);
     await call(await loginAs(app, 'u7'), 'get', teamSourcesStoragePath('t2')).expect(403);
 
     // Cộng tác viên (u7): không có quyền nguồn ở t2; người ngoài nhóm: 404

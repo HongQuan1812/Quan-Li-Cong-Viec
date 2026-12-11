@@ -26,7 +26,7 @@ import {
 import { useSaveTaskCites } from '../../api/cites';
 import { useSourceGroupPick } from '../../api/sourceGroups';
 import { useCreateSource, useSourcePick } from '../../api/sources';
-import { useCreateTask, useTaskAssignees } from '../../api/tasks';
+import { fetchTask, useCreateTask, useTaskAssignees } from '../../api/tasks';
 import { useMyTeams } from '../../api/teams';
 import { Button } from '../../components/Button';
 import { dateTimeValueOf } from '../../components/DateTimeInput';
@@ -99,6 +99,7 @@ function ownerTeamErrorOf(
   groupPick: ReturnType<typeof useSourceGroupPick>['data'],
 ): string | undefined {
   if (!canCreate) return TASK_MESSAGES.teamCannotCreate;
+  if (sourceDraft.mode === 'file') return sourceDraft.newFile && pick && !(pick.canView && pick.canAdd) ? TASK_MESSAGES.teamCannotUseFile : undefined;
   if (sourceDraft.mode === 'group') {
     const pickedGroup = sourceDraft.pickedGroup;
     if (!pickedGroup || !pick || !groupPick) return undefined;
@@ -190,18 +191,21 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (ownerTeamError) return;
-    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split, sourceIds: [], groupId: null };
+    const taskInput: CreateTaskRequest = { title, content: content ?? EMPTY_RICH_TEXT_DOC, workGroup, ...taskPlanOf(plan), split: plan.split, sourceIds: [], groupId: null, file: null };
     const found = taskCreateErrors(taskInput, peopleRequired, vietnamNow());
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
     try {
       const saved = await saveTaskSources(sourceDraft, { createSource: (newSource) => createSource.mutateAsync(createSourceInputOf(newSource)), createGroup: createGroup.create });
-      const cites = taskCiteInputsOf(sourceDraft, saved);
       taskInput.sourceIds = saved.sourceIds;
       taskInput.groupId = saved.groupId;
+      taskInput.file = saved.file;
       setSourceDraft(taskSourceDraftAfterSave(sourceDraft, saved));
-      const { tasks } = await createTask.mutateAsync({ teamId, taskInput });
+      const { tasks } = await createTask.mutateAsync({ teamId, taskInput, upload: saved.upload });
       toast(taskCreatedMessage(tasks[0]!.status as keyof typeof TASK_MESSAGES.created, tasks.length), 'success');
+      // Tệp riêng mới: lấy id tệp thật (các việc tách buổi dùng chung một tệp) để đổi đoạn trích nháp sang
+      const taskFileId = saved.file && saved.file.kind !== 'keep' ? ((await fetchTask(tasks[0]!.id).catch(() => null))?.file?.id ?? null) : null;
+      const cites = taskCiteInputsOf(sourceDraft, saved, taskFileId);
       // Đoạn trích nháp: lưu vào từng việc vừa thêm; lỗi thì báo, việc vẫn đã thêm (không thêm lại khi bấm lần nữa)
       if (cites?.length) {
         await Promise.all(tasks.map((task) => saveTaskCites.mutateAsync({ taskId: task.id, body: { cites } }))).catch((error: unknown) =>

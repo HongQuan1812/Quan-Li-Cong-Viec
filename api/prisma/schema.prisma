@@ -56,6 +56,7 @@ model User {
   sourceGroupItems    SourceGroupItem[]
   sourceGroupFiles    SourceGroupFile[]
   taskGroupLinks      Task[]              @relation("TaskGroupLinkedBy")
+  taskFileAdds        Task[]              @relation("TaskFileAddedBy")
   // Tài khoản Google Drive mình đã kết nối
   driveAccounts       DriveAccount[]
   // Tin mình đăng; cảm xúc mình thả; tin mình đã đọc
@@ -409,6 +410,13 @@ model Task {
   groupLinkedAt          DateTime?    @db.Timestamptz(3)
   groupLinkedById        String?
   groupLinkedBy          User?        @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
+  // Tệp riêng của việc (docs 06, mục Tệp riêng của việc): một tệp chỉ của việc, không vào Kho nguồn; có tệp riêng thì không có nguồn, tổ hợp.
+  // Các buổi tách từ một khung lặp lại dùng chung một tệp; không việc nào dùng nữa thì FilesService.removeUnused xóa tệp. Lúc, người thêm tệp
+  fileId                 String?
+  file                   FileObject?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  fileAddedAt            DateTime?    @db.Timestamptz(3)
+  fileAddedById          String?
+  fileAddedBy            User?        @relation("TaskFileAddedBy", fields: [fileAddedById], references: [id], onDelete: SetNull)
   // Nhắc định kì (docs 12): hạn chót / hạn đăng kí đã nhắc (Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng); chưa nhắc: null.
   // Khác hạn hiện tại (đổi hạn) thì nhắc lại theo hạn mới; restart không nhắc trùng.
   // Sắp tới hạn chót, Hạn đăng kí sắp đóng nhắc theo Nhắc trước của từng người: <loại>RemindedFor = hạn đang xét, <loại>CheckedAt = lần kiểm gần nhất của hạn đó
@@ -433,6 +441,7 @@ model Task {
   @@index([followerId])
   @@index([workGroupId])
   @@index([groupId])
+  @@index([fileId])
 }
 
 // Người thực hiện của việc (ít nhất một người khi đã giao), kèm mốc tiếp nhận, báo xong phần việc
@@ -732,7 +741,7 @@ model FileObject {
   copiedFromDriveByName String?
   copiedFromDriveAt     DateTime? @db.Timestamptz(3)
 
-  // Tệp gốc của một nguồn, tệp riêng của một tổ hợp, giá trị kiểu Tệp ở trang Tôi, câu tự điền kiểu Tệp cho nhóm, hoặc tệp đính kèm báo cáo tiến độ.
+  // Tệp gốc của một nguồn, tệp riêng của một tổ hợp / của việc, giá trị kiểu Tệp ở trang Tôi, câu tự điền kiểu Tệp cho nhóm, hoặc tệp đính kèm báo cáo tiến độ, tin.
   // Không thuộc chỗ nào (tải lên chưa lưu quá 1 giờ, hoặc đã thay / xóa) thì máy chủ xóa (FilesService.removeUnused)
   source       Source?
   groupFile    SourceGroupFile?
@@ -740,6 +749,8 @@ model FileObject {
   memberInfo   MemberInfo?
   reportFile   TaskReportFile?
   postFile     PostFile?
+  // Tệp riêng của việc (các buổi tách từ một khung lặp lại dùng chung)
+  tasks        Task[]
   // Đoạn trích trong tệp: không giữ tệp lại (tệp bị xóa, thay thì xóa đoạn trích)
   cites        TaskCite[]
 }

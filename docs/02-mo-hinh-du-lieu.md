@@ -167,7 +167,8 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `Task` | việc | `doers`, `acc`, `fin` → bảng `TaskDoer` (task, user, acceptedAt, finishedAt) |
 | `TaskCite` (task, file, vị trí JSONB, text, by, at) | `cites` | Xóa việc thì xóa đoạn trích. Thêm đoạn trích vào việc chưa gắn nguồn: thêm dòng `TaskSource` |
 | `TaskReport`, `TaskReportFile` (report, file, thứ tự: tệp đính kèm), `TaskRegistration`, `TaskRead`, `TaskRegive` | | |
-| `TaskSource` (task, source) | `srcs` | |
+| `TaskSource` (task, source) | `srcs` | Việc không thuộc tổ hợp: tối đa một nguồn |
+| `Task.fileId` (kèm lúc, người thêm) | tệp riêng của việc | Một tệp chỉ của việc (thẻ Tệp riêng của ô Nguồn, [06](06-nguon.md)); các buổi tách từ một khung lặp lại dùng chung; việc có tệp riêng thì không có nguồn, tổ hợp |
 | `Source`, `SourceShare` (source, team) | nguồn | |
 | `SourceGroup`, `SourceGroupItem` (group, source, thứ tự, lúc thêm, người thêm), `SourceGroupFile` (group, file: tệp riêng), `SourceGroupShare` (group, team) | tổ hợp | Việc thuộc tổ hợp: cột `Task.groupId` (kèm lúc, người chọn tổ hợp); dòng `TaskSource` của việc luôn là các nguồn của tổ hợp (sửa nguồn của tổ hợp thì đổi theo) |
 | `Post` (team, by, at, text, editedAt), `PostShare` (post, team), `PostFile` (post, file, thứ tự), `PostReaction` (post, user, kind; khóa post + user), `PostRead` (post, user, at; khóa post + user) | `posts` | Xóa nhóm thì xóa tin, bỏ nhóm khỏi `PostShare`. Gỡ khỏi nhóm này: xóa dòng `PostShare`. Người đăng xóa tài khoản: tin còn, người đăng trống |

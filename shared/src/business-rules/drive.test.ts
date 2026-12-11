@@ -29,13 +29,14 @@ describe('isDriveLink', () => {
 });
 
 describe('driveUsesText, driveUsesSummary', () => {
-  it('đếm nguồn, tổ hợp, tin, bỏ phần bằng 0; kèm số nhóm', () => {
-    expect(driveUsesText({ sources: 2, groups: 1, posts: 0 })).toBe('2 nguồn, 1 tổ hợp');
-    expect(driveUsesText({ sources: 0, groups: 1, posts: 0 })).toBe('1 tổ hợp');
-    expect(driveUsesText({ sources: 2, groups: 0, posts: 3 })).toBe('2 nguồn, 3 tin');
-    expect(driveUsesSummary([{ sources: 2, groups: 0, posts: 1 }, { sources: 1, groups: 1, posts: 0 }])).toBe('3 nguồn, 1 tổ hợp, 1 tin · 2 nhóm');
-    expect(hasDriveUses({ sources: 0, groups: 0, posts: 1 })).toBe(true);
-    expect(hasDriveUses({ sources: 0, groups: 0, posts: 0 })).toBe(false);
+  it('đếm nguồn, tổ hợp, việc, tin, bỏ phần bằng 0; kèm số nhóm', () => {
+    expect(driveUsesText({ sources: 2, groups: 1, tasks: 0, posts: 0 })).toBe('2 nguồn, 1 tổ hợp');
+    expect(driveUsesText({ sources: 0, groups: 1, tasks: 0, posts: 0 })).toBe('1 tổ hợp');
+    expect(driveUsesText({ sources: 2, groups: 0, tasks: 1, posts: 3 })).toBe('2 nguồn, 1 việc, 3 tin');
+    expect(driveUsesSummary([{ sources: 2, groups: 0, tasks: 1, posts: 1 }, { sources: 1, groups: 1, tasks: 1, posts: 0 }])).toBe('3 nguồn, 1 tổ hợp, 2 việc, 1 tin · 2 nhóm');
+    expect(hasDriveUses({ sources: 0, groups: 0, tasks: 0, posts: 1 })).toBe(true);
+    expect(hasDriveUses({ sources: 0, groups: 0, tasks: 0, posts: 0 })).toBe(false);
+    expect(hasDriveUses({ sources: 0, groups: 0, tasks: 1, posts: 0 })).toBe(true);
     expect(driveUsesSummary([])).toBe('');
   });
 });

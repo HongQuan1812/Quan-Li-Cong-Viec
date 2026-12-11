@@ -250,8 +250,8 @@ describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
     // Cá nhân trước, rồi nhóm theo tên
     const [account] = await accountsOf(member.cookie);
     expect(account!.teams).toEqual([
-      { teamId: personalTeamId(member.userId), name: expect.any(String), personal: true, sources: 1, groups: 0, posts: 0 },
-      { teamId: team.id, name: 'Nhóm thử Drive', personal: false, sources: 1, groups: 1, posts: 1 },
+      { teamId: personalTeamId(member.userId), name: expect.any(String), personal: true, sources: 1, groups: 0, tasks: 0, posts: 0 },
+      { teamId: team.id, name: 'Nhóm thử Drive', personal: false, sources: 1, groups: 1, tasks: 0, posts: 1 },
     ]);
 
     // Không phải tài khoản của mình, nhóm cá nhân
@@ -385,7 +385,7 @@ describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
     ]);
     const driveFile = created.files[1]!;
     expect((await call(owner.cookie, fileContentPath(driveFile.id)).expect(200)).headers['content-type']).toBe('image/jpeg');
-    expect((await accountsOf(owner.cookie))[0]!.teams).toEqual([{ teamId: personalTeamId(owner.userId), name: expect.any(String), personal: true, sources: 0, groups: 0, posts: 1 }]);
+    expect((await accountsOf(owner.cookie))[0]!.teams).toEqual([{ teamId: personalTeamId(owner.userId), name: expect.any(String), personal: true, sources: 0, groups: 0, tasks: 0, posts: 1 }]);
 
     // Sửa: bỏ tệp Drive thì chỉ xóa dòng tệp; thêm tệp Drive mới vào cuối
     const edited = PostSchema.parse(

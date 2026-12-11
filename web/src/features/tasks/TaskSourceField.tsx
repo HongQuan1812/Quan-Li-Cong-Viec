@@ -1,4 +1,5 @@
-/* Ô Nguồn của form việc (taskSrcField, srcPickBody, bindSrcPicker của bản mẫu; docs 04, 06): chọn Nguồn riêng lẻ hoặc Tổ hợp nguồn.
+/* Ô Nguồn của form việc (taskSrcField, srcPickBody, bindSrcPicker của bản mẫu; docs 04, 06): một trong ba Tệp riêng, Nguồn riêng lẻ, Tổ hợp nguồn.
+   Tệp riêng: một tệp của riêng việc, Từ máy / Google Drive (có Thêm, sửa nguồn ở nhóm của việc), chọn tệp khác là thay, bấm tên tệp để xem, + Thêm đoạn trích.
    Nguồn riêng lẻ: tìm nguồn theo tên, loại; chọn một nguồn (nút tròn); + Thêm nguồn (có Thêm, sửa nguồn ở nhóm của việc) mở hộp Thêm nguồn khóa Thuộc nhóm
    theo nhóm của việc, tên lấy từ ô tìm hoặc theo tên việc; nguồn mới hiện đầu danh sách, chọn sẵn, nhãn Mới.
    Tổ hợp nguồn: tìm tổ hợp theo tên; chọn một tổ hợp, nguồn và tệp riêng của tổ hợp hiện bên dưới; + Tạo tổ hợp mở hộp Thêm tổ hợp khóa Thuộc nhóm, tổ hợp mới lưu cùng việc.
@@ -8,11 +9,14 @@
    mở Trình Preview của tổ hợp (dải tab tệp gốc của mọi nguồn rồi tệp riêng); tổ hợp mới chưa lưu: nguồn mở Trình Preview riêng tệp đó. */
 import { useId, useState, type ReactNode } from 'react';
 import {
+  SOURCE_FILE_ACCEPT,
+  SOURCE_FILE_HINT,
   SOURCE_GROUP_MESSAGES,
   SOURCE_MESSAGES,
   SOURCE_TYPE_LABEL,
   formatDateTime,
   normalizeText,
+  sourceFileError,
   sourceTypeOf,
   type Cite,
   type SourceFile,
@@ -26,12 +30,15 @@ import { useSourcePick } from '../../api/sources';
 import { useMyTeams } from '../../api/teams';
 import { Button } from '../../components/Button';
 import { ChoiceEmpty, ChoiceList, ChoiceOption, ChoiceRow, ChoiceRows } from '../../components/ChoiceList';
+import { Field } from '../../components/Field';
 import { FieldGroup } from '../../components/FieldGroup';
+import { FileDropZone } from '../../components/FileDropZone';
 import { Segmented } from '../../components/Segmented';
 import { SearchField } from '../../components/table/SearchField';
 import { FilePreview } from '../file-preview/FilePreview';
 import type { CiteDraft } from '../file-preview/useCitePreview';
-import { FileStateBadge } from '../files/FileRow';
+import { DriveFilePane } from '../drive/DriveFilePane';
+import { FileList, FileRow, FileStateBadge } from '../files/FileRow';
 import { GroupFileNotes } from '../source-groups/GroupFileNotes';
 import { GroupFilePreview, groupPreviewFiles, type GroupPreviewTarget } from '../source-groups/GroupFilePreview';
 import { SourceGroupFormDialog } from '../source-groups/SourceGroupFormDialog';
@@ -39,8 +46,8 @@ import { pickTeamNote } from '../sources/pickTeamNote';
 import { AddCiteButton, CiteCount } from '../sources/SourceCites';
 import { SourceFilePreview } from '../sources/SourceFilePreview';
 import { SourceFormDialog } from '../sources/SourceFormDialog';
-import { NEW_GROUP_ID, NEW_SOURCE_FILE_ID, NEW_SOURCE_ID, type TaskSourceDraft, type TaskSourceMode } from './taskSourceDraft';
-import { newFileInfo, newFilePreview, newSourceDescription } from '../sources/newSourceFile';
+import { NEW_GROUP_ID, NEW_SOURCE_FILE_ID, NEW_SOURCE_ID, NEW_TASK_FILE_ID, type TaskSourceDraft, type TaskSourceMode } from './taskSourceDraft';
+import { newFileInfo, newFilePreview, newSourceDescription, type NewSourceFile } from '../sources/newSourceFile';
 
 interface TaskSourceFieldProps {
   /** nhóm của việc; việc cá nhân: null */
@@ -154,6 +161,7 @@ function SourceField({ pick, ...props }: TaskSourceFieldProps & { pick: NonNulla
         name={modeName}
         label="Cách chọn nguồn"
         options={[
+          ['file', 'Tệp riêng'],
           ['source', 'Nguồn riêng lẻ'],
           ['group', 'Tổ hợp nguồn'],
         ]}
@@ -168,8 +176,10 @@ function SourceField({ pick, ...props }: TaskSourceFieldProps & { pick: NonNulla
           shared={shared}
           newSourceAside={newSource && citeColumn(NEW_SOURCE_FILE_ID, false, newSource.sourceInput.title, () => setCiting({ newSource }))}
         />
-      ) : (
+      ) : draft.mode === 'group' ? (
         <GroupPicker {...props} sources={pick.sources} shared={shared} />
+      ) : (
+        <FilePicker draft={draft} onChange={onChange} canAdd={pick.canAdd} citeColumn={citeColumn} citeDraftOf={citeDraftOf} citeScope={citeScope} />
       )}
 
       <SourceFilePreview
@@ -326,6 +336,83 @@ function SourcePicker({
         }}
       />
     </>
+  );
+}
+
+/** Phần của SourceField mà thẻ Tệp riêng dùng lại: cột + Thêm đoạn trích, đoạn trích nháp, giới hạn Trình Preview. */
+interface FilePickerProps {
+  draft: TaskSourceDraft;
+  onChange: (draft: TaskSourceDraft) => void;
+  /** có Thêm, sửa nguồn ở nhóm của việc: chọn được tệp mới */
+  canAdd: boolean;
+  citeColumn: (fileId: string, missing: boolean, title: string, open: () => void) => ReactNode;
+  citeDraftOf: (sourceId: string, fileId: string) => CiteDraft | undefined;
+  citeScope: { taskId?: number; teamId?: string };
+}
+
+/**
+ * Tệp riêng: một tệp của riêng việc (docs 06 mục Tệp riêng của việc); chọn từ máy hoặc Google Drive, chọn tệp khác là thay; tệp sai định dạng, quá cỡ thì báo.
+ * @param props  xem FilePickerProps
+ * @returns      nút Từ máy / Google Drive, ô chọn tệp, dòng tệp kèm + Thêm đoạn trích, Trình Preview
+ */
+function FilePicker({ draft, onChange, canAdd, citeColumn, citeDraftOf, citeScope }: FilePickerProps) {
+  const fromName = useId();
+  const [fileFrom, setFileFrom] = useState<'device' | 'drive'>(draft.keptFile?.drive ? 'drive' : 'device');
+  const [error, setError] = useState<string | undefined>();
+  const [previewing, setPreviewing] = useState(false);
+  const { newFile, keptFile } = draft;
+  const shownFile = newFile ? newFilePreview(newFile) : keptFile;
+  const fileId = newFile ? NEW_TASK_FILE_ID : keptFile?.id;
+
+  /**
+   * Chọn tệp (từ máy hoặc Drive): thay tệp đang có; sai định dạng, quá cỡ thì báo, giữ tệp đang có.
+   * @param chosen  tệp vừa chọn
+   */
+  function pickFile(chosen: NewSourceFile) {
+    const fileError = sourceFileError(newFileInfo(chosen));
+    setError(fileError);
+    if (!fileError) onChange({ ...draft, newFile: chosen, keptFile: null });
+  }
+
+  return (
+    <Field label="Tệp riêng" hideLabel hint="Mỗi việc một tệp riêng. Cần nhiều tệp thì chọn Tổ hợp nguồn." error={error} tag="div">
+      {canAdd && (
+        <>
+          <Segmented
+            name={fromName}
+            label="Lấy tệp từ"
+            options={[
+              ['device', 'Từ máy'],
+              ['drive', 'Google Drive'],
+            ]}
+            value={fileFrom}
+            onChange={setFileFrom}
+            fill
+          />
+          {fileFrom === 'device' ? (
+            <FileDropZone accept={SOURCE_FILE_ACCEPT} hint={SOURCE_FILE_HINT} multiple={false} invalid={!!error} onFiles={(chosen) => pickFile({ kind: 'upload', upload: chosen[0]! })} />
+          ) : (
+            <DriveFilePane onPick={(picked) => pickFile({ kind: 'drive', picked })} />
+          )}
+        </>
+      )}
+      {shownFile && fileId ? (
+        <>
+          <FileList label="Tệp riêng của việc">
+            <FileRow file={shownFile} onOpen={() => setPreviewing(true)} onRemove={() => onChange({ ...draft, newFile: null, keptFile: null })} />
+          </FileList>
+          <div>{citeColumn(fileId, !!keptFile?.missing, shownFile.name, () => setPreviewing(true))}</div>
+        </>
+      ) : (
+        !canAdd && <ChoiceEmpty>Chưa có tệp riêng.</ChoiceEmpty>
+      )}
+
+      <FilePreview
+        file={previewing ? shownFile : null}
+        cites={fileId ? { ...(newFile ? {} : citeScope), startAdding: true, draft: citeDraftOf(fileId, fileId) } : undefined}
+        onClose={() => setPreviewing(false)}
+      />
+    </Field>
   );
 }
 

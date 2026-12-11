@@ -75,12 +75,12 @@ export function sourceFileOf(file: FileView): SourceFile {
 }
 
 /**
- * Điều kiện: tệp thuộc nguồn, tổ hợp (tệp riêng) hoặc tin (tệp đính kèm) của một nhóm sở hữu. Thêm chỗ chứa tệp Drive mới thì thêm vào đây.
+ * Điều kiện: tệp thuộc nguồn, tổ hợp (tệp riêng), việc (tệp riêng) hoặc tin (tệp đính kèm) của một nhóm sở hữu. Thêm chỗ chứa tệp Drive mới thì thêm vào đây.
  * @param teamId  nhóm
  * @returns       điều kiện Prisma
  */
 export const fileOfTeam = (teamId: string): Prisma.FileObjectWhereInput => ({
-  OR: [{ source: { is: { teamId } } }, { groupFile: { is: { group: { teamId } } } }, { postFile: { is: { post: { teamId } } } }],
+  OR: [{ source: { is: { teamId } } }, { groupFile: { is: { group: { teamId } } } }, { tasks: { some: { teamId } } }, { postFile: { is: { post: { teamId } } } }],
 });
 
 /**
@@ -114,10 +114,11 @@ const DRIVE_COLUMNS_CLEARED = {
   driveStopped: false,
 } satisfies Prisma.FileObjectUpdateInput;
 
-/** Tệp không thuộc nguồn, tổ hợp, giá trị trong hồ sơ, câu tự điền, báo cáo tiến độ, tin nào. Thêm chỗ chứa tệp mới thì thêm vào đây. */
+/** Tệp không thuộc nguồn, tổ hợp, việc (tệp riêng), giá trị trong hồ sơ, câu tự điền, báo cáo tiến độ, tin nào. Thêm chỗ chứa tệp mới thì thêm vào đây. */
 const UNUSED_FILE = {
   source: { is: null },
   groupFile: { is: null },
+  tasks: { none: {} },
   profileValue: { is: null },
   memberInfo: { is: null },
   reportFile: { is: null },

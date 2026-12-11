@@ -52,6 +52,7 @@ const filledTask = (userId: string, changes: Partial<CreateTaskRequest> = {}): C
   split: 'one',
   sourceIds: [],
   groupId: null,
+  file: null,
   ...changes,
 });
 

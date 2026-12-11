@@ -1,6 +1,6 @@
 /* Đọc việc từ database và đổi sang dạng hợp đồng API (TaskSummary, TaskDetail). Dùng chung cho đọc danh sách, trang việc, sau khi thêm / đổi việc. */
 import type { RichTextDoc, TaskDetail, TaskSignupMark, TaskSignupPeople, TaskSummary, TeamAccess } from '@qlcv/shared';
-import { TaskRepeatSchema, canApproveTask, canSeeTask, canSources, canViewMembers } from '@qlcv/shared';
+import { TaskRepeatSchema, canApproveTask, canSeeTask, canSources, canViewMembers, sourceTypeOf } from '@qlcv/shared';
 import type { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { sourceFileOf } from '../files/files.service';
@@ -21,7 +21,7 @@ const TASK_SOURCE_ORDER = [{ linkedAt: 'asc' }, { sourceId: 'asc' }] as const;
 /**
  * Các bảng đọc kèm việc: nhóm, người thêm, người duyệt, người theo dõi, người thực hiện theo thứ tự lúc giao,
  * nhóm công việc, nhóm công việc của tôi mọi người đã gắn (toTaskSummary chỉ lấy của người đang xem), lần giao lại đang chờ,
- * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước; tổ hợp, nguồn gắn đầu tiên (dòng nguồn ở dòng việc).
+ * lượt đăng kí, người đã đọc (việc cho tự đăng kí), sớm nhất trước; tổ hợp, tệp riêng, nguồn gắn đầu tiên (dòng nguồn ở dòng việc).
  */
 export const TASK_INCLUDE = {
   team: { select: { id: true, name: true, personal: true } },
@@ -36,6 +36,7 @@ export const TASK_INCLUDE = {
   reads: { select: { user: PERSON_SELECT, at: true }, orderBy: [{ at: 'asc' }, { userId: 'asc' }] },
   sources: { select: { source: { select: { title: true, type: true } } }, orderBy: [...TASK_SOURCE_ORDER], take: 1 },
   group: { select: { title: true } },
+  file: { select: { name: true } },
 } satisfies Prisma.TaskInclude;
 
 export type TaskRow = Prisma.TaskGetPayload<{ include: typeof TASK_INCLUDE }>;
@@ -51,6 +52,7 @@ export const TASK_DETAIL_INCLUDE = {
     orderBy: [...TASK_SOURCE_ORDER],
   },
   group: { select: { id: true, title: true, _count: { select: { items: true } }, files: { orderBy: { position: 'asc' }, select: { file: true } } } },
+  file: true,
 } satisfies Prisma.TaskInclude;
 
 export type TaskDetailRow = Prisma.TaskGetPayload<{ include: typeof TASK_DETAIL_INCLUDE }>;
@@ -148,9 +150,11 @@ export function toTaskSummary(row: TaskRow, access: TeamAccess, userId: string):
     mySignup: signupMarkOf(row, userId),
     origin: row.group
       ? { kind: 'group', title: row.group.title }
-      : row.sources[0]
-        ? { kind: 'source', title: row.sources[0].source.title, type: row.sources[0].source.type }
-        : null,
+      : row.file
+        ? { kind: 'file', title: row.file.name, type: sourceTypeOf(row.file.name) ?? 'text' }
+        : row.sources[0]
+          ? { kind: 'source', title: row.sources[0].source.title, type: row.sources[0].source.type }
+          : null,
   };
 }
 
@@ -223,5 +227,7 @@ export function toTaskDetail(row: TaskDetailRow, access: TeamAccess, userId: str
       files: row.group.files.map(({ file }) => sourceFileOf(file)),
       viewable: canSources(access),
     },
+    // Tệp riêng của việc: ai xem được việc cũng mở được
+    file: row.file && sourceFileOf(row.file),
   };
 }

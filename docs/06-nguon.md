@@ -62,6 +62,7 @@ Tệp gốc *  [ Từ máy | Google Drive ]
 | Đường dẫn thư mục | **Không hiện**: quyền `drive.file` chỉ đọc được tệp đã chọn, không đọc được thư mục chứa nó. Mở trên Drive thì Google hiện thư mục |
 | Dung lượng nguồn | Tệp trên Drive là một phần riêng "Google Drive · N tệp" trong cùng biểu đồ, không tính vào các loại |
 | Tệp riêng của tổ hợp | Cũng lấy được từ Drive: form tổ hợp có Từ máy / Google Drive; chọn trên Drive thì **thêm** vào danh sách (tổ hợp nhiều tệp) |
+| Tệp riêng của việc | Như tệp gốc: thẻ Tệp riêng của ô Nguồn có Từ máy / Google Drive, chọn tệp mới thì **thay** tệp cũ (mỗi việc một tệp) |
 | Tệp đính kèm của tin | Như tổ hợp: hộp Đăng tin có Từ máy / Google Drive, chọn trên Drive thì **thêm**; một tin trộn được tệp từ máy và tệp Drive ([11](11-tin-tuc.md)) |
 | Sửa nguồn | Form mở sẵn thẻ Google Drive nếu tệp đang ở Drive |
 
@@ -69,14 +70,14 @@ Tệp gốc *  [ Từ máy | Google Drive ]
 
 #### Mất tệp, tệp đã sửa
 
-**Mất tệp** và **Tệp đã sửa** là trạng thái chung của mọi tệp gốc và mọi tệp riêng của tổ hợp, tải lên hay lấy từ Drive đều có thể gặp. Hệ thống không chặn, chỉ **phát hiện và báo**. Kiểm lúc có người mở / đọc tệp, không quét định kì.
+**Mất tệp** và **Tệp đã sửa** là trạng thái chung của mọi tệp gốc và mọi tệp riêng (của tổ hợp, của việc), tải lên hay lấy từ Drive đều có thể gặp. Hệ thống không chặn, chỉ **phát hiện và báo**. Kiểm lúc có người mở / đọc tệp, không quét định kì.
 
 | Chuyện | Tệp | Thấy |
 |---|---|---|
 | Tệp trên máy chủ bị xóa nhầm, lỗi ổ đĩa, khôi phục bản sao lưu thiếu tệp | Tải lên | **Mất tệp** |
 | Tệp bị xóa, bỏ vào thùng rác trên Drive | Drive | **Mất tệp** |
-| Người chọn tệp ngắt kết nối tài khoản đó (ở app hoặc ở tài khoản Google), tài khoản Google bị xóa / khóa | Drive | **Mất tệp** (nguồn, tổ hợp, tin ở mọi nhóm đọc tài khoản đó) |
-| Người chọn tệp **ngừng chia sẻ** với nhóm | Drive | **Mất tệp** (chỉ nguồn, tổ hợp, tin của nhóm đó) |
+| Người chọn tệp ngắt kết nối tài khoản đó (ở app hoặc ở tài khoản Google), tài khoản Google bị xóa / khóa | Drive | **Mất tệp** (nguồn, tổ hợp, việc, tin ở mọi nhóm đọc tài khoản đó) |
+| Người chọn tệp **ngừng chia sẻ** với nhóm | Drive | **Mất tệp** (chỉ nguồn, tổ hợp, việc, tin của nhóm đó) |
 | Người chọn tệp **rời nhóm** / bị bỏ khỏi nhóm | Drive | Không mất: app **chép tệp lên máy chủ** của nhóm, từ đó là tệp tải lên (mục Trang Tôi, rời nhóm) |
 | Tệp trên máy chủ bị ghi đè, sửa trực tiếp trên ổ đĩa sau khi tải lên | Tải lên | Vẫn đọc được, cảnh báo **Tệp đã sửa**: đoạn trích có thể lệch |
 | Tệp được **sửa** trên Drive sau khi chọn | Drive | Vẫn đọc được, cảnh báo **Tệp đã sửa** |
@@ -129,17 +130,17 @@ Chưa dùng ở nguồn, tin nào              🔌
 - **+ Thêm tài khoản** ở đầu mục, như **+ Thêm trường** của hồ sơ: thêm sẵn ở trang Tôi, hoặc thêm lúc chọn tệp trong form nguồn. Hộp hỏi email (bản thật: cửa sổ đăng nhập Google), lỗi dưới ô như hộp chọn tệp ("Email không hợp lệ.", "Đã kết nối tài khoản này."), lưu ngay.
 - Chưa kết nối: "Chưa kết nối tài khoản nào.", vẫn có nút thêm.
 - Email dài thì cắt "…", di chuột thấy đủ. Nhóm cá nhân ghi "Cá nhân", không có Ngừng chia sẻ.
-- Đếm nguồn, tổ hợp có tệp riêng, tin có tệp đính kèm lấy từ Drive đó: "2 nguồn, 1 tổ hợp, 3 tin · 1 nhóm".
-- Nhóm tính theo **nhóm sở hữu** nguồn / tổ hợp (được chia sẻ sang nhóm khác đi theo nhóm sở hữu).
+- Đếm nguồn, tổ hợp có tệp riêng, việc có tệp riêng, tin có tệp đính kèm lấy từ Drive đó: "2 nguồn, 1 tổ hợp, 1 việc, 3 tin · 1 nhóm".
+- Nhóm tính theo **nhóm sở hữu** nguồn / tổ hợp (được chia sẻ sang nhóm khác đi theo nhóm sở hữu); việc: nhóm của việc.
 
 | Thao tác | Ảnh hưởng | Bản thật |
 |---|---|---|
-| **Ngắt kết nối** một tài khoản | Nguồn, tổ hợp, tin ở **mọi nhóm** đọc tài khoản đó thành Mất tệp. Hỏi lại kèm "N nguồn, K tổ hợp, T tin · M nhóm", lưu ngay | Máy chủ gọi thu hồi token ở Google rồi xóa |
-| **Ngừng chia sẻ** một tài khoản với một nhóm | Chỉ nguồn, tổ hợp, tin của nhóm đó thành Mất tệp; nhóm khác không đổi. Hỏi lại, lưu ngay | Đánh dấu tệp (`drive.stopped`), máy chủ không dùng token để đọc cho nhóm đó; không gọi Google |
+| **Ngắt kết nối** một tài khoản | Nguồn, tổ hợp, việc, tin ở **mọi nhóm** đọc tài khoản đó thành Mất tệp. Hỏi lại kèm "N nguồn, K tổ hợp, V việc, T tin · M nhóm", lưu ngay | Máy chủ gọi thu hồi token ở Google rồi xóa |
+| **Ngừng chia sẻ** một tài khoản với một nhóm | Chỉ nguồn, tổ hợp, việc, tin của nhóm đó thành Mất tệp; nhóm khác không đổi. Hỏi lại, lưu ngay | Đánh dấu tệp (`drive.stopped`), máy chủ không dùng token để đọc cho nhóm đó; không gọi Google |
 
 Không hoàn tác được; muốn dùng lại thì người có quyền sửa nguồn bấm **Thay tệp**. Ai cũng tự làm với Drive của mình, không cần quyền.
 
-**Rời nhóm / bị bỏ khỏi nhóm**: app **chép tệp Drive của người đó lên máy chủ** của nhóm (`copyDriveToServer`), để nhóm không phụ thuộc Drive của người đã đi. Tệp đính kèm của tin cũng chép như vậy. Muốn bỏ hẳn thì xóa nguồn / tin trước khi rời.
+**Rời nhóm / bị bỏ khỏi nhóm**: app **chép tệp Drive của người đó lên máy chủ** của nhóm (`copyDriveToServer`), để nhóm không phụ thuộc Drive của người đã đi. Tệp riêng của việc, tệp đính kèm của tin cũng chép như vậy. Muốn bỏ hẳn thì xóa nguồn / tin trước khi rời.
 
 ```
 ┌ Rời nhóm? ─────────────────────────────────────────────────┐
@@ -165,7 +166,7 @@ Không hoàn tác được; muốn dùng lại thì người có quyền sửa n
 | Tệp đã sửa | Chép bản mới, vẫn cảnh báo **Tệp đã sửa** (trên Google Drive, giờ sửa cũ) đến khi bấm Đã kiểm tra |
 | Mất tệp | Không chép được, giữ **Mất tệp** |
 
-- Chỉ chép tệp người rời đã thêm, ở nguồn / tổ hợp / tin của nhóm đó; nhóm khác không đổi. Đoạn trích, transcript giữ nguyên (cùng mã tệp).
+- Chỉ chép tệp người rời đã thêm, ở nguồn / tổ hợp / việc / tin của nhóm đó; nhóm khác không đổi. Đoạn trích, transcript giữ nguyên (cùng mã tệp).
 - Tệp chép tính vào dung lượng của nhóm như tệp tải lên.
 - Bản mẫu: tệp ghi `fromDrive` (`account`, `fileId`, `by`, `at`), bỏ `drive`. Dữ liệu cũ (tệp Drive của người đã không còn ở nhóm) chép luôn lúc mở.
 - Bản thật: máy chủ tải tệp bằng token của người rời (Google Docs / Sheets / Slides: export) trước khi xóa họ khỏi nhóm, lưu như tệp tải lên, tính mã băm. Tải lỗi (token đã hết hạn…) thì tệp thành Mất tệp (giữ lí do), máy chủ không đọc Drive đó cho tệp này nữa (`driveStopped`), vẫn cho rời. Chép sau khi đã bỏ người đó khỏi nhóm (token là của tài khoản, không phụ thuộc nhóm), để rời bị chặn thì không chép.
@@ -233,12 +234,31 @@ Việc thuộc tổ hợp (`grp`) thì nguồn của việc là mọi nguồn c�
 - Tệp riêng: lấy **Từ máy** hoặc **Google Drive** như tệp gốc (chọn trên Drive thì thêm vào danh sách); cùng định dạng, cỡ tối đa như tệp gốc; Mất tệp / Tệp đã sửa, nhãn Drive, Mở trên Drive như tệp gốc. Sửa tổ hợp: bỏ tệp riêng thì xóa tệp đó (tệp Drive: chỉ bỏ, tệp trên Drive còn nguyên), tệp mới thêm vào cuối danh sách (tệp tải lên trước, tệp Drive sau).
 - **Trích việc**: *Đã trích việc* khi có ít nhất một việc mình xem được thuộc tổ hợp.
 - **Lịch sử** của tổ hợp, cũ nhất trước: Tạo tổ hợp · Thêm nguồn <tên> (lúc, người đưa nguồn vào tổ hợp) · Tải lên N tệp riêng (mỗi lần lưu một dòng) · Gắn vào việc (việc mình xem được thuộc tổ hợp).
-- **Việc thuộc tổ hợp**: ô Nguồn của form việc chọn **Nguồn riêng lẻ** (một nguồn) hoặc **Tổ hợp nguồn** (một tổ hợp: tổ hợp của nhóm của việc hoặc nhóm khác chia sẻ cho; việc cá nhân: tổ hợp ở Nguồn của tôi). Chọn tổ hợp thì danh sách nguồn, tệp riêng của tổ hợp hiện bên dưới (nguồn, tệp riêng đã lưu có + Thêm đoạn trích). Sửa việc: tổ hợp đang có mà nay không còn trong danh sách vẫn giữ được. **+ Tạo tổ hợp** (Thêm, sửa nguồn ở nhóm của việc) mở hộp Thêm tổ hợp khóa Thuộc nhóm theo nhóm của việc, tên lấy từ ô tìm hoặc "Tổ hợp cho <việc>"; tổ hợp mới lưu cùng lúc với việc, hủy form việc thì không thêm (khác bản mẫu: bản mẫu lưu tổ hợp ngay).
+- **Việc thuộc tổ hợp**: ô Nguồn của form việc chọn **Nguồn riêng lẻ** (một nguồn), **Tổ hợp nguồn** (một tổ hợp: tổ hợp của nhóm của việc hoặc nhóm khác chia sẻ cho; việc cá nhân: tổ hợp ở Nguồn của tôi). Chọn tổ hợp thì danh sách nguồn, tệp riêng của tổ hợp hiện bên dưới (nguồn, tệp riêng đã lưu có + Thêm đoạn trích). Sửa việc: tổ hợp đang có mà nay không còn trong danh sách vẫn giữ được. **+ Tạo tổ hợp** (Thêm, sửa nguồn ở nhóm của việc) mở hộp Thêm tổ hợp khóa Thuộc nhóm theo nhóm của việc, tên lấy từ ô tìm hoặc "Tổ hợp cho <việc>"; tổ hợp mới lưu cùng lúc với việc, hủy form việc thì không thêm (khác bản mẫu: bản mẫu lưu tổ hợp ngay).
 - Dòng việc: biểu tượng tổ hợp, tên tổ hợp · Tổ hợp; cột Nguồn tìm, sắp xếp theo tên tổ hợp, cột Loại nguồn có lựa chọn **Tổ hợp**. Trang việc, mục Nguồn: tổ hợp (tên bấm được, "Tổ hợp · N nguồn · K tệp riêng"), rồi các nguồn, các tệp riêng (bấm mở Trình Preview; đoạn trích, + Thêm đoạn trích như nguồn).
 - Trang tổ hợp: **Công việc của tổ hợp** như Công việc gắn nguồn này (việc mình xem được thuộc tổ hợp; + Thêm việc mở form Thêm việc chọn sẵn tổ hợp).
 - Trang nguồn: mục **Tổ hợp** ở khung bên phải liệt kê các tổ hợp mình xem được chứa nguồn (tên bấm được, số nguồn); Lịch sử thêm dòng **Đưa vào tổ hợp** <tên> (lúc, người đưa vào).
 
 **Thẻ tổ hợp** (Kho nguồn, Nguồn của tôi, thẻ **Tổ hợp nguồn** cạnh thẻ **Nguồn**): biểu tượng, tên, trạng thái trích việc; mô tả (chữ thường); tối đa 3 nguồn (biểu tượng loại, tên), còn lại "và N nguồn khác", chưa có: "Chưa có nguồn nào"; dòng phụ nhóm như dòng nguồn ("Nhóm A chia sẻ" / Nguồn của tôi: nhóm sở hữu, nhóm được chia sẻ); chân thẻ "N nguồn · K tệp riêng · người tạo", ngày tạo; nhãn Mất tệp / Tệp đã sửa (bảng Mất tệp, tệp đã sửa ở trên). Tìm theo tên tổ hợp, mô tả, tên nguồn, người tạo; lọc Trích việc, Tệp riêng (Có tệp riêng · Không có tệp riêng · Mất tệp riêng · Tệp riêng đã sửa), Người tạo, Ngày tạo, Thuộc (Kho nguồn) / Nhóm (Nguồn của tôi); mặc định mới tạo trước; 12 thẻ một trang.
+
+## Tệp riêng của việc
+
+Việc chỉ cần một tệp làm căn cứ mà không muốn thêm nguồn vào Kho nguồn (vd ảnh chụp tin nhắn chỉ đạo): thẻ **Tệp riêng** của ô Nguồn ở form việc.
+
+```
+Nguồn   [ Tệp riêng | Nguồn riêng lẻ | Tổ hợp nguồn ]
+        [ Từ máy | Google Drive ]
+        JPG  tin-nhan-chi-dao.jpg  320 KB  ✕     ← chọn tệp khác: thay tệp này
+```
+
+- **Mỗi việc một tệp**. Lấy **Từ máy** hoặc **Google Drive** như tệp gốc; cùng định dạng, cỡ tối đa. Muốn nhiều tệp thì dùng tổ hợp.
+- Mỗi việc chỉ có **một** trong ba: một nguồn riêng lẻ, một tổ hợp, một tệp riêng. Lưu theo thẻ đang mở: lưu ở thẻ khác thì tệp riêng bị bỏ (xóa tệp và đoạn trích trên tệp).
+- Không vào Kho nguồn, không chia sẻ. Thêm, thay, bỏ: người sửa được việc (cần ô Nguồn: quyền xem nguồn ở nhóm của việc). Xem: ai xem được việc (như tệp đính kèm báo cáo tiến độ). Đã kiểm tra tệp đã sửa: người sửa được việc.
+- Mỗi buổi một việc (tách khung lặp lại): các việc dùng chung tệp đó; đoạn trích của việc nào ghi vào việc đó. Xóa việc cuối cùng dùng tệp thì xóa tệp (tệp Drive: chỉ bỏ, tệp trên Drive còn nguyên). Xóa nhóm thì xóa theo việc.
+- Mất tệp / Tệp đã sửa, nhãn Drive, Mở trên Drive như tệp gốc. Rời nhóm: tệp Drive của người rời chép lên máy chủ như nguồn.
+- Dòng việc: biểu tượng loại tệp, tên tệp · Tệp riêng; cột Nguồn tìm, sắp xếp theo tên tệp; cột Loại nguồn có lựa chọn **Tệp riêng**. Trang việc, mục Nguồn: dòng tệp (bấm mở Trình Preview chỉ tệp đó; đoạn trích, + Thêm đoạn trích như nguồn).
+- Trình Preview: các đoạn trích của mọi việc mình xem được dùng tệp đó; chỉ các việc đó nhận đoạn trích mới.
+- Thẻ Dung lượng: tính vào phần **Tệp riêng** cùng tệp riêng của tổ hợp (mục Kho nguồn, Nguồn của tôi).
 
 ## Danh sách nguồn
 
@@ -261,7 +281,7 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
 
 ## Đoạn trích, Trình Preview
 
-Đoạn trích là một chỗ trong tệp của nguồn (hoặc tệp riêng của tổ hợp) làm bằng chứng cho một việc. Trích chỉ ghi vào việc, không sửa nguồn.
+Đoạn trích là một chỗ trong tệp của nguồn (hoặc tệp riêng của tổ hợp, của việc) làm bằng chứng cho một việc. Trích chỉ ghi vào việc, không sửa nguồn.
 
 **Trình Preview** là chỗ duy nhất để xem tệp và xem, thêm, sửa, xóa đoạn trích (`openPreview` của bản mẫu). Mọi lối vào đều mở nó: mở tệp gốc, bấm một đoạn trích (trang việc, trang nguồn), **+ Thêm đoạn trích** (trang việc, form việc).
 
@@ -302,7 +322,7 @@ Bảng đổi thành **Thêm đoạn trích** (nút ‹ Đoạn trích để qua
 | Ảnh | Kéo khung; chữ lấy từ các dòng có tâm trong khung | Khung theo % | Vùng khoanh trên ảnh |
 
 2. **Kiểm tra nội dung**: ô chữ hiện chữ trong vùng chọn, **sửa được** nếu máy đọc sai; vùng không có chữ thì gõ câu trích.
-3. **Cho công việc**: chọn việc nhận đoạn trích, chỉ việc mình sửa được đoạn trích (`canEditCites`), cùng nhóm: nhóm **Đang gắn nguồn này** (việc thuộc tổ hợp chứa nguồn cũng tính) và **Việc khác trong nhóm (sẽ gắn thêm nguồn này)** (trừ việc thuộc tổ hợp). Tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp; tệp gốc của nguồn trong Trình Preview của tổ hợp: như mở từ nguồn đó. Mặc định: việc đang mở. Mở từ form việc: chỉ việc đang soạn, không chọn.
+3. **Cho công việc**: chọn việc nhận đoạn trích, chỉ việc mình sửa được đoạn trích (`canEditCites`), cùng nhóm: nhóm **Đang gắn nguồn này** (việc thuộc tổ hợp chứa nguồn cũng tính) và **Việc khác trong nhóm (sẽ gắn nguồn này)** (chỉ việc chưa có nguồn, tổ hợp, tệp riêng nào: mỗi việc một nguồn). Tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp; tệp riêng của việc: chỉ việc có tệp đó; tệp gốc của nguồn trong Trình Preview của tổ hợp: như mở từ nguồn đó. Mặc định: việc đang mở. Mở từ form việc: chỉ việc đang soạn, không chọn.
    Mở từ trang nguồn, hoặc Trình Preview của tổ hợp ở trang tổ hợp: dưới ô chọn việc thêm nút **＋ Việc mới từ đoạn trích này** (khác bản mẫu: bản mẫu không có), bấm được khi đã chọn và có chữ. Bấm: form Thêm việc nổi lên trên Trình Preview (Trình Preview vẫn mở bên dưới), chọn sẵn nguồn này / tổ hợp này (Thuộc nhóm như + Thêm việc ở trang nguồn / trang tổ hợp, [04](04-cong-viec.md)), đoạn vừa chọn thành đoạn trích nháp của việc đang soạn, lưu cùng việc khi bấm Thêm. Thêm xong: về Trình Preview ở chế độ Thêm, bỏ chỗ đã chọn để trích tiếp, chỉ có toast thêm việc của form; đóng form: về như trước khi bấm (giữ chỗ đã chọn).
 
 - Bấm **+ Thêm đoạn trích**: lưu vào việc; việc chưa gắn nguồn này thì gắn luôn. Vẫn ở chế độ Thêm, toast "Đã thêm vào <việc>. Chọn tiếp nếu cần trích thêm." (khác bản mẫu: bản mẫu báo bằng dòng xanh trong bảng; lỗi vẫn là dòng đỏ trong bảng). **Xong**: về chế độ Xem.
@@ -335,6 +355,6 @@ Xóa nhóm (chỉ chủ nhóm):
 
 - **Kho nguồn** (thẻ của nhóm): nguồn, tổ hợp của nhóm và nhóm khác chia sẻ cho.
 - **Nguồn của tôi**: gom mọi nhóm mình xem được nguồn; dòng phụ ghi nhóm sở hữu, nhóm được chia sẻ.
-- Thẻ **Dung lượng**: tổng, chia theo Văn bản / Ghi âm / Hình ảnh / Tổ hợp (tệp riêng) / **Google Drive**. Các loại chỉ tính tệp tải lên; tệp trên Drive gom vào phần Google Drive (cỡ tệp theo Drive), để thấy người dùng tải lên hay dùng Drive. Bấm một phần để lọc (Google Drive lọc theo cột Tệp gốc). Góc phải ghi số to là dung lượng tải lên (chiếm máy chủ), sau đó số nhỏ "/ tổng" gồm cả Drive, vd **7.5 MB** / 7.7 MB.
+- Thẻ **Dung lượng**: tổng, chia theo Văn bản / Ghi âm / Hình ảnh / **Tệp riêng** (của tổ hợp và của việc mình xem được, ở các nhóm của trang) / **Google Drive**. Các loại chỉ tính tệp tải lên; tệp trên Drive gom vào phần Google Drive (cỡ tệp theo Drive), để thấy người dùng tải lên hay dùng Drive. Bấm một phần để lọc (Google Drive lọc theo cột Tệp gốc; Tệp riêng lọc thẻ tổ hợp Có tệp riêng). Góc phải ghi số to là dung lượng tải lên (chiếm máy chủ), sau đó số nhỏ "/ tổng" gồm cả Drive, vd **7.5 MB** / 7.7 MB.
 - Bảng nguồn tìm, lọc, sắp xếp, phân trang. Tổ hợp hiện dạng thẻ.
 - Cột **Tệp gốc** (cả bảng nguồn trong tổ hợp): **nơi lưu luôn hiện** (nhãn **Drive**, hoặc "Tải lên"; bản chép từ Drive là Tải lên, di chuột thấy nguồn gốc); trạng thái **Mất tệp** / **Tệp đã sửa** là nhãn phụ đứng sau, không thay chữ nơi lưu. Sắp xếp theo nơi lưu. Lọc: Tải lên · Google Drive · Mất tệp · Tệp đã sửa (Tải lên / Google Drive tính cả nguồn đã mất tệp theo cách lưu).

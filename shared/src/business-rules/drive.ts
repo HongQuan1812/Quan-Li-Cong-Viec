@@ -56,10 +56,11 @@ export function isDriveLink(url: string): boolean {
   return DRIVE_LINK_PATTERN.test(url);
 }
 
-/** Số nguồn, tổ hợp (có tệp riêng), tin (có tệp đính kèm) của một nhóm đang đọc tệp từ một tài khoản Drive (docs 06, mục Trang Tôi, rời nhóm). */
+/** Số nguồn, tổ hợp (có tệp riêng), việc (có tệp riêng), tin (có tệp đính kèm) của một nhóm đang đọc tệp từ một tài khoản Drive (docs 06, mục Trang Tôi, rời nhóm). */
 export interface DriveUseCount {
   sources: number;
   groups: number;
+  tasks: number;
   posts: number;
 }
 
@@ -67,13 +68,14 @@ export interface DriveUseCount {
 const DRIVE_USE_UNITS = [
   ['sources', 'nguồn'],
   ['groups', 'tổ hợp'],
+  ['tasks', 'việc'],
   ['posts', 'tin'],
 ] as const satisfies readonly (readonly [keyof DriveUseCount, string])[];
 
 /**
- * Câu đếm nguồn, tổ hợp, tin đang đọc tệp Drive.
- * @param count  số nguồn, tổ hợp, tin
- * @returns      vd '2 nguồn, 1 tổ hợp, 3 tin'; bỏ phần bằng 0; không có gì: ''
+ * Câu đếm nguồn, tổ hợp, việc, tin đang đọc tệp Drive.
+ * @param count  số nguồn, tổ hợp, việc, tin
+ * @returns      vd '2 nguồn, 1 tổ hợp, 1 việc, 3 tin'; bỏ phần bằng 0; không có gì: ''
  */
 export function driveUsesText(count: DriveUseCount): string {
   return DRIVE_USE_UNITS.filter(([key]) => count[key])
@@ -82,26 +84,25 @@ export function driveUsesText(count: DriveUseCount): string {
 }
 
 /**
- * Cộng số nguồn, tổ hợp, tin của nhiều nhóm.
+ * Cộng số nguồn, tổ hợp, việc, tin của nhiều nhóm.
  * @param counts  số của từng nhóm
  * @returns       tổng
  */
 export function sumDriveUses(counts: readonly DriveUseCount[]): DriveUseCount {
-  return counts.reduce(
-    (total, count) => ({ sources: total.sources + count.sources, groups: total.groups + count.groups, posts: total.posts + count.posts }),
-    { sources: 0, groups: 0, posts: 0 },
-  );
+  const total: DriveUseCount = { sources: 0, groups: 0, tasks: 0, posts: 0 };
+  for (const count of counts) for (const [key] of DRIVE_USE_UNITS) total[key] += count[key];
+  return total;
 }
 
 /**
- * Có nguồn, tổ hợp, tin nào đang đọc tệp Drive không.
- * @param count  số nguồn, tổ hợp, tin
+ * Có nguồn, tổ hợp, việc, tin nào đang đọc tệp Drive không.
+ * @param count  số nguồn, tổ hợp, việc, tin
  * @returns      true = có
  */
-export const hasDriveUses = (count: DriveUseCount): boolean => count.sources + count.groups + count.posts > 0;
+export const hasDriveUses = (count: DriveUseCount): boolean => DRIVE_USE_UNITS.some(([key]) => count[key] > 0);
 
 /**
- * Câu đếm nguồn, tổ hợp, tin kèm số nhóm (trang Tôi, hộp Ngắt kết nối).
+ * Câu đếm nguồn, tổ hợp, việc, tin kèm số nhóm (trang Tôi, hộp Ngắt kết nối).
  * @param counts  số của từng nhóm (mỗi nhóm một phần tử, chỉ nhóm có dùng)
  * @returns       vd '3 nguồn, 1 tổ hợp, 2 tin · 2 nhóm'; không nhóm nào: ''
  */
