@@ -196,7 +196,7 @@ Mỗi người một mục `db.notify[<người dùng>]`, tạo theo mặc đị
 |---|---|---|
 | `cal` | `{on, remind}` | Google Calendar: đã kết nối chưa; nhắc trước `15m` · `1h` · `1d` · `1d1h` (mặc định) |
 | `types` | `{loại tin: {cal, push}}` | Loại tin nào đi kênh nào |
-| `quiet` | `{on, from, to, weekend}` | Giờ yên lặng; mặc định bật, 18:00–07:30, cả thứ Bảy, Chủ nhật |
+| `quiet` | `{on, from, to, weekend}` | Giờ yên lặng; mặc định bật, 18:00–07:30, không tính cả ngày thứ Bảy, Chủ nhật |
 | `batch` | bool | Gom tin trong 10 phút; mặc định bật |
 
 ## Tài khoản (`db.accounts`)

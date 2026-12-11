@@ -16,7 +16,7 @@ Nhắc việc ra ngoài app qua thông báo trên thiết bị và lịch. Mỗi
 Nhận tin gì, qua kênh nào          (bảng loại tin × kênh)
 ┌ Nhắc hạn chót ─────────────────────────┐ ┌ Không làm phiền ──────────────────────┐
 │ Nhắc trước (1 ngày trước ×)(1 giờ trước ×) [+ Thêm lần nhắc] │ ☑ Giờ yên lặng  Từ 18:00 đến 07:30    │
-│                                        │ │   ☑ Cả ngày thứ Bảy, Chủ nhật         │
+│                                        │ │   ☐ Cả ngày thứ Bảy, Chủ nhật         │
 │ Thử xem: việc có hạn chót [Thứ Sáu ▾] lúc [08:00] │   ☑ Tin "Đã quá hạn" vẫn gửi ngay     │
 │  🔔 08:00 Thứ Năm  Nhắc "Sắp tới hạn chót" │ │ ☐ Gom tin                             │
 │  🔔 07:00 Thứ Sáu  Nhắc "Sắp tới hạn chót" │ └───────────────────────────────────────┘
@@ -119,7 +119,7 @@ Khác bản mẫu: bản mẫu chỉ có ô chọn Nhắc trước (15 phút / 1
 
 | Mục | Luật | Mặc định |
 |---|---|---|
-| **Giờ yên lặng** | Trong khoảng này không đẩy thông báo lên thiết bị; hết giờ, các tin đang chờ hiện chung một thông báo (bật hay tắt Gom tin cũng vậy). Không áp dụng cho lịch (ứng dụng lịch nhắc đúng giờ của sự kiện). Chọn Từ, Đến, **Cả ngày thứ Bảy, Chủ nhật** và **Tin "Đã quá hạn" vẫn gửi ngay** (khác bản mẫu: bản mẫu luôn gửi tin quá hạn) | Bật, 18:00–07:30, cả cuối tuần, tin quá hạn vẫn gửi ngay |
+| **Giờ yên lặng** | Trong khoảng này không đẩy thông báo lên thiết bị; hết giờ, các tin đang chờ hiện chung một thông báo (bật hay tắt Gom tin cũng vậy). Không áp dụng cho lịch (ứng dụng lịch nhắc đúng giờ của sự kiện). Chọn Từ, Đến, **Cả ngày thứ Bảy, Chủ nhật** và **Tin "Đã quá hạn" vẫn gửi ngay** (khác bản mẫu: bản mẫu luôn gửi tin quá hạn) | Bật, 18:00–07:30, không tính cả ngày cuối tuần, tin quá hạn vẫn gửi ngay |
 | **Gom tin** | Nhiều tin tới liền nhau thì gộp thành một thông báo, VD "3 việc mới được giao cho bạn". Mỗi 10 phút nhiều nhất một thông báo. Tắt: mỗi tin một thông báo. Chỉ áp dụng cho thông báo trên thiết bị | Tắt |
 
 ## Gửi tin

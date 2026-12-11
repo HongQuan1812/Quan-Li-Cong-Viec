@@ -97,7 +97,7 @@ export function defaultNotifySettings(): NotifySettings {
     remind: [24 * 60, 60],
     // Mọi loại tin bật cả hai kênh (Google Calendar: chỉ loại ghi lên lịch được)
     types: Object.fromEntries(NOTIFY_TYPES.map((type) => [type, { calendar: NOTIFY_TYPE_INFO[type].timed, push: true }])) as NotifySettings['types'],
-    quiet: { on: true, from: '18:00', to: '07:30', weekend: true, overdue: true },
+    quiet: { on: true, from: '18:00', to: '07:30', weekend: false, overdue: true },
     batch: false,
   };
 }

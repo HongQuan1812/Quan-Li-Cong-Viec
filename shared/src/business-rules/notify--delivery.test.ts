@@ -78,7 +78,7 @@ describe('batchNotifyMessage', () => {
 });
 
 describe('giờ yên lặng, gom tin', () => {
-  const quiet = { ...defaultNotifySettings().quiet, overdue: false }; // 18:00–07:30, cả cuối tuần; tin quá hạn chờ
+  const quiet = { ...defaultNotifySettings().quiet, weekend: true, overdue: false }; // 18:00–07:30, cả cuối tuần; tin quá hạn chờ
 
   it('qua đêm: 18:00 tới trước 07:30', () => {
     expect(isQuietTime(quiet, '2026-12-09T17:59')).toBe(false); // thứ Tư
