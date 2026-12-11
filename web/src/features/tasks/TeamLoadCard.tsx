@@ -1,5 +1,5 @@
-/* Khung Theo nhóm (teamLoad của bản mẫu, chỉ Việc của tôi): mỗi nhóm mình ở (kể cả Cá nhân) một thẻ số liệu: số việc chưa xong mình thực hiện hoặc theo dõi,
-   thanh chia đoạn theo trạng thái (Đã giao, Đang làm, Sắp tới hạn, Quá hạn), số từng trạng thái. Máy chủ xếp: nhiều việc trước, bằng nhau thì nhiều Quá hạn trước, rồi theo tên.
+/* Khung Theo nhóm (teamLoad của bản mẫu, chỉ Việc của tôi): mỗi nhóm mình ở (kể cả Cá nhân) một thẻ số liệu: số việc đang mở đăng kí và việc chưa xong mình thực hiện hoặc theo dõi,
+   thanh chia đoạn theo trạng thái (Đang mở đăng kí, Đã giao, Đang làm, Sắp tới hạn, Quá hạn), số từng trạng thái. Máy chủ xếp: nhiều việc trước, bằng nhau thì nhiều Quá hạn trước, rồi theo tên.
    Nhiều nhóm thì cuộn trong khung. Bấm thẻ để lọc Danh sách công việc theo nhóm, bấm lại thì bỏ. */
 import { TASK_LOAD_STATUSES, TASK_STATUS_LABEL, type TaskTeamLoad } from '@qlcv/shared';
 import { useTaskStats } from '../../api/tasks';

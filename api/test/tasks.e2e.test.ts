@@ -205,10 +205,10 @@ describe('tasks', () => {
   });
 
   it('Việc của tôi gom mọi nhóm; danh sách xếp việc mới tạo lên trên', async () => {
-    // Việc đang mở đăng kí: việc mình theo dõi (26, 50, 51, 913, 914, 916–920), cộng việc mình đã đăng kí / đã đọc; việc trên lịch mình theo dõi, thực hiện, duyệt được
+    // Việc đang mở đăng kí: mọi việc ở nhóm mình (kể cả chưa đăng kí, chưa đọc: 52, 53, 54, 915, 921); việc trên lịch mình theo dõi, thực hiện, duyệt được
     expect(await listIds('u3', '/tasks/mine')).toEqual([
-      1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 46, 47, 48, 49, 50, 51, 901, 903, 904, 905, 906, 908, 910, 911, 912, 913, 914, 916, 917,
-      918, 919, 920, 922,
+      1, 2, 3, 4, 5, 9, 10, 11, 13, 14, 15, 17, 19, 20, 21, 22, 23, 24, 25, 26, 40, 41, 43, 44, 46, 47, 48, 49, 50, 51, 52, 53, 54, 901, 903, 904, 905, 906, 908, 910, 911, 912, 913, 914,
+      915, 916, 917, 918, 919, 920, 921, 922,
     ]);
     expect(await listIds('u4', '/tasks/mine')).toEqual(expect.arrayContaining([50, 52, 53, 54, 913, 915, 916, 917]));
     const { tasks } = await listPage(await loginAs(app, 'u3'), '/tasks/mine', { pageSize: LIST_PAGE_SIZE_MAX });
@@ -319,7 +319,7 @@ describe('tasks', () => {
     await call(cookie, 'get', teamTaskCalendarPath('t1')).expect(422);
   });
 
-  it('thống kê: Theo trạng thái đếm mọi việc thấy được; Theo nhóm đếm việc chưa xong mình làm, theo dõi', async () => {
+  it('thống kê: Theo trạng thái đếm mọi việc thấy được; Theo nhóm đếm việc đang mở đăng kí, việc chưa xong mình làm, theo dõi', async () => {
     const now = vietnamNow();
     for (const [userId, listPath, statsPath] of [
       ['u2', teamTasksPath('t1'), teamTaskStatsPath('t1')],
@@ -336,13 +336,15 @@ describe('tasks', () => {
     const plain = TaskStatsResponseSchema.parse((await call(await loginAs(app, 'u4'), 'get', teamTaskStatsPath('t1')).expect(200)).body);
     expect([plain.showsProposed, plain.teams]).toEqual([false, []]);
 
-    // Theo nhóm: mỗi nhóm mình ở một thẻ, đếm đúng việc chưa xong đã giao mình làm / theo dõi
+    // Theo nhóm: mỗi nhóm mình ở một thẻ, đếm đúng việc đang mở đăng kí, việc chưa xong đã giao mình làm / theo dõi
     const cookie = await loginAs(app, 'u3');
     const mine = TaskStatsResponseSchema.parse((await call(cookie, 'get', ENDPOINTS.tasks.myTaskStats).expect(200)).body);
     const myTasks = (await listPage(cookie, ENDPOINTS.tasks.myTasks, { pageSize: LIST_PAGE_SIZE_MAX })).tasks;
     for (const load of mine.teams) {
       const open = myTasks.filter(
-        (task) => task.team.id === load.team.id && ['assigned', 'doing'].includes(task.status) && (task.follower?.id === 'u3' || task.doers.some((doer) => doer.user.id === 'u3')),
+        (task) =>
+          task.team.id === load.team.id &&
+          (task.status === 'signup' || (['assigned', 'doing'].includes(task.status) && (task.follower?.id === 'u3' || task.doers.some((doer) => doer.user.id === 'u3')))),
       );
       for (const status of TASK_LOAD_STATUSES) expect([load.team.name, status, load.counts[status]]).toEqual([load.team.name, status, open.filter((task) => taskStatusOf(task, now) === status).length]);
     }
@@ -776,8 +778,8 @@ describe('tasks', () => {
     const detail = async (cookie: string) => TaskDetailSchema.parse((await call(cookie, 'get', taskPath(task.id)).expect(200)).body);
     const myIds = async (cookie: string, group: TaskListGroup) => (await listPage(cookie, ENDPOINTS.tasks.myTasks, {}, group)).tasks.map((mine) => mine.id);
 
-    // Chưa làm gì: không ở Việc của tôi; Đã đọc: vào nhóm Đã đọc, không bấm lại được
-    expect(await myIds(first.cookie, 'signup')).not.toContain(task.id);
+    // Chưa làm gì: vẫn ở Việc của tôi, nhóm Đang mở đăng kí; Đã đọc: vào nhóm Đã đọc, không bấm lại được
+    expect(await myIds(first.cookie, 'signup')).toContain(task.id);
     const read = TaskDetailSchema.parse((await call(first.cookie, 'post', taskReadPath(task.id)).expect(200)).body);
     expect(read.mySignup).toBe('read');
     expect(await myIds(first.cookie, 'read')).toContain(task.id);

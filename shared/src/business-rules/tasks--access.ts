@@ -46,7 +46,7 @@ export function canSeeTask(access: TeamAccess, task: TaskRuleInput, userId: stri
 /**
  * Việc có thuộc Việc của tôi không (isMine của bản mẫu): mình thực hiện, theo dõi, hoặc việc Chờ duyệt mình duyệt được / mình thêm.
  * Người được chọn trước ở việc Chờ duyệt chưa thấy việc: duyệt mới là giao cho họ. Việc đang chờ giao lại (có người rời nhóm): người còn lại vẫn thấy.
- * Việc đang mở đăng kí: thêm việc mình đã đăng kí hoặc đã đọc (docs 05).
+ * Việc đang mở đăng kí: mọi việc ở nhóm mình (Việc của tôi là trang tổng hợp, không phải vào từng nhóm mới biết; docs 05).
  * @param access  quyền của người đó ở nhóm của việc
  * @param task    việc
  * @param userId  id người đó
@@ -55,7 +55,7 @@ export function canSeeTask(access: TeamAccess, task: TaskRuleInput, userId: stri
 export function isMyTask(access: TeamAccess, task: TaskRuleInput, userId: string): boolean {
   const involved = isTaskDoer(task, userId) || isTaskFollower(task, userId);
   if (task.status === 'proposed') return canApproveTask(access) || isTaskCreator(task, userId) || (task.regive !== null && involved);
-  return involved || (task.status === 'signup' && task.mySignup !== null);
+  return involved || task.status === 'signup';
 }
 
 /**

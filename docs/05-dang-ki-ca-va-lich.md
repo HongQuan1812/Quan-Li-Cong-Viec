@@ -25,6 +25,7 @@ Kết quả: việc `status = signup`, `series` = tên việc, `doers = []`. L�
 | **Đã đọc** | Báo đã biết, chưa đăng kí; còn hạn thì vẫn đăng kí được sau |
 
 - Mọi thành viên nhóm thấy ca (ca có `regs`), kể cả không có Xem mọi việc.
+- **Việc của tôi** (trang tổng hợp) có **mọi việc đang mở đăng kí** ở các nhóm mình đang ở, kể cả chưa đăng kí, chưa đọc: không phải vào từng nhóm mới biết có việc để đăng kí.
 - Danh sách việc có nhóm **Đã đăng kí**, **Đã đọc** ở phần Riêng bạn.
 - Trang ca có mục **Đăng kí**: ai đăng kí, lúc nào, sau khi chốt thì Được xếp / Không được xếp. Người xem được thành viên thấy thêm ai **Đã đọc** mà không đăng kí, ai **Chưa đọc**.
 

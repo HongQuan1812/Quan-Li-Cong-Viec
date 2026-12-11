@@ -55,7 +55,7 @@ const regiveSql = Prisma.sql`(t.status = 'proposed' AND EXISTS (SELECT 1 FROM "T
 
 /**
  * Việc t thuộc Việc của tôi (isMyTask): việc Chờ duyệt mình duyệt được hoặc mình thêm (đang chờ giao lại: thêm người còn lại);
- * việc khác mình thực hiện, theo dõi; việc đang mở đăng kí thêm việc mình đã đăng kí, đã đọc.
+ * việc đang mở đăng kí: mọi việc ở nhóm mình; việc khác mình thực hiện, theo dõi.
  * @param userId      id người đang xem
  * @param canApprove  biểu thức: mình có quyền Duyệt và giao việc ở nhóm của việc
  * @returns           biểu thức SQL
@@ -63,7 +63,7 @@ const regiveSql = Prisma.sql`(t.status = 'proposed' AND EXISTS (SELECT 1 FROM "T
 function isMyTaskSql(userId: string, canApprove: Prisma.Sql): Prisma.Sql {
   const involved = Prisma.sql`(t."followerId" = ${userId} OR ${isDoerSql(userId)})`;
   return Prisma.sql`(CASE WHEN t.status = 'proposed' THEN (${canApprove} OR (NOT t.ai AND t."createdById" = ${userId}) OR (${regiveSql} AND ${involved}))
-    WHEN t.status = 'signup' THEN (${involved} OR ${registeredSql(userId)} OR ${readSql(userId)})
+    WHEN t.status = 'signup' THEN TRUE
     ELSE ${involved} END)`;
 }
 
@@ -282,7 +282,7 @@ export function withListGroup(filters: ListFilterGroup, group: TaskListGroup | u
 }
 
 /**
- * Số việc chưa xong (Đã giao, Đang làm) một người thực hiện hoặc theo dõi ở một nhóm (cột Việc chưa xong ở bảng Thành viên; cùng luật với khung Theo nhóm).
+ * Số việc chưa xong (Đã giao, Đang làm) một người thực hiện hoặc theo dõi ở một nhóm (cột Việc chưa xong ở bảng Thành viên; như khung Theo nhóm, không đếm việc đang mở đăng kí).
  * @param teamId  biểu thức id nhóm
  * @param userId  biểu thức id người
  * @returns       biểu thức số
@@ -292,7 +292,7 @@ export const openTaskCountSql = (teamId: Prisma.Sql, userId: Prisma.Sql) => Pris
     AND (o."followerId" = ${userId} OR EXISTS (SELECT 1 FROM "TaskDoer" od WHERE od."taskId" = o.id AND od."userId" = ${userId})))`;
 
 /**
- * Số việc chưa xong mình thực hiện hoặc theo dõi (đã giao, đang làm) ở từng nhóm, theo trạng thái hiện (khung Theo nhóm của Việc của tôi).
+ * Số việc ở từng nhóm theo trạng thái hiện (khung Theo nhóm của Việc của tôi): mọi việc đang mở đăng kí, việc chưa xong mình thực hiện hoặc theo dõi (đã giao, đang làm).
  * @param db      kết nối
  * @param source  nguồn Việc của tôi
  * @param userId  id người đang xem
@@ -301,7 +301,7 @@ export const openTaskCountSql = (teamId: Prisma.Sql, userId: Prisma.Sql) => Pris
 export function countTeamLoads(db: Prisma.TransactionClient, source: ListSource, userId: string) {
   return db.$queryRaw<{ teamId: string; status: (typeof TASK_LOAD_STATUSES)[number]; count: number }[]>`
     SELECT t."teamId" AS "teamId", ${taskStatusSql()} AS status, count(*)::int AS count FROM "Task" t
-    WHERE ${source.where ?? Prisma.sql`TRUE`} AND t.status IN ('assigned', 'doing') AND (t."followerId" = ${userId} OR ${isDoerSql(userId)})
+    WHERE ${source.where ?? Prisma.sql`TRUE`} AND (t.status = 'signup' OR (t.status IN ('assigned', 'doing') AND (t."followerId" = ${userId} OR ${isDoerSql(userId)})))
     GROUP BY 1, 2`;
 }
 

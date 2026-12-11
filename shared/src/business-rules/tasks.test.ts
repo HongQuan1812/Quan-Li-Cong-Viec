@@ -429,7 +429,7 @@ describe('đăng kí việc đang mở đăng kí', () => {
   });
 
   it('Việc của tôi, nhóm ở danh sách, ô tích', () => {
-    expect(isMyTask(accessWith(), open, 'em')).toBe(false);
+    expect(isMyTask(accessWith(), open, 'em')).toBe(true);
     expect(isMyTask(accessWith(), { ...open, mySignup: 'read' }, 'em')).toBe(true);
     expect(taskListGroupOf(open, 'em', NOW)).toBe('signup');
     expect(taskListGroupOf({ ...open, mySignup: 'registered' }, 'em', NOW)).toBe('registered');

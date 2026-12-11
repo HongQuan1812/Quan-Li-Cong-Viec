@@ -32,7 +32,7 @@ export function MyTasksPage() {
     <div className={pageStyles.page}>
       <PageHead
         title={PAGE_LABEL.myTasks}
-        lead={`Việc bạn thực hiện, theo dõi hoặc chờ bạn duyệt, ở cả ${teamCount} nhóm của bạn, kèm việc cá nhân bạn tự thêm.`}
+        lead={`Việc bạn thực hiện, theo dõi, chờ bạn duyệt hoặc đang mở đăng kí, ở cả ${teamCount} nhóm của bạn, kèm việc cá nhân bạn tự thêm.`}
       />
       <TaskStats
         layout={statsLayout}

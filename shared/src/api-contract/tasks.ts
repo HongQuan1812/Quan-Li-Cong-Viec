@@ -639,10 +639,10 @@ export type TaskCalendarRange = z.infer<typeof TaskCalendarRangeSchema>;
 export const TaskCalendarResponseSchema = z.object({ tasks: z.array(TaskSummarySchema) });
 export type TaskCalendarResponse = z.infer<typeof TaskCalendarResponseSchema>;
 
-/** Các trạng thái của khung Theo nhóm (Việc của tôi): việc chưa xong đã giao (statusParts của bản mẫu). */
-export const TASK_LOAD_STATUSES = ['assigned', 'doing', 'soon', 'late'] as const satisfies readonly TaskStatus[];
+/** Các trạng thái của khung Theo nhóm (Việc của tôi): việc đang mở đăng kí, việc chưa xong đã giao (statusParts của bản mẫu). */
+export const TASK_LOAD_STATUSES = ['signup', 'assigned', 'doing', 'soon', 'late'] as const satisfies readonly TaskStatus[];
 
-/** Một thẻ của khung Theo nhóm: nhóm, số việc chưa xong mình thực hiện hoặc theo dõi theo từng trạng thái. */
+/** Một thẻ của khung Theo nhóm: nhóm, số việc đang mở đăng kí và số việc chưa xong mình thực hiện hoặc theo dõi, theo từng trạng thái. */
 export const TaskTeamLoadSchema = z.object({
   team: TaskTeamSchema,
   counts: z.record(z.enum(TASK_LOAD_STATUSES), z.number().int().min(0)),
