@@ -102,7 +102,7 @@ describe('memberships', () => {
     expect((await call(owner.cookie, 'post', `/${team.id}/leave`).expect(422)).body.message).toBe(MEMBER_BLOCK_MESSAGES.leave.owner);
   });
 
-  it('mời bằng email (mọi tên miền): kiểm địa chỉ; người mời duyệt được thì nhận lời là vào luôn, đúng vai trò đã chọn; bỏ khỏi nhóm', async () => {
+  it('mời bằng email (mọi tên miền): kiểm địa chỉ; nhóm duyệt lúc vào: chủ nhóm mời vẫn chờ duyệt, duyệt xong đúng vai trò đã chọn; bỏ khỏi nhóm', async () => {
     const owner = await createTestUser(app, TEST_EMAIL_PREFIX);
     const guest = await createTestUser(app, TEST_EMAIL_PREFIX);
     const team = await createTeam(owner.cookie, { visibility: 'private', approveIn: true });
@@ -123,10 +123,17 @@ describe('memberships', () => {
     expect(invite).toMatchObject({ kind: 'invite', user: { id: guest.userId }, invitedBy: { id: owner.userId } });
     await call(owner.cookie, 'post', `/${team.id}/invites`).send({ email: guestEmail }).expect(409);
 
-    // Người được mời thấy lời mời (nhóm riêng tư vẫn thấy tên), nhận lời là vào luôn
+    // Người được mời thấy lời mời (nhóm riêng tư vẫn thấy tên); nhóm duyệt lúc vào: nhận lời rồi chờ duyệt, dù chủ nhóm mời
     const mine = MyMembershipRequestsResponseSchema.parse((await call(guest.cookie, 'get', '/my-requests').expect(200)).body);
-    expect(mine.invites).toMatchObject([{ team: { id: team.id, memberCount: null }, needsReview: false }]);
-    expect(JoinTeamResponseSchema.parse((await call(guest.cookie, 'post', `/${team.id}/join`).expect(200)).body).status).toBe('joined');
+    expect(mine.invites).toMatchObject([{ team: { id: team.id, memberCount: null }, needsReview: true }]);
+    const joined = JoinTeamResponseSchema.parse((await call(guest.cookie, 'post', `/${team.id}/join`).expect(200)).body);
+    expect(joined.status).toBe('pending');
+    await call(guest.cookie, 'get', `/${team.id}`).expect(404);
+
+    // Chủ nhóm duyệt: vào nhóm với vai trò đã chọn lúc mời
+    const [joinRequest] = TeamMembershipRequestsResponseSchema.parse((await call(owner.cookie, 'get', `/${team.id}/requests`).expect(200)).body).requests;
+    expect(joinRequest).toMatchObject({ kind: 'join', user: { id: guest.userId } });
+    await call(owner.cookie, 'post', `/${team.id}/requests/${joinRequest!.id}/approve`).expect(204);
     expect(TeamSchema.parse((await call(guest.cookie, 'get', `/${team.id}`).expect(200)).body).myRole.id).toBe(leaderRole.id);
 
     // Bỏ khỏi nhóm: chủ nhóm không bỏ được; người kia bỏ được

@@ -4,7 +4,7 @@
    Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts), báo người duyệt, người còn lại của việc (TaskNotices);
    tệp Drive của người đó ở nguồn, tổ hợp của nhóm được chép lên máy chủ (copyDriveToServer, sau khi đã bỏ khỏi nhóm: rời bị chặn thì không chép).
    Mời, xin vào / xin rời phải chờ duyệt, duyệt / từ chối yêu cầu vào: báo người liên quan (TeamNotices).
-   Luật lấy từ shared (memberBlock, defaultJoinRoleId, needsJoinReview), không viết lại. */
+   Luật lấy từ shared (memberBlock, defaultJoinRoleId), không viết lại. */
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
@@ -14,7 +14,6 @@ import {
   canManageTeam,
   defaultJoinRoleId,
   memberBlock,
-  needsJoinReview,
   type InviteRequest,
   type JoinTeamResponse,
   type LeaveTeamResponse,
@@ -89,7 +88,7 @@ export class MembershipsService {
           team: toPublicTeam(request.team),
           invitedBy: request.invitedBy ?? { id: '', name: 'Người đã xóa tài khoản' },
           at: toVietnamTime(request.createdAt),
-          needsReview: needsJoinReview(request.team.approveIn, await this.canApprove(this.prisma, request.teamId, request.invitedById)),
+          needsReview: request.team.approveIn,
         })),
     );
     const joinRequests = requests
@@ -99,7 +98,7 @@ export class MembershipsService {
   }
 
   /**
-   * Nhận lời mời, hoặc tham gia nhóm công khai, kèm thông tin nhóm yêu cầu. Nhóm duyệt lúc vào (người mời không duyệt được) thì gửi yêu cầu, không thì vào luôn.
+   * Nhận lời mời, hoặc tham gia nhóm công khai, kèm thông tin nhóm yêu cầu. Nhóm duyệt lúc vào thì gửi yêu cầu (kể cả có lời mời), không thì vào luôn.
    * @param teamId     nhóm muốn vào
    * @param userId     id của mình
    * @param infoInput  thông tin nhóm yêu cầu (gửi kèm yêu cầu chờ duyệt, hoặc lưu luôn khi vào)
@@ -123,7 +122,7 @@ export class MembershipsService {
       await this.memberInfoService.writeAnswers(transaction, teamId, userId, infoInput, newFiles);
 
       // Phải chờ duyệt: lời mời đổi thành yêu cầu vào (giữ người mời, vai trò), hoặc tạo yêu cầu mới
-      if (needsJoinReview(team.approveIn, await this.canApprove(transaction, teamId, invite?.invitedById ?? null))) {
+      if (team.approveIn) {
         const requestId = invite?.id ?? `q-${randomUUID()}`;
         if (invite) await transaction.membershipRequest.update({ where: { id: invite.id }, data: { kind: 'join', createdAt: new Date() } });
         else await transaction.membershipRequest.create({ data: { id: requestId, teamId, userId, kind: 'join' } });
@@ -359,18 +358,5 @@ export class MembershipsService {
   private async blockOf(database: Database, teamId: string, userId: string, managerCount: number): Promise<MemberBlock | null> {
     const member = await database.member.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } }, include: { team: true, role: true } });
     return memberBlock({ isOwner: member.team.ownerId === userId, isManager: member.role.permissions.includes('manage') }, managerCount);
-  }
-
-  /**
-   * Người mời (lúc này) có duyệt được thành viên không: còn ở nhóm, vai trò có quyền Duyệt thành viên hoặc Quản lí nhóm.
-   * @param database   kết nối (hoặc transaction)
-   * @param teamId     id nhóm
-   * @param inviterId  người mời; không có lời mời: null
-   * @returns          true nếu duyệt được
-   */
-  private async canApprove(database: Database, teamId: string, inviterId: string | null): Promise<boolean> {
-    if (!inviterId) return false;
-    const inviter = await database.member.findUnique({ where: { teamId_userId: { teamId, userId: inviterId } }, include: { role: true } });
-    return !!inviter && canApproveMembers({ isOwner: false, personal: false, permissions: inviter.role.permissions });
   }
 }

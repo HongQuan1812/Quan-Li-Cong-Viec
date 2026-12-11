@@ -44,7 +44,7 @@ export function useJoinFlow() {
   /**
    * Bấm Nhận lời / Tham gia: đọc các trường nhóm yêu cầu; có thì mở hộp điền, không thì tham gia luôn.
    * @param team         nhóm muốn vào
-   * @param needsReview  vào xong phải chờ duyệt (lời mời: theo người mời; nhóm công khai: nhóm duyệt lúc vào)
+   * @param needsReview  vào xong phải chờ duyệt (nhóm duyệt lúc vào, kể cả khi được mời)
    */
   async function startJoin(team: PublicTeam, needsReview: boolean) {
     setChecking(true);

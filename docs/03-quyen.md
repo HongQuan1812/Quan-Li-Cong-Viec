@@ -19,7 +19,7 @@ Code: `PERMS` trong `js/domain/permissions.js`. Mô tả dưới đây hiện đ
 | Mã | Tên | Được làm |
 |---|---|---|
 | `manage` | Quản lí nhóm | Bỏ người khỏi nhóm (trừ chủ nhóm); đổi vai trò từng người · Đổi tên nhóm; đặt công khai / riêng tư, duyệt vào, ra · Làm được mọi thứ của Mời thành viên, Duyệt thành viên · Luôn xem được thành viên và thông tin thành viên |
-| `invite` | Mời thành viên | Mời bằng email của tài khoản; người được mời nhận lời, điền thông tin nhóm yêu cầu rồi mới vào · Nhóm duyệt khi vào: người được mời vẫn chờ duyệt, trừ khi người mời có quyền Duyệt thành viên · Hủy lời mời mình đã gửi |
+| `invite` | Mời thành viên | Mời bằng email của tài khoản; người được mời nhận lời, điền thông tin nhóm yêu cầu rồi mới vào · Nhóm duyệt khi vào: người được mời nhận lời rồi vẫn chờ duyệt · Hủy lời mời mình đã gửi |
 | `approveMembers` | Duyệt thành viên | Duyệt, từ chối yêu cầu vào, rời (khi nhóm bật duyệt) · Xem thông tin người xin vào đã điền · Hủy mọi lời mời đang chờ |
 | `viewMembers` | Xem thành viên | Thẻ Thành viên: danh sách, vai trò · Xuất Excel danh sách · Khung Công việc theo thành viên (chỉ số liệu; mở được việc nào vẫn theo Xem mọi việc) |
 | `viewInfo` | Xem thông tin thành viên | Xem thông tin từng người đã cung cấp (chỉ xem) · Cột Thông tin (Đủ / Thiếu N) · Xuất Excel kèm thông tin · Cần thêm Xem thành viên để vào thẻ · Thông tin của chính mình thì luôn xem, điền được; thông tin người khác không ai sửa được |

@@ -33,7 +33,7 @@
 Nhóm công khai         │                                         │
  ──(Tham gia)──────────┘                                         ▼
                                     nhóm Duyệt lúc vào? ──có──▶ yêu cầu chờ duyệt (kèm thông tin đã điền)
-                                            │                    (trừ khi người mời có quyền Duyệt thành viên)
+                                            │                    (kể cả được mời, ai mời cũng vậy)
                                             └──không──▶ vào luôn, mở trang nhóm
 ```
 

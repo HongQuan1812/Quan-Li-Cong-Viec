@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultJoinRoleId, memberBlock, needsJoinReview, roleChangeLeavesNoManager } from './teams--membership';
+import { defaultJoinRoleId, memberBlock, roleChangeLeavesNoManager } from './teams--membership';
 
 describe('vào, ra nhóm', () => {
   it('chủ nhóm, người quản lí cuối cùng không rời / bị bỏ được', () => {
@@ -21,10 +21,5 @@ describe('vào, ra nhóm', () => {
     expect(defaultJoinRoleId([{ id: 'a', permissions: ['manage'] }, { id: 'c', permissions: ['invite'] }])).toBe('c');
   });
 
-  it('nhóm duyệt lúc vào: chờ duyệt, trừ khi người mời duyệt được', () => {
-    expect(needsJoinReview(true, false)).toBe(true);
-    expect(needsJoinReview(true, true)).toBe(false);
-    expect(needsJoinReview(false, false)).toBe(false);
-  });
 
 });

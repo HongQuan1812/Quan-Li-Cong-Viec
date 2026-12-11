@@ -6,10 +6,8 @@ import { useForm } from 'react-hook-form';
 import {
   InviteRequestSchema,
   MEMBERSHIP_MESSAGES,
-  canApproveMembers,
   canManageTeam,
   defaultJoinRoleId,
-  needsJoinReview,
   type InviteRequest,
   type Team,
   type TeamAccess,
@@ -98,7 +96,7 @@ function InviteForm({ team, access, onClose }: { team: Team; access: TeamAccess;
       )}
 
       <p className={styles.note}>
-        {needsJoinReview(team.approveIn, canApproveMembers(access)) ? 'Người được mời nhận lời rồi chờ duyệt.' : 'Người được mời nhận lời là vào nhóm.'}
+        {team.approveIn ? 'Người được mời nhận lời rồi chờ duyệt.' : 'Người được mời nhận lời là vào nhóm.'}
       </p>
 
       <div className={styles.actions}>

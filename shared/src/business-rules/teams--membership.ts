@@ -55,13 +55,3 @@ export function roleChangeLeavesNoManager(member: { isManager: boolean }, newRol
 export function defaultJoinRoleId(roles: readonly { id: string; permissions: readonly unknown[] }[]): string {
   return (roles.find((role) => role.permissions.length === 0) ?? roles[roles.length - 1]!).id;
 }
-
-/**
- * Vào nhóm có phải chờ duyệt không: nhóm Duyệt lúc vào, trừ khi người mời có quyền Duyệt thành viên (hoặc Quản lí nhóm).
- * @param approveIn          nhóm duyệt lúc vào
- * @param inviterCanApprove  có lời mời và người mời (lúc nhận lời) duyệt được thành viên
- * @returns                  true = gửi yêu cầu chờ duyệt
- */
-export function needsJoinReview(approveIn: boolean, inviterCanApprove: boolean): boolean {
-  return approveIn && !inviterCanApprove;
-}
