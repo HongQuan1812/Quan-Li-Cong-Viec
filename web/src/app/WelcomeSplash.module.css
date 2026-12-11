@@ -1,5 +1,6 @@
 /* Màn chào (WelcomeSplash.tsx). Thời gian bay (.8s) khớp FLY_MS. */
-.splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;cursor:pointer}
+/* logo cao hơn giữa thật 5% chiều cao màn hình (đệm dưới 10vh): mắt thấy "giữa" nằm hơi cao, điện thoại còn có thanh giờ, pin ở trên */
+.splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding-bottom:10vh;box-sizing:border-box;cursor:pointer}
 .backdrop{position:absolute;inset:0;background:var(--surface);transition:opacity .7s ease}
 .logo{position:relative;transform-origin:0 0;transition:transform .8s cubic-bezier(.65,0,.35,1)}
 

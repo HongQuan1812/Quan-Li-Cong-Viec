@@ -3,7 +3,7 @@
    Màu theo biến CSS (màu nhấn, màu chữ, nền) nên tự đổi ở giao diện tối. Không dùng logo trường. */
 import styles from './AppLogo.module.css';
 
-/** Tỉ lệ ngang / dọc của khung vẽ (viewBox 660 × 250; y từ 25 để ô và chữ, cao 64 → 236, nằm giữa theo chiều dọc). */
+/** Tỉ lệ ngang / dọc của khung vẽ (viewBox 660 × 250; y từ 25 để ô (cao 64 → 236) nằm giữa theo chiều dọc; chữ dời lên để khối chữ (đỉnh D 90 → đáy o 211) cũng giữa ô). */
 export const LOGO_RATIO = 660 / 250;
 
 /**
@@ -21,10 +21,10 @@ export function AppLogo({ height = 32 }: { height?: number }) {
       <path className={styles.tickOnFill} d="M100 150 L135 185 L190 112" />
 
       {/* chữ D, chữ o (vòng tròn), chữ ne hiện dần */}
-      <text x="234" y="220" className={styles.letters} textLength="124" lengthAdjust="spacingAndGlyphs">D</text>
-      <circle cx="415" cy="172" r="36" className={styles.letterO} />
+      <text x="234" y="209" className={styles.letters} textLength="124" lengthAdjust="spacingAndGlyphs">D</text>
+      <circle cx="415" cy="161" r="36" className={styles.letterO} />
       <g className={styles.ne}>
-        <text x="472" y="220" className={styles.letters} textLength="196" lengthAdjust="spacingAndGlyphs">ne</text>
+        <text x="472" y="209" className={styles.letters} textLength="196" lengthAdjust="spacingAndGlyphs">ne</text>
       </g>
 
       {/* tay mọc ra từ chữ o (viền nền bên dưới để tách khỏi chữ) */}
@@ -35,11 +35,11 @@ export function AppLogo({ height = 32 }: { height?: number }) {
 
       {/* mắt nhìn theo bút, chớp mắt */}
       <g className={styles.eyes}>
-        <circle cx="397" cy="140" r="15" className={styles.eyeWhite} />
-        <circle cx="433" cy="140" r="15" className={styles.eyeWhite} />
+        <circle cx="397" cy="129" r="15" className={styles.eyeWhite} />
+        <circle cx="433" cy="129" r="15" className={styles.eyeWhite} />
         <g className={styles.pupils}>
-          <circle cx="397" cy="141" r="6.5" className={styles.ink} />
-          <circle cx="433" cy="141" r="6.5" className={styles.ink} />
+          <circle cx="397" cy="130" r="6.5" className={styles.ink} />
+          <circle cx="433" cy="130" r="6.5" className={styles.ink} />
         </g>
       </g>
 
