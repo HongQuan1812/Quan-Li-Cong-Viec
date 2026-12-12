@@ -14,6 +14,7 @@ import {
 } from '@qlcv/shared';
 import { useSaveBackupSchedule } from '../../api/backups';
 import { Button } from '../../components/Button';
+import { EditIcon, IconButton } from '../../components/FieldList';
 import { ChoiceEmpty, ChoiceList, ChoiceOption } from '../../components/ChoiceList';
 import { Modal } from '../../components/Modal';
 import { Switch } from '../../components/Switch';
@@ -61,9 +62,9 @@ export function BackupScheduleCard({ overview }: { overview: BackupsResponse }) 
                   </span>
                   <span className={styles.targetMeta}>{names.length ? `Vào ${names.join(', ')}` : 'Chưa chọn nơi lưu'}</span>
                 </div>
-                <button type="button" className={styles.linkButton} onClick={() => setEditing(schedule)} aria-label={`Sửa lịch ${scheduleText(schedule)}`}>
-                  Sửa
-                </button>
+                <IconButton label={`Sửa lịch ${scheduleText(schedule)}`} onClick={() => setEditing(schedule)}>
+                  <EditIcon />
+                </IconButton>
               </li>
             );
           })}

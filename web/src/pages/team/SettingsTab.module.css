@@ -15,10 +15,6 @@
 .badge{display:inline-flex;align-items:center;font-size:12.5px;font-weight:500;padding:3px 10px;border-radius:999px;color:var(--muted);background:var(--surface-2);white-space:nowrap}
 .must{color:var(--danger);background:var(--danger-soft)}
 
-/* Sửa · Xóa cuối dòng vai trò */
-.rowActions{display:inline-flex;gap:10px;white-space:nowrap}
-.dangerLink{color:var(--danger)}
-.rowActions button:disabled{color:var(--faint);cursor:not-allowed;text-decoration:none}
 
 @media (max-width:640px){
   .note{margin:6px 16px 12px}

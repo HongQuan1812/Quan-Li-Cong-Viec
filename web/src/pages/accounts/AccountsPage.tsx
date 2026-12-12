@@ -8,6 +8,7 @@ import { ACCOUNT_LIST_FIELDS, ACCOUNT_MESSAGES, APP_ROLE_LABEL, NOT_SIGNED_IN_LA
 import { ACCOUNTS_SOURCE, useCreateAccount, useDeleteAccount, useUpdateAccount } from '../../api/accounts';
 import { Button } from '../../components/Button';
 import { PendingDeleteLabel } from '../../components/DeleteButton';
+import { EditIcon, IconButton, IconButtons, TrashIcon } from '../../components/FieldList';
 import { LoadError } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
 import { SectionHead } from '../../components/SectionHead';
@@ -240,14 +241,14 @@ function AccountRow({ account, query, isMe, onEdit, onDelete }: { account: Accou
         {pending ? (
           <PendingDeleteLabel />
         ) : (
-          <span className={styles.rowButtons}>
-            <Button size="sm" aria-label={`Sửa tài khoản ${account.name}`} onClick={onEdit}>
-              Sửa
-            </Button>
-            <Button size="sm" variant="danger" aria-label={`Xóa tài khoản ${account.name}`} disabled={isMe} title={isMe ? ACCOUNT_MESSAGES.deleteSelf : undefined} onClick={onDelete}>
-              Xóa
-            </Button>
-          </span>
+          <IconButtons>
+            <IconButton label={`Sửa tài khoản ${account.name}`} onClick={onEdit}>
+              <EditIcon />
+            </IconButton>
+            <IconButton label={isMe ? ACCOUNT_MESSAGES.deleteSelf : `Xóa tài khoản ${account.name}`} danger disabled={isMe} onClick={onDelete}>
+              <TrashIcon />
+            </IconButton>
+          </IconButtons>
         )}
       </td>
     </tr>

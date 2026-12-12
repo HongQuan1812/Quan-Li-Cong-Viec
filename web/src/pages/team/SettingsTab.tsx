@@ -242,20 +242,14 @@ function RoleRow({ team, role, query, canEdit, onEdit, onDelete }: { team: Team;
       <td>{role.memberCount}</td>
       {canEdit && (
         <td className={tableStyles.goCell}>
-          <span className={styles.rowActions}>
-            <button type="button" className={tableStyles.linkButton} disabled={pending} onClick={() => onEdit(role)}>
-              Sửa
-            </button>
-            <button
-              type="button"
-              className={`${tableStyles.linkButton} ${styles.dangerLink}`}
-              disabled={pending || !!removeBlock}
-              title={removeBlock ?? undefined}
-              onClick={() => onDelete(role)}
-            >
-              Xóa
-            </button>
-          </span>
+          <IconButtons>
+            <IconButton label={`Sửa vai trò ${role.name}`} disabled={pending} onClick={() => onEdit(role)}>
+              <EditIcon />
+            </IconButton>
+            <IconButton label={removeBlock ?? `Xóa vai trò ${role.name}`} danger disabled={pending || !!removeBlock} onClick={() => onDelete(role)}>
+              <TrashIcon />
+            </IconButton>
+          </IconButtons>
         </td>
       )}
     </tr>

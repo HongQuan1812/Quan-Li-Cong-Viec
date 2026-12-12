@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { BACKUP_MESSAGES, BACKUP_TARGET_KIND_LABEL, type BackupTarget, type BackupsResponse } from '@qlcv/shared';
 import { useRemoveBackupTarget } from '../../api/backups';
 import { Button } from '../../components/Button';
+import { EditIcon, IconButton } from '../../components/FieldList';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { BackupTargetDialog } from './BackupTargetDialog';
@@ -126,9 +127,9 @@ export function BackupTargetsCard({
                   </span>
                 )}
               </div>
-              <button type="button" className={styles.linkButton} onClick={() => onEdit(target)} aria-label={`Sửa nơi lưu ${target.name}`}>
-                Sửa
-              </button>
+              <IconButton label={`Sửa nơi lưu ${target.name}`} onClick={() => onEdit(target)}>
+                <EditIcon />
+              </IconButton>
             </li>
           ))}
         </ul>

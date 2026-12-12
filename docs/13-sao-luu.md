@@ -13,9 +13,9 @@ Mỗi bản gồm cả database lẫn tệp người dùng tải lên.
 ┌ ● Gần nhất 02:00 · 09/12/2026 │ Lần tới 02:00 · 10/12/2026 │ (Đang sao lưu…) ┐
 ┌ Lịch sử ↻ ────────────────────────────────┐ ┌ Lịch và nơi lưu ─────────── › ┐
 │ [🔍 Tìm…] [Sắp xếp] [Lọc]                  │ │ ▾ Lịch định kì (1)          + │
-│ LÚC           LƯU VÀO      DUNG LƯỢNG TÌNH TRẠNG │ │   Hằng ngày lúc 02:00 (Bật) Sửa│
+│ LÚC           LƯU VÀO      DUNG LƯỢNG TÌNH TRẠNG │ │   Hằng ngày lúc 02:00 (Bật)  ✎ │
 │ 02:00 · 09/12 Trên máy chủ 3,2 MB (Thành công) Tải về│ │ ▾ Nơi lưu (1)               + │
-│ Định kì       Thư mục trên máy chủ          │ │   Trên máy chủ              Sửa│
+│ Định kì       Thư mục trên máy chủ          │ │   Trên máy chủ               ✎ │
 └───────────────────────────────────────────┘ └──────────────────────────────┘
 ```
 

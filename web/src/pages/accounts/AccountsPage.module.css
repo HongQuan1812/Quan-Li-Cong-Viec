@@ -12,5 +12,3 @@
 .adminOnly{color:var(--muted)}
 /* cột Tham gia: ngày không xuống dòng */
 .nowrap{white-space:nowrap}
-/* nút Sửa, Xóa cuối dòng */
-.rowButtons{display:inline-flex;gap:8px;white-space:nowrap}

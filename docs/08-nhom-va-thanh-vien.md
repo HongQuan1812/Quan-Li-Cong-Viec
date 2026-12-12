@@ -207,8 +207,8 @@ Trang **Cấu hình › Quản lí tài khoản** (`#cauhinh/tai-khoan`; đườ
 ┌ Quản lí tài khoản ↻ ─────────────────────────────── [+ Tạo tài khoản] ┐
 │ [🔍 Tìm theo họ tên, email, vai trò, số điện thoại] [Sắp xếp] [Lọc]                   │
 │ HỌ TÊN           EMAIL                 VAI TRÒ      SỐ ĐIỆN THOẠI  THAM GIA          │
-│ Lê Minh Anh Bạn  leminhanh@gmail.com   (Admin)      0911234567     02/03/2026  [Sửa] [Xóa] │
-│ Bùi Gia Bảo      buigiabao@gmail.com   (Người dùng) 0918641969     Chưa đăng nhập [Sửa] [Xóa] │
+│ Lê Minh Anh Bạn  leminhanh@gmail.com   (Admin)      0911234567     02/03/2026  ✎ 🗑 │
+│ Bùi Gia Bảo      buigiabao@gmail.com   (Người dùng) 0918641969     Chưa đăng nhập ✎ 🗑 │
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -218,9 +218,9 @@ Trang **Cấu hình › Quản lí tài khoản** (`#cauhinh/tai-khoan`; đườ
 | SĐT | Giá trị đầu tiên của trường Số điện thoại ở hồ sơ Tôi |
 | **Tham gia** | Giờ, ngày tạo tài khoản (`hh:mm · dd/mm/yyyy`): tự đăng nhập Google lần đầu thì là ngày vào app, Admin tạo thì là ngày tạo. Admin tạo mà người đó chưa đăng nhập lần nào: "Chưa đăng nhập". Sắp xếp theo ngày được |
 | **+ Tạo tài khoản** | Hộp **Tạo tài khoản mới**: Họ và tên (bắt buộc, "Ghi đầy đủ, có dấu"), Email (bắt buộc, không trùng tài khoản khác, không đổi được sau khi tạo), Số điện thoại (không bắt buộc), Vai trò (mặc định Người dùng). Lần đầu đăng nhập, người được tạo vẫn qua màn Bổ sung thông tin để xác nhận ([10](10-ban-mau-va-ban-that.md)) |
-| Nút **Sửa** cuối dòng | Hộp **Sửa thông tin tài khoản**: như trên; email khóa ("Lấy từ tài khoản Google, không sửa được"). Vai trò khóa khi là tài khoản của mình, hoặc là Admin cuối cùng (ghi lí do dưới ô) |
+| Nút ✎ (Sửa) cuối dòng | Hộp **Sửa thông tin tài khoản**: như trên; email khóa ("Lấy từ tài khoản Google, không sửa được"). Vai trò khóa khi là tài khoản của mình, hoặc là Admin cuối cùng (ghi lí do dưới ô) |
 | Lưu | 10 giây hoàn tác. Xóa SĐT: bỏ giá trị đầu ở hồ sơ, trừ khi giá trị đó đang cung cấp cho nhóm |
-| Nút **Xóa** cuối dòng | Không hỏi lại, 10 giây hoàn tác (mục Xóa tài khoản dưới). Khóa ở tài khoản của mình: "Không xóa được tài khoản của chính mình" |
+| Nút 🗑 (Xóa) cuối dòng | Không hỏi lại, 10 giây hoàn tác (mục Xóa tài khoản dưới). Khóa ở tài khoản của mình: "Không xóa được tài khoản của chính mình" |
 | Không phải Admin | Không thấy thẻ ở Cấu hình; mở thẳng đường dẫn thì báo "Chỉ Admin xem được trang này." |
 
 Khác Cổng: không bấm dòng để mở trang thông tin người đó (app chưa có trang thông tin người khác); vai trò chỉ có Admin / Người dùng; có cột Tham gia; xóa được tài khoản.
