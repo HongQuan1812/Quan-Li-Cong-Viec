@@ -266,7 +266,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
         </Field>
       </FieldGroup>
 
-      <FieldGroup title="Nguồn" locked={!canEdit}>
+      <FieldGroup title="Nguồn" locked={!canEdit} collapsible filled={checked.length > 0}>
         <ChoiceList
           label="Nguồn"
           hideLabel
@@ -310,7 +310,7 @@ function SourceGroupForm({ target, onClose, onSubmit }: SourceGroupFormDialogPro
         </ChoiceList>
       </FieldGroup>
 
-      <FieldGroup title="Tệp riêng của tổ hợp" locked={!canEdit}>
+      <FieldGroup title="Tệp riêng của tổ hợp" locked={!canEdit} collapsible filled={keptFiles.length + newFiles.length > 0}>
         <Field label="Tệp riêng của tổ hợp" hideLabel hint={SOURCE_GROUP_MESSAGES.filesHint} error={errors.files} tag="div">
           <Segmented
             name="group-file-from"

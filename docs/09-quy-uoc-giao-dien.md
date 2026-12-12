@@ -63,6 +63,7 @@ Không tô đỏ: × bỏ điều kiện lọc / sắp xếp, × gỡ tệp đan
 
 - Lỗi hiện **dưới ô** (chữ đỏ, viền đỏ); bấm gửi thì form tự cuộn tới ô sai đầu tiên và đưa con trỏ vào đó (mọi form dùng `Form` chung). Không dùng bong bóng báo lỗi của trình duyệt.
 - Dấu `*` đỏ ở ô bắt buộc.
+- **Khung không có ô bắt buộc thu gọn được** (vd Nguồn, Phân công của việc chờ duyệt; Nội dung tóm tắt; Nguồn, Tệp riêng của tổ hợp; Gắn việc, nguồn, tổ hợp, Tệp đính kèm của tin): thu gọn chỉ còn tên khung, viền khung và chữ "Nhấn để mở" bên trong; bấm tên khung để thu gọn / mở lại. Mở form: khung trống thu gọn sẵn, đã có giá trị (form Sửa) thì mở sẵn; khung khóa luôn mở. Gửi form mà có ô sai trong khung đang thu gọn thì khung tự mở.
 - **Form Sửa giống form Thêm**: đủ mọi ô, mọi khung, điền sẵn. Ô / khung không sửa được ở đây vẫn hiện giá trị đang có nhưng **khóa**, kèm một dòng lí do (vd "Không đổi được nhóm sau khi thêm.", "Đổi ở nút Chia sẻ của trang nguồn."); không giấu đi. Người chỉ được xem vẫn có nút Sửa khi có ô của riêng mình đổi được (Tag cá nhân, tag của nhóm mình): form mở như thường, ô đó đổi được, còn lại khóa, đầu form ghi "Bạn chỉ đổi được tag."
 - Hàng nút cuối: Hủy · nút chính (chữ theo việc: "Thêm và giao", "Thêm, chờ duyệt", "Mở đăng kí", "Lưu nguồn"…).
 - Nội dung dài dùng ô soạn có định dạng: đậm, nghiêng, gạch chân, H1–H3, danh sách; gõ tắt kiểu Notion (`- `, `1. `, `# `).

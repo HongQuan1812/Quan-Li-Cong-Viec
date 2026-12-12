@@ -97,8 +97,9 @@ export const useHasSourceField = (teamId: string | null) => useSourcePick(teamId
 export function TaskSourceField(props: TaskSourceFieldProps) {
   const pick = useSourcePick(props.teamId).data;
   if (!pick?.canView) return null;
+  const { draft } = props;
   return (
-    <FieldGroup title="Nguồn" locked={props.locked}>
+    <FieldGroup title="Nguồn" locked={props.locked} collapsible filled={!!(draft.picked || draft.pickedGroup || draft.keptFile || draft.newFile)}>
       <SourceField {...props} pick={pick} />
     </FieldGroup>
   );

@@ -289,7 +289,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
         </Field>
       </FieldGroup>
 
-      <FieldGroup title="Nội dung tóm tắt" locked={!canEdit}>
+      <FieldGroup title="Nội dung tóm tắt" locked={!canEdit} collapsible filled={!!summary}>
         <Field label="Nội dung tóm tắt" hideLabel tag="div">
           <RichTextEditor label="Nội dung tóm tắt" placeholder="Tóm tắt nội dung tệp gốc…" value={summary} tall disabled={!canEdit} onChange={setSummary} />
         </Field>

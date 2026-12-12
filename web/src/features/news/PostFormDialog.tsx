@@ -149,7 +149,7 @@ function PostForm({ target, onClose, onSubmit }: PostFormDialogProps & { target:
 
       <PostLinkField value={links} teamId={teamId} onChange={setLinks} />
 
-      <FieldGroup title="Tệp đính kèm">
+      <FieldGroup title="Tệp đính kèm" collapsible filled={keptFiles.length + newFiles.length > 0}>
         <Field label="Tệp đính kèm" hideLabel hint={POST_MESSAGES.filesHint} error={errors.files} tag="div">
           <Segmented
             name="post-file-from"

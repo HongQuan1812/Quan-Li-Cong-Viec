@@ -3,3 +3,13 @@
 .group>legend{padding:0 6px;margin-left:-6px;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 /* Nhóm khóa (form Sửa của người chỉ đổi được tag): mờ đi cho thấy không đổi được */
 .group:disabled{opacity:.6}
+/* Ô của nhóm: không thêm tầng bố cục (vẫn xếp theo lưới của nhóm); thu gọn thì ẩn */
+.body:not([hidden]){display:contents}
+/* Tên nhóm thu gọn được: bấm để thu gọn / mở, mũi tên chỉ xuống khi mở */
+.toggle{display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer}
+.toggle:hover{color:var(--fg)}
+.toggle>svg{flex:none;transition:transform .15s}
+.toggle[aria-expanded="false"]>svg{transform:rotate(-90deg)}
+/* Chữ "Nhấn để mở" của nhóm đang thu gọn: nằm thẳng trong viền của nhóm, không viền riêng */
+.openBox{padding:2px 0;border:0;background:none;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.openBox:hover{color:var(--accent)}

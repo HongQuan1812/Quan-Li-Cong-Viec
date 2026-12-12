@@ -274,7 +274,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
       </TaskTextFields>
 
       {withPeople && (
-        <FieldGroup title="Phân công">
+        <FieldGroup title="Phân công" collapsible={!peopleRequired}>
           <TaskPeopleFields draft={plan} onChange={changePlan} errors={errors} people={assignees.data ?? []} peopleRequired={peopleRequired} />
         </FieldGroup>
       )}

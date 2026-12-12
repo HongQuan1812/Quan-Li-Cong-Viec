@@ -144,7 +144,7 @@ export function PostLinkField({ value, teamId, onChange }: { value: PostLinksVal
   const count = (length: number) => (length ? ` (${length})` : '');
 
   return (
-    <FieldGroup title="Gắn việc, nguồn, tổ hợp">
+    <FieldGroup title="Gắn việc, nguồn, tổ hợp" collapsible filled={value.tasks.length + value.sources.length + value.groups.length > 0}>
       <Field label="Gắn việc, nguồn, tổ hợp" hideLabel hint={POST_MESSAGES.linksHint} tag="div">
         <Segmented
           name="post-link-kind"
