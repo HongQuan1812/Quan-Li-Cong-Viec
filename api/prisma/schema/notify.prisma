@@ -1,0 +1,90 @@
+// Thông báo: cấu hình, thiết bị nhận, tin chờ gửi (docs 12).
+
+// Cấu hình thông báo của một người (docs 12). Chưa có dòng = mặc định (defaultNotifySettings của shared)
+model NotifySetting {
+  userId       String   @id
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Nhắc trước hạn chót, hạn đăng kí (thiết bị, Google Calendar): các lần nhắc, phút trước hạn, sớm trước; 1–3 lần, 5 phút – 7 ngày
+  remind       Int[]
+  // Loại tin × kênh: { <loại tin>: { calendar, push } }
+  types        Json
+  // Giờ yên lặng: from, to 'HH:mm' (to < from = qua đêm); weekend = cả thứ Bảy, Chủ nhật
+  quietOn      Boolean
+  quietFrom    String
+  quietTo      String
+  quietWeekend Boolean
+  // Tin Đã quá hạn vẫn gửi ngay trong giờ yên lặng
+  quietOverdue Boolean  @default(false)
+  // Gom tin trong 10 phút
+  batch        Boolean
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+}
+
+// Thiết bị nhận thông báo đẩy (Web Push, docs 12): mỗi trình duyệt bật thông báo một dòng
+model PushSubscription {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Địa chỉ nhận ở dịch vụ thông báo của trình duyệt; máy đổi người đăng nhập thì dòng chuyển sang người mới
+  endpoint   String    @unique
+  // Khóa mã hóa nội dung của thiết bị (base64url)
+  p256dh     String
+  auth       String
+  // Trình duyệt, để biết dòng của máy nào khi xem database
+  userAgent  String    @default("")
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  // Lần cuối gửi tới được thiết bị
+  lastUsedAt DateTime? @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+// Tình trạng của một tin chờ gửi (Notification)
+enum NotificationStatus {
+  // chờ gửi (giờ yên lặng, gom tin)
+  pending
+  // đã gửi lên các thiết bị của người nhận
+  sent
+  // bỏ, không gửi: người nhận không còn thấy việc / tin, hoặc đã tắt loại tin này trên thiết bị
+  dropped
+}
+
+// Tin gửi theo sự việc (docs 12, mục Gửi tin): mỗi sự việc, mỗi người nhận một dòng; nội dung dựng lúc có sự việc (notifyContent của shared).
+// Gửi lên thiết bị theo cấu hình của người nhận (giờ yên lặng, gom tin 10 phút); lúc gửi kiểm lại người nhận còn thấy việc / tin.
+// Xóa việc, tin, nhóm, tài khoản thì xóa theo; tin đã gửi / đã bỏ xóa sau 30 ngày
+model Notification {
+  id        Int                @id @default(autoincrement())
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Loại tin (NOTIFY_TYPES của shared)
+  type      String
+  // Việc của tin: gửi khi người nhận còn thấy việc (visibleTaskOf)
+  taskId    Int?
+  task      Task?              @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  // Tin tức của tin: gửi khi người nhận còn thấy tin
+  postId    String?
+  post      Post?              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  // Tin không gắn việc, tin tức (Bạn không còn làm việc này): gửi khi người nhận còn ở nhóm
+  teamId    String?
+  team      Team?              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Lời mời / yêu cầu vào ra nhóm của tin: gửi khi còn chờ (người được mời; người nhận còn quyền duyệt); xử lí xong thì xóa theo
+  requestId String?
+  request   MembershipRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  // Nội dung thông báo (PushMessage), tên ngắn để gộp nhiều tin
+  title     String
+  body      String
+  url       String
+  tag       String
+  subject   String
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  status    NotificationStatus @default(pending)
+  // Lúc gửi / bỏ; còn chờ: null
+  doneAt    DateTime?          @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@index([status, doneAt])
+  @@index([taskId])
+  @@index([postId])
+  @@index([teamId])
+  @@index([requestId])
+}

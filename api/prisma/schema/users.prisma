@@ -1,0 +1,133 @@
+// Người dùng, phiên đăng nhập, hồ sơ trang Tôi (docs 08, 10).
+
+// Vai trò của ứng dụng: admin quản lí tài khoản · user người dùng (vai trò trong nhóm do nhóm tự đặt, ở bảng khác)
+enum AppRole {
+  admin
+  user
+}
+
+model User {
+  id        String   @id
+  // Email Google, viết thường; không đổi được sau khi tạo
+  email     String   @unique
+  name      String
+  role      AppRole  @default(user)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  // Đã qua màn Bổ sung thông tin chưa (docs 10): tự tạo khi đăng nhập Google lần đầu, Admin tạo thì false
+  completed Boolean  @default(true)
+  // Xóa tài khoản (docs 08): giữ dòng cho dữ liệu nhóm còn trỏ tới, tên thêm " (đã xóa)", email đổi để email cũ tạo lại được; còn dùng: null
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  authSessions        AuthSession[]
+  profileFields       ProfileField[]
+  createdTeams        Team[]              @relation("TeamCreatedBy")
+  ownedTeams          Team[]              @relation("TeamOwner")
+  memberships         Member[]
+  // Việc chờ xử lí của mình ở các nhóm; lời mời mình đã gửi
+  membershipRequests  MembershipRequest[] @relation("MembershipRequestUser")
+  sentInvites         MembershipRequest[] @relation("MembershipRequestInviter")
+  memberInfos         MemberInfo[]
+  // Việc mình thêm, duyệt, theo dõi, thực hiện
+  createdTasks        Task[]              @relation("TaskCreatedBy")
+  approvedTasks       Task[]              @relation("TaskApprovedBy")
+  followedTasks       Task[]              @relation("TaskFollower")
+  taskDoers           TaskDoer[]
+  taskEvents          TaskEvent[]
+  taskReports         TaskReport[]
+  taskRegivesGone     TaskRegiveGone[]
+  taskRegistrations   TaskRegistration[]
+  taskReads           TaskRead[]
+  // Nguồn mình thêm; nguồn mình gắn vào việc
+  createdSources      Source[]            @relation("SourceCreatedBy")
+  taskSources         TaskSource[]
+  // Tổ hợp mình thêm; nguồn, tệp riêng mình đưa vào tổ hợp; việc mình chọn tổ hợp cho
+  createdSourceGroups SourceGroup[]       @relation("SourceGroupCreatedBy")
+  sourceGroupItems    SourceGroupItem[]
+  sourceGroupFiles    SourceGroupFile[]
+  taskGroupLinks      Task[]              @relation("TaskGroupLinkedBy")
+  taskFileAdds        Task[]              @relation("TaskFileAddedBy")
+  // Tài khoản Google Drive mình đã kết nối
+  driveAccounts       DriveAccount[]
+  // Tin mình đăng; cảm xúc mình thả; tin mình đã đọc
+  posts               Post[]
+  postReactions       PostReaction[]
+  postReads           PostRead[]
+  postTeamPins        PostTeamPin[]       @relation("PostTeamPinBy")
+  postUserPins        PostUserPin[]
+  // Đoạn trích mình thêm
+  taskCites           TaskCite[]
+  // Cấu hình thông báo của mình (chưa đổi gì: không có dòng)
+  notifySetting       NotifySetting?
+  calendarAccount     CalendarAccount?
+  calendarEvents      CalendarEvent[]
+  calendarFeed        CalendarFeed?
+  backupRuns          BackupRun[]
+  pushSubscriptions   PushSubscription[]
+  notifications       Notification[]
+  // Phiếu bầu chủ nhóm mình bỏ; phiếu bầu cho mình
+  ownerVotes          TeamOwnerVote[]     @relation("TeamOwnerVoter")
+  ownerVotesReceived  TeamOwnerVote[]     @relation("TeamOwnerCandidate")
+}
+
+// Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
+model AuthSession {
+  tokenHash String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([userId])
+}
+
+// Kiểu của trường trong hồ sơ Tôi (PROFILE_FIELD_KINDS của shared)
+enum ProfileFieldKind {
+  text
+  long
+  amount
+  number
+  date
+  phone
+  email
+  file
+}
+
+// Trường trong hồ sơ Tôi: mỗi người các trường riêng (mỗi trường một dòng). Hai trường cố định Số điện thoại, CCCD tạo cùng tài khoản
+model ProfileField {
+  id       String           @id
+  userId   String
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // 'phone' | 'cccd' cho hai trường cố định (không xóa được); null = trường người dùng tự thêm
+  fixedKey String?
+  label    String
+  kind     ProfileFieldKind
+  // Cấu hình riêng theo kiểu (vd định dạng, dung lượng của trường Tệp); null = không có
+  settings Json?
+  // Thứ tự hiện trong hồ sơ
+  position Int
+
+  values ProfileValue[]
+
+  @@unique([userId, fixedKey])
+  @@index([userId])
+}
+
+// Giá trị của một trường; mỗi trường nhiều giá trị (vd 2 số điện thoại). position 0 = giá trị chính ★
+model ProfileValue {
+  id       String       @id
+  fieldId  String
+  field    ProfileField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  // Giá trị dạng chữ (số điện thoại chỉ chữ số, ngày 'YYYY-MM-DD'); trường Tệp: tên tệp
+  value    String
+  // Kiểu Tệp: tệp (value là tên tệp); kiểu khác null
+  fileId   String?      @unique
+  file     FileObject?  @relation(fields: [fileId], references: [id])
+  // Nhãn, vd 'Cá nhân'; '' = không có
+  note     String       @default("")
+  position Int
+
+  // Các nhóm đang dùng giá trị này (Từ trang Tôi)
+  memberInfos MemberInfo[]
+
+  @@index([fieldId])
+}

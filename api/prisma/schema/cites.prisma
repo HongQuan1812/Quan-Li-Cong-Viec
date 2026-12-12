@@ -1,0 +1,23 @@
+// Đoạn trích của việc (docs 06, mục Đoạn trích, Trình Preview).
+
+// Đoạn trích của việc (docs 06, mục Đoạn trích, Trình Preview): một chỗ trên tệp gốc của nguồn đang gắn với việc, hoặc tệp riêng của tổ hợp của việc.
+// Cùng một chỗ trích cho hai việc là hai dòng. Xóa việc, xóa tệp thì xóa đoạn trích; bỏ nguồn khỏi việc / tổ hợp thì xóa đoạn trích trên tệp đó (removeStrayCites)
+model TaskCite {
+  id     String     @id
+  taskId Int
+  task   Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  fileId String
+  file   FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  // Vị trí trên tệp theo loại tệp (CitePlaceSchema của shared): trang / sheet + vùng ô / mốc giờ / khung ảnh
+  place  Json
+  text   String
+  // Người thêm; AI trích hoặc tài khoản đã xóa: null
+  byId   String?
+  by     User?      @relation(fields: [byId], references: [id], onDelete: SetNull)
+  // AI trích (hiện "AI trích")
+  ai     Boolean    @default(false)
+  at     DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@index([taskId])
+  @@index([fileId])
+}

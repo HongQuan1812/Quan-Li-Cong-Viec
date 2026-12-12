@@ -1,0 +1,27 @@
+// Tài khoản Google Drive đã kết nối, lí do mất tệp Drive (docs 06, 10).
+
+// Tài khoản Google Drive một người đã kết nối (docs 06, mục Trang Tôi; docs 10, mục Bảo mật): mỗi người nhiều tài khoản, ghi theo mã tài khoản Google (sub),
+// không theo email. Hai người cùng kết nối một Gmail thì mỗi người một dòng, một token riêng
+model DriveAccount {
+  id                    String   @id
+  userId                String
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Mã tài khoản Google (claim sub của ID token); bản giả dev-google-drive: 'demo:<email>'
+  googleSub             String
+  // Email tài khoản Google, viết thường (để hiện)
+  email                 String
+  // Refresh token mã hóa AES-256-GCM (khóa băm từ GOOGLE_CLIENT_SECRET, ngoài database); bản giả: null
+  encryptedRefreshToken String?
+  connectedAt           DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, googleSub])
+}
+
+// Vì sao không đọc được tệp Drive (DRIVE_LOST_REASONS của shared)
+enum DriveLostReason {
+  deleted
+  disconnected
+  revoked
+  stopped
+  left
+}

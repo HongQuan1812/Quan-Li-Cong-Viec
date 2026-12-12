@@ -1,0 +1,232 @@
+// Công việc: người thực hiện, lịch sử, giao lại, báo cáo tiến độ, đăng kí ca (docs 04, 05).
+
+// Trạng thái lưu của việc (TASK_STORED_STATUSES của shared). Trạng thái hiện (Sắp tới hạn, Quá hạn…) tính từ trạng thái lưu và thời gian, không lưu.
+enum TaskStatus {
+  proposed
+  signup
+  assigned
+  doing
+  done
+}
+
+// Công việc (docs 04). Mỗi việc thuộc một nhóm (nhóm cá nhân: việc cá nhân). Đổi trạng thái chỉ qua tasks/workflow.service.ts.
+model Task {
+  // Số tăng dần, hiện là "Công việc #5"
+  id                     Int          @id @default(autoincrement())
+  teamId                 String
+  team                   Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title                  String
+  // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
+  content                Json
+  status                 TaskStatus
+  // Hạn chót (khung thời gian: lúc kết thúc); null = chưa có (việc Chờ duyệt AI đề xuất)
+  due                    DateTime?    @db.Timestamptz(3)
+  // Khung thời gian: lúc bắt đầu, lúc kết thúc, Cả ngày; việc theo hạn chót: null
+  start                  DateTime?    @db.Timestamptz(3)
+  end                    DateTime?    @db.Timestamptz(3)
+  allDay                 Boolean      @default(false)
+  // Khung thời gian lặp lại (TaskRepeatSchema của shared: các thứ / hằng tháng / hằng năm); không lặp: null
+  repeat                 Json?
+  // Đầu việc: tên chung của các buổi (mỗi buổi một việc, việc cho tự đăng kí), để Chốt người đếm số buổi trong tháng; không có: null
+  series                 String?
+  // Cho thành viên tự đăng kí: số người cần, hạn đăng kí; giao cho người: null (việc Chờ duyệt: cách đã chọn, duyệt xong mới mở đăng kí)
+  need                   Int?
+  closeAt                DateTime?    @db.Timestamptz(3)
+  // AI đề xuất từ nguồn: không có người thêm
+  ai                     Boolean      @default(false)
+  // Người thêm; việc AI đề xuất hoặc tài khoản đã xóa: null
+  createdById            String?
+  createdBy              User?        @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt              DateTime     @default(now()) @db.Timestamptz(3)
+  // Người bấm Duyệt và giao (việc Chờ duyệt); thêm và giao ngay: null
+  approvedById           String?
+  approvedBy             User?        @relation("TaskApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  approvedAt             DateTime?    @db.Timestamptz(3)
+  // Lúc giao việc; chưa giao: null
+  assignedAt             DateTime?    @db.Timestamptz(3)
+  // Người theo dõi (một người); chưa giao: null
+  followerId             String?
+  follower               User?        @relation("TaskFollower", fields: [followerId], references: [id], onDelete: SetNull)
+  followerAcceptedAt     DateTime?    @db.Timestamptz(3)
+  // Lúc người theo dõi Xác nhận hoàn thành
+  doneAt                 DateTime?    @db.Timestamptz(3)
+  // Việc thuộc tổ hợp (docs 06): nguồn của việc (TaskSource) luôn là các nguồn của tổ hợp; không thuộc: null.
+  // NoAction: còn việc thuộc tổ hợp thì không xóa được tổ hợp (6h). Lúc, người chọn tổ hợp cho Lịch sử của tổ hợp (Gắn vào việc)
+  groupId                String?
+  group                  SourceGroup? @relation(fields: [groupId], references: [id], onDelete: NoAction)
+  groupLinkedAt          DateTime?    @db.Timestamptz(3)
+  groupLinkedById        String?
+  groupLinkedBy          User?        @relation("TaskGroupLinkedBy", fields: [groupLinkedById], references: [id], onDelete: SetNull)
+  // Tệp riêng của việc (docs 06, mục Tệp riêng của việc): một tệp chỉ của việc, không vào Kho nguồn; có tệp riêng thì không có nguồn, tổ hợp.
+  // Các buổi tách từ một khung lặp lại dùng chung một tệp; không việc nào dùng nữa thì FilesService.removeUnused xóa tệp. Lúc, người thêm tệp
+  fileId                 String?
+  file                   FileObject?  @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  fileAddedAt            DateTime?    @db.Timestamptz(3)
+  fileAddedById          String?
+  fileAddedBy            User?        @relation("TaskFileAddedBy", fields: [fileAddedById], references: [id], onDelete: SetNull)
+  // Nhắc định kì (docs 12): hạn chót / hạn đăng kí đã nhắc (Sắp tới hạn chót, Đã quá hạn, Hạn đăng kí sắp đóng); chưa nhắc: null.
+  // Khác hạn hiện tại (đổi hạn) thì nhắc lại theo hạn mới; restart không nhắc trùng.
+  // Sắp tới hạn chót, Hạn đăng kí sắp đóng nhắc theo Nhắc trước của từng người: <loại>RemindedFor = hạn đang xét, <loại>CheckedAt = lần kiểm gần nhất của hạn đó
+  dueSoonRemindedFor     DateTime?    @db.Timestamptz(3)
+  dueSoonCheckedAt       DateTime?    @db.Timestamptz(3)
+  overdueRemindedFor     DateTime?    @db.Timestamptz(3)
+  signupCloseRemindedFor DateTime?    @db.Timestamptz(3)
+  signupCloseCheckedAt   DateTime?    @db.Timestamptz(3)
+
+  doers         TaskDoer[]
+  events        TaskEvent[]
+  regives       TaskRegive[]
+  reports       TaskReport[]
+  tags          TaskTag[]
+  registrations TaskRegistration[]
+  reads         TaskRead[]
+  sources       TaskSource[]
+  cites         TaskCite[]
+  notifications Notification[]
+  // Các tin gắn việc này (docs 11): xóa việc thì rời khỏi tin
+  posts         PostTask[]
+
+  @@index([teamId])
+  @@index([followerId])
+  @@index([groupId])
+  @@index([fileId])
+}
+
+// Người thực hiện của việc (ít nhất một người khi đã giao), kèm mốc tiếp nhận, báo xong phần việc
+model TaskDoer {
+  taskId         Int
+  task           Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  acceptedAt     DateTime? @db.Timestamptz(3)
+  finishedAt     DateTime? @db.Timestamptz(3)
+  // Thứ tự lúc giao
+  position       Int
+  // Lí do được xếp khi Chốt người (docs 05), vd "2 buổi trong tháng · đăng kí 01/12 08:10"; giao cho người: null
+  arrangedReason String?
+
+  @@id([taskId, userId])
+  @@index([userId])
+}
+
+// Loại sự kiện của việc (TASK_EVENT_KINDS của shared)
+enum TaskEventKind {
+  propose
+  aiPropose
+  createAssign
+  createSignup
+  savePlan
+  approveAssign
+  approveSignup
+  acceptFollow
+  acceptDo
+  finish
+  complete
+  sendBack
+  read
+  register
+  arrange
+}
+
+// Lịch sử việc (docs 04, mục Lịch sử việc): mỗi thao tác một dòng, ghi lúc làm trong workflow.service.ts
+model TaskEvent {
+  id       Int           @id @default(autoincrement())
+  taskId   Int
+  task     Task          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  kind     TaskEventKind
+  // Người làm; AI đề xuất hoặc tài khoản đã xóa: null
+  byId     String?
+  by       User?         @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at       DateTime      @db.Timestamptz(3)
+  // Về Chờ duyệt (sendBack): lần giao lại của sự kiện; sự kiện khác: null
+  regiveId Int?          @unique
+  regive   TaskRegive?   @relation(fields: [regiveId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+// Lần giao lại (docs 04, mục Người rời nhóm): việc đã giao về Chờ duyệt vì có người rời nhóm; nhiều người rời liên tiếp gộp vào lần đang chờ
+model TaskRegive {
+  id     Int              @id @default(autoincrement())
+  taskId Int
+  task   Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  // Lúc về Chờ duyệt
+  at     DateTime         @db.Timestamptz(3)
+  // Lúc giao lại (Duyệt và giao); đang chờ: null
+  doneAt DateTime?        @db.Timestamptz(3)
+  gone   TaskRegiveGone[]
+  event  TaskEvent?
+
+  @@index([taskId])
+}
+
+// Người đã rời ở một lần giao lại và phần người đó giữ
+model TaskRegiveGone {
+  regiveId Int
+  regive   TaskRegive   @relation(fields: [regiveId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role     TaskGoneRole
+  // Thứ tự rời
+  position Int
+
+  @@id([regiveId, userId, role])
+}
+
+// Phần người rời nhóm giữ ở việc: theo dõi / thực hiện
+enum TaskGoneRole {
+  follow
+  do
+}
+
+// Báo cáo tiến độ (docs 04, mục Báo cáo tiến độ): người theo dõi, người thực hiện gửi khi việc Đã giao / Đang làm; không sửa, không xóa
+model TaskReport {
+  id      Int              @id @default(autoincrement())
+  taskId  Int
+  task    Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  // Người gửi; tài khoản đã xóa: null
+  byId    String?
+  by      User?            @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at      DateTime         @db.Timestamptz(3)
+  // Nội dung: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared)
+  content Json
+  // Tệp đính kèm (tải lên từ máy), theo thứ tự chọn
+  files   TaskReportFile[]
+
+  @@index([taskId])
+}
+
+// Tệp đính kèm của báo cáo tiến độ. Xóa việc thì xóa báo cáo, dòng này; dòng tệp không còn thuộc chỗ nào thì FilesService.removeUnused xóa
+model TaskReportFile {
+  fileId   String     @id
+  file     FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  reportId Int
+  report   TaskReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@index([reportId])
+}
+
+// Lượt đăng kí việc cho tự đăng kí (docs 05): mỗi người một lượt; hủy đăng kí thì xóa dòng (và ghi Đã đọc)
+model TaskRegistration {
+  taskId Int
+  task   Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([taskId, userId])
+  @@index([userId])
+}
+
+// Người đã đọc việc cho tự đăng kí (bấm Đã đọc, hoặc hủy đăng kí): mỗi người một dòng, giữ cả khi đăng kí sau đó
+model TaskRead {
+  taskId Int
+  task   Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([taskId, userId])
+  @@index([userId])
+}

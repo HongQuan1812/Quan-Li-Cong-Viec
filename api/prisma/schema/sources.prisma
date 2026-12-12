@@ -1,0 +1,69 @@
+// Nguồn, chia sẻ nguồn, gắn nguồn vào việc (docs 06).
+
+// Loại nguồn: tính theo đuôi tệp gốc (sourceTypeOf của shared)
+enum SourceType {
+  text
+  audio
+  image
+}
+
+// Nguồn (docs 06): mỗi nguồn một tệp gốc. Nhóm sở hữu không đổi sau khi thêm
+model Source {
+  id          String            @id
+  teamId      String
+  team        Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title       String
+  type        SourceType
+  // Chủ thể ban hành, ngày ban hành
+  issuer      String
+  date        DateTime          @db.Timestamptz(3)
+  // Nội dung tóm tắt: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared); không bắt buộc
+  summary     Json
+  // Transcript của ghi âm (docs 06, 07): mỗi dòng một câu có mốc giờ [HH:mm:ss]; chưa có hoặc không phải ghi âm: null
+  transcript  String?
+  fileId      String            @unique
+  file        FileObject        @relation(fields: [fileId], references: [id])
+  // Người thêm; tài khoản đã xóa: null
+  createdById String?
+  createdBy   User?             @relation("SourceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+  // Các nhóm được chia sẻ (docs 06, mục Chia sẻ): xem, gắn vào việc, trích; xóa nhóm thì bỏ khỏi danh sách
+  shares      SourceShare[]
+  tags        SourceTag[]
+  // Các việc gắn nguồn này (còn việc gắn thì không xóa được nguồn: 6h)
+  tasks       TaskSource[]
+  // Các tổ hợp chứa nguồn này
+  groupItems  SourceGroupItem[]
+  // Các tin gắn nguồn này (docs 11): xóa nguồn thì rời khỏi tin
+  posts       PostSource[]
+
+  @@index([teamId])
+}
+
+// Nguồn chia sẻ cho một nhóm khác nhóm sở hữu
+model SourceShare {
+  sourceId String
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  teamId   String
+  team     Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, teamId])
+  @@index([teamId])
+}
+
+// Nguồn gắn với việc (ô Nguồn của form việc; docs 04, 06): nguồn của nhóm của việc hoặc nhóm khác chia sẻ cho (việc cá nhân: Nguồn của tôi).
+// Lúc gắn, người gắn cho Lịch sử của nguồn ("Gắn vào việc"); nguồn gắn đầu tiên là nguồn hiện ở dòng việc.
+// Nguồn NoAction (kiểm cuối câu lệnh): còn việc gắn thì không xóa được nguồn (6h); xóa việc thì xóa dòng gắn.
+model TaskSource {
+  taskId     Int
+  task       Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  sourceId   String
+  source     Source   @relation(fields: [sourceId], references: [id], onDelete: NoAction)
+  linkedAt   DateTime @default(now()) @db.Timestamptz(3)
+  // Người gắn; việc AI đề xuất hoặc tài khoản đã xóa: null
+  linkedById String?
+  linkedBy   User?    @relation(fields: [linkedById], references: [id], onDelete: SetNull)
+
+  @@id([taskId, sourceId])
+  @@index([sourceId])
+}

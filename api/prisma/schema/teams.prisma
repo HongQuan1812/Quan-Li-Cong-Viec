@@ -1,0 +1,216 @@
+// Nhóm, vai trò, thành viên, vào / ra nhóm, thông tin phải cung cấp, bầu chủ nhóm (docs 03, 08).
+
+// Hiển thị của nhóm (TEAM_VISIBILITIES của shared): private chỉ vào khi được mời, chỉ thành viên thấy · public ai cũng tìm thấy
+enum TeamVisibility {
+  private
+  public
+}
+
+// Quyền trong nhóm (TEAM_PERMISSION_IDS của shared)
+enum TeamPermission {
+  manage
+  invite
+  approveMembers
+  viewMembers
+  viewInfo
+  settings
+  seeAll
+  create
+  approve
+  viewSources
+  editSources
+  shareSources
+  postNews
+  manageNews
+}
+
+// Nhóm. Nhóm cá nhân: mỗi người một nhóm (personal = true, id 'p-<id người dùng>'), không mã, chỉ mình mình, đủ mọi quyền
+model Team {
+  id          String         @id
+  name        String
+  // Mã sau dấu #, vd '2611'; nhóm cá nhân: null
+  tag         String?
+  // Khóa chặn trùng tên + mã (teamNameTagKey của shared, chữ thường); nhóm cá nhân: null
+  nameTagKey  String?        @unique
+  personal    Boolean        @default(false)
+  visibility  TeamVisibility @default(private)
+  // Vào / rời nhóm phải chờ duyệt
+  approveIn   Boolean        @default(false)
+  approveOut  Boolean        @default(false)
+  createdById String
+  createdBy   User           @relation("TeamCreatedBy", fields: [createdById], references: [id])
+  // Chủ nhóm: mặc định người tạo, chuyển được cho thành viên khác; xóa nhóm, chuyển chủ nhóm. Đang bầu chủ nhóm (chủ nhóm bị xóa tài khoản): null
+  ownerId     String?
+  owner       User?          @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  // Đang bầu chủ nhóm: giờ hết hạn; không bầu: null
+  ownerVoteEndsAt DateTime?  @db.Timestamptz(3)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+
+  roles              Role[]
+  members            Member[]
+  requests           MembershipRequest[]
+  infoFields         TeamInfoField[]
+  memberInfos        MemberInfo[]
+  tasks              Task[]
+  // Tag của nhóm theo loại (nhóm cá nhân: tag cá nhân)
+  tags               Tag[]
+  // Nguồn nhóm sở hữu (Thuộc nhóm)
+  sources            Source[]
+  sharedSources      SourceShare[]
+  // Tổ hợp nhóm sở hữu; tổ hợp nhóm khác chia sẻ cho
+  sourceGroups       SourceGroup[]
+  sharedSourceGroups SourceGroupShare[]
+  // Tin nhóm sở hữu (nhóm cá nhân: tin Cá nhân); tin nhóm khác / cá nhân chia sẻ cho
+  posts              Post[]
+  sharedPosts        PostShare[]
+  // Tin chờ gửi không gắn việc, tin (Bạn không còn làm việc này): chỉ gửi khi người nhận còn ở nhóm
+  notifications      Notification[]
+  // Tin ghim vào nhóm (ngăn Tin đã ghim)
+  pinnedPosts        PostTeamPin[]
+  // Phiếu bầu chủ nhóm đang mở
+  ownerVotes         TeamOwnerVote[]
+
+  @@index([visibility])
+}
+
+// Vai trò trong nhóm: nhóm tự đặt tên, chọn quyền; nhóm còn ít nhất một vai trò
+model Role {
+  id          String           @id
+  teamId      String
+  team        Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  name        String
+  permissions TeamPermission[]
+  // Thứ tự hiện ở thẻ Thiết lập
+  position    Int
+
+  members  Member[]
+  requests MembershipRequest[]
+
+  @@index([teamId])
+}
+
+// Thành viên: mỗi người mỗi nhóm một dòng, một vai trò
+model Member {
+  teamId   String
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // NoAction (kiểm cuối câu lệnh): xóa nhóm thì xóa cả vai trò lẫn thành viên trong một lần, không vướng thứ tự
+  roleId   String
+  role     Role     @relation(fields: [roleId], references: [id], onDelete: NoAction)
+  joinedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([teamId, userId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// Việc chờ xử lí của nhóm (docs 08): lời mời chờ người được mời nhận, xin vào / xin rời chờ duyệt.
+enum MembershipRequestKind {
+  invite
+  join
+  leave
+}
+
+// Mỗi người nhiều nhất một việc chờ ở một nhóm. Nhận lời mời mà phải chờ duyệt thì lời mời đổi thành xin vào, giữ người mời, vai trò.
+model MembershipRequest {
+  id            String                @id
+  teamId        String
+  team          Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Người được mời / xin vào / xin rời
+  userId        String
+  user          User                  @relation("MembershipRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  kind          MembershipRequestKind
+  // Người mời; người mời bị xóa tài khoản thì còn lời mời, không còn người mời
+  invitedById   String?
+  invitedBy     User?                 @relation("MembershipRequestInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+  // Vai trò người mời chọn (quyền Quản lí nhóm); vai trò bị xóa thì dùng vai trò mặc định lúc vào
+  roleId        String?
+  role          Role?                 @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  createdAt     DateTime              @default(now()) @db.Timestamptz(3)
+  // Tin về lời mời, yêu cầu này (xử lí xong thì xóa theo)
+  notifications Notification[]
+
+  @@unique([teamId, userId])
+  @@index([userId])
+  @@index([roleId])
+}
+
+// Kiểu của trường thông tin nhóm (TEAM_INFO_FIELD_KINDS của shared): các kiểu của hồ sơ + Chọn một, Chọn nhiều
+enum TeamInfoFieldKind {
+  text
+  long
+  amount
+  number
+  date
+  phone
+  email
+  file
+  choice
+  multi
+}
+
+// Thông tin thành viên phải cung cấp cho nhóm (thẻ Thiết lập), ngoài Họ tên, Email luôn có
+model TeamInfoField {
+  id          String            @id
+  teamId      String
+  team        Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  label       String
+  kind        TeamInfoFieldKind
+  required    Boolean           @default(true)
+  // Mô tả ngắn; '' = không có
+  help        String            @default("")
+  // Chữ gợi ý trong ô trả lời (kiểu gõ chữ); '' = không có
+  placeholder String            @default("")
+  // Các lựa chọn (Chọn một / Chọn nhiều); kiểu khác: rỗng
+  options     String[]
+  // Kiểu Tệp: các định dạng nhận (INFO_FILE_FORMAT_KEYS của shared), dung lượng tối đa mỗi tệp (MB); kiểu khác: rỗng, 10
+  accept      String[]          @default([])
+  maxMb       Int               @default(10)
+  // Thứ tự hiện ở thẻ Thiết lập
+  position    Int
+
+  answers MemberInfo[]
+
+  @@index([teamId])
+}
+
+// Thông tin một người đã cung cấp cho một trường của nhóm (docs 08): Từ trang Tôi (nối tới một giá trị trong hồ sơ) hoặc Tự điền (chỉ cho nhóm này).
+// Có khi người đó là thành viên, hoặc đang xin vào (gửi kèm yêu cầu). Rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
+// Bỏ trường của nhóm thì xóa (giá trị trong hồ sơ giữ nguyên); xóa giá trị trong hồ sơ thì xóa (nhóm thành thiếu).
+model MemberInfo {
+  fieldId        String
+  field          TeamInfoField @relation(fields: [fieldId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId         String
+  team           Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Từ trang Tôi: giá trị trong hồ sơ của chính người đó; Tự điền: null
+  profileValueId String?
+  profileValue   ProfileValue? @relation(fields: [profileValueId], references: [id], onDelete: Cascade)
+  // Tự điền: giá trị đã chuẩn hóa (ngày 'YYYY-MM-DD', Chọn nhiều nối ", "); Từ trang Tôi: null
+  ownValue       String?
+  // Tự điền kiểu Tệp: tệp đã nộp (ownValue là tên tệp); còn lại null
+  ownFileId      String?       @unique
+  ownFile        FileObject?   @relation(fields: [ownFileId], references: [id])
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@id([fieldId, userId])
+  @@index([teamId, userId])
+  @@index([userId])
+  @@index([profileValueId])
+}
+
+// Phiếu bầu chủ nhóm (docs 08): mỗi người một phiếu mỗi nhóm, chốt xong thì xóa; người bầu / được bầu rời nhóm thì xóa phiếu
+model TeamOwnerVote {
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  voterId     String
+  voter       User     @relation("TeamOwnerVoter", fields: [voterId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   User     @relation("TeamOwnerCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([teamId, voterId])
+  @@index([candidateId])
+}

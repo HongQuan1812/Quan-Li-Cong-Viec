@@ -1,0 +1,148 @@
+// Tin tức: chia sẻ, tệp, mục gắn vào tin, cảm xúc, đã đọc, ghim (docs 11).
+
+// Tin tức (docs 11): tin của nhóm sở hữu (nhóm cá nhân: tin Cá nhân), chữ thường, tệp đính kèm, cảm xúc. Không bình luận.
+// Nhóm sở hữu không đổi sau khi đăng. Xóa nhóm thì xóa tin; người đăng xóa tài khoản thì tin còn
+model Post {
+  id            String         @id
+  teamId        String
+  team          Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Người đăng; tài khoản đã xóa: null
+  byId          String?
+  by            User?          @relation(fields: [byId], references: [id], onDelete: SetNull)
+  at            DateTime       @db.Timestamptz(3)
+  // Chữ thường, giữ xuống dòng; chỉ có tệp: ''
+  text          String
+  // Lúc sửa gần nhất; chưa sửa: null
+  editedAt      DateTime?      @db.Timestamptz(3)
+  // Các nhóm được chia sẻ: tin hiện thêm ở thẻ Tin tức của các nhóm này; gỡ khỏi nhóm, xóa nhóm thì bỏ dòng
+  shares        PostShare[]
+  files         PostFile[]
+  // Việc, nguồn, tổ hợp gắn vào tin (docs 11, mục Gắn việc, nguồn, tổ hợp)
+  tasks         PostTask[]
+  sources       PostSource[]
+  groups        PostSourceGroup[]
+  reactions     PostReaction[]
+  reads         PostRead[]
+  notifications Notification[]
+  teamPins      PostTeamPin[]
+  userPins      PostUserPin[]
+
+  @@index([teamId])
+  @@index([at])
+}
+
+// Tin chia sẻ cho một nhóm khác nhóm sở hữu
+model PostShare {
+  postId String
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  teamId String
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([postId, teamId])
+  @@index([teamId])
+}
+
+// Tệp đính kèm của tin, theo thứ tự chọn. Xóa tin thì xóa dòng này; dòng tệp không còn thuộc chỗ nào thì FilesService.removeUnused xóa
+model PostFile {
+  fileId   String     @id
+  file     FileObject @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  postId   String
+  post     Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@index([postId])
+}
+
+// Việc gắn vào tin, theo thứ tự chọn. Xóa tin, xóa việc thì bỏ dòng
+model PostTask {
+  postId   String
+  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  taskId   Int
+  task     Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([postId, taskId])
+  @@index([taskId])
+}
+
+// Nguồn gắn vào tin, theo thứ tự chọn. Xóa tin, xóa nguồn thì bỏ dòng
+model PostSource {
+  postId   String
+  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  sourceId String
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([postId, sourceId])
+  @@index([sourceId])
+}
+
+// Tổ hợp gắn vào tin, theo thứ tự chọn. Xóa tin, xóa tổ hợp thì bỏ dòng
+model PostSourceGroup {
+  postId   String
+  post     Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  groupId  String
+  group    SourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([postId, groupId])
+  @@index([groupId])
+}
+
+// Ba cảm xúc của tin (POST_REACTIONS của shared)
+enum PostReactionKind {
+  like
+  love
+  haha
+}
+
+// Cảm xúc: mỗi người một cảm xúc cho một tin; lúc thả để xếp tên người đã thả
+model PostReaction {
+  postId String
+  post   Post             @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind   PostReactionKind
+  at     DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@id([postId, userId])
+}
+
+// Người đã đọc tin (tin đã hiện trên màn hình; docs 11, mục Tin chưa đọc): mỗi người một dòng, sửa tin không bỏ dòng
+model PostRead {
+  postId String
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([postId, userId])
+  @@index([userId])
+}
+
+// Ghim vào nhóm (docs 11, mục Ghim tin): tin hiện ở ngăn Tin đã ghim của thẻ Tin tức nhóm đó. Gỡ tin khỏi nhóm, bỏ chia sẻ, xóa nhóm thì bỏ dòng
+model PostTeamPin {
+  postId String
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  teamId String
+  team   Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  // Người ghim; tài khoản đã xóa: null
+  byId   String?
+  by     User?    @relation("PostTeamPinBy", fields: [byId], references: [id], onDelete: SetNull)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([postId, teamId])
+  @@index([teamId])
+}
+
+// Ghim riêng: tin hiện ở ngăn Tin đã ghim của Tin của tôi, chỉ người ghim thấy
+model PostUserPin {
+  postId String
+  post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId String
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  at     DateTime @db.Timestamptz(3)
+
+  @@id([postId, userId])
+  @@index([userId])
+}

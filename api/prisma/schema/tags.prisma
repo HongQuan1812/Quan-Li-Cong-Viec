@@ -1,0 +1,59 @@
+// Tag và gắn tag cho việc, nguồn, tổ hợp (docs 04, 06).
+
+// Loại tag (docs 04, mục Tag công việc): mỗi loại một danh sách riêng
+enum TagKind {
+  task
+  source
+}
+
+// Tag (docs 04, mục Tag công việc · docs 06, mục Tag nguồn): gắn cho mục để lọc. Danh sách của từng nhóm theo loại; của nhóm cá nhân là tag cá nhân
+model Tag {
+  id        String   @id
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  kind      TagKind
+  name      String
+  // Khóa chặn trùng tên trong danh sách (tagNameKey của shared, chữ thường)
+  nameKey   String
+  // Thứ tự hiện (màu chấm ở khung tag (Tag công việc, Tag nguồn) theo thứ tự này)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  tasks   TaskTag[]
+  sources SourceTag[]
+  groups  SourceGroupTag[]
+
+  @@unique([teamId, kind, nameKey])
+}
+
+// Tag gắn cho việc: tag của nhóm của việc (mọi người thấy việc thấy) và tag cá nhân của từng người (tag của nhóm cá nhân người đó, chỉ người đó thấy)
+model TaskTag {
+  taskId Int
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  tagId  String
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, tagId])
+  @@index([tagId])
+}
+
+// Tag gắn cho nguồn: tag nguồn của các nhóm có nguồn trong Kho nguồn (nhóm sở hữu, nhóm được chia sẻ) và tag cá nhân của từng người (nhóm cá nhân)
+model SourceTag {
+  sourceId String
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  tagId    String
+  tag      Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([sourceId, tagId])
+  @@index([tagId])
+}
+
+// Tag gắn cho tổ hợp: như SourceTag
+model SourceGroupTag {
+  groupId String
+  group   SourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  tagId   String
+  tag     Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, tagId])
+  @@index([tagId])
+}

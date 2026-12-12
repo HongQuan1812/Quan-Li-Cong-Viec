@@ -1,0 +1,68 @@
+// Tổ hợp nguồn: nguồn bên trong, tệp riêng, chia sẻ (docs 06, mục Tổ hợp).
+
+// Tổ hợp nguồn (docs 06, mục Tổ hợp): gom nhiều nguồn (một nguồn nằm được trong nhiều tổ hợp) và tệp riêng. Nhóm sở hữu không đổi sau khi thêm
+model SourceGroup {
+  id          String             @id
+  teamId      String
+  team        Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title       String
+  // Mô tả: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared); không bắt buộc
+  description Json
+  // Người thêm; tài khoản đã xóa: null
+  createdById String?
+  createdBy   User?              @relation("SourceGroupCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime           @default(now()) @db.Timestamptz(3)
+  items       SourceGroupItem[]
+  files       SourceGroupFile[]
+  // Các nhóm được chia sẻ: xem, gắn vào việc, trích; xóa nhóm thì bỏ khỏi danh sách
+  shares      SourceGroupShare[]
+  tags        SourceGroupTag[]
+  // Việc thuộc tổ hợp
+  tasks       Task[]
+  // Tin gắn tổ hợp này
+  posts       PostSourceGroup[]
+
+  @@index([teamId])
+}
+
+// Nguồn trong tổ hợp, theo thứ tự; lúc, người đưa vào (Lịch sử của nguồn: Đưa vào tổ hợp). Xóa nguồn thì bỏ khỏi tổ hợp (6h)
+model SourceGroupItem {
+  groupId   String
+  group     SourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  sourceId  String
+  source    Source      @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  position  Int
+  addedAt   DateTime    @default(now()) @db.Timestamptz(3)
+  // Người đưa vào; tài khoản đã xóa: null
+  addedById String?
+  addedBy   User?       @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@id([groupId, sourceId])
+  @@index([sourceId])
+}
+
+// Tệp riêng của tổ hợp: chỉ thuộc tổ hợp, không vào Kho nguồn; xóa tổ hợp là xóa luôn tệp (dòng tệp và tệp trên ổ đĩa)
+model SourceGroupFile {
+  fileId    String      @id
+  file      FileObject  @relation(fields: [fileId], references: [id], onDelete: Cascade)
+  groupId   String
+  group     SourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  position  Int
+  // Lúc, người tải lên (Lịch sử của tổ hợp: Tải lên N tệp riêng)
+  addedAt   DateTime    @default(now()) @db.Timestamptz(3)
+  addedById String?
+  addedBy   User?       @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@index([groupId])
+}
+
+// Tổ hợp chia sẻ cho một nhóm khác nhóm sở hữu
+model SourceGroupShare {
+  groupId String
+  group   SourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  teamId  String
+  team    Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, teamId])
+  @@index([teamId])
+}
