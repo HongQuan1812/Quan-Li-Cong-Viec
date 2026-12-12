@@ -435,6 +435,8 @@ model Task {
   sources       TaskSource[]
   cites         TaskCite[]
   notifications Notification[]
+  // Các tin gắn việc này (docs 11): xóa việc thì rời khỏi tin
+  posts         PostTask[]
 
   @@index([teamId])
   @@index([followerId])
@@ -673,6 +675,8 @@ model Source {
   tasks       TaskSource[]
   // Các tổ hợp chứa nguồn này
   groupItems  SourceGroupItem[]
+  // Các tin gắn nguồn này (docs 11): xóa nguồn thì rời khỏi tin
+  posts       PostSource[]
 
   @@index([teamId])
 }
@@ -808,6 +812,8 @@ model SourceGroup {
   tags        SourceGroupTag[]
   // Việc thuộc tổ hợp
   tasks       Task[]
+  // Tin gắn tổ hợp này
+  posts       PostSourceGroup[]
 
   @@index([teamId])
 }
@@ -871,6 +877,10 @@ model Post {
   // Các nhóm được chia sẻ: tin hiện thêm ở thẻ Tin tức của các nhóm này; gỡ khỏi nhóm, xóa nhóm thì bỏ dòng
   shares        PostShare[]
   files         PostFile[]
+  // Việc, nguồn, tổ hợp gắn vào tin (docs 11, mục Gắn việc, nguồn, tổ hợp)
+  tasks         PostTask[]
+  sources       PostSource[]
+  groups        PostSourceGroup[]
   reactions     PostReaction[]
   reads         PostRead[]
   notifications Notification[]
@@ -901,6 +911,42 @@ model PostFile {
   position Int
 
   @@index([postId])
+}
+
+// Việc gắn vào tin, theo thứ tự chọn. Xóa tin, xóa việc thì bỏ dòng
+model PostTask {
+  postId   String
+  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  taskId   Int
+  task     Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([postId, taskId])
+  @@index([taskId])
+}
+
+// Nguồn gắn vào tin, theo thứ tự chọn. Xóa tin, xóa nguồn thì bỏ dòng
+model PostSource {
+  postId   String
+  post     Post   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  sourceId String
+  source   Source @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([postId, sourceId])
+  @@index([sourceId])
+}
+
+// Tổ hợp gắn vào tin, theo thứ tự chọn. Xóa tin, xóa tổ hợp thì bỏ dòng
+model PostSourceGroup {
+  postId   String
+  post     Post        @relation(fields: [postId], references: [id], onDelete: Cascade)
+  groupId  String
+  group    SourceGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  position Int
+
+  @@id([postId, groupId])
+  @@index([groupId])
 }
 
 // Ba cảm xúc của tin (POST_REACTIONS của shared)

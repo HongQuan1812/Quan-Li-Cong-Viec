@@ -1,6 +1,7 @@
 /* Hook gọi API Tin tức (docs 11): bảng tin của thẻ Tin tức, Tin của tôi (tìm, lọc ở máy chủ), thả cảm xúc (lưu ngay, đổi luôn trên mọi bảng tin đang lưu tạm),
    đăng / sửa tin (multipart: tệp tải lên ở 'files', tệp chọn trên Drive ở post.driveFiles), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin);
-   tin chưa đọc: số theo nhóm / tổng, đánh dấu đã đọc (docs 11, mục Tin chưa đọc); ghim tin (lưu ngay), ngăn Tin đã ghim (docs 11, mục Ghim tin). */
+   tin chưa đọc: số theo nhóm / tổng, đánh dấu đã đọc (docs 11, mục Tin chưa đọc); ghim tin (lưu ngay), ngăn Tin đã ghim (docs 11, mục Ghim tin);
+   lựa chọn của ô Gắn việc, nguồn. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
@@ -15,6 +16,7 @@ import {
   type EditPostRequest,
   type Person,
   type Post,
+  type PostLinkOptionsResponse,
   type PostPageResponse,
   type PostPinRequest,
   type PostReactionKind,
@@ -40,6 +42,12 @@ const UNREAD_REFRESH_MS = 60_000;
  */
 export const useUnreadPosts = () =>
   useQuery({ queryKey: POSTS_UNREAD_KEY, queryFn: () => apiFetch<PostUnreadResponse>(ENDPOINTS.posts.unread), refetchInterval: UNREAD_REFRESH_MS });
+
+/**
+ * Lựa chọn của ô Gắn việc, nguồn ở hộp Đăng tin / Sửa tin: việc, nguồn mình xem được.
+ * @returns  kết quả useQuery; data: PostLinkOptionsResponse
+ */
+export const usePostLinkOptions = () => useQuery({ queryKey: [...POSTS_KEY, 'link-options'], queryFn: () => apiFetch<PostLinkOptionsResponse>(ENDPOINTS.posts.linkOptions) });
 
 /**
  * Đánh dấu đã đọc các tin vừa hiện trên màn hình (lưu ngay, không chờ 10 giây); xong thì tải lại số tin chưa đọc.

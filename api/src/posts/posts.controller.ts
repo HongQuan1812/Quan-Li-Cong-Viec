@@ -1,6 +1,6 @@
 /* Nhóm API Tin tức (docs 11): thẻ Tin tức của nhóm, Tin của tôi (tìm, lọc ở máy chủ, mới nhất ở trên), thả cảm xúc (lưu ngay),
    đăng / sửa tin (multipart: trường 'post' là JSON, các trường 'files' là tệp mới), xóa tin, gỡ tin khỏi nhóm nhận; tin chưa đọc (đánh dấu đã đọc, đếm);
-   ghim tin (ghim vào nhóm, ghim riêng; lưu ngay), ngăn Tin đã ghim. */
+   ghim tin (ghim vào nhóm, ghim riêng; lưu ngay), ngăn Tin đã ghim; lựa chọn của ô Gắn việc, nguồn. */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
@@ -12,6 +12,7 @@ import {
   POST_FORM_PARTS,
   POST_LIST_QUERY_FIELDS,
   POST_MESSAGES,
+  PostLinkOptionsResponseSchema,
   PostPageResponseSchema,
   PostPinRequestSchema,
   PostSchema,
@@ -21,6 +22,7 @@ import {
   PostReadRequestSchema,
   PostUnreadResponseSchema,
   type Post as PostView,
+  type PostLinkOptionsResponse,
   type PostPinRequest,
   type PostPageResponse,
   type PostReactionRequest,
@@ -118,6 +120,16 @@ export class PostsController {
   @ApiOkResponse({ schema: openApiSchemaOf(PostUnreadResponseSchema) })
   unread(@CurrentUser() user: User): Promise<PostUnreadResponse> {
     return this.postsService.unreadCounts(user.id);
+  }
+
+  /**
+   * Lựa chọn của ô Gắn việc, nguồn: việc, nguồn mình xem được.
+   * @returns  PostLinkOptionsResponse
+   */
+  @Get(POST_ENDPOINTS.linkOptions)
+  @ApiOkResponse({ schema: openApiSchemaOf(PostLinkOptionsResponseSchema) })
+  linkOptions(@CurrentUser() user: User): Promise<PostLinkOptionsResponse> {
+    return this.postsService.linkOptions(user.id);
   }
 
   /**

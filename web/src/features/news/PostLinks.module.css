@@ -1,0 +1,12 @@
+/* Thẻ gọn của việc, nguồn, tổ hợp gắn vào tin: viền mảnh, nền nhạt, bấm mở trang việc / nguồn / tổ hợp (tin chờ đăng: <span>, không bấm). */
+.links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.link{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--fg);text-decoration:none;min-width:0}
+a.link:hover{background:var(--hover)}
+a.link:hover .title{color:var(--accent-ink)}
+.link:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.icon{display:inline-grid;place-items:center;flex:none;color:var(--muted)}
+.body{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.title{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;font-size:12.5px;color:var(--muted)}
+/* các phần dòng phụ cách nhau bằng dấu ·, đặt cuối phần trước để xuống hàng thì dấu ở cuối hàng trên */
+.meta>*:not(:last-child)::after{content:'·';margin:0 6px}

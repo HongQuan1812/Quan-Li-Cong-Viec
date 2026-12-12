@@ -55,8 +55,10 @@ Chia sẻ cho   ☐ Cộng tác viên            ← đổi Thuộc nhóm thì d
 | Chia sẻ cho | Không bắt buộc. Các nhóm khác mình có quyền Đăng tin (trừ nhóm đã chọn ở Thuộc nhóm). Tin hiện thêm ở Tin tức của các nhóm này. Sửa tin đổi được; nhóm mình đã mất quyền Đăng tin thì không hiện trong ô và vẫn giữ chia sẻ |
 | Nội dung | Chữ thường, giữ xuống dòng; đường dẫn `http(s)://` bấm được |
 | Tệp đính kèm | Khung chọn tệp dùng chung (kéo thả / bấm chọn), nhiều tệp (tối đa 20); PDF, Word, Excel, ghi âm, ảnh như tệp gốc của nguồn. Sửa tin: bỏ được tệp cũ, thêm tệp mới vào cuối |
+| Gắn việc, nguồn, tổ hợp | Không bắt buộc. Bản mẫu chưa có; bản thật thêm (mục Gắn việc, nguồn, tổ hợp) |
 | Kiểm | Phải có nội dung **hoặc** ít nhất một tệp: "Viết nội dung hoặc chọn tệp." |
 
+- Các ô gom thành khung như form việc ([04](04-cong-viec.md)): **Tin** (Thuộc nhóm, Chia sẻ cho, Nội dung) · **Gắn việc, nguồn, tổ hợp** · **Tệp đính kèm**.
 - Nút **+ Đăng tin** ở thanh trên cùng, sau nút Lọc. Thẻ Tin tức: hiện khi có quyền Đăng tin ở nhóm đó. Tin của tôi: luôn hiện (đăng được ít nhất tin Cá nhân).
 
 **Tin được chia sẻ, tin cá nhân hiện ở đâu:**
@@ -72,6 +74,30 @@ Chia sẻ từ hai nhóm trở lên ghi "chia sẻ cho N nhóm" (di chuột th�
 - Tệp Drive theo đúng luật Drive của nguồn ([06](06-nguon.md)): người đăng ngắt kết nối / ngừng chia sẻ với nhóm → **Mất tệp**; sửa trên Drive → **Tệp đã sửa**; người đăng rời / bị bỏ khỏi nhóm → chép lên máy chủ, nhãn **Bản sao từ Drive**. Trang Tôi đếm cả tin ("2 nguồn, 3 tin · 1 nhóm").
 - Đăng, sửa, xóa chờ **10 giây hoàn tác** ([09](09-quy-uoc-giao-dien.md)). Trong lúc chờ: tin mới hiện mờ ở đầu bảng tin, ghi "Đang chờ đăng"; tin đang xóa mờ đi, ghi "Đang chờ xóa".
 - Sửa tin: ghi "đã sửa" sau giờ đăng (di chuột thấy giờ sửa).
+
+## Gắn việc, nguồn, tổ hợp
+
+Bản mẫu chưa có; bản thật thêm. Tin nhắc tới **việc**, **nguồn**, **tổ hợp đã có sẵn**; tệp tải lên ở Tệp đính kèm vẫn là **tệp riêng của tin**.
+
+```
+┌ Gắn việc, nguồn, tổ hợp ───────────────────────────────┐
+│ [Công việc (1) | Nguồn (2) | Tổ hợp]                   │
+│ [🔍 Tìm theo tên…]                                     │
+│ ☑ Soạn kế hoạch tuyển sinh     Đang làm · Phòng Đào tạo│
+│ ☐ Rà soát hồ sơ                Đã giao · Phòng Đào tạo │
+│ [+ Thêm việc]                                          │
+│ Đã gắn 1 việc, 2 nguồn.                                │
+└────────────────────────────────────────────────────────┘
+```
+
+| Phần | Luật |
+|---|---|
+| Chọn được | Việc mình xem được ở mọi nhóm mình ở (như Công việc gắn nguồn này, docs 03), việc mới trước; nguồn, tổ hợp như Nguồn của tôi (nguồn: ngày ban hành mới trước; tổ hợp: mới thêm trước). Tìm theo tên; chọn nhiều, tối đa 20 việc, 20 nguồn, 20 tổ hợp |
+| Thêm mới | Mỗi thẻ một nút: **+ Thêm việc** mở hộp Thêm việc mới (Thuộc nhóm chọn sẵn theo tin), việc **thêm ngay** như mọi chỗ khác rồi được tích sẵn · **+ Thêm nguồn**, **+ Tạo tổ hợp** mở hộp Thêm nguồn / Thêm tổ hợp (Thuộc nhóm chọn sẵn theo tin, đổi được), nguồn / tổ hợp mới hiện đầu danh sách, tích sẵn, nhãn Mới, **lưu cùng tin** khi hết 10 giây hoàn tác (Hoàn tác thì không lưu) |
+| Sửa tin | Bỏ / thêm được. Việc, nguồn, tổ hợp đã gắn mà người sửa không còn xem được thì không hiện trong ô và vẫn giữ (như Chia sẻ cho) |
+| Trên tin | Mỗi thứ một thẻ gọn, dưới nội dung, trên tệp: việc ghi tên, trạng thái, hạn chót, nhóm; nguồn ghi tên, loại, ngày ban hành, nhóm; tổ hợp ghi tên, số nguồn, số tệp riêng, nhóm. Bấm mở trang việc / nguồn / tổ hợp. Tin đang chờ đăng: thẻ chưa bấm được |
+| Ai thấy thẻ | Tin **không cho thêm quyền xem**: mỗi người chỉ thấy thẻ của thứ mình vốn xem được (việc: docs 03; nguồn: như trang nguồn, kể cả thấy qua tổ hợp; tổ hợp: như trang tổ hợp); không xem được thì ẩn hẳn, không lộ tên. Vd tin chia sẻ cho A và B, gắn việc của A và việc của B: người ở A thấy việc của A, người ở B thấy việc của B |
+| Xóa | Xóa việc, nguồn, tổ hợp thì tự rời khỏi tin; tin không chặn xóa |
 
 ## Tệp hiện ngay trên tin
 

@@ -1,4 +1,5 @@
 /* Đăng, sửa, xóa tin, gỡ tin khỏi nhóm nhận (docs 11) chờ 10 giây hoàn tác rồi mới gửi (docs 09). Đặt ngoài hộp Đăng tin vì hộp đóng ngay khi bấm Đăng.
+   Nguồn, tổ hợp mới thêm ở khung Gắn việc, nguồn, tổ hợp lưu lúc gửi (trước tin); Hoàn tác thì không lưu.
    Trong lúc chờ: tin mới hiện mờ ở đầu bảng tin các nhóm của nó, ghi "Đang chờ đăng"; tin đang xóa / gỡ mờ đi, ghi "Đang chờ xóa" / "Đang chờ gỡ". */
 import { useSyncExternalStore } from 'react';
 import { POST_MESSAGES, vietnamNow, type Post, type TaskTeam } from '@qlcv/shared';
@@ -6,8 +7,11 @@ import { useCreatePost, useDeletePost, useUnsharePost, useUpdatePost } from '../
 import { useToast } from '../../components/Toast';
 import { createKeyStore } from '../../lib/keyStore';
 import { useAuth } from '../auth/useAuth';
+import { useCreateGroupFromForm } from '../source-groups/useSourceGroupActions';
+import { useCreateSourceFromForm } from '../sources/useCreateSourceFromForm';
 import type { NewSourceFile } from '../sources/newSourceFile';
 import { useUndoable } from '../undo/UndoProvider';
+import { newLinkIndex, type PostLinksValue } from './PostLinkField';
 
 /** Tin mới đang chờ đăng: tin dựng tạm để hiện, tệp vừa chọn (từ máy, Drive). */
 export interface WaitingPost {
@@ -64,8 +68,8 @@ export function usePostPending(postId: string, viewTeamId: string | null): 'dele
   return isDeleting ? 'delete' : isUnsharing && viewTeamId !== null ? 'unshare' : null;
 }
 
-/** Những gì hộp Đăng tin / Sửa tin gửi. */
-export interface PostFormResult {
+/** Những gì hộp Đăng tin / Sửa tin gửi; việc, nguồn, tổ hợp gắn vào tin theo thứ tự chọn (kèm tên để hiện tin chờ đăng), nguồn / tổ hợp mới chưa lưu. */
+export interface PostFormResult extends PostLinksValue {
   /** đăng: nhóm sở hữu (Cá nhân: null) */
   teamId: string | null;
   text: string;
@@ -75,6 +79,22 @@ export interface PostFormResult {
   keepFileIds: string[];
   /** tệp mới (tải lên từ máy hoặc chọn trên Drive), thêm vào cuối */
   files: NewSourceFile[];
+}
+
+/**
+ * Id của các thứ đang gắn: thứ mới chưa lưu thì lưu (theo thứ tự) rồi lấy id.
+ * @param links   nguồn / tổ hợp đang gắn (id tạm: mới)
+ * @param drafts  nguồn / tổ hợp mới thêm trong form
+ * @param create  lưu một thứ mới
+ * @returns       id theo thứ tự
+ */
+async function savedIdsOf<Draft>(links: readonly { id: string }[], drafts: readonly Draft[], create: (draft: Draft) => Promise<{ id: string }>): Promise<string[]> {
+  const ids: string[] = [];
+  for (const { id } of links) {
+    const index = newLinkIndex(id);
+    ids.push(index === null ? id : (await create(drafts[index]!)).id);
+  }
+  return ids;
 }
 
 /**
@@ -89,6 +109,21 @@ export function usePostActions() {
   const updatePost = useUpdatePost();
   const deletePost = useDeletePost();
   const unsharePost = useUnsharePost();
+  const createSource = useCreateSourceFromForm();
+  const createGroup = useCreateGroupFromForm();
+
+  /**
+   * Các ô gửi lên máy chủ chung cho đăng và sửa: nội dung, Chia sẻ cho, việc, nguồn, tổ hợp đã gắn (lưu nguồn, tổ hợp mới trước).
+   * @param result  những gì hộp gửi
+   * @returns       một phần trường 'post'
+   */
+  const postInputOf = async (result: PostFormResult) => ({
+    text: result.text,
+    sharedTeamIds: result.sharedTeams.map((team) => team.id),
+    taskIds: result.tasks.map((task) => task.id),
+    sourceIds: await savedIdsOf(result.sources, result.newSources, createSource.create),
+    groupIds: await savedIdsOf(result.groups, result.newGroups, createGroup.create),
+  });
 
   /**
    * Gửi, báo kết quả.
@@ -121,6 +156,9 @@ export function usePostActions() {
         editedAt: null,
         text: result.text.trim(),
         files: [],
+        tasks: result.tasks,
+        sources: result.sources,
+        groups: result.groups,
         reactions: { like: [], love: [], haha: [] },
         myReaction: null,
         canEdit: false,
@@ -136,12 +174,11 @@ export function usePostActions() {
     };
     const leave = () => setWaitingPosts(waitingPosts.filter((one) => one !== waiting));
     setWaitingPosts([waiting, ...waitingPosts]);
-    const postInput = { teamId: result.teamId, text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id) };
     undoable.run({
       key,
       message: owner.personal ? 'Đăng tin cá nhân' : `Đăng tin vào ${owner.name}`,
       perform: async () => {
-        await send(() => createPost.mutateAsync({ postInput, files: result.files }), POST_MESSAGES.posted);
+        await send(async () => createPost.mutateAsync({ postInput: { teamId: result.teamId, ...(await postInputOf(result)) }, files: result.files }), POST_MESSAGES.posted);
         leave();
       },
       onUndo: leave,
@@ -154,11 +191,11 @@ export function usePostActions() {
    * @param result  những gì hộp gửi
    */
   function scheduleSave(post: Post, result: PostFormResult) {
-    const postInput = { text: result.text, sharedTeamIds: result.sharedTeams.map((team) => team.id), keepFileIds: result.keepFileIds };
     undoable.run({
       key: `sua-tin:${post.id}`,
       message: 'Lưu tin đã sửa',
-      perform: () => send(() => updatePost.mutateAsync({ postId: post.id, postInput, files: result.files }), POST_MESSAGES.saved),
+      perform: () =>
+        send(async () => updatePost.mutateAsync({ postId: post.id, postInput: { ...(await postInputOf(result)), keepFileIds: result.keepFileIds }, files: result.files }), POST_MESSAGES.saved),
     });
   }
 

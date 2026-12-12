@@ -34,7 +34,7 @@ import { Field } from '../../components/Field';
 import { FieldGroup } from '../../components/FieldGroup';
 import { FileDropZone } from '../../components/FileDropZone';
 import { Segmented } from '../../components/Segmented';
-import { SearchField } from '../../components/table/SearchField';
+import { PickSearch } from '../../components/PickSearch';
 import { FilePreview } from '../file-preview/FilePreview';
 import type { CiteDraft } from '../file-preview/useCitePreview';
 import { DriveFilePane } from '../drive/DriveFilePane';
@@ -222,29 +222,6 @@ function SourceField({ pick, ...props }: TaskSourceFieldProps & { pick: NonNulla
         onClose={() => setGroupCiting(null)}
       />
     </>
-  );
-}
-
-/**
- * Ô tìm của một danh sách chọn (Enter không gửi form).
- * @param value     chữ đang gõ
- * @param onChange  gọi với chữ mới
- * @param label     tên ô, vd "Tìm nguồn"
- * @param placeholder  chữ mờ
- * @returns         SearchField
- */
-function PickSearch({ value, onChange, label, placeholder }: { value: string; onChange: (value: string) => void; label: string; placeholder: string }) {
-  return (
-    <SearchField
-      value={value}
-      onValueChange={onChange}
-      placeholder={placeholder}
-      aria-label={label}
-      autoComplete="off"
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') event.preventDefault();
-      }}
-    />
   );
 }
 

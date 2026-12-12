@@ -1,5 +1,5 @@
 /* Một tin ở bảng tin (postCard của bản mẫu, docs 11): người đăng, dòng nhóm (Tin của tôi: nhóm sở hữu; thẻ Tin tức: "Từ …" khi tin chia sẻ vào;
-   kèm "chia sẻ cho …"), lúc đăng, "đã sửa"; nội dung (giữ xuống dòng, đường dẫn bấm được, dài quá 6 dòng thì Xem thêm); ảnh, tệp (nhiều tệp: số tệp, nút Xem tệp; tệp không phải ảnh mỗi tệp một hàng tên, tối đa 3 hàng rồi "+N tệp khác"); cảm xúc.
+   kèm "chia sẻ cho …"), lúc đăng, "đã sửa"; nội dung (giữ xuống dòng, đường dẫn bấm được, dài quá 6 dòng thì Xem thêm); việc, nguồn gắn vào tin (thẻ gọn); ảnh, tệp (nhiều tệp: số tệp, nút Xem tệp; tệp không phải ảnh mỗi tệp một hàng tên, tối đa 3 hàng rồi "+N tệp khác"); cảm xúc.
    Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm. Đang tìm thì tô vàng chữ khớp (đường dẫn không bấm được).
    Nút ở đầu tin (theo quyền máy chủ trả): Ghim tin (PostPinMenu), Sửa tin, Gỡ khỏi nhóm này (thẻ Tin tức của nhóm nhận), Xóa tin; tin đã ghim ở chỗ đang xem có nhãn Đã ghim. Đang chờ 10 giây: tin mờ đi, nút đổi thành
    "Đang chờ đăng" (tin mới: tệp vừa chọn hiện thành danh sách tên, chưa có cảm xúc) / "Đang chờ xóa" / "Đang chờ gỡ". */
@@ -16,6 +16,7 @@ import { useAuth } from '../auth/useAuth';
 import { FileList, FileRow } from '../files/FileRow';
 import { newFileInfo, newFilePreview, type NewSourceFile } from '../sources/newSourceFile';
 import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostImages } from './PostAttachments';
+import { PostLinks } from './PostLinks';
 import { PinIcon, PostPinMenu, isPinnedHere } from './PostPin';
 import { PostReactions } from './PostReactions';
 import { markPostRead, useReadOnInnerScroll } from './useMarkReadOnView';
@@ -132,6 +133,7 @@ export function PostCard({ post, viewTeamId, viewTeamName = '', myTeamIds, query
         )}
       </header>
       <PostText post={post} query={query} />
+      <PostLinks post={post} viewTeamId={viewTeamId} waiting={!!waitingFiles} />
       {waitingFiles && waitingFiles.length > 0 && (
         <FileList label="Tệp đính kèm">
           {waitingFiles.map((file, index) => (

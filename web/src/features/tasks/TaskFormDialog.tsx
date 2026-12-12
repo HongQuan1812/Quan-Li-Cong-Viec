@@ -21,6 +21,7 @@ import {
   type CreateTaskRequest,
   type RichTextDoc,
   type TaskFormErrors,
+  type TaskSummary,
   type TagInput,
   type Team,
   teamAccessOf,
@@ -62,8 +63,8 @@ export interface TaskFormTarget {
   group?: { id: string; sources: { id: string; fileId: string }[]; fileIds: string[] };
   /** ＋ Việc mới từ đoạn trích này (Trình Preview ở trang nguồn, tệp riêng ở trang tổ hợp): đoạn trích nháp của việc đang soạn */
   cites?: readonly Cite[];
-  /** gọi khi đã thêm việc (trước khi đóng hộp) */
-  onCreated?: () => void;
+  /** gọi khi đã thêm việc (trước khi đóng hộp), với các việc vừa thêm */
+  onCreated?: (tasks: readonly TaskSummary[]) => void;
 }
 
 interface TaskFormDialogProps {
@@ -228,7 +229,7 @@ function TaskForm({ target, myTeams, onClose }: { target: TaskFormTarget; myTeam
         );
       }
       revealTasks(tasks, user.id);
-      target.onCreated?.();
+      target.onCreated?.(tasks);
       onClose();
     } catch (error) {
       toast(error instanceof Error ? error.message : TASK_MESSAGES[422], 'error');

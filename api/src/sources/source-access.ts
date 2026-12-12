@@ -75,6 +75,15 @@ export function sourceViewFrom(
 }
 
 /**
+ * Các nhóm mình vào được Kho nguồn (một trong ba quyền nguồn), kể cả nhóm cá nhân: phạm vi của Nguồn của tôi.
+ * @param viewer  người xem
+ * @returns       id các nhóm
+ */
+export function sourceTeamIdsOf(viewer: Viewer): string[] {
+  return [...viewer.accessByTeam].filter(([, access]) => canSources(access)).map(([teamId]) => teamId);
+}
+
+/**
  * Quyền của mình ở mọi nhóm mình đang ở (kể cả nhóm cá nhân).
  * @param prisma  kết nối database
  * @param userId  người xem

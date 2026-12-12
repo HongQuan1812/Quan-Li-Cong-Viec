@@ -43,7 +43,7 @@ import { resolveTagInputs } from '../tags/tag-lists';
 import { visibleTasksSql } from '../tasks/task-list-source';
 import { personalTeamId } from '../teams/personal-team';
 import { deleteSources } from './source-removal';
-import { accessByTeamOf, groupTeamIdsOf, groupsOfTeams, sourceViewFrom, sourcesOfTeams, type SourceView, type Viewer } from './source-access';
+import { accessByTeamOf, groupTeamIdsOf, sourceTeamIdsOf, groupsOfTeams, sourceViewFrom, sourcesOfTeams, type SourceView, type Viewer } from './source-access';
 import { sourceListSource } from './source-list-source';
 import { TEAM_SELECT, taskTeamIdOf, teamOf, visibleSharedTeams } from './source-teams';
 
@@ -229,7 +229,7 @@ export class SourcesService {
    * @returns       id các nhóm
    */
   sourceTeams(viewer: Viewer): string[] {
-    return [...viewer.accessByTeam].filter(([, access]) => canSources(access)).map(([teamId]) => teamId);
+    return sourceTeamIdsOf(viewer);
   }
 
   /**

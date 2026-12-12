@@ -5,11 +5,14 @@
    Tin chưa đọc (docs 11): tin hiện trên màn hình thì đánh dấu đã đọc (lưu ngay); số tin chưa đọc theo nhóm, tổng.
    Ghim tin (docs 11): ghim vào nhóm (Quản lí tin ở nhóm đang xem) hoặc ghim riêng (ai xem được tin); lưu ngay; ngăn Tin đã ghim của thẻ Tin tức, Tin của tôi.
    Đăng / sửa gửi multipart/form-data: trường 'post' là JSON, các trường 'files' là tệp đính kèm mới tải lên từ máy; tệp chọn trên Google Drive ở post.driveFiles
-   (tài khoản Drive của chính mình, id tệp), máy chủ kiểm tệp bằng token của người gửi, thêm sau tệp tải lên. */
+   (tài khoản Drive của chính mình, id tệp), máy chủ kiểm tệp bằng token của người gửi, thêm sau tệp tải lên.
+   Gắn việc, nguồn (docs 11): tin nhắc tới việc, nguồn có sẵn; mỗi người chỉ nhận việc / nguồn mình vốn xem được (tin không cho thêm quyền xem). */
 import { z } from 'zod';
 import type { TableField } from '../business-rules/lists--query';
 import { previewKindOf } from '../business-rules/sources--transcript';
 import { DriveFileChoiceSchema } from './drive';
+import { SOURCE_TYPES } from '../aux-schema/sources';
+import { TASK_STORED_STATUSES } from '../aux-schema/tasks--status';
 import { sourceFileError, type SourceFileChoice } from './sources';
 import { ListPageMetaSchema, PersonSchema } from './common';
 import { SourceFileSchema } from './files';
@@ -41,6 +44,8 @@ export const POST_ENDPOINTS = {
   teamPinned: '/teams/:teamId/posts/pinned',
   /** PUT PostPinRequest → 204: ghim / bỏ ghim (lưu ngay): teamId = ghim vào nhóm đó (Quản lí tin ở nhóm, tin hiện ở nhóm), null = ghim riêng; không xem được: 404 */
   pin: '/posts/:postId/pin',
+  /** GET → PostLinkOptionsResponse: ô Gắn việc, nguồn, tổ hợp của hộp Đăng tin: việc mình xem được ở mọi nhóm (việc mới trước), nguồn, tổ hợp như Nguồn của tôi (nguồn: ngày ban hành mới trước; tổ hợp: mới thêm trước) */
+  linkOptions: '/posts/link-options',
 } as const;
 
 /**
@@ -115,6 +120,54 @@ export const PostReactionsSchema = z.object({
 });
 export type PostReactions = z.infer<typeof PostReactionsSchema>;
 
+/* ---------- Gắn việc, nguồn, tổ hợp ---------- */
+
+/** Một việc gắn vào tin (thẻ gọn trên tin, lựa chọn ở ô Gắn việc, nguồn). Trạng thái hiện tính bằng taskStatusOf. */
+export const PostTaskLinkSchema = z.object({
+  id: z.number().int().positive(),
+  title: z.string(),
+  team: TaskTeamSchema,
+  status: z.enum(TASK_STORED_STATUSES),
+  /** hạn chót; không có: null */
+  due: z.string().nullable(),
+  /** lúc hoàn thành; chưa xong: null */
+  doneAt: z.string().nullable(),
+});
+export type PostTaskLink = z.infer<typeof PostTaskLinkSchema>;
+
+/** Một nguồn gắn vào tin. */
+export const PostSourceLinkSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  team: TaskTeamSchema,
+  type: z.enum(SOURCE_TYPES),
+  /** ngày ban hành */
+  date: z.string(),
+});
+export type PostSourceLink = z.infer<typeof PostSourceLinkSchema>;
+
+/** Một tổ hợp gắn vào tin. */
+export const PostGroupLinkSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  team: TaskTeamSchema,
+  sourceCount: z.number().int().min(0),
+  /** số tệp riêng */
+  fileCount: z.number().int().min(0),
+});
+export type PostGroupLink = z.infer<typeof PostGroupLinkSchema>;
+
+/** Trả về từ GET /posts/link-options. */
+export const PostLinkOptionsResponseSchema = z.object({
+  tasks: z.array(PostTaskLinkSchema),
+  sources: z.array(PostSourceLinkSchema),
+  groups: z.array(PostGroupLinkSchema),
+});
+export type PostLinkOptionsResponse = z.infer<typeof PostLinkOptionsResponseSchema>;
+
+/** Số việc, số nguồn, số tổ hợp nhiều nhất gắn vào một tin (mỗi loại). */
+export const POST_LINKS_MAX = 20;
+
 /* ---------- Tin ---------- */
 
 /** Một tin ở bảng tin. Thời điểm là giờ Việt Nam 'YYYY-MM-DDTHH:mm'. */
@@ -133,6 +186,10 @@ export const PostSchema = PostReactionsSchema.extend({
   text: z.string(),
   /** tệp đính kèm theo thứ tự chọn (ảnh hiện thành lưới ảnh, tệp khác hiện khung xem trước) */
   files: z.array(SourceFileSchema),
+  /** việc, nguồn, tổ hợp gắn vào tin mà mình xem được, theo thứ tự chọn (không xem được thì không có) */
+  tasks: z.array(PostTaskLinkSchema),
+  sources: z.array(PostSourceLinkSchema),
+  groups: z.array(PostGroupLinkSchema),
   /** mình sửa được: người đăng, còn Đăng tin ở nhóm sở hữu */
   canEdit: z.boolean(),
   /** mình xóa được: sửa được, hoặc có Quản lí tin ở nhóm sở hữu */
@@ -194,12 +251,16 @@ export const POST_FILES_MAX = 20;
 /** Số chữ nhiều nhất của nội dung tin. */
 export const POST_TEXT_MAX = 10000;
 
-/** Các ô sửa được của tin: nội dung (chữ thường), Chia sẻ cho (nhóm mình có Đăng tin, trừ nhóm sở hữu), tệp mới chọn trên Google Drive. */
+/** Các ô sửa được của tin: nội dung (chữ thường), Chia sẻ cho (nhóm mình có Đăng tin, trừ nhóm sở hữu), tệp mới chọn trên Google Drive,
+    việc, nguồn, tổ hợp gắn vào tin (theo thứ tự chọn; sửa tin: thứ đã gắn mà mình không còn xem được thì giữ, không hiện trong ô). */
 const postFields = {
   text: z.string().max(POST_TEXT_MAX),
   sharedTeamIds: z.array(z.string()).max(200).default([]),
   /** tệp mới chọn trên Google Drive, thêm vào sau tệp tải lên */
   driveFiles: z.array(DriveFileChoiceSchema).max(POST_FILES_MAX).default([]),
+  taskIds: z.array(z.number().int().positive()).max(POST_LINKS_MAX).default([]),
+  sourceIds: z.array(z.string()).max(POST_LINKS_MAX).default([]),
+  groupIds: z.array(z.string()).max(POST_LINKS_MAX).default([]),
 };
 
 /** Trường 'post' của POST /posts. teamId: nhóm ở Thuộc nhóm; null = Cá nhân. Không đổi được sau khi đăng. */
@@ -314,6 +375,11 @@ export const POST_MESSAGES = {
   shareHint: 'Tin hiện thêm ở Tin tức của các nhóm này. Chỉ gồm nhóm bạn có quyền Đăng tin.',
   /** Ô Tệp đính kèm của hộp Đăng tin */
   filesHint: 'Ảnh, PDF, Word, Excel, ghi âm hiện ngay trên tin. Một tin có thể vừa có tệp từ máy vừa có tệp Drive.',
+  /** Ô Gắn việc, nguồn của hộp Đăng tin */
+  linksHint: 'Ai xem tin chỉ thấy việc, nguồn, tổ hợp họ vốn xem được.',
+  linksCount: (tasks: number, sources: number, groups: number) => `Đã gắn ${tasks} việc, ${sources} nguồn, ${groups} tổ hợp.`,
+  /** Gắn việc, nguồn mình không xem được, hoặc không có (422) */
+  linkNotAllowed: 'Có việc, nguồn hoặc tổ hợp không có, hoặc bạn không xem được.',
   posted: 'Đã đăng tin.',
   saved: 'Đã sửa tin.',
   deleted: 'Đã xóa tin.',

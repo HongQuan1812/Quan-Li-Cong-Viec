@@ -18,6 +18,7 @@ Rút ra từ những lần người dùng nhắc. Áp dụng cho mọi phiên, m
 ## Code
 
 - **Cùng một pattern, không ngoại lệ.** Người dùng chỉ ra lỗi ở một chỗ thì coi là ví dụ: tìm mọi chỗ cùng loại trong app, sửa hết trong cùng lần, báo lại danh sách. Đổi quy tắc thì sửa mọi dữ liệu, mẫu, test theo quy tắc mới, không thêm ngoại lệ giữ cái cũ.
+- **Xem kéo theo thì hỏi.** Một thứ nhắc tới / chứa thứ khác (tin gắn việc, việc gắn nguồn, tổ hợp chứa nguồn…): người xem được thứ chứa có xem được thứ bên trong không thì **hỏi người dùng từng trường hợp**, không tự áp một luật chung. Đang có: tổ hợp cho xem mọi nguồn bên trong; trang việc hiện tên nguồn của việc cho ai xem được việc.
 - **Không lặp code.** Phải sửa nhiều chỗ cùng kiểu là dấu hiệu code lặp: gom thành hàm / component dùng chung rồi mọi chỗ gọi nó. Mỗi tệp một module, một chức năng. Áp dụng cả cho artifact.
 
 ## Giao diện
