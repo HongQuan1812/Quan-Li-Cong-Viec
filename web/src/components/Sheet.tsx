@@ -10,6 +10,7 @@ import styles from './Sheet.module.css';
  * @param open      đang mở hay không
  * @param onClose   gọi khi người dùng muốn đóng
  * @param title     tiêu đề trên đầu khung
+ * @param description  dòng mô tả ngắn dưới tiêu đề (bỏ trống = không có)
  * @param children  nội dung khung
  * @param wide      khung rộng (vd ngăn Tin đã ghim: tin có tệp xem ngay); mặc định hẹp
  * @returns         khung (luôn có trong trang để chạy hiệu ứng trượt; lúc đóng thì ẩn và không bấm được)
@@ -18,12 +19,14 @@ export function Sheet({
   open,
   onClose,
   title,
+  description,
   children,
   wide = false,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  description?: string;
   children: ReactNode;
   wide?: boolean;
 }) {
@@ -56,7 +59,10 @@ export function Sheet({
         inert={!open}
       >
         <div className={styles.head}>
-          <h2 id={titleId}>{title}</h2>
+          <div className={styles.headText}>
+            <h2 id={titleId}>{title}</h2>
+            {description && <p>{description}</p>}
+          </div>
           <button type="button" className={styles.close} aria-label="Đóng" onClick={onClose}>
             <CloseIcon />
           </button>

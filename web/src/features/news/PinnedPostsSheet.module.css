@@ -1,6 +1,5 @@
-/* Ngăn Tin đã ghim (PinnedPostsSheet.tsx): nền như bảng tin, dòng giới thiệu, thanh tìm / lọc trong khung như bảng tin, mỗi tin một khung */
+/* Ngăn Tin đã ghim (PinnedPostsSheet.tsx): nền như bảng tin (dòng giới thiệu nằm ở đầu ngăn, dưới tiêu đề), thanh tìm / lọc trong khung như bảng tin, mỗi tin một khung */
 .body{display:flex;flex-direction:column;gap:14px;padding:14px 16px 20px;background:var(--bg);flex:1}
-.hint{margin:0;font-size:13px;color:var(--muted)}
 .tools{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
 .tools>*{padding:12px 14px}
 .empty{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px 20px;color:var(--muted)}

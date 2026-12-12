@@ -29,14 +29,20 @@ interface PinnedPostsSheetProps {
  */
 export function PinnedPostsSheet({ open, onClose, tableId, source, viewTeamId, renderPost }: PinnedPostsSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title={POST_MESSAGES.pinnedTitle} wide>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={POST_MESSAGES.pinnedTitle}
+      description={viewTeamId === null ? POST_MESSAGES.pinnedMineHint : POST_MESSAGES.pinnedTeamHint}
+      wide
+    >
       {open && <PinnedPosts tableId={tableId} source={source} viewTeamId={viewTeamId} renderPost={renderPost} />}
     </Sheet>
   );
 }
 
 /**
- * Thân ngăn: dòng giới thiệu, thanh tìm / lọc, các tin.
+ * Thân ngăn: thanh tìm / lọc, các tin.
  * @param props  như PinnedPostsSheetProps (trừ open, onClose)
  * @returns      phần thân
  */
@@ -46,7 +52,6 @@ function PinnedPosts({ tableId, source, viewTeamId, renderPost }: Omit<PinnedPos
 
   return (
     <div className={styles.body}>
-      <p className={styles.hint}>{viewTeamId === null ? POST_MESSAGES.pinnedMineHint : POST_MESSAGES.pinnedTeamHint}</p>
       <div className={styles.tools}>
         <TableToolbar {...toolbarProps} />
       </div>
