@@ -196,17 +196,15 @@ function GroupLoaded({ group, backButton, backPath }: { group: SourceGroupDetail
                         </th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {group.sources.map((source) => (
-                        <SourceRow
-                          key={source.id}
-                          source={source}
-                          viewTeamId={group.team.id}
-                          inGroup
-                          onOpen={() => navigate(sourcePagePath(source.id), { state: { backTo: { label: 'Tổ hợp', path: sourceGroupPagePath(group.id) } } })}
-                        />
-                      ))}
-                    </tbody>
+                    {group.sources.map((source) => (
+                      <SourceRow
+                        key={source.id}
+                        source={source}
+                        viewTeamId={group.team.id}
+                        inGroup
+                        onOpen={() => navigate(sourcePagePath(source.id), { state: { backTo: { label: 'Tổ hợp', path: sourceGroupPagePath(group.id) } } })}
+                      />
+                    ))}
                   </table>
                 </div>
               ) : (

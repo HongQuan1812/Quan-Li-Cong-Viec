@@ -48,14 +48,14 @@ export const canEditSources = (access: TeamAccess) => can(access, 'editSources')
 export const canShareSources = (access: TeamAccess) => can(access, 'shareSources');
 
 /**
- * Dòng phụ dưới tên nguồn ở danh sách (sharedFrom của bản mẫu).
- * @param source      nguồn
+ * Các dòng phụ về nhóm của nguồn / tổ hợp ở danh sách (sharedFrom của bản mẫu), mỗi thông tin một dòng.
+ * @param source      nguồn / tổ hợp
  * @param viewTeamId  Kho nguồn đang xem; Nguồn của tôi: null
- * @returns           Nguồn của tôi: "Nhóm A · chia sẻ cho B, C" · Kho nguồn, nguồn nhóm khác chia sẻ: "Nhóm A chia sẻ" · nguồn của nhóm: null
+ * @returns           Nguồn của tôi: ["Nhóm A", "Chia sẻ cho B, C"] (chưa chia sẻ: chỉ dòng đầu) · Kho nguồn, nguồn nhóm khác chia sẻ: ["Nhóm A chia sẻ"] · nguồn của nhóm: []
  */
-export function sourceOwnerLine(source: Pick<SourceSummary, 'team' | 'shared'>, viewTeamId: string | null): string | null {
-  if (viewTeamId === null) return `Nhóm ${source.team.name}${source.shared.length ? ` · chia sẻ cho ${source.shared.map((team) => team.name).join(', ')}` : ''}`;
-  return source.team.id === viewTeamId ? null : `Nhóm ${source.team.name} chia sẻ`;
+export function sourceOwnerLines(source: Pick<SourceSummary, 'team' | 'shared'>, viewTeamId: string | null): string[] {
+  if (viewTeamId === null) return [`Nhóm ${source.team.name}`, ...(source.shared.length ? [`Chia sẻ cho ${source.shared.map((team) => team.name).join(', ')}`] : [])];
+  return source.team.id === viewTeamId ? [] : [`Nhóm ${source.team.name} chia sẻ`];
 }
 
 /**

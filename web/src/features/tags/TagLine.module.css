@@ -1,0 +1,3 @@
+/* Dòng "Tag:" ở danh sách: chữ "Tag:" nhạt, các nhãn xuống dòng khi hẹp. */
+.line{display:flex;align-items:flex-start;gap:7px;min-width:0;color:var(--muted);font-size:12px}
+.line b{flex:none;color:var(--faint);font-weight:500;line-height:20px}

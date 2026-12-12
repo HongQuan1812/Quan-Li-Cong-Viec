@@ -1,8 +1,5 @@
 /* Ô Tệp gốc của bảng nguồn (theo .storeCell, .you trong file-pick.css, pills.css của bản mẫu): nơi lưu chữ xám, nhãn Mất tệp / Tệp đã sửa luôn nằm dòng dưới (khác bản mẫu: đứng sau khi đủ chỗ). */
 .storeCell{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .where{color:var(--muted);font-weight:400}
-/* Kho nguồn: dòng phụ "Nhóm A chia sẻ" màu nhấn (sharedTag của bản mẫu) */
+/* Kho nguồn: dòng phụ "Nhóm A chia sẻ" ở tầng dưới của dòng nguồn, màu nhấn (sharedTag của bản mẫu) */
 span.sharedTag{color:var(--accent)}
-/* nhãn tag dưới tên nguồn; không có tag thì không chiếm chỗ */
-.tags{display:flex;margin-top:4px}
-.tags:empty{display:none}

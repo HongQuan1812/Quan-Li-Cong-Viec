@@ -100,11 +100,18 @@
 .indicator{display:inline-flex;align-items:center;gap:1px;color:var(--accent)}
 .indicator small{font-size:10px;font-weight:600}
 .table td{padding:15px 18px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
-.table tbody tr:last-child>td{border-bottom:0}
+.table tbody:last-child>tr:last-child>td{border-bottom:0}
 /* dòng bấm được (mở trang chi tiết) */
 .rowLink{cursor:pointer;transition:background .1s}
 .rowLink:hover>td{background:var(--hover)}
 .rowLink:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+/* dòng hai tầng (một <tbody> một mục, vd dòng nguồn): tầng dưới là thông tin phụ trải hết bề ngang, mỗi thông tin một dòng; hai tầng không có vạch ngăn */
+.rowLink:hover>tr>td{background:var(--hover)}
+.hasMeta>tr:first-child>td{border-bottom:0;padding-bottom:8px}
+.table td.metaCell{padding-top:0;white-space:normal}
+.metaCell{font-size:12.5px;color:var(--muted)}
+.metaCell>*{display:flex;margin-top:5px}
+.metaCell>:first-child{margin-top:0}
 .codeCell{font-weight:600;color:var(--fg)}
 .nameCell{font-weight:500}
 /* chữ tự do (tên loại đơn, họ tên, người xử lí, email…): cột rộng theo chữ nhưng có giới hạn,
@@ -122,8 +129,8 @@
 .noteCell{text-align:center;width:1%}
 .goWrap{display:inline-flex;align-items:center;gap:18px;white-space:nowrap}
 /* dòng đang chờ xóa (hoàn tác được): mờ đi, trừ chữ "Đang chờ xóa" cuối dòng */
-.pendingRow>td{opacity:.45}
-.pendingRow>td:last-child{opacity:1}
+.pendingRow>td,.pendingRow>tr>td{opacity:.45}
+.pendingRow>td:last-child,.pendingRow>tr:first-child>td:last-child{opacity:1}
 .goLabel{display:inline-flex;align-items:center;color:var(--faint);font-weight:500;font-size:13px}
 .rowLink:hover .goLabel{color:var(--accent)}
 .table td.messageCell{text-align:center;color:var(--muted);padding:56px 20px;white-space:normal}

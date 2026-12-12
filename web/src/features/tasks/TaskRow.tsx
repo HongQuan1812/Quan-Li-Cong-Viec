@@ -11,10 +11,9 @@ import { useRowLeave } from '../../lib/rowLeave';
 import { useUndoable } from '../undo/UndoProvider';
 import { formatDateTime } from '../../lib/format';
 import { Highlight } from '../../components/table/Highlight';
-import { TagChips } from '../../components/TagChips';
-import { useTagColors } from '../tags/tagColors';
 import { FolderIcon } from '../source-groups/FolderIcon';
 import { SourceTypeIcon } from '../sources/SourceTypeIcon';
+import { TagLine } from '../tags/TagLine';
 import { SOURCE_TYPE_CLASS } from '../sources/SourceTypePill';
 import { StatusPill } from './StatusPill';
 import type { BackTarget } from './taskBack';
@@ -68,9 +67,8 @@ export function TaskRow({ task, userId, now, showTeam, tagView, backTo, search, 
   // Đang mở đăng kí: số người đã đăng kí / cần (như bản mẫu)
   const doers =
     task.status === 'signup' ? `${task.signupCount}/${task.need ?? 1} người đã đăng kí` : task.doers.length ? task.doers.map((doer) => doer.user.name).join(', ') : 'Chưa phân công';
-  // Tag: các trang "của tôi" hiện tag cá nhân, trang nhóm hiện tag của nhóm; màu như khung tag
+  // Tag: các trang "của tôi" hiện tag cá nhân, trang nhóm hiện tag của nhóm
   const tags = tagView === 'mine' ? task.myTags : task.tags;
-  const tagColorOf = useTagColors('task', tagView === 'mine' ? 'mine' : { teamId: task.team.id });
   const linkProps = { to: taskPagePath(task.id), state: { backTo } };
   const key = taskKey(task.id);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -152,12 +150,7 @@ export function TaskRow({ task, userId, now, showTeam, tagView, backTo, search, 
           ) : (
             <span className={styles.origin}>Không có nguồn</span>
           )}
-          {tags.length > 0 && (
-            <span className={styles.tags}>
-              <b>Tag:</b>
-              <TagChips tags={tags} search={search} small title={tagView === 'mine' ? 'Tag của riêng bạn' : 'Tag'} colorOf={tagColorOf} />
-            </span>
-          )}
+          {tags.length > 0 && <TagLine kind="task" scope={tagView === 'mine' ? 'mine' : { teamId: task.team.id }} tags={tags} search={search} className={styles.tags} />}
         </span>
         <span className={styles.goText} aria-hidden="true">
           Chi tiết ›
