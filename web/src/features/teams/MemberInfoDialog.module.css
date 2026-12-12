@@ -16,7 +16,7 @@
 /* chế độ xem: câu trả lời trong khung xám giống ô nhập bị khóa (như lá đơn ở Cổng) */
 .readBox{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin:0;min-height:42px;padding:9px 14px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-2);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .emptyValue{color:var(--faint);font-size:13.5px}
-.chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.chip{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;border-radius:11px;line-height:1.35;max-width:100%;overflow-wrap:anywhere;font-size:12px;font-weight:500;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .need{color:var(--danger);font-size:12.5px}
 .viewFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .linkButton{border:0;background:none;color:var(--accent);font-weight:500;font-size:13px;cursor:pointer;padding:4px 2px}
