@@ -1,5 +1,6 @@
 /* Xem Excel (.xlsx): giống Excel / Google Sheets: tiêu đề cột A, B, C, số dòng bên trái, thẻ sheet ở đáy.
    Bản xem là gần đúng: có chữ trong ô và ô gộp, không giữ màu, công thức; file lớn bị cắt bớt.
+   Cỡ xem (nút − 100% +): cả bảng to nhỏ theo biến CSS --zoom của khung, cột và chỗ xuống dòng giữ như lúc 100%.
    Đoạn trích (Trình Preview): tô nền các ô trong vùng, viền bao ngoài vùng; chọn đoạn ở sheet khác thì sang sheet đó.
    Chế độ Thêm: nhấn giữ một ô rồi kéo để chọn vùng ô (điện thoại: kéo trên ô không cuộn bảng, cuộn bằng cột số dòng, hàng tên cột). */
 import { useEffect, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
@@ -234,60 +235,62 @@ export function ExcelView({ blob, citeHits, pick, firstSheetOnly = false }: { bl
         {sheet.rows.length === 0 ? (
           <p className={styles.sheetEmpty}>Sheet này không có dữ liệu.</p>
         ) : (
-          <table className={styles.sheetTable} onPointerDown={pick ? startArea : undefined}>
-            <thead>
-              <tr>
-                <th className={styles.sheetCorner} aria-hidden="true" />
-                {Array.from({ length: columnCount }, (_, columnIndex) => (
-                  <th key={columnIndex} scope="col" className={styles.sheetColumnHead}>
-                    {columnLabel(columnIndex)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {sheet.rows.map((row, rowIndex) => (
-                <tr key={rowIndex}>
-                  <th scope="row" className={styles.sheetRowHead}>
-                    {rowIndex + 1}
-                  </th>
-                  {row.map((cellText, columnIndex) => {
-                    const cellKey = `${rowIndex},${columnIndex}`;
-                    if (covered.has(cellKey)) return null;
-                    const merge = masters.get(cellKey);
-                    const lastRow = rowIndex + (merge?.rowSpan ?? 1) - 1;
-                    const lastColumn = columnIndex + (merge?.columnSpan ?? 1) - 1;
-                    const cellHit = cellHitOf(hitAreas, rowIndex, columnIndex, lastRow, lastColumn);
-                    const isPicked =
-                      !!pickedArea &&
-                      rowIndex >= pickedArea.firstRow &&
-                      rowIndex <= pickedArea.lastRow &&
-                      columnIndex >= pickedArea.firstColumn &&
-                      columnIndex <= pickedArea.lastColumn;
-                    const cellClass = [cellHit && styles.cellHit, cellHit?.hit.id === citeHits?.currentId && styles.hitCurrent, isPicked && styles.cellPicked]
-                      .filter(Boolean)
-                      .join(' ');
-                    return (
-                      <td
-                        key={columnIndex}
-                        rowSpan={merge?.rowSpan}
-                        colSpan={merge?.columnSpan}
-                        data-cite-id={cellHit?.hit.id}
-                        data-row={pick ? rowIndex : undefined}
-                        data-column={pick ? columnIndex : undefined}
-                        data-last-row={pick ? lastRow : undefined}
-                        data-last-column={pick ? lastColumn : undefined}
-                        className={cellClass || undefined}
-                        style={cellHit?.style}
-                      >
-                        {cellText}
-                      </td>
-                    );
-                  })}
+          <div className={styles.sheetZoom}>
+            <table className={styles.sheetTable} onPointerDown={pick ? startArea : undefined}>
+              <thead>
+                <tr>
+                  <th className={styles.sheetCorner} aria-hidden="true" />
+                  {Array.from({ length: columnCount }, (_, columnIndex) => (
+                    <th key={columnIndex} scope="col" className={styles.sheetColumnHead}>
+                      {columnLabel(columnIndex)}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {sheet.rows.map((row, rowIndex) => (
+                  <tr key={rowIndex}>
+                    <th scope="row" className={styles.sheetRowHead}>
+                      {rowIndex + 1}
+                    </th>
+                    {row.map((cellText, columnIndex) => {
+                      const cellKey = `${rowIndex},${columnIndex}`;
+                      if (covered.has(cellKey)) return null;
+                      const merge = masters.get(cellKey);
+                      const lastRow = rowIndex + (merge?.rowSpan ?? 1) - 1;
+                      const lastColumn = columnIndex + (merge?.columnSpan ?? 1) - 1;
+                      const cellHit = cellHitOf(hitAreas, rowIndex, columnIndex, lastRow, lastColumn);
+                      const isPicked =
+                        !!pickedArea &&
+                        rowIndex >= pickedArea.firstRow &&
+                        rowIndex <= pickedArea.lastRow &&
+                        columnIndex >= pickedArea.firstColumn &&
+                        columnIndex <= pickedArea.lastColumn;
+                      const cellClass = [cellHit && styles.cellHit, cellHit?.hit.id === citeHits?.currentId && styles.hitCurrent, isPicked && styles.cellPicked]
+                        .filter(Boolean)
+                        .join(' ');
+                      return (
+                        <td
+                          key={columnIndex}
+                          rowSpan={merge?.rowSpan}
+                          colSpan={merge?.columnSpan}
+                          data-cite-id={cellHit?.hit.id}
+                          data-row={pick ? rowIndex : undefined}
+                          data-column={pick ? columnIndex : undefined}
+                          data-last-row={pick ? lastRow : undefined}
+                          data-last-column={pick ? lastColumn : undefined}
+                          className={cellClass || undefined}
+                          style={cellHit?.style}
+                        >
+                          {cellText}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
       {firstSheetOnly ? (

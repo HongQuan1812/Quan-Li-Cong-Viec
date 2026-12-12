@@ -1,5 +1,5 @@
 /* Trình xem tệp toàn màn hình (FilePreview của Cổng xử lí đơn, openFilePreview của bản mẫu): PDF, Word, Excel, ảnh, ghi âm.
-   Thanh trên: tên tệp, cỡ (PDF: số trang), Sửa / Xóa transcript (ghi âm có transcript, người sửa được nguồn), Tải về
+   Thanh trên: tên tệp, cỡ (PDF: số trang), ngay cạnh tên là nút − 100% + (PDF, Word, ảnh, Excel; đổi cỡ thì giữ chỗ đang xem ở giữa), Sửa / Xóa transcript (ghi âm có transcript, người sửa được nguồn), Tải về
    (ghi âm có transcript: menu chọn tệp ghi âm hay transcript .txt), nút ×. Esc hoặc × để đóng.
    Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo (tệp Drive: lí do), không có Tải về.
    Tệp đã sửa sau khi thêm: dải vàng đầu phần xem, nút Đã kiểm tra (EditedFileNote).
@@ -50,6 +50,7 @@ import { TranscriptEditor } from './TranscriptEditor';
 import { useCitePreview, type CiteEntry, type CitePreviewOptions } from './useCitePreview';
 import { useSwipeFiles, type FileStep } from './useSwipeFiles';
 import { WordView } from './WordView';
+import { ZoomButtons } from './ZoomButtons';
 import styles from './FilePreview.module.css';
 
 /** Tệp cần xem. */
@@ -148,6 +149,9 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
   const bodyRef = useRef<HTMLDivElement>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
   const [hitTip, setHitTip] = useState<HitTip | null>(null);
+  // Cỡ xem (1 = vừa khung), chỗ đang xem trước khi đổi cỡ (tỉ lệ theo bề ngang, bề dọc của phần cuộn)
+  const [zoom, setZoom] = useState(1);
+  const zoomCenterRef = useRef<{ x: number; y: number } | null>(null);
 
   // Trình Preview: đoạn trích của tệp (tệp của nguồn; nguồn mới chưa lưu ở form việc: chỉ đoạn trích nháp)
   const withCites = !!cites && (!!file.id || !!cites.draft);
@@ -261,6 +265,21 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
     strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2, behavior: continues ? 'smooth' : 'auto' });
     if (!continues) lastTabsScroll = { filesKey, left: strip.scrollLeft };
   }, [filesKey]);
+  // Đổi cỡ xem: nhớ chỗ đang ở giữa khung, vẽ xong cỡ mới thì cuộn về đúng chỗ đó
+  const changeZoom = (nextZoom: number) => {
+    const body = bodyRef.current;
+    if (body) zoomCenterRef.current = { x: (body.scrollLeft + body.clientWidth / 2) / body.scrollWidth, y: (body.scrollTop + body.clientHeight / 2) / body.scrollHeight };
+    setZoom(nextZoom);
+  };
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const center = zoomCenterRef.current;
+    if (!body || !center) return;
+    body.scrollTo({ left: center.x * body.scrollWidth - body.clientWidth / 2, top: center.y * body.scrollHeight - body.clientHeight / 2 });
+    zoomCenterRef.current = null;
+  }, [zoom]);
+  const zoomable = !file.missing && editingText === null && !!content && (kind === 'pdf' || kind === 'word' || kind === 'image' || kind === 'excel');
+
   const metaText = [formatFileSize(file.size), file.drive && `Google Drive ${file.drive.email}`, extraMeta, file.note].filter(Boolean).join(' · ');
   const driveUrl = file.drive?.url;
 
@@ -354,8 +373,8 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
     }
     if (!content) return contentQuery.isError ? <LoadError message={contentQuery.error.message} /> : <PreviewMessage>Đang tải tệp…</PreviewMessage>;
     if (kind === 'image') return <ImageView blob={content} fileName={file.name} citeHits={citeHits} pick={pick} />;
-    if (kind === 'pdf') return <PdfView blob={content} onMeta={showExtraMeta} citeHits={citeHits} pick={pick} />;
-    if (kind === 'word') return <WordView blob={content} citeHits={citeHits} pick={pick} />;
+    if (kind === 'pdf') return <PdfView blob={content} zoom={zoom} onMeta={showExtraMeta} citeHits={citeHits} pick={pick} />;
+    if (kind === 'word') return <WordView blob={content} zoom={zoom} citeHits={citeHits} pick={pick} />;
     if (kind === 'excel') return <ExcelView blob={content} citeHits={citeHits} pick={pick} />;
     if (kind === 'audio') {
       return (
@@ -392,6 +411,8 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
           </span>
           <span className={styles.meta}>{metaText}</span>
         </span>
+        {zoomable && <ZoomButtons zoom={zoom} onChange={changeZoom} />}
+        <span className={styles.barGap} />
         {canEditTranscript && transcriptText && editingText === null && (
           <>
             <button type="button" className={`${styles.barButton} ${styles.danger}`} disabled={busy} onClick={() => void removeTranscript()}>
@@ -463,6 +484,7 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
             <div
               ref={bodyRef}
               className={`${styles.body} ${viewing ? styles.viewing : ''} ${picking ? styles.picking : ''} ${currentId ? styles.hasCurrent : ''}`}
+              style={{ '--zoom': zoom } as CSSProperties}
               onClick={(event) => {
                 const entry = viewing ? entryAt(event.target) : undefined;
                 if (!entry) return;

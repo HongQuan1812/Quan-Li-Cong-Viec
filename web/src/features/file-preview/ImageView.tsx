@@ -1,4 +1,5 @@
 /* Xem ảnh (.jpg, .jpeg, .png): hiện trực tiếp; đoạn trích là khung theo % của ảnh (Trình Preview).
+   Cỡ xem (nút − 100% +): bề ngang vừa khung (không quá cỡ thật) nhân với biến CSS --zoom của khung.
    Chế độ Thêm: kéo khung trên ảnh; chữ trong khung chưa đọc được (AI đọc chữ: bước 11), người dùng gõ ở bước 2. */
 import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { type CiteHits, hitStyle } from './citeHits';
@@ -23,6 +24,8 @@ export function ImageView({ blob, fileName, citeHits, pick }: { blob: Blob; file
   const imageUrl = useObjectUrl(blob);
   // Khung đang kéo; không kéo: null (khung đã chọn lấy từ pick.picked)
   const [draggingBox, setDraggingBox] = useState<Box | null>(null);
+  // Bề ngang thật của ảnh (tải xong mới biết), để tính cỡ vừa khung
+  const [naturalWidth, setNaturalWidth] = useState(0);
 
   /**
    * Nhấn trên ảnh: kéo tới đâu khung theo tới đó; thả ra thì báo khung đã chọn.
@@ -63,8 +66,12 @@ export function ImageView({ blob, fileName, citeHits, pick }: { blob: Blob; file
   if (!imageUrl) return null;
   const pickedBox = draggingBox ?? (pick?.picked && 'box' in pick.picked ? pick.picked.box : null);
   return (
-    <div className={styles.imageFrame} onPointerDown={pick ? startBox : undefined}>
-      <img src={imageUrl} alt={fileName} draggable={false} />
+    <div
+      className={styles.imageFrame}
+      style={naturalWidth ? { width: `calc(min(${naturalWidth}px, 100%) * var(--zoom, 1))`, maxWidth: 'none' } : undefined}
+      onPointerDown={pick ? startBox : undefined}
+    >
+      <img src={imageUrl} alt={fileName} draggable={false} onLoad={(event) => setNaturalWidth(event.currentTarget.naturalWidth)} />
       {citeHits?.hits.flatMap((hit) => {
         if (!('box' in hit.place)) return [];
         const [left, top, width, height] = hit.place.box;

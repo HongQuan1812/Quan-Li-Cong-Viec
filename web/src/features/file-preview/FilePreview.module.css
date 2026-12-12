@@ -8,7 +8,18 @@
 .kind[data-kind=excel]{background:#E7F5EC;color:#137333}
 .kind[data-kind=audio]{background:#F1ECFD;color:#6941C6}
 .kind[data-kind=image]{background:#E5F6F4;color:#0E7469}
-.headText{display:grid;min-width:0;flex:1;line-height:1.3}
+.headText{display:grid;min-width:0;flex:0 1 auto;line-height:1.3}
+/* khoảng trống đẩy các nút còn lại sang phải (tên tệp và nút − 100% + ở bên trái) */
+.barGap{flex:1}
+/* nút − 100% + ngay cạnh tên tệp */
+.zoom{flex:none;display:inline-flex;align-items:center;height:36px;box-sizing:border-box;padding:0 2px;border-radius:999px;border:1px solid var(--line-2)}
+.zoomButton,.zoomValue{display:inline-grid;place-items:center;height:30px;border:0;border-radius:999px;background:transparent;color:var(--fg);font:inherit;cursor:pointer}
+.zoomButton{width:30px}
+.zoomValue{min-width:50px;padding:0 4px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.zoomButton:hover:not(:disabled),.zoomValue:hover:not(:disabled){background:var(--hover)}
+.zoomButton:disabled{opacity:.4;cursor:default}
+.zoomValue:disabled{cursor:default}
+.zoomButton:focus-visible,.zoomValue:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .name{font-weight:600;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* nút viền tròn trên thanh và trong khung ghi âm: Tải về, Sửa / Xóa transcript, Dán transcript, Hủy, Lưu transcript */
@@ -58,7 +69,7 @@
 .fileTabExt{font-size:10px;font-weight:700;padding:2px 5px;border-radius:5px;background:rgba(255,255,255,.1)}
 .fileTabName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fileTab b{font-size:11px;min-width:18px;height:18px;box-sizing:border-box;border-radius:9px;background:#FFD43B;color:#1b1f1d;display:grid;place-items:center;padding:0 5px}
-.body{flex:1;min-width:0;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:center;gap:14px}
+.body{flex:1;min-width:0;overflow:auto;padding:20px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;align-items:safe center;gap:14px}
 .body img,.body canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .message{display:grid;justify-items:center;gap:8px;text-align:center;color:#C6CFCB;max-width:420px;margin:auto;padding:24px}
 .message strong{color:#fff;font-size:15px;font-weight:600}
@@ -107,8 +118,8 @@
 .lostCite.hitCurrent{opacity:1;background:rgba(232,198,106,.16)}
 
 /* PDF: trang = hình + lớp chữ của pdf.js (chữ trong suốt, để tô và bôi đen theo chữ) */
-.pdfPages{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%}
-.pdfPage{position:relative;flex:none;max-width:100%;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4);--scale-round-x:1px;--scale-round-y:1px}
+.pdfPages{display:flex;flex-direction:column;align-items:safe center;gap:14px;width:100%}
+.pdfPage{position:relative;flex:none;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4);--scale-round-x:1px;--scale-round-y:1px}
 .body .pdfPage canvas{display:block;width:100%;height:100%;box-shadow:none}
 .textLayer{position:absolute;inset:0;overflow:clip;opacity:1;line-height:1;text-align:initial;transform-origin:0 0;z-index:1;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor) * var(--min-font-size));--min-font-size-inv:calc(1 / var(--min-font-size))}
 .textLayer :global(span),.textLayer :global(br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
@@ -118,6 +129,7 @@
 
 /* Ảnh: khung theo % của ảnh */
 .imageFrame{position:relative;display:inline-block;max-width:100%;line-height:0}
+.imageFrame img{width:100%}
 .imageFrame .hit{position:absolute}
 
 /* Excel: ô trong vùng trích tô nền, viền bao ngoài vùng; ô tên vùng như Excel */
@@ -133,7 +145,7 @@
 .lineHit{padding:1px 3px;margin:-1px -3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:#fff}
 
 /* Word */
-.word{width:100%;display:flex;justify-content:center}
+.word{width:100%;display:flex;justify-content:safe center}
 .word :global(.docx-wrapper){background:transparent!important;padding:0!important}
 .word :global(section.docx){box-shadow:0 8px 30px rgba(0,0,0,.4);margin-bottom:16px!important}
 .word :global(section.docx table){table-layout:fixed;max-width:100%}
@@ -142,7 +154,9 @@
 /* Excel: giống bảng tính, tiêu đề cột và số dòng dính khi cuộn, thẻ sheet ở đáy */
 .excel{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.4);color:#1b1f1d}
 .sheetScroll{flex:1;min-height:0;overflow:auto}
-.sheetTable{border-collapse:separate;border-spacing:0;font-size:13px;font-family:Arial,"Be Vietnam Pro",sans-serif}
+/* bề ngang khung nhân theo cỡ xem, để bảng phóng to không bị ép cột vào khung */
+.sheetZoom{width:calc(100% * var(--zoom,1))}
+.sheetTable{zoom:var(--zoom,1);border-collapse:separate;border-spacing:0;font-size:13px;font-family:Arial,"Be Vietnam Pro",sans-serif}
 .sheetTable td{border-right:1px solid #E1E3E6;border-bottom:1px solid #E1E3E6;padding:3px 8px;white-space:pre-wrap;vertical-align:top;min-width:88px;max-width:320px;background:#fff}
 .sheetColumnHead,.sheetRowHead,.sheetCorner{background:#F8F9FA;color:#5F6368;font-weight:400;font-size:12px;text-align:center;border-right:1px solid #C0C4C8;border-bottom:1px solid #C0C4C8;user-select:none}
 .sheetColumnHead{position:sticky;top:0;z-index:1;padding:3px 8px}
@@ -205,7 +219,7 @@
 @media (max-width:720px){
   .bar{flex-wrap:wrap}
   .headText{flex-basis:calc(100% - 110px)}
-  .bar .barButton,.citeToggle{order:2}
+  .bar .barButton,.citeToggle,.zoom{order:2}
   .meta{white-space:normal}
   .citeToggleText{display:none}
   .citeToggle{padding:0 10px 0 8px}
