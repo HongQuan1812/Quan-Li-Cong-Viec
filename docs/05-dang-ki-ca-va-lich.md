@@ -22,7 +22,7 @@ Kết quả: việc `status = signup`, `series` = tên việc, `doers = []`. L�
 | Thao tác | Luật |
 |---|---|
 | **Đăng kí** / **Hủy đăng kí** | Ca đang mở, chưa tới hạn đăng kí, mình ở nhóm. Hủy đăng kí vẫn tính là đã đọc. Hai nút riêng, không dùng một nút bấm lại là hủy |
-| **Đã đọc** | Báo đã biết, chưa đăng kí; còn hạn thì vẫn đăng kí được sau |
+| **Đã đọc** | Không có nút (khác bản mẫu): ca còn nhận đăng kí, mở trang ca là tính đã đọc, **lưu ngay**, không chờ 10 giây, không báo gì. Chưa đăng kí thì còn hạn vẫn đăng kí được sau |
 
 - Mọi thành viên nhóm thấy ca (ca có `regs`), kể cả không có Xem mọi việc.
 - **Việc của tôi** (trang tổng hợp) có **mọi việc đang mở đăng kí** ở các nhóm mình đang ở, kể cả chưa đăng kí, chưa đọc: không phải vào từng nhóm mới biết có việc để đăng kí.

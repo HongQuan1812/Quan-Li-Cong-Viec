@@ -157,7 +157,7 @@ Máy chủ tự kiểm **mỗi 10 phút** (như thư nhắc hạn của Cổng x
 |---|---|---|---|---|
 | Sắp tới hạn chót | Đã giao, Đang làm, có hạn chót | Người thực hiện chưa báo xong, người theo dõi | Theo **Nhắc trước** của từng người (mặc định 1 ngày trước và 1 giờ trước: nhắc 2 lần) | "Việc sắp tới hạn chót" · tên việc · hạn |
 | Đã quá hạn | như trên | như trên | Qua hạn chót mà chưa hoàn thành, một lần | "Việc đã quá hạn" · tên việc · hạn |
-| Hạn đăng kí sắp đóng | Đang mở đăng kí | Thành viên nhóm chưa đăng kí (đã bấm Đã đọc vẫn nhận) | Theo **Nhắc trước** của từng người, trước hạn đăng kí | "Sắp đóng đăng kí" · tên việc · lúc đóng |
+| Hạn đăng kí sắp đóng | Đang mở đăng kí | Thành viên nhóm chưa đăng kí (đã đọc vẫn nhận) | Theo **Nhắc trước** của từng người, trước hạn đăng kí | "Sắp đóng đăng kí" · tên việc · lúc đóng |
 
 - **Mỗi lần nhắc chỉ một lần**: đã nhắc tới đâu ghi trên việc, restart máy chủ không nhắc trùng. Đổi hạn chót / hạn đăng kí thì nhắc lại theo hạn mới.
 - Thêm việc khi đã qua lúc nhắc (vd hạn chót chiều mai, chọn 1 ngày trước) thì lần kiểm kế tiếp nhắc luôn.

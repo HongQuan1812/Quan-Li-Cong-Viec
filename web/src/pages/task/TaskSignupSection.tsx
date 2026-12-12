@@ -1,6 +1,6 @@
-/* Đăng kí ở trang việc (signup-ui.js của bản mẫu; docs 05): các nút Đã đọc, Đăng kí / Hủy đăng kí (đầu trang và đầu mục) ·
+/* Đăng kí ở trang việc (signup-ui.js của bản mẫu; docs 05): nút Đăng kí / Hủy đăng kí (đầu trang và đầu mục) ·
    mục Đăng kí: ai đăng kí, lúc nào, sau khi chốt thì Được xếp / Không được xếp; người có quyền Xem thành viên thấy thêm ai Đã đọc, ai Chưa đọc. */
-import { canMarkTaskRead, canRegisterTask, canUnregisterTask, vietnamNow, type TaskDetail, type TaskRegistrationEntry } from '@qlcv/shared';
+import { canRegisterTask, canUnregisterTask, vietnamNow, type TaskDetail, type TaskRegistrationEntry } from '@qlcv/shared';
 import { Avatar } from '../../components/Avatar';
 import { Button } from '../../components/Button';
 import { useTaskActions } from '../../features/tasks/useTaskActions';
@@ -9,17 +9,16 @@ import pageStyles from './TaskPage.module.css';
 import styles from './TaskSignupSection.module.css';
 
 /**
- * Các nút Đã đọc, Đăng kí / Hủy đăng kí của việc (regButtons của bản mẫu): hai nút riêng, không dùng một nút bấm lại là hủy.
+ * Nút Đăng kí / Hủy đăng kí của việc (regButtons của bản mẫu): hai nút riêng, không dùng một nút bấm lại là hủy.
  * @param task     việc
  * @param inHead   ở đầu trang (nút thường, Đăng kí là nút chính); không: nút chữ ở đầu mục Đăng kí
  * @param pending  việc đang chờ một thao tác 10 giây: khóa nút
  * @returns        các nút; việc không còn nhận đăng kí: không có gì
  */
 export function TaskSignupButtons({ task, inHead, pending }: { task: TaskDetail; inHead: boolean; pending: boolean }) {
-  const { scheduleRegister, scheduleUnregister, scheduleMarkRead } = useTaskActions();
+  const { scheduleRegister, scheduleUnregister } = useTaskActions();
   const now = vietnamNow();
   const buttons = [
-    canMarkTaskRead(task, now) && { key: 'read', label: 'Đã đọc', primary: false, onClick: () => scheduleMarkRead(task) },
     canRegisterTask(task, now) && { key: 'register', label: 'Đăng kí', primary: true, onClick: () => scheduleRegister(task) },
     canUnregisterTask(task, now) && { key: 'unregister', label: 'Hủy đăng kí', primary: false, onClick: () => scheduleUnregister(task) },
   ].filter((button) => button !== false);
@@ -66,7 +65,7 @@ function GroupLabel({ label, count }: { label: string; count: number }) {
 
 /**
  * Các ô người đã đọc / chưa đọc, xếp hàng ngang.
- * @param people  người, kèm lúc bấm Đã đọc (chưa đọc: không có)
+ * @param people  người, kèm lúc đọc (chưa đọc: không có)
  * @returns       <ul>, hoặc không có gì khi trống
  */
 function PeopleChips({ people }: { people: { user: { id: string; name: string }; at?: string }[] }) {

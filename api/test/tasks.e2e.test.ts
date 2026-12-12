@@ -810,7 +810,7 @@ describe('tasks', () => {
       unread: [],
     });
 
-    // Việc đã hết hạn đăng kí (việc mẫu 50): không đăng kí, không bấm Đã đọc được; việc giao cho người không có mục Đăng kí
+    // Việc đã hết hạn đăng kí (việc mẫu 50): không đăng kí, không ghi đã đọc được; việc giao cho người không có mục Đăng kí
     const u5 = await loginAs(app, 'u5');
     await call(u5, 'post', taskRegistrationPath(50)).expect(409);
     await call(u5, 'post', taskReadPath(50)).expect(409);

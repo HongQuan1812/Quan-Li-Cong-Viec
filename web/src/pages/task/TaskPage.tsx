@@ -1,8 +1,8 @@
-/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Đã đọc, Đăng kí / Hủy đăng kí, Tiếp nhận) ·
+/* Trang việc (#/viec/<id>, task-detail.js của bản mẫu): ‹ Quay lại · đầu trang (nhãn Công việc #id, tên việc; nút mở khung, Sửa, Xóa, Đăng kí / Hủy đăng kí, Tiếp nhận) · mở trang việc còn nhận đăng kí là tính đã đọc ·
    thông báo theo trạng thái · Nội dung (việc Chờ duyệt: nút Sửa cho người duyệt) · Nguồn · Đăng kí (việc cho tự đăng kí) · Báo cáo tiến độ (việc đã giao; nút Thêm báo cáo) ·
    khung Dự kiến giao việc (việc Chờ duyệt: đổi phân công, Duyệt và giao) · hàng nút dính đáy (Báo xong phần việc của tôi, Xác nhận hoàn thành) ·
    khung Thông tin công việc (Thông tin chung có Tag nhóm, Tag cá nhân: chỉ xem, đổi ở hộp Sửa; Người liên quan có nút Đổi người; Lịch sử). */
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import {
   TASK_ACCEPT_LABEL,
@@ -12,6 +12,7 @@ import {
   canCompleteTask,
   canDeleteTask,
   canFinishTask,
+  canMarkTaskRead,
   canReassignTask,
   canReportTask,
   formatTaskDue,
@@ -25,7 +26,7 @@ import {
   type TaskDetail,
   type TaskStatus,
 } from '@qlcv/shared';
-import { useTask } from '../../api/tasks';
+import { useMarkTaskRead, useTask } from '../../api/tasks';
 import { PAGE_ICON } from '../../app/pageIcons';
 import { ActionBar } from '../../components/ActionBar';
 import { BackButton } from '../../components/BackButton';
@@ -191,6 +192,17 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   const status = taskStatusOf(task, now);
   const late = status === 'late';
   const proposed = task.status === 'proposed';
+
+  // Việc còn nhận đăng kí mà mình chưa đọc: mở trang là ghi đã đọc, mỗi việc gửi một lần
+  const { mutate: markTaskRead } = useMarkTaskRead();
+  const readSentFor = useRef<number | null>(null);
+  const unread = canMarkTaskRead(task, now);
+  useEffect(() => {
+    if (!unread || readSentFor.current === task.id) return;
+    readSentFor.current = task.id;
+    markTaskRead(task.id);
+  }, [unread, task.id, markTaskRead]);
+
   const assigned = !proposed && task.status !== 'signup';
   // Mục Người liên quan: việc đã giao, kể cả việc đang chờ giao lại
   const showsPeople = assigned || task.regive !== null;
@@ -213,7 +225,7 @@ function TaskLoaded({ task, backButton, backPath }: { task: TaskDetail; backButt
   }
 
   // Nút ở đầu trang: mở khung Thông tin công việc · Sửa (ai xem được việc cũng có; không sửa được việc thì chỉ đổi được Tag cá nhân) · Xóa (người duyệt, người thêm việc; đang chờ xóa thì ghi "Đang chờ xóa") ·
-  // Đã đọc, Đăng kí / Hủy đăng kí (việc còn nhận đăng kí) · Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
+  // Đăng kí / Hủy đăng kí (việc còn nhận đăng kí) · Tiếp nhận (theo dõi) / (thực hiện) phần mình chưa tiếp nhận ở việc Đã giao
   const pending = isPending(task.id);
   const headActions = (
     <>

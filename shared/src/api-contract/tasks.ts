@@ -90,7 +90,7 @@ export const TASK_ENDPOINTS = {
   taskMyTags: '/tasks/:taskId/my-tags',
   /** POST → TaskDetail: đăng kí việc đang mở đăng kí (còn hạn, chưa đăng kí: canRegisterTask) · DELETE → TaskDetail: hủy đăng kí (canUnregisterTask), vẫn tính là đã đọc */
   taskRegistration: '/tasks/:taskId/registration',
-  /** POST → TaskDetail: Đã đọc, báo đã biết việc, chưa đăng kí (canMarkTaskRead); còn hạn thì vẫn đăng kí được sau */
+  /** POST → TaskDetail: Đã đọc, giao diện tự gửi khi mở trang việc (canMarkTaskRead); còn hạn thì vẫn đăng kí được sau */
   taskRead: '/tasks/:taskId/read',
 } as const;
 
@@ -943,10 +943,9 @@ export const TASK_MESSAGES = {
   deleted: 'Đã xóa công việc',
   /** POST báo cáo tiến độ (như bản mẫu) */
   reported: 'Đã gửi báo cáo tiến độ',
-  /** POST đăng kí, DELETE hủy đăng kí, POST Đã đọc (như bản mẫu) */
+  /** POST đăng kí, DELETE hủy đăng kí (như bản mẫu) */
   registered: 'Đã đăng kí việc',
   unregistered: 'Đã hủy đăng kí',
-  markedRead: 'Đã ghi nhận bạn đã đọc',
   /** POST Chốt người (như bản mẫu) */
   arranged: (count: number) => `Đã xếp lịch và giao ${count} việc`,
   /** POST xác nhận hoàn thành khi mình là người thực hiện cuối cùng kiêm người theo dõi: báo xong luôn (ô tích ở danh sách, như bản mẫu) */

@@ -73,7 +73,7 @@ export interface SeedTask {
   regive?: { at: SeedMoment; gone: readonly (readonly [string, TaskAcceptRole])[] };
   /** cho tự đăng kí: [người đăng kí, lúc đăng kí], sớm nhất trước */
   registrations?: readonly (readonly [string, SeedMoment])[];
-  /** cho tự đăng kí: [người đã đọc mà không đăng kí, lúc bấm Đã đọc] */
+  /** cho tự đăng kí: [người đã đọc mà không đăng kí, lúc đọc] */
   reads?: readonly (readonly [string, SeedMoment])[];
 }
 

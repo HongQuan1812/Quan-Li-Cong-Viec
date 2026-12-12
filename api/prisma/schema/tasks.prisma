@@ -219,7 +219,7 @@ model TaskRegistration {
   @@index([userId])
 }
 
-// Người đã đọc việc cho tự đăng kí (bấm Đã đọc, hoặc hủy đăng kí): mỗi người một dòng, giữ cả khi đăng kí sau đó
+// Người đã đọc việc cho tự đăng kí (mở trang việc, hoặc hủy đăng kí): mỗi người một dòng, giữ cả khi đăng kí sau đó
 model TaskRead {
   taskId Int
   task   Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)

@@ -181,7 +181,7 @@ export function canReportTask(task: Pick<TaskRuleInput, 'status' | 'follower' | 
  * Việc còn nhận đăng kí không (canRegister của bản mẫu; docs 05): việc đang mở đăng kí, chưa tới hạn đăng kí. Ai thấy việc là thành viên nhóm (canSeeTask).
  * @param task  việc
  * @param now   giờ Việt Nam hiện tại 'YYYY-MM-DDTHH:mm'
- * @returns     true nếu còn đăng kí / hủy đăng kí / bấm Đã đọc được
+ * @returns     true nếu còn đăng kí / hủy đăng kí / ghi đã đọc được
  */
 export function isTaskSignupOpen(task: Pick<TaskRuleInput, 'status'> & { closeAt: string | null }, now: string): boolean {
   return task.status === 'signup' && task.closeAt !== null && task.closeAt > now;
@@ -208,10 +208,10 @@ export function canUnregisterTask(task: Pick<TaskRuleInput, 'status' | 'mySignup
 }
 
 /**
- * Người đang xem bấm Đã đọc được không: việc còn nhận đăng kí, mình chưa đăng kí, chưa đọc (đăng kí là đã đọc).
+ * Người đang xem mở trang việc thì ghi đã đọc không (docs 05): việc còn nhận đăng kí, mình chưa đăng kí, chưa đọc (đăng kí là đã đọc).
  * @param task  việc (mySignup của người đang xem)
  * @param now   giờ Việt Nam hiện tại
- * @returns     true nếu bấm được
+ * @returns     true nếu cần ghi
  */
 export function canMarkTaskRead(task: Pick<TaskRuleInput, 'status' | 'mySignup'> & { closeAt: string | null }, now: string): boolean {
   return isTaskSignupOpen(task, now) && task.mySignup === null;

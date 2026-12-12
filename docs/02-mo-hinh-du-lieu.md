@@ -73,7 +73,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `need` | số | Số người cần (việc tự đăng kí), 1–30 |
 | `closeAt` | thời gian | Hạn đăng kí |
 | `regs` | `[{user, at}]` | Lượt đăng kí |
-| `reads` | `[{user, at}]` | Ai đã bấm Đã đọc |
+| `reads` | `[{user, at}]` | Ai đã đọc (đã mở trang ca, [05](05-dang-ki-ca-va-lich.md)) |
 | `arranged` | `{người: lí do}` | Lí do được xếp khi Chốt người, vd "2 buổi trong tháng · đăng kí 01/12 08:10" |
 | `tags` | [mã] | Tag của nhóm gắn cho việc (mã trong `taskTags` của nhóm của việc), tối đa 10; `[]` là chưa có. Việc cá nhân: tag cá nhân |
 | `myTags` | `{người: [mã]}` | Tag cá nhân từng người gắn cho việc của nhóm (mã trong `taskTags` của nhóm cá nhân người đó); chỉ người đó thấy. Bản thật: `tags`, `myTags` cùng ở bảng `TaskTag` (việc, tag) |

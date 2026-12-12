@@ -21,7 +21,7 @@ export const TASK_STATUS_LABEL: Record<TaskStatus, string> = {
   overdone: 'Hoàn thành trễ hạn',
 };
 
-/** Tình trạng của mình ở việc đang mở đăng kí (docs 05): đã đăng kí · đã đọc (bấm Đã đọc, hoặc đã hủy đăng kí); chưa làm gì: null. */
+/** Tình trạng của mình ở việc đang mở đăng kí (docs 05): đã đăng kí · đã đọc (đã mở trang việc, hoặc đã hủy đăng kí); chưa làm gì: null. */
 export const TASK_SIGNUP_MARKS = ['registered', 'read'] as const;
 export type TaskSignupMark = (typeof TASK_SIGNUP_MARKS)[number];
 

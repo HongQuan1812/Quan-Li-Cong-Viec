@@ -673,9 +673,9 @@ export class WorkflowService {
   }
 
   /**
-   * Đã đọc (docs 05): báo đã biết việc, chưa đăng kí; còn hạn thì vẫn đăng kí được sau.
+   * Đã đọc (docs 05): giao diện tự gửi khi mở trang việc; còn hạn thì vẫn đăng kí được sau.
    * @param taskId  id việc
-   * @param userId  người bấm
+   * @param userId  người mở trang
    * @returns       việc sau khi ghi
    * @throws        ApiException 404 không thấy việc · 409 đã đọc / đã đăng kí, hết hạn đăng kí, không còn mở đăng kí
    */

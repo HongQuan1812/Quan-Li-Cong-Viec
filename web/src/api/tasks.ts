@@ -372,7 +372,7 @@ export function useUnregisterTask() {
 }
 
 /**
- * Đã đọc việc đang mở đăng kí: mutateAsync(taskId) → việc sau khi ghi.
+ * Đã đọc việc đang mở đăng kí (mở trang việc là gửi, lưu ngay): mutate(taskId).
  * @returns  kết quả useMutation
  */
 export function useMarkTaskRead() {
