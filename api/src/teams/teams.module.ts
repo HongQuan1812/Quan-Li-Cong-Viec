@@ -11,6 +11,7 @@ import { MembersController } from './members.controller';
 import { MembersService } from './members.service';
 import { MembershipsController } from './memberships.controller';
 import { MembershipsService } from './memberships.service';
+import { OwnerVoteService } from './owner-vote.service';
 import { TeamAccessGuard } from './team-access.guard';
 import { TeamSettingsController } from './team-settings.controller';
 import { TeamSettingsService } from './team-settings.service';
@@ -20,7 +21,7 @@ import { TeamsService } from './teams.service';
 @Module({
   imports: [FilesModule, NotifyModule],
   controllers: [MembershipsController, MembersController, MemberWorkController, MemberInfoController, TeamSettingsController, TeamsController],
-  providers: [TeamsService, MembershipsService, MembersService, MemberWorkService, MemberInfoService, TeamSettingsService, TeamAccessGuard],
-  exports: [TeamAccessGuard],
+  providers: [TeamsService, MembershipsService, MembersService, MemberWorkService, MemberInfoService, TeamSettingsService, OwnerVoteService, TeamAccessGuard],
+  exports: [TeamAccessGuard, TeamsService, MemberInfoService, OwnerVoteService],
 })
 export class TeamsModule {}

@@ -26,7 +26,19 @@ export const TEAM_ENDPOINTS = {
   deleteInfo: '/teams/:teamId/delete-info',
   /** PUT TransferOwnerRequest → Team: chuyển chủ nhóm cho thành viên khác (chủ nhóm) */
   owner: '/teams/:teamId/owner',
+  /** POST OwnerVoteRequest → 204: bầu chủ nhóm (thành viên, nhóm đang bầu, mình chưa bầu; docs 08). Mọi người đã bầu thì chốt luôn.
+      404 nhóm không đang bầu · 409 đã bầu · 422 người được bầu không ở nhóm */
+  ownerVote: '/teams/:teamId/owner-vote',
 } as const;
+
+/**
+ * Đường dẫn API bầu chủ nhóm.
+ * @param teamId  id nhóm
+ * @returns       vd '/teams/t1/owner-vote'
+ */
+export function teamOwnerVotePath(teamId: string): string {
+  return TEAM_ENDPOINTS.ownerVote.replace(':teamId', encodeURIComponent(teamId));
+}
 
 /**
  * Đường dẫn API của một nhóm.
@@ -81,7 +93,18 @@ export type PublicTeam = z.infer<typeof PublicTeamSchema>;
 export const TeamSchema = PublicTeamSchema.extend({
   /** mình đang ở nhóm: luôn biết số thành viên */
   memberCount: z.number().int().min(0),
-  owner: PersonSchema,
+  /** chủ nhóm; đang bầu chủ nhóm: null */
+  owner: PersonSchema.nullable(),
+  /** đang bầu chủ nhóm (chủ nhóm bị xóa tài khoản, docs 08): giờ hết hạn (giờ Việt Nam 'YYYY-MM-DDTHH:mm'), số người đã bầu, mình đã bầu chưa,
+      các thành viên (ứng viên, vào nhóm trước đứng trước; mọi thành viên đều thấy, không cần quyền Xem thành viên); không bầu: null */
+  ownerVote: z
+    .object({
+      endsAt: z.string(),
+      votedCount: z.number().int().min(0),
+      myVoted: z.boolean(),
+      candidates: z.array(PersonSchema.extend({ roleName: z.string() })),
+    })
+    .nullable(),
   /** các vai trò, theo thứ tự ở thẻ Thiết lập (mọi thành viên xem được): chọn vai trò ở hộp Mời vào nhóm, biết vai trò mặc định lúc vào */
   roles: z.array(TeamRoleSchema).min(1),
   /** thông tin thành viên phải cung cấp (ngoài Họ tên, Email luôn có), theo thứ tự ở thẻ Thiết lập */
@@ -137,6 +160,10 @@ export const TeamDeleteInfoSchema = z.object({
 });
 export type TeamDeleteInfo = z.infer<typeof TeamDeleteInfoSchema>;
 
+/** Body của POST /teams/:teamId/owner-vote: người được bầu. */
+export const OwnerVoteRequestSchema = z.object({ userId: z.string().min(1) });
+export type OwnerVoteRequest = z.infer<typeof OwnerVoteRequestSchema>;
+
 /** Body của PUT /teams/:teamId/owner. */
 export const TransferOwnerRequestSchema = z.object({ userId: z.string().min(1) });
 export type TransferOwnerRequest = z.infer<typeof TransferOwnerRequestSchema>;
@@ -148,7 +175,7 @@ export type TransferOwnerRequest = z.infer<typeof TransferOwnerRequestSchema>;
  * @returns       quyền của mình ở nhóm
  */
 export function teamAccessOf(team: Team, userId: string): TeamAccess {
-  return { isOwner: team.owner.id === userId, personal: false, permissions: team.myPermissions };
+  return { isOwner: team.owner?.id === userId, personal: false, permissions: team.myPermissions };
 }
 
 /**
@@ -179,4 +206,18 @@ export const TEAM_MESSAGES = {
   422: 'Thông tin nhóm chưa hợp lệ.',
   /** Chuyển chủ nhóm cho người không ở nhóm, hoặc cho chính mình (422) */
   ownerNotMember: 'Chỉ chuyển được chủ nhóm cho một thành viên khác của nhóm.',
+  /** Thông tin nhóm, ô Chủ nhóm khi đang bầu */
+  ownerVoting: 'Đang bầu',
+  /** Hộp Bầu chủ nhóm */
+  voteTitle: 'Bầu chủ nhóm',
+  voteIntro: (endsAt: string) => `Tài khoản của chủ nhóm đã bị xóa. Chọn chủ nhóm mới, hết hạn lúc ${endsAt}. Nhiều phiếu nhất làm chủ nhóm, hòa thì bốc ngẫu nhiên.`,
+  voteProgress: (voted: number, total: number) => `${voted}/${total} người đã bầu`,
+  /** POST /teams/:teamId/owner-vote thành công */
+  voted: (name: string) => `Đã bầu ${name}.`,
+  /** Nhóm không đang bầu (404) */
+  voteClosed: 'Nhóm không còn bầu chủ nhóm.',
+  /** Đã bầu rồi (409) */
+  alreadyVoted: 'Bạn đã bầu rồi.',
+  /** Người được bầu không ở nhóm (422) */
+  voteNotMember: 'Chỉ bầu được thành viên của nhóm.',
 } as const;

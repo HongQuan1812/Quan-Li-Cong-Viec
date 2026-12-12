@@ -7,5 +7,5 @@ import { CalendarFeedService } from './calendar-feed.service';
 import { CalendarSyncService } from './calendar-sync.service';
 import { CalendarController } from './calendar.controller';
 
-@Module({ controllers: [CalendarController, CalendarFeedController], providers: [CalendarAccountsService, CalendarFeedService, CalendarSyncService, NotifyService], exports: [CalendarSyncService] })
+@Module({ controllers: [CalendarController, CalendarFeedController], providers: [CalendarAccountsService, CalendarFeedService, CalendarSyncService, NotifyService], exports: [CalendarSyncService, CalendarAccountsService] })
 export class CalendarModule {}

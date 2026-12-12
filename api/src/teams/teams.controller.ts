@@ -12,6 +12,7 @@ import {
   TeamRequestSchema,
   TeamSchema,
   TransferOwnerRequestSchema,
+  OwnerVoteRequestSchema,
   canDeleteTeam,
   canManageTeam,
   canTransferOwner,
@@ -21,6 +22,7 @@ import {
   type TeamDeleteInfo,
   type TeamRequest,
   type TransferOwnerRequest,
+  type OwnerVoteRequest,
 } from '@qlcv/shared';
 import type { z } from 'zod';
 import { CurrentUser, RequireLogin } from '../auth/require-permission.decorator';
@@ -29,6 +31,7 @@ import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
 import type { User } from '../generated/prisma/client';
 import { CurrentTeam, RequireTeam, type TeamContext } from './team-access.guard';
+import { OwnerVoteService } from './owner-vote.service';
 import { TeamsService } from './teams.service';
 
 /**
@@ -42,8 +45,14 @@ const bodyOf = <Schema extends z.ZodType>(schema: Schema) => new ZodValidationPi
 @Controller()
 @RequireLogin()
 export class TeamsController {
-  /** @param teamsService  đọc, ghi nhóm */
-  constructor(private readonly teamsService: TeamsService) {}
+  /**
+   * @param teamsService  đọc, ghi nhóm
+   * @param ownerVotes    bầu chủ nhóm
+   */
+  constructor(
+    private readonly teamsService: TeamsService,
+    private readonly ownerVotes: OwnerVoteService,
+  ) {}
 
   /** @returns các nhóm mình đang ở (trừ nhóm cá nhân) */
   @Get(TEAM_ENDPOINTS.list)
@@ -110,5 +119,14 @@ export class TeamsController {
     @Body(bodyOf(TransferOwnerRequestSchema)) ownerInput: TransferOwnerRequest,
   ): Promise<Team> {
     return this.teamsService.transferOwner(team.id, user.id, ownerInput.userId);
+  }
+
+  /** Bầu chủ nhóm (thành viên, nhóm đang bầu) · 404 không đang bầu · 409 đã bầu · 422 người được bầu không ở nhóm */
+  @Post(TEAM_ENDPOINTS.ownerVote)
+  @RequireTeam()
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async voteOwner(@CurrentUser() user: User, @CurrentTeam() { team }: TeamContext, @Body(bodyOf(OwnerVoteRequestSchema)) voteInput: OwnerVoteRequest): Promise<void> {
+    await this.ownerVotes.vote(team.id, user.id, voteInput.userId);
   }
 }

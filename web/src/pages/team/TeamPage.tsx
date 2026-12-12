@@ -2,11 +2,13 @@
    ‹ Quay lại Nhóm của tôi · đầu trang (nhãn Nhóm, tên #mã, nút Thông tin nhóm · Sửa · Xóa) · hàng thẻ · nội dung thẻ + khung Thông tin nhóm.
    Thẻ hiện theo quyền: Tin tức · Phân công (xem Danh sách / Lịch) · Thành viên (xem / mời / duyệt được) · Kho nguồn (một trong ba quyền nguồn) · Thiết lập.
    Nút Rời nhóm (chủ nhóm, người quản lí cuối cùng: khóa kèm lí do); đã xin rời thì dải nhắc có Hủy yêu cầu. Thẻ Thành viên ghi số yêu cầu chờ mình duyệt.
-   Còn thiếu thông tin bắt buộc (vd nhóm vừa thêm trường) thì hộp "Nhóm cần thông tin của bạn" chặn trang; Để sau / đóng hộp thì ra khỏi trang nhóm. */
+   Đang bầu chủ nhóm mà mình chưa bầu thì hộp "Bầu chủ nhóm" chặn trang; bầu xong, còn thiếu thông tin bắt buộc (vd nhóm vừa thêm trường) thì hộp
+   "Nhóm cần thông tin của bạn" chặn trang. Để sau / đóng hộp thì ra khỏi trang nhóm. */
 import { useState, type ReactNode } from 'react';
 import { Outlet, useNavigate, useParams } from 'react-router';
 import {
   MEMBER_BLOCK_MESSAGES,
+  TEAM_MESSAGES,
   TEAM_VISIBILITY_LABEL,
   canDeleteTeam,
   canManageTeam,
@@ -38,6 +40,7 @@ import { useAuth } from '../../features/auth/useAuth';
 import { DeleteTeamDialog } from '../../features/teams/DeleteTeamDialog';
 import { LeaveTeamDialog } from '../../features/teams/LeaveTeamDialog';
 import { MyInfoDialog } from '../../features/teams/MyInfoDialog';
+import { OwnerVoteDialog } from '../../features/teams/OwnerVoteDialog';
 import { TeamDialog } from '../../features/teams/TeamDialog';
 import { useMembershipActions } from '../../features/teams/useMembershipActions';
 import { teamUndoKey, useTeamActions } from '../../features/teams/useTeamActions';
@@ -130,10 +133,11 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const flashing = useFlashing(teamUndoKey(team.id));
   const pending = undoable.isPending(teamUndoKey(team.id));
-  // Chặn trang: còn thiếu trường bắt buộc; vừa lưu xong thì đóng ngay (không chờ tải lại nhóm)
+  // Chặn trang: đang bầu chủ nhóm mà mình chưa bầu; rồi còn thiếu trường bắt buộc (vừa lưu xong thì đóng ngay, không chờ tải lại nhóm)
+  const voteOpen = !!team.ownerVote && !team.ownerVote.myVoted;
   const answeredKey = team.myAnsweredFieldIds.join('|');
   const [gateSavedFor, setGateSavedFor] = useState<string | null>(null);
-  const gateOpen = missingRequiredInfoFields(team.infoFields, team.myAnsweredFieldIds).length > 0 && gateSavedFor !== answeredKey;
+  const gateOpen = !voteOpen && missingRequiredInfoFields(team.infoFields, team.myAnsweredFieldIds).length > 0 && gateSavedFor !== answeredKey;
 
   /** Đóng hộp chặn mà chưa lưu: ra khỏi trang nhóm, về trang trước (không có thì Nhóm của tôi); vẫn là thành viên. */
   function leaveTeamPage() {
@@ -216,7 +220,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
             title="Thông tin chung"
             storageKey={SECTION_STORAGE_KEY.general}
             rows={[
-              ['Chủ nhóm', team.owner.name],
+              ['Chủ nhóm', team.owner?.name ?? TEAM_MESSAGES.ownerVoting],
               ['Hiển thị', TEAM_VISIBILITY_LABEL[team.visibility]],
               ['Duyệt vào, ra', joinModeText(team)],
             ]}
@@ -252,6 +256,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
           leave(teamToLeave);
         }}
       />
+      <OwnerVoteDialog team={voteOpen ? team : null} myId={user.id} onClose={leaveTeamPage} />
       <MyInfoDialog team={gateOpen ? team : null} purpose={{ kind: 'gate' }} onClose={leaveTeamPage} onSaved={() => setGateSavedFor(answeredKey)} />
       <DeleteTeamDialog
         team={dialog === 'delete' ? team : null}

@@ -25,6 +25,19 @@ export const TEAM_PERMISSION_MESSAGES = {
 } as const;
 
 /**
+ * Quyền thật của một người ở nhóm: quyền của vai trò, cộng quyền Quản lí nhóm tạm thời khi người đó là chủ nhóm
+ * và nhóm không còn ai có quyền Quản lí nhóm (người quản lí cuối cùng bị xóa tài khoản, docs 03).
+ * @param rolePermissions  quyền của vai trò
+ * @param isOwner          là chủ nhóm
+ * @param managerCount     số thành viên có vai trò mang quyền Quản lí nhóm
+ * @returns                quyền dùng để kiểm
+ */
+export function effectivePermissions(rolePermissions: readonly TeamPermission[], isOwner: boolean, managerCount: number): TeamPermission[] {
+  if (isOwner && managerCount === 0 && !rolePermissions.includes('manage')) return [...rolePermissions, 'manage'];
+  return [...rolePermissions];
+}
+
+/**
  * Vai trò của người này có quyền này không.
  * @param access      quyền của người đó ở nhóm
  * @param permission  mã quyền

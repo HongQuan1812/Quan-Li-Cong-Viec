@@ -4,6 +4,7 @@
 import { Injectable, SetMetadata, UseGuards, applyDecorators, createParamDecorator, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { TEAM_MESSAGES, type TeamAccess } from '@qlcv/shared';
+import { MEMBER_ACCESS_INCLUDE, teamAccessOfMember } from '../tasks/task-rows';
 import type { AuthenticatedRequest } from '../auth/auth.guard';
 import { ApiException } from '../common/api-exception';
 import { PrismaService } from '../common/prisma.service';
@@ -51,12 +52,12 @@ export class TeamAccessGuard implements CanActivate {
     const teamId = String(request.params.teamId ?? '');
     const member = await this.prisma.member.findUnique({
       where: { teamId_userId: { teamId, userId: request.authUser.id } },
-      include: { team: true, role: true },
+      include: MEMBER_ACCESS_INCLUDE,
     });
     if (!member || member.team.personal) throw new ApiException(404, TEAM_MESSAGES[404]);
 
-    // Kiểm quyền route khai báo
-    const access: TeamAccess = { isOwner: member.team.ownerId === request.authUser.id, personal: false, permissions: member.role.permissions };
+    // Kiểm quyền route khai báo (chủ nhóm tạm có Quản lí nhóm khi nhóm không còn người quản lí)
+    const access: TeamAccess = teamAccessOfMember(member, request.authUser.id);
     const required = this.reflector.getAllAndOverride<RequiredTeamAccess | undefined>(REQUIRED_TEAM_ACCESS_KEY, [context.getHandler(), context.getClass()]);
     if (required?.check && !required.check(access)) throw new ApiException(403, required.forbiddenMessage ?? TEAM_MESSAGES[404]);
 

@@ -11,6 +11,7 @@ import {
   type UpdateAccountRequest,
 } from '@qlcv/shared';
 import { SESSION_KEY } from './auth';
+import { TEAMS_KEY } from './teams';
 import { apiFetch } from './client';
 import { listPath, toListPage, type ListSource } from './lists';
 
@@ -77,5 +78,17 @@ export function useUpdateAccount() {
     mutationFn: ({ userId, accountInput }: { userId: string; accountInput: UpdateAccountRequest }) =>
       apiFetch<Account>(accountPath(userId), { method: 'PUT', body: JSON.stringify(accountInput) }),
     onSuccess: () => refreshAfterAccountChange(queryClient),
+  });
+}
+
+/**
+ * Xóa tài khoản. Xong thì tải lại bảng tài khoản và các nhóm (thành viên, chủ nhóm đổi).
+ * @returns  kết quả useMutation; gọi mutateAsync(userId)
+ */
+export function useDeleteAccount() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (userId: string) => apiFetch<void>(accountPath(userId), { method: 'DELETE' }),
+    onSuccess: () => Promise.all([queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY }), queryClient.invalidateQueries({ queryKey: TEAMS_KEY })]),
   });
 }

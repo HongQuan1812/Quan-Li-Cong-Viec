@@ -4,8 +4,8 @@ Có ba tầng, độc lập nhau:
 
 | Tầng | Ai | Làm gì |
 |---|---|---|
-| **Admin ứng dụng** | `db.admins` | Chỉ trang **Quản lí tài khoản** (tạo, sửa tài khoản, đặt / bỏ Admin) và trang **Sao lưu** ([13](13-sao-luu.md)). Không có quyền gì đặc biệt trong nhóm. |
-| **Chủ nhóm** | `team.owner` (mặc định người tạo) | **Xóa nhóm**, **chuyển chủ nhóm**. Không theo vai trò. |
+| **Admin ứng dụng** | `db.admins` | Chỉ trang **Quản lí tài khoản** (tạo, sửa, xóa tài khoản, đặt / bỏ Admin) và trang **Sao lưu** ([13](13-sao-luu.md)). Không có quyền gì đặc biệt trong nhóm. |
+| **Chủ nhóm** | `team.owner` (mặc định người tạo; chủ nhóm bị xóa tài khoản thì nhóm bầu lại, [08](08-nhom-va-thanh-vien.md)) | **Xóa nhóm**, **chuyển chủ nhóm**. Không theo vai trò. Nhóm không còn ai có quyền Quản lí nhóm thì chủ nhóm tạm có quyền đó. |
 | **Vai trò trong nhóm** | `member.role` | 14 quyền dưới đây, nhóm tự chọn cho từng vai trò. |
 
 Mọi người dùng đều tạo được nhóm.
@@ -64,7 +64,7 @@ Nhóm mới: vai trò Thành viên có sẵn Đăng tin. Dữ liệu cũ: mọi 
 | Sửa việc, thêm / xóa đoạn trích | Việc chưa hoàn thành, và: `approve`; hoặc mình thêm việc (không phải việc AI). Người theo dõi, người thực hiện như nhau: không sửa (chỉ khác vai trò trong việc) | `canEditCites` |
 | Sửa, xóa nguồn / tổ hợp | Của nhóm mình và `editSources` ở nhóm đó | `canEditItem` |
 | Chia sẻ nguồn / tổ hợp | Của nhóm mình và `shareSources` ở nhóm đó | `canShareItem` |
-| Xóa nhóm, chuyển chủ nhóm | Chủ nhóm | `canDeleteTeam` |
+| Xóa nhóm, chuyển chủ nhóm | Chủ nhóm (đang bầu chủ nhóm: chưa ai) | `canDeleteTeam` |
 | Thẻ Tin tức | Nhóm không phải nhóm cá nhân | `hasNews` |
 | Sửa tin | Mình đăng, và `postNews` | `canEditPost` |
 | Xóa tin | Sửa được tin đó, hoặc `manageNews` | `canDeletePost` |
@@ -103,6 +103,9 @@ canSee(việc) = là thành viên nhóm của việc
 | Xóa vai trò còn người giữ | "Còn N người giữ vai trò này" |
 | Xóa vai trò cuối cùng | "Nhóm phải còn ít nhất một vai trò" |
 | Bỏ Admin cuối cùng | "Ứng dụng phải còn ít nhất một Admin" |
+| Xóa tài khoản của mình | "Không xóa được tài khoản của chính mình" |
+
+Xóa tài khoản không bị các luật trên chặn: chủ nhóm thì nhóm bầu lại, người quản lí cuối cùng thì chủ nhóm tạm giữ quyền quản lí ([08](08-nhom-va-thanh-vien.md), mục Xóa tài khoản).
 
 ## Ví dụ: Phòng Đào tạo (dữ liệu mẫu)
 

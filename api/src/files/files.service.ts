@@ -353,12 +353,14 @@ export class FilesService {
    * Tệp đã ngừng chia sẻ cũng đổi lí do (không Chia sẻ lại được nữa).
    * @param teamId  nhóm
    * @param userId  người rời
+   * @returns       số tệp vừa thành Mất tệp (để báo thành viên còn lại)
    */
-  async stopDriveOfLeaver(teamId: string, userId: string): Promise<void> {
-    await this.prisma.fileObject.updateMany({
+  async stopDriveOfLeaver(teamId: string, userId: string): Promise<number> {
+    const { count } = await this.prisma.fileObject.updateMany({
       where: { driveUserId: userId, AND: [fileOfTeam(teamId), { OR: [{ driveStopped: false }, { driveLostReason: 'stopped' }] }] },
       data: { driveStopped: true, missingAt: new Date(), driveLostReason: 'left' },
     });
+    return count;
   }
 
   /**

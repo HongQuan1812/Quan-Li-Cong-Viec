@@ -1,6 +1,6 @@
 /* Đọc việc từ database và đổi sang dạng hợp đồng API (TaskSummary, TaskDetail). Dùng chung cho đọc danh sách, trang việc, sau khi thêm / đổi việc. */
 import type { RichTextDoc, Tag, TaskDetail, TaskSignupMark, TaskSignupPeople, TaskSummary, TeamAccess } from '@qlcv/shared';
-import { TaskRepeatSchema, canApproveTask, canSeeTask, canSources, canViewMembers, sourceTypeOf } from '@qlcv/shared';
+import { TaskRepeatSchema, canApproveTask, canSeeTask, canSources, canViewMembers, effectivePermissions, sourceTypeOf } from '@qlcv/shared';
 import type { PrismaService } from '../common/prisma.service';
 import { toVietnamTime } from '../common/vietnam-time';
 import { sourceFileOf } from '../files/files.service';
@@ -57,20 +57,27 @@ export const TASK_DETAIL_INCLUDE = {
 
 export type TaskDetailRow = Prisma.TaskGetPayload<{ include: typeof TASK_DETAIL_INCLUDE }>;
 
+/** Đọc thành viên kèm nhóm (số người có vai trò mang quyền Quản lí nhóm), vai trò: đủ để dựng quyền (teamAccessOfMember). */
+export const MEMBER_ACCESS_INCLUDE = {
+  role: true,
+  team: { include: { _count: { select: { members: { where: { role: { permissions: { has: 'manage' } } } } } } } },
+} satisfies Prisma.MemberInclude;
+
 /** Một thành viên kèm nhóm, vai trò: đủ để dựng quyền của người đó ở nhóm. */
 export interface MemberWithRole {
-  team: { ownerId: string; personal: boolean };
+  team: { ownerId: string | null; personal: boolean; _count: { members: number } };
   role: { permissions: TeamAccess['permissions'] };
 }
 
 /**
- * Quyền của một người ở nhóm, kể cả nhóm cá nhân (TeamAccessGuard không nhận nhóm cá nhân).
+ * Quyền của một người ở nhóm, kể cả nhóm cá nhân. Chủ nhóm tạm có Quản lí nhóm khi nhóm không còn người quản lí (effectivePermissions).
  * @param member  dòng thành viên kèm nhóm, vai trò
  * @param userId  id người đó
  * @returns       quyền ở nhóm
  */
 export function teamAccessOfMember(member: MemberWithRole, userId: string): TeamAccess {
-  return { isOwner: member.team.ownerId === userId, personal: member.team.personal, permissions: member.role.permissions };
+  const isOwner = member.team.ownerId === userId;
+  return { isOwner, personal: member.team.personal, permissions: effectivePermissions(member.role.permissions, isOwner, member.team._count.members) };
 }
 
 /**
@@ -83,7 +90,7 @@ export function teamAccessOfMember(member: MemberWithRole, userId: string): Team
  */
 export async function visibleTaskOf(prisma: PrismaService, taskId: number, userId: string): Promise<{ row: TaskDetailRow; access: TeamAccess } | null> {
   const row = await prisma.task.findUnique({ where: { id: taskId }, include: TASK_DETAIL_INCLUDE });
-  const member = row && (await prisma.member.findUnique({ where: { teamId_userId: { teamId: row.teamId, userId } }, include: { team: true, role: true } }));
+  const member = row && (await prisma.member.findUnique({ where: { teamId_userId: { teamId: row.teamId, userId } }, include: MEMBER_ACCESS_INCLUDE }));
   if (!row || !member) return null;
   const access = teamAccessOfMember(member, userId);
   return canSeeTask(access, toTaskSummary(row, access, userId), userId) ? { row, access } : null;

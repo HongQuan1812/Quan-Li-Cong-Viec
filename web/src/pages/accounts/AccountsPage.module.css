@@ -10,3 +10,7 @@
 .role_admin{background:var(--accent);color:var(--on-accent)}
 /* không phải Admin mở thẳng đường dẫn */
 .adminOnly{color:var(--muted)}
+/* cột Tham gia: ngày không xuống dòng */
+.nowrap{white-space:nowrap}
+/* nút Sửa, Xóa cuối dòng */
+.rowButtons{display:inline-flex;gap:8px;white-space:nowrap}

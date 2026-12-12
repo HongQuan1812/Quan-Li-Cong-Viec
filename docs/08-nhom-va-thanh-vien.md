@@ -24,6 +24,28 @@
 - Ai cũng tạo được nhóm. Người tạo là chủ nhóm, vai trò Trưởng nhóm (đủ quyền).
 - Sửa nhóm: `manage`. Xóa nhóm: chủ nhóm ([06](06-nguon.md), mục Xóa).
 - **Chuyển chủ nhóm**: chủ nhóm chọn thành viên khác. Vai trò giữ nguyên; chủ nhóm mới được xóa nhóm, chuyển tiếp.
+- **Bầu chủ nhóm**: khi tài khoản của chủ nhóm bị xóa (mục Xóa tài khoản dưới).
+
+  ```
+  Chủ nhóm bị xóa tài khoản
+     │
+     ▼
+  Nhóm chưa có chủ nhóm, mở bầu 1 ngày
+     │   thành viên vào trang nhóm → hộp "Bầu chủ nhóm" chặn trang (như hộp "Nhóm cần thông tin của bạn"), bầu xong mới dùng tiếp
+     ▼
+  Chốt khi mọi thành viên đã bầu, hoặc hết 1 ngày
+     → người nhiều phiếu nhất làm chủ nhóm; hòa (kể cả không ai bầu: mọi người 0 phiếu) thì bốc ngẫu nhiên trong số người hòa
+  ```
+
+  | Mục | Luật |
+  |---|---|
+  | Bầu ai | Mọi thành viên, bầu cho chính mình được. Mỗi người một phiếu, bầu rồi không đổi |
+  | Hộp Bầu chủ nhóm | Ô tìm thành viên theo tên (không phân biệt hoa thường, dấu), danh sách thành viên (họ tên, vai trò), số người đã bầu / tổng, giờ hết hạn. Không hiện ai được bao nhiêu phiếu. Chọn một người · **Bầu**. Lưu ngay, không hoàn tác. Chỉ chặn trang nhóm, như hộp thông tin |
+  | Người vào nhóm khi đang bầu | Cũng phải bầu; tính vào tổng số người |
+  | Người rời / bị bỏ khi đang bầu | Phiếu của họ và phiếu bầu cho họ bị bỏ; rời xong mà mọi người còn lại đã bầu thì chốt luôn |
+  | Đang bầu | Chưa có chủ nhóm nên không ai xóa nhóm, chuyển chủ nhóm được; thông tin nhóm ghi Chủ nhóm "Đang bầu". Máy chủ kiểm hết hạn mỗi 10 phút (cùng lúc nhắc hạn, [12](12-thong-bao.md)) |
+  | Chốt xong | Báo mọi thành viên "<Tên> là chủ nhóm mới" ([12](12-thong-bao.md)) |
+- **Chủ nhóm tạm giữ quyền quản lí**: nhóm không còn ai có quyền Quản lí nhóm (người quản lí cuối cùng bị xóa tài khoản) thì chủ nhóm tạm có quyền Quản lí nhóm dù vai trò không có, và mọi thành viên được báo. Hết tạm khi có thành viên mang vai trò có Quản lí nhóm (chủ nhóm đổi vai trò cho người khác hoặc cho mình). Đang bầu thì chủ nhóm mới tạm giữ khi bầu xong.
 
 ## Vào nhóm
 
@@ -55,7 +77,7 @@ Nhóm công khai         │                                         │
 | Bỏ khỏi nhóm | `manage`, có hoàn tác |
 | Chặn | Chủ nhóm, người quản lí cuối cùng không rời / bị bỏ được ([03](03-quyen.md)) |
 | Hệ quả | Việc đã giao, chưa xong của người đó về Chờ duyệt để giao lại ([04](04-cong-viec.md)) |
-| Nguồn đọc tệp Drive của người rời / bị bỏ | Thành **Mất tệp** ở nhóm đó (nhóm duyệt khi rời: lúc được duyệt; bị bỏ: hết 10 giây hoàn tác). Hộp Rời nhóm báo trước ([06](06-nguon.md), mục Trang Tôi, rời nhóm) |
+| Nguồn đọc tệp Drive của người rời / bị bỏ | Thành **Mất tệp** ở nhóm đó (nhóm duyệt khi rời: lúc được duyệt; bị bỏ: hết 10 giây hoàn tác). Hộp Rời nhóm báo trước ([06](06-nguon.md), mục Trang Tôi, rời nhóm). Có tệp thành Mất tệp thì báo thành viên còn lại "<Tên> đã rời nhóm · N tệp Drive thành Mất tệp" ([12](12-thong-bao.md)) |
 
 ## Thẻ Thành viên
 
@@ -184,20 +206,49 @@ Trang **Cấu hình › Quản lí tài khoản** (`#cauhinh/tai-khoan`; đườ
 ‹ Quay lại Cấu hình
 ┌ Quản lí tài khoản ↻ ─────────────────────────────── [+ Tạo tài khoản] ┐
 │ [🔍 Tìm theo họ tên, email, vai trò, số điện thoại, CCCD] [Sắp xếp] [Lọc] [Hiện CCCD] │
-│ HỌ TÊN           EMAIL                 VAI TRÒ      SỐ ĐIỆN THOẠI  CCCD           │
-│ Lê Minh Anh Bạn  leminhanh@gmail.com   (Admin)      0911234567     ••••••••0137 [Sửa] │
-│ Bùi Gia Bảo      buigiabao@gmail.com   (Người dùng) 0918641969     ••••••••0959 [Sửa] │
+│ HỌ TÊN           EMAIL                 VAI TRÒ      SỐ ĐIỆN THOẠI  CCCD          THAM GIA          │
+│ Lê Minh Anh Bạn  leminhanh@gmail.com   (Admin)      0911234567     ••••••••0137  02/03/2026  [Sửa] [Xóa] │
+│ Bùi Gia Bảo      buigiabao@gmail.com   (Người dùng) 0918641969     ••••••••0959  Chưa đăng nhập [Sửa] [Xóa] │
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
 | Phần | Luật |
 |---|---|
-| Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, CCCD; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo họ tên A → Z |
+| Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, CCCD, **Tham gia**; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo họ tên A → Z |
 | SĐT, CCCD | Giá trị đầu tiên của trường Số điện thoại, CCCD ở hồ sơ Tôi |
+| **Tham gia** | Ngày tạo tài khoản (`dd/mm/yyyy`): tự đăng nhập Google lần đầu thì là ngày vào app, Admin tạo thì là ngày tạo. Admin tạo mà người đó chưa đăng nhập lần nào: "Chưa đăng nhập". Sắp xếp theo ngày được |
 | **Hiện CCCD** | CCCD mặc định che, chỉ hiện 4 số cuối; bấm để hiện đủ (tìm được theo CCCD khi đang hiện), bấm lại **Ẩn CCCD** |
 | **+ Tạo tài khoản** | Hộp **Tạo tài khoản mới**: Họ và tên (bắt buộc, "Ghi đầy đủ, có dấu, đúng như trên CCCD"), Email (bắt buộc, không trùng tài khoản khác, không đổi được sau khi tạo), Số CCCD (12 chữ số), Số điện thoại (không bắt buộc), Vai trò (mặc định Người dùng). Lần đầu đăng nhập, người được tạo vẫn qua màn Bổ sung thông tin để xác nhận ([10](10-ban-mau-va-ban-that.md)) |
 | Nút **Sửa** cuối dòng | Hộp **Sửa thông tin tài khoản**: như trên; email khóa ("Lấy từ tài khoản Google, không sửa được"). Vai trò khóa khi là tài khoản của mình, hoặc là Admin cuối cùng (ghi lí do dưới ô) |
 | Lưu | 10 giây hoàn tác. Xóa SĐT / CCCD: bỏ giá trị đầu ở hồ sơ, trừ khi giá trị đó đang cung cấp cho nhóm |
+| Nút **Xóa** cuối dòng | Không hỏi lại, 10 giây hoàn tác (mục Xóa tài khoản dưới). Khóa ở tài khoản của mình: "Không xóa được tài khoản của chính mình" |
 | Không phải Admin | Không thấy thẻ ở Cấu hình; mở thẳng đường dẫn thì báo "Chỉ Admin xem được trang này." |
 
-Khác Cổng: không bấm dòng để mở trang thông tin người đó (app chưa có trang thông tin người khác); vai trò chỉ có Admin / Người dùng. Tài khoản không xóa được (như Cổng).
+Khác Cổng: không bấm dòng để mở trang thông tin người đó (app chưa có trang thông tin người khác); vai trò chỉ có Admin / Người dùng; có cột Tham gia; xóa được tài khoản.
+
+### Xóa tài khoản
+
+Bấm **Xóa** là chờ 10 giây hoàn tác (dòng mờ, "Đang chờ xóa"), không hỏi lại; hết 10 giây thì xóa:
+
+| Phần | Luật |
+|---|---|
+| Ở mỗi nhóm | Như bị bỏ khỏi nhóm: bỏ khỏi thành viên, thông tin đã cung cấp, lời mời / yêu cầu; việc đã giao chưa xong về Chờ duyệt; tệp Drive thành Mất tệp |
+| Chủ nhóm | Nhóm còn người khác: mở **Bầu chủ nhóm** (trên); còn đúng một người thì người đó làm chủ nhóm luôn. Nhóm chỉ còn mỗi người bị xóa: xóa nhóm (như Xóa nhóm, xóa cùng nhóm) |
+| Người quản lí cuối cùng | Chủ nhóm tạm giữ quyền quản lí (trên) |
+| Dữ liệu của nhóm | Giữ: việc, nguồn, tổ hợp, tin, lịch sử, báo cáo tiến độ, đoạn trích, tệp đã tải lên máy chủ. Tên người bị xóa hiện "<Tên> (đã xóa)" |
+| Dữ liệu cá nhân | Xóa: nhóm cá nhân (việc, nguồn, tổ hợp, tin cá nhân), hồ sơ Tôi, tài khoản Google Drive, Google Calendar, link iCal, thiết bị nhận thông báo, thông báo |
+| Nguồn, tổ hợp cá nhân đã chia sẻ, đang được nhóm khác dùng (gắn vào việc, nằm trong tổ hợp của nhóm đó) | Chuyển sang thuộc nhóm đó (nhiều nhóm dùng: nhóm dùng trước; nhóm còn lại vẫn trong danh sách chia sẻ). Chưa ai dùng: xóa cùng nhóm cá nhân |
+| Tin cá nhân đã chia sẻ | Xóa |
+| Email | Dùng lại được: đăng nhập Google bằng email đó, hoặc Admin tạo lại, thì là tài khoản mới |
+| Báo | Mỗi nhóm bị ảnh hưởng một tin gộp cho mọi thành viên còn lại, chỉ ghi dòng có xảy ra ở nhóm đó ([12](12-thong-bao.md)). Tin "Có việc cần giao lại" vẫn gửi như rời nhóm |
+
+```
+Tài khoản Lê Văn An đã bị xóa
+Nhóm Phòng Đào tạo:
+· Đang bầu chủ nhóm mới (hết hạn 13/12 09:00)
+· Chủ nhóm Bùi Gia Bảo tạm giữ quyền quản lí
+· 2 việc về Chờ duyệt
+· 3 tệp Drive thành Mất tệp
+· 1 nguồn chuyển sang thuộc nhóm
+· Bỏ 2 nguồn, 1 tin được chia sẻ cho nhóm
+```

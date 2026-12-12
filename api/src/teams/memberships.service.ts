@@ -35,6 +35,7 @@ import { TaskNotices } from '../notify/task-notices';
 import { TeamNotices } from '../notify/team-notices';
 import { sendBackToPending } from '../tasks/workflow.service';
 import { MemberInfoService } from './member-info.service';
+import { OwnerVoteService } from './owner-vote.service';
 import { PUBLIC_TEAM_INCLUDE, toPublicTeam } from './teams.service';
 
 /** Một kết nối database: PrismaService, hoặc transaction đang chạy. */
@@ -58,7 +59,8 @@ export class MembershipsService {
    * @param memberInfoService  ghi, xóa thông tin thành viên
    * @param filesService       xóa tệp không còn dùng, đánh dấu Mất tệp cho tệp Drive của người rời
    * @param taskNotices        báo việc về Chờ duyệt khi có người rời nhóm
-   * @param teamNotices        báo lời mời, yêu cầu vào ra nhóm, kết quả duyệt
+   * @param teamNotices        báo lời mời, yêu cầu vào ra nhóm, kết quả duyệt, người rời làm tệp Drive thành Mất tệp
+   * @param ownerVotes         người rời khi đang bầu chủ nhóm
    */
   constructor(
     private readonly prisma: PrismaService,
@@ -66,6 +68,7 @@ export class MembershipsService {
     private readonly filesService: FilesService,
     private readonly taskNotices: TaskNotices,
     private readonly teamNotices: TeamNotices,
+    private readonly ownerVotes: OwnerVoteService,
   ) {}
 
   /* ---------- Phía người dùng: Nhóm của tôi ---------- */
@@ -180,7 +183,7 @@ export class MembershipsService {
     });
     if (response.status === 'left') {
       this.taskNotices.sentBack(teamId, response.sentBackIds, userId, userId);
-      await this.filesService.stopDriveOfLeaver(teamId, userId);
+      await this.afterLeft(teamId, userId, []);
     } else this.teamNotices.requested(response.requestId);
     return { status: response.status };
   }
@@ -270,7 +273,7 @@ export class MembershipsService {
       return;
     }
     this.taskNotices.sentBack(teamId, decided.sentBackIds, decided.leaverId, userId);
-    await this.filesService.stopDriveOfLeaver(teamId, decided.leaverId);
+    await this.afterLeft(teamId, decided.leaverId, [userId]);
   }
 
   /**
@@ -311,10 +314,26 @@ export class MembershipsService {
       return sendBackToPending(transaction, teamId, userId);
     });
     this.taskNotices.sentBack(teamId, sentBackIds, userId, actorId);
-    await this.filesService.stopDriveOfLeaver(teamId, userId);
+    await this.afterLeft(teamId, userId, [actorId]);
   }
 
   /* ---------- Phần dùng chung ---------- */
+
+  /**
+   * Sau khi một người đã ra khỏi nhóm (tự rời, được duyệt rời, bị bỏ): tệp Drive của người đó thành Mất tệp, có tệp thì báo thành viên còn lại;
+   * đang bầu chủ nhóm thì bỏ phiếu của / cho người đó, mọi người còn lại đã bầu thì chốt.
+   * @param teamId     nhóm
+   * @param userId     người ra
+   * @param exceptIds  không báo (người bỏ, người duyệt)
+   */
+  private async afterLeft(teamId: string, userId: string, exceptIds: readonly string[]): Promise<void> {
+    const lostFileCount = await this.filesService.stopDriveOfLeaver(teamId, userId);
+    if (lostFileCount) {
+      const leaver = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { name: true } });
+      this.teamNotices.changed(teamId, { kind: 'left', name: leaver.name, lostFileCount }, exceptIds);
+    }
+    await this.ownerVotes.memberLeft(teamId, userId);
+  }
 
   /**
    * Ghi trong một transaction rồi xóa tệp không còn dùng (tệp tự điền của thông tin vừa bị xóa / thay: rời nhóm, bị bỏ, yêu cầu vào bị từ chối…).

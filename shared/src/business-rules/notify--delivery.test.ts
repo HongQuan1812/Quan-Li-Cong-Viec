@@ -116,3 +116,19 @@ describe('giờ yên lặng, gom tin', () => {
     expect(batchWaitUntil(true, null)).toBeNull();
   });
 });
+
+describe('Thay đổi trong nhóm', () => {
+  const at = { teamId: 't1', teamName: 'Khoa Luật' };
+  it('xóa tài khoản: chỉ dòng có xảy ra', () => {
+    const change = { kind: 'accountDeleted' as const, name: 'An', voteEndsAt: '2026-12-13T09:00', newOwner: null, tempManager: null, sentBackCount: 2, lostFileCount: 0, movedCount: 1, unsharedCount: 0 };
+    expect(notifyContent({ type: 'teamChange', ...at, change })).toMatchObject({
+      title: 'Tài khoản An đã bị xóa',
+      body: 'Khoa Luật · Đang bầu chủ nhóm mới (hết hạn 13/12 09:00) · 2 việc về Chờ duyệt · 1 nguồn, tổ hợp chuyển sang thuộc nhóm',
+      url: '/nhom/t1',
+    });
+  });
+  it('rời nhóm, chủ nhóm mới', () => {
+    expect(notifyContent({ type: 'teamChange', ...at, change: { kind: 'left', name: 'An', lostFileCount: 3 } })).toMatchObject({ title: 'An đã rời nhóm', body: 'Khoa Luật · 3 tệp Drive thành Mất tệp' });
+    expect(notifyContent({ type: 'teamChange', ...at, change: { kind: 'newOwner', name: 'Bảo' } })).toMatchObject({ title: 'Bảo là chủ nhóm mới', body: 'Khoa Luật' });
+  });
+});

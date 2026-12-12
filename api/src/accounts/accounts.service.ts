@@ -1,4 +1,4 @@
-/* Quản lí tài khoản: danh sách phân trang, CCCD đầy đủ, tạo, sửa. Chỉ làm việc với database; kiểm tra Admin nằm ở controller.
+/* Quản lí tài khoản: danh sách phân trang (không có tài khoản đã xóa), CCCD đầy đủ, tạo, sửa. Xóa: AccountDeletionService. Chỉ làm việc với database; kiểm tra Admin nằm ở controller.
    SĐT, CCCD = giá trị đầu tiên (giá trị chính ★) của trường cố định ở hồ sơ Tôi. */
 import { Injectable } from '@nestjs/common';
 import {
@@ -20,6 +20,8 @@ import { ApiException } from '../common/api-exception';
 import { findListPage, sortByIds, sqlCase, type ListSource } from '../common/list-page';
 import { isUniqueViolation } from '../common/prisma-errors';
 import { PrismaService } from '../common/prisma.service';
+import { vietnamTimeSql } from '../common/sql-text';
+import { toVietnamTime } from '../common/vietnam-time';
 import { Prisma, type User } from '../generated/prisma/client';
 import { createUser } from '../users/create-user';
 import { setMainFixedValue } from '../users/fixed-profile-fields';
@@ -48,6 +50,7 @@ const ACCOUNT_LIST_SOURCE: ListSource = (() => {
   const cccd = fixedValueSql('cccd');
   return {
     from: Prisma.sql`"User" u`,
+    where: Prisma.sql`u."deletedAt" IS NULL`,
     id: Prisma.sql`u.id`,
     fields: [
       { key: 'name', type: 'text', value: Prisma.sql`u.name` },
@@ -65,6 +68,7 @@ const ACCOUNT_LIST_SOURCE: ListSource = (() => {
         value: Prisma.sql`regexp_replace(regexp_replace(${phone}, ${String.raw`^(\d{4})(\d{3})(\d{3})$`}, ${String.raw`\1 \2 \3`}), ${String.raw`^(\d{3})(\d{4})(\d{4})$`}, ${String.raw`\1 \2 \3`})`,
       },
       { key: 'cccd', type: 'text', value: Prisma.sql`(SELECT CASE WHEN c = '' THEN NULL ELSE repeat('•', greatest(0, length(c) - 4)) || right(c, 4) END FROM (SELECT ${cccd} AS c) AS cccd)` },
+      { key: 'joinedAt', type: 'date', value: vietnamTimeSql(Prisma.sql`u."createdAt"`), searchable: false },
     ],
     extraSearch: [cccd],
     defaultSorting: ACCOUNT_LIST_DEFAULT_SORTING,
@@ -93,7 +97,16 @@ export class AccountsService {
    * @returns     dòng bảng (CCCD che)
    */
   private toAccount(user: UserWithFixedValues): Account {
-    return { id: user.id, name: user.name, email: user.email, role: user.role, phone: this.fixedValueOf(user, 'phone'), maskedCccd: maskCccd(this.fixedValueOf(user, 'cccd')) };
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      phone: this.fixedValueOf(user, 'phone'),
+      maskedCccd: maskCccd(this.fixedValueOf(user, 'cccd')),
+      joinedAt: toVietnamTime(user.createdAt),
+      signedIn: user.completed,
+    };
   }
 
   /**
@@ -159,7 +172,7 @@ export class AccountsService {
     return this.prisma.$transaction(async (transaction) => {
       // Có tài khoản; đổi vai trò thì kiểm luật
       const current = await transaction.user.findUnique({ where: { id: userId } });
-      if (!current) throw new ApiException(404, ACCOUNT_MESSAGES[404]);
+      if (!current || current.deletedAt) throw new ApiException(404, ACCOUNT_MESSAGES[404]);
       const lockReason = accountInput.role !== current.role ? accountRoleLockReason(editor.id, userId) : null;
       if (lockReason) throw new ApiException(422, lockReason);
 

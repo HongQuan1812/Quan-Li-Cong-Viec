@@ -105,6 +105,7 @@ Bảng loại tin × kênh, mỗi ô một ô tích. Dòng giới thiệu: "Tíc
 | Hạn đăng kí sắp đóng | Việc tự đăng kí bạn chưa đăng kí | ✓ | ✓ · ✓ |
 | Tin mới trong nhóm | Bài đăng mới ở Tin tức của các nhóm bạn ở | | — · ✓ |
 | Lời mời và yêu cầu nhóm | Bạn được mời vào nhóm; có người xin vào, xin rời nhóm bạn có quyền duyệt; yêu cầu vào nhóm của bạn được duyệt hoặc bị từ chối | | — · ✓ |
+| Thay đổi trong nhóm | Tài khoản trong nhóm bị xóa, nhóm bầu chủ nhóm, người rời nhóm làm tệp Drive thành Mất tệp | | — · ✓ |
 
 ## Nhắc hạn chót
 
@@ -142,8 +143,11 @@ Máy chủ ghi một tin chờ gửi cho mỗi người nhận khi có sự vi�
 | Xin rời nhóm (nhóm bật duyệt khi ra) | Như trên, trừ người xin | Lời mời và yêu cầu nhóm | "Có người xin rời nhóm" · tên nhóm · người xin |
 | Duyệt yêu cầu vào | Người xin | Lời mời và yêu cầu nhóm | "Bạn đã vào nhóm" · tên nhóm · người duyệt |
 | Từ chối yêu cầu vào | Người xin | Lời mời và yêu cầu nhóm | "Yêu cầu vào nhóm bị từ chối" · tên nhóm · người từ chối |
+| Xóa tài khoản ([08](08-nhom-va-thanh-vien.md)) | Mọi thành viên còn lại của từng nhóm bị ảnh hưởng | Thay đổi trong nhóm | "Tài khoản <Tên> đã bị xóa" · tên nhóm · các dòng có xảy ra: đang bầu chủ nhóm (giờ hết hạn), chủ nhóm tạm giữ quyền quản lí, N việc về Chờ duyệt, N tệp Drive thành Mất tệp, N nguồn / tổ hợp chuyển sang thuộc nhóm, bỏ N nguồn / tổ hợp / tin được chia sẻ cho nhóm |
+| Rời nhóm, bị bỏ, có tệp Drive thành Mất tệp | Thành viên còn lại | Thay đổi trong nhóm | "<Tên> đã rời nhóm" · tên nhóm · "N tệp Drive thành Mất tệp" |
+| Chốt bầu chủ nhóm | Mọi thành viên | Thay đổi trong nhóm | "<Tên> là chủ nhóm mới" · tên nhóm |
 
-Bấm thông báo mở trang việc (tin mới: Tin của tôi; được mời, bị từ chối: Nhóm của tôi; xin vào, xin rời: thẻ Thành viên của nhóm, khung Chờ xử lí; đã vào nhóm: trang nhóm). Lời mời, yêu cầu đã được xử lí (nhận lời, hủy, duyệt, từ chối) hoặc người nhận không còn quyền duyệt thì tin đang chờ gửi bị bỏ. Sắp tới hạn, Đã quá hạn, Hạn đăng kí sắp đóng: mục Nhắc định kì dưới.
+Bấm thông báo mở trang việc (tin mới: Tin của tôi; được mời, bị từ chối: Nhóm của tôi; xin vào, xin rời: thẻ Thành viên của nhóm, khung Chờ xử lí; đã vào nhóm, thay đổi trong nhóm: trang nhóm). Lời mời, yêu cầu đã được xử lí (nhận lời, hủy, duyệt, từ chối) hoặc người nhận không còn quyền duyệt thì tin đang chờ gửi bị bỏ. Sắp tới hạn, Đã quá hạn, Hạn đăng kí sắp đóng: mục Nhắc định kì dưới.
 
 ### Nhắc định kì
 

@@ -26,7 +26,7 @@ export const isVisibleTeam = (team: Pick<TeamRow, 'id' | 'personal' | 'visibilit
  */
 export function teamOf(team: TeamRow, viewer: Viewer): TaskTeam {
   if (!team.personal) return { id: team.id, name: team.name, personal: false };
-  const name = team.id === personalTeamId(viewer.userId) ? SOURCE_MESSAGES.personalTeam : SOURCE_MESSAGES.personalTeamOf(team.owner.name);
+  const name = team.id === personalTeamId(viewer.userId) ? SOURCE_MESSAGES.personalTeam : SOURCE_MESSAGES.personalTeamOf(team.owner?.name ?? '');
   return { id: team.id, name, personal: true };
 }
 

@@ -18,7 +18,8 @@ export const ACCOUNT_ENDPOINTS = {
   /** GET ?userIds=… → AccountCccdsResponse: CCCD đầy đủ của các tài khoản đang có trên trang bảng (bấm "Hiện CCCD"),
       hoặc của tài khoản đang sửa (hộp Sửa điền sẵn số đầy đủ). Đặt trước /accounts/:userId để 'cccds' không bị hiểu là id */
   cccds: '/accounts/cccds',
-  /** PUT UpdateAccountRequest → Account: sửa họ tên, CCCD, SĐT, vai trò. Email không đổi được */
+  /** PUT UpdateAccountRequest → Account: sửa họ tên, CCCD, SĐT, vai trò. Email không đổi được.
+      DELETE → 204: xóa tài khoản (docs 08, mục Xóa tài khoản); 422 tài khoản của mình */
   account: '/accounts/:userId',
 } as const;
 
@@ -43,6 +44,10 @@ export const AccountSchema = z.object({
   phone: z.string().nullable(),
   /** vd "••••••••0137"; null = chưa có CCCD */
   maskedCccd: z.string().nullable(),
+  /** ngày tạo tài khoản, giờ Việt Nam 'YYYY-MM-DDTHH:mm' (cột Tham gia) */
+  joinedAt: z.string(),
+  /** đã đăng nhập ít nhất một lần (Admin tạo mà chưa đăng nhập: false, cột Tham gia ghi "Chưa đăng nhập") */
+  signedIn: z.boolean(),
 });
 export type Account = z.infer<typeof AccountSchema>;
 
@@ -69,7 +74,11 @@ export const ACCOUNT_LIST_FIELDS: TableField<Account>[] = [
   },
   { key: 'phone', label: 'Số điện thoại', type: 'text', getValue: (account) => (account.phone ? formatPhone(account.phone) : null) },
   { key: 'cccd', label: 'CCCD', type: 'text', getValue: (account) => account.maskedCccd },
+  { key: 'joinedAt', label: 'Tham gia', type: 'date', getValue: (account) => account.joinedAt },
 ];
+
+/** Cột Tham gia: ngày tạo, hoặc "Chưa đăng nhập". */
+export const NOT_SIGNED_IN_LABEL = 'Chưa đăng nhập';
 
 /** Thứ tự bảng tài khoản khi chưa chọn sắp xếp: họ tên A → Z. */
 export const ACCOUNT_LIST_DEFAULT_SORTING: ListSortRule[] = [{ id: 'name', desc: false }];
@@ -101,6 +110,10 @@ export const ACCOUNT_MESSAGES = {
   created: (name: string) => `Đã tạo tài khoản ${name}.`,
   /** PUT /accounts/:userId thành công */
   saved: (name: string) => `Đã lưu thông tin tài khoản ${name}.`,
+  /** DELETE /accounts/:userId thành công (hết 10 giây hoàn tác) */
+  deleted: (name: string) => `Đã xóa tài khoản ${name}.`,
+  /** Nút Xóa ở tài khoản của mình, DELETE tài khoản của mình (422) */
+  deleteSelf: 'Không xóa được tài khoản của chính mình',
   /** Trang Quản lí tài khoản khi không phải Admin */
   adminOnly: 'Chỉ Admin xem được trang này.',
   /** Mọi API của nhóm khi không phải Admin (403) */

@@ -1,11 +1,13 @@
 /* Trang Quản lí tài khoản (#/cau-hinh/tai-khoan, chỉ Admin; chép từ Cổng, theo docs 08).
-   Bảng mọi tài khoản: họ tên (tài khoản của mình có nhãn "Bạn"), email, vai trò, SĐT, CCCD (che, nút Hiện CCCD);
+   Bảng mọi tài khoản: họ tên (tài khoản của mình có nhãn "Bạn"), email, vai trò, SĐT, CCCD (che, nút Hiện CCCD), Tham gia (chưa đăng nhập lần nào: "Chưa đăng nhập");
    tìm / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định xếp theo họ tên A → Z. Không bấm dòng để mở (app chưa có trang thông tin người khác).
-   + Tạo tài khoản, nút Sửa cuối dòng: lưu chờ 10 giây hoàn tác; xong hoặc hoàn tác thì dòng đó chớp sáng (như bản mẫu). */
+   + Tạo tài khoản, nút Sửa cuối dòng: lưu chờ 10 giây hoàn tác; xong hoặc hoàn tác thì dòng đó chớp sáng (như bản mẫu).
+   Nút Xóa cuối dòng (khóa ở tài khoản của mình): không hỏi lại, chờ 10 giây hoàn tác (dòng mờ, "Đang chờ xóa"). */
 import { useMemo, useState } from 'react';
-import { ACCOUNT_LIST_FIELDS, ACCOUNT_MESSAGES, APP_ROLE_LABEL, type Account, type AppRoleId, type CreateAccountRequest } from '@qlcv/shared';
-import { ACCOUNTS_SOURCE, useAccountCccds, useCreateAccount, useUpdateAccount } from '../../api/accounts';
+import { ACCOUNT_LIST_FIELDS, ACCOUNT_MESSAGES, APP_ROLE_LABEL, NOT_SIGNED_IN_LABEL, type Account, type AppRoleId, type CreateAccountRequest } from '@qlcv/shared';
+import { ACCOUNTS_SOURCE, useAccountCccds, useCreateAccount, useDeleteAccount, useUpdateAccount } from '../../api/accounts';
 import { Button } from '../../components/Button';
+import { PendingDeleteLabel } from '../../components/DeleteButton';
 import { LoadError } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
 import { SectionHead } from '../../components/SectionHead';
@@ -33,7 +35,7 @@ const PAGE_SIZE = 10;
 /** Tên bảng, để nhớ cách xem khi đi qua trang khác rồi quay lại. */
 const TABLE_ID = 'accounts.all';
 
-/** Số cột của bảng: các cột dữ liệu (ACCOUNT_LIST_FIELDS) và cột nút Sửa. */
+/** Số cột của bảng: các cột dữ liệu (ACCOUNT_LIST_FIELDS) và cột nút Sửa, Xóa. */
 const COLUMN_COUNT = ACCOUNT_LIST_FIELDS.length + 1;
 
 /**
@@ -67,6 +69,7 @@ function AccountsCard() {
   const undoable = useUndoable();
   const createAccount = useCreateAccount();
   const updateAccount = useUpdateAccount();
+  const deleteAccount = useDeleteAccount();
   const accountsTable = useServerTable({ tableId: TABLE_ID, source: ACCOUNTS_SOURCE, pageSize: PAGE_SIZE });
   const { searchText: query, sorting, filters, hasCriteria, isPageLoading, errorMessage } = accountsTable;
   // Hộp tạo / sửa: null = đóng; account null = tạo mới
@@ -119,6 +122,27 @@ function AccountsCard() {
     });
   }
 
+  /**
+   * Bấm Xóa: chờ 10 giây hoàn tác (dòng mờ, "Đang chờ xóa") rồi mới gửi; xong thì báo, lỗi thì báo đỏ.
+   * Hoàn tác thì dòng đó chớp sáng.
+   * @param account  tài khoản bị xóa
+   */
+  function scheduleDelete(account: Account) {
+    undoable.run({
+      key: accountKey(account.id),
+      message: `Xóa tài khoản ${account.name}`,
+      perform: async () => {
+        try {
+          await deleteAccount.mutateAsync(account.id);
+          toast(ACCOUNT_MESSAGES.deleted(account.name), 'success');
+        } catch (error) {
+          toast(error instanceof Error ? error.message : ACCOUNT_MESSAGES[404], 'error');
+        }
+      },
+      onUndo: () => flash([accountKey(account.id)]),
+    });
+  }
+
   return (
     <section className={`${pageStyles.card} ${styles.tableCard}`} aria-labelledby="accounts-title">
       <SectionHead
@@ -158,7 +182,7 @@ function AccountsCard() {
                 <HeaderCell key={field.key} field={field} sorting={sorting} filters={filters} />
               ))}
               <th>
-                <span className="sr-only">Sửa tài khoản</span>
+                <span className="sr-only">Sửa, xóa tài khoản</span>
               </th>
             </tr>
           </thead>
@@ -181,6 +205,7 @@ function AccountsCard() {
                   query={query}
                   isMe={account.id === user.id}
                   onEdit={() => setDialog({ account })}
+                  onDelete={() => scheduleDelete(account)}
                 />
               ))
             )}
@@ -209,24 +234,36 @@ function AccountsCard() {
 }
 
 /**
- * Một dòng của bảng tài khoản; vừa lưu xong hoặc vừa hoàn tác thì chớp sáng.
- * @param account  tài khoản của dòng
- * @param query    chữ đang tìm, để tô sáng
- * @param isMe     là tài khoản của người đang đăng nhập (nhãn "Bạn")
- * @param onEdit   bấm nút Sửa
- * @returns        thẻ <tr>
+ * Một dòng của bảng tài khoản; vừa lưu xong hoặc vừa hoàn tác thì chớp sáng; đang chờ xóa thì mờ, "Đang chờ xóa" thay hai nút.
+ * @param account   tài khoản của dòng
+ * @param query     chữ đang tìm, để tô sáng
+ * @param isMe      là tài khoản của người đang đăng nhập (nhãn "Bạn"; nút Xóa khóa)
+ * @param onEdit    bấm nút Sửa
+ * @param onDelete  bấm nút Xóa
+ * @returns         thẻ <tr>
  */
-function AccountRow({ account, query, isMe, onEdit }: { account: Account; query: string; isMe: boolean; onEdit: () => void }) {
+function AccountRow({ account, query, isMe, onEdit, onDelete }: { account: Account; query: string; isMe: boolean; onEdit: () => void; onDelete: () => void }) {
+  const undoable = useUndoable();
   const flashing = useFlashing(accountKey(account.id));
+  const pending = undoable.isPending(accountKey(account.id));
   return (
-    <tr className={flashing ? FLASH_CLASS : undefined}>
+    <tr className={[flashing ? FLASH_CLASS : '', pending ? tableStyles.pendingRow : ''].filter(Boolean).join(' ') || undefined}>
       {ACCOUNT_LIST_FIELDS.map((field) => (
         <AccountCell key={field.key} field={field} account={account} query={query} isMe={isMe} />
       ))}
       <td className={tableStyles.goCell}>
-        <Button size="sm" aria-label={`Sửa tài khoản ${account.name}`} onClick={onEdit}>
-          Sửa
-        </Button>
+        {pending ? (
+          <PendingDeleteLabel />
+        ) : (
+          <span className={styles.rowButtons}>
+            <Button size="sm" aria-label={`Sửa tài khoản ${account.name}`} onClick={onEdit}>
+              Sửa
+            </Button>
+            <Button size="sm" variant="danger" aria-label={`Xóa tài khoản ${account.name}`} disabled={isMe} title={isMe ? ACCOUNT_MESSAGES.deleteSelf : undefined} onClick={onDelete}>
+              Xóa
+            </Button>
+          </span>
+        )}
       </td>
     </tr>
   );
@@ -247,6 +284,9 @@ function AccountCell({ field, account, query, isMe }: { field: TableField<Accoun
         <RolePill role={account.role} query={query} />
       </td>
     );
+  }
+  if (field.key === 'joinedAt') {
+    return <td className={`${styles.numberText} ${styles.nowrap}`}>{account.signedIn ? displayText(field, account) : <span className={tableStyles.dash}>{NOT_SIGNED_IN_LABEL}</span>}</td>;
   }
   const text = displayText(field, account);
   const cellClass = field.key === 'name' ? tableStyles.nameCell : field.key === 'phone' || field.key === 'cccd' ? styles.numberText : '';

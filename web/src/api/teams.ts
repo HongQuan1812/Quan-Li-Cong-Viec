@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   teamDeleteInfoPath,
+  teamOwnerVotePath,
   teamPath,
   type MyTeamsResponse,
   type PublicTeam,
@@ -87,7 +88,10 @@ export const useUpdateTeam = () =>
     apiFetch<Team>(teamPath(teamId), { method: 'PUT', body: JSON.stringify(teamInput) }),
   );
 
-/** Xóa nhóm: mutateAsync(teamId). */
+/** Bầu chủ nhóm: mutateAsync({ teamId, userId }) (docs 08). */
+export const useVoteOwner = () =>
+  useTeamMutation(({ teamId, userId }: { teamId: string; userId: string }) => apiFetch<void>(teamOwnerVotePath(teamId), { method: 'POST', body: JSON.stringify({ userId }) }));
+
 /**
  * Xóa nhóm: mutateAsync({ teamId, sources }). Tải lại cả nguồn (nguồn, tổ hợp của nhóm về cá nhân hoặc bị xóa).
  * @returns  kết quả useMutation

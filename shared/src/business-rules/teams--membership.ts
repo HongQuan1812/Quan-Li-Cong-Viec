@@ -55,3 +55,28 @@ export function roleChangeLeavesNoManager(member: { isManager: boolean }, newRol
 export function defaultJoinRoleId(roles: readonly { id: string; permissions: readonly unknown[] }[]): string {
   return (roles.find((role) => role.permissions.length === 0) ?? roles[roles.length - 1]!).id;
 }
+
+/* ---------- Bầu chủ nhóm (docs 08): chủ nhóm bị xóa tài khoản ---------- */
+
+/** Bầu mở trong 1 ngày. */
+export const OWNER_VOTE_HOURS = 24;
+
+/**
+ * Người làm chủ nhóm khi chốt bầu: nhiều phiếu nhất; hòa (kể cả không ai bầu: mọi người 0 phiếu) thì bốc ngẫu nhiên trong số người hòa.
+ * @param memberIds  các thành viên (ứng viên), ít nhất 1
+ * @param votes      phiếu: người được bầu của từng phiếu (phiếu cho người không còn ở nhóm bị bỏ qua)
+ * @param random     số ngẫu nhiên trong [0, 1) (Math.random; test truyền số cố định)
+ * @returns          id người làm chủ nhóm
+ */
+export function ownerVoteWinner(memberIds: readonly string[], votes: readonly string[], random: number): string {
+  const tally = new Map(memberIds.map((memberId) => [memberId, 0]));
+  for (const candidateId of votes) {
+    const count = tally.get(candidateId);
+    if (count !== undefined) tally.set(candidateId, count + 1);
+  }
+  const top = Math.max(...tally.values());
+  const tied = memberIds.filter((memberId) => tally.get(memberId) === top);
+  const winner = tied[Math.min(tied.length - 1, Math.floor(random * tied.length))];
+  if (winner === undefined) throw new Error('ownerVoteWinner: nhóm không có thành viên');
+  return winner;
+}

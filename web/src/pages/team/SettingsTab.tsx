@@ -6,6 +6,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import {
   TEAM_INFO_FIELD_KIND_LABEL,
+  TEAM_MESSAGES,
   TEAM_PERMISSION_LABEL,
   canEditTeamSettings,
   infoFileHint,
@@ -85,7 +86,7 @@ export function SettingsTab() {
         onRemove={scheduleRemoveInfoField}
       />
       <p className={styles.foot}>
-        Xóa nhóm, chuyển chủ nhóm: chỉ chủ nhóm ({team.owner.name}).{canEdit ? '' : ' Chỉ xem. Cần quyền Sửa thiết lập để sửa.'}
+        Xóa nhóm, chuyển chủ nhóm: chỉ chủ nhóm ({team.owner?.name ?? TEAM_MESSAGES.ownerVoting}).{canEdit ? '' : ' Chỉ xem. Cần quyền Sửa thiết lập để sửa.'}
       </p>
 
       <RoleDialog

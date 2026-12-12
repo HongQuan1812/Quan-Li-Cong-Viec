@@ -2,7 +2,7 @@
    Trong app vẫn xem được đủ; cấu hình chỉ chọn những gì được nhắc thêm ra ngoài (Google Calendar, thiết bị). */
 
 /** Mã các loại tin, theo thứ tự trong bảng "Nhận tin gì, qua kênh nào". */
-export const NOTIFY_TYPES = ['assigned', 'approve', 'returned', 'reported', 'dueSoon', 'overdue', 'timeWindow', 'signupClose', 'news', 'team'] as const;
+export const NOTIFY_TYPES = ['assigned', 'approve', 'returned', 'reported', 'dueSoon', 'overdue', 'timeWindow', 'signupClose', 'news', 'team', 'teamChange'] as const;
 export type NotifyType = (typeof NOTIFY_TYPES)[number];
 
 /** Hai kênh nhắc ra ngoài app. */
@@ -28,6 +28,7 @@ export const NOTIFY_TYPE_INFO: Record<NotifyType, { label: string; description: 
     description: 'Bạn được mời vào nhóm; có người xin vào, xin rời nhóm bạn có quyền duyệt; yêu cầu vào nhóm của bạn được duyệt hoặc bị từ chối',
     timed: false,
   },
+  teamChange: { label: 'Thay đổi trong nhóm', description: 'Tài khoản trong nhóm bị xóa, nhóm bầu chủ nhóm, người rời nhóm làm tệp Drive thành Mất tệp', timed: false },
 };
 
 /* Nhắc trước (khung Nhắc hạn chót): mỗi lần nhắc là số phút trước hạn chót / hạn đăng kí.

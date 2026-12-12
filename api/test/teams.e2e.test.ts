@@ -115,7 +115,7 @@ describe('teams', () => {
     // Chuyển chủ nhóm: người ngoài nhóm thì 422; thành viên thì được, người cũ không xóa được nữa
     expect((await call(owner.cookie, 'put', `/${teamId}/owner`).send({ userId: other.userId }).expect(422)).body.message).toBe(TEAM_MESSAGES.ownerNotMember);
     await app.get(PrismaService).member.create({ data: { teamId, userId: other.userId, roleId: myRole.id } });
-    expect(TeamSchema.parse((await call(owner.cookie, 'put', `/${teamId}/owner`).send({ userId: other.userId }).expect(200)).body).owner.id).toBe(other.userId);
+    expect(TeamSchema.parse((await call(owner.cookie, 'put', `/${teamId}/owner`).send({ userId: other.userId }).expect(200)).body).owner?.id).toBe(other.userId);
     await call(owner.cookie, 'delete', `/${teamId}`).expect(403);
 
     // Chủ nhóm mới xóa được; xóa xong thì không còn

@@ -29,7 +29,7 @@ import { countListByField, filterOptionsOf, findListIds, findListPage, sortByIds
 import { PrismaService } from '../common/prisma.service';
 import { accessByTeamOf, groupViewById, sourceViewById } from '../sources/source-access';
 import { countTeamLoads, linkedTaskListSource, myTaskListSource, teamTaskListSource, withCalendarRange, withListGroup } from './task-list-source';
-import { TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, visibleTaskOf, type TaskDetailRow } from './task-rows';
+import { MEMBER_ACCESS_INCLUDE, TASK_INCLUDE, teamAccessOfMember, toTaskDetail, toTaskSummary, visibleTaskOf, type TaskDetailRow } from './task-rows';
 
 @Injectable()
 export class TasksService {
@@ -247,7 +247,7 @@ export class TasksService {
    * @returns       nguồn, quyền theo id nhóm
    */
   private async mySource(userId: string) {
-    const members = await this.prisma.member.findMany({ where: { userId }, include: { team: true, role: true } });
+    const members = await this.prisma.member.findMany({ where: { userId }, include: MEMBER_ACCESS_INCLUDE });
     const accessByTeam = new Map(members.map((member) => [member.teamId, teamAccessOfMember(member, userId)]));
     const approveTeamIds = [...accessByTeam].filter(([, access]) => canApproveTask(access)).map(([teamId]) => teamId);
     return { source: myTaskListSource(userId, [...accessByTeam.keys()], approveTeamIds), accessByTeam, members };

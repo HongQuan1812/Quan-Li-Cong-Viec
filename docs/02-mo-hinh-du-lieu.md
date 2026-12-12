@@ -162,8 +162,9 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 
 | Bảng | Từ | Ghi chú |
 |---|---|---|
-| `User`, `AppAdmin` | người dùng, `db.admins` | |
-| `Team`, `Role` (perms: mảng mã quyền), `Member` (user, team, role) | nhóm | Nhóm cá nhân: một dòng `Team` có `personal = true` |
+| `User`, `AppAdmin` | người dùng, `db.admins` | `createdAt` là cột Tham gia ở Quản lí tài khoản. Xóa tài khoản: giữ dòng (việc, nguồn, lịch sử… của nhóm còn trỏ tới), ghi `deletedAt`, tên thêm " (đã xóa)", email đổi thành địa chỉ không dùng được để email cũ tạo lại được tài khoản mới ([08](08-nhom-va-thanh-vien.md)) |
+| `Team`, `Role` (perms: mảng mã quyền), `Member` (user, team, role) | nhóm | Nhóm cá nhân: một dòng `Team` có `personal = true`. Đang bầu chủ nhóm: `Team.ownerId` trống, `ownerVoteEndsAt` là giờ hết hạn |
+| `TeamOwnerVote` (nhóm, người bầu, người được bầu) | phiếu bầu chủ nhóm | Mỗi người một phiếu mỗi nhóm; chốt xong thì xóa ([08](08-nhom-va-thanh-vien.md)) |
 | `MembershipRequest` (team, user, kind invite / join / leave, invitedBy, role; mỗi người một việc chờ ở một nhóm) | `requests` | Không đặt tên `TeamRequest` vì trùng tên body form nhóm |
 | `TeamInfoField` (kiểu Tệp: accept, maxMB), `MemberInfo` (member, field, profileValue \| ownValue, ownFile) | | Tự điền kiểu Tệp: `ownFile` trỏ tới `FileObject` |
 | `ProfileField`, `ProfileValue` (thứ tự để biết giá trị chính) | `profiles` | Kiểu Tệp: `ProfileValue.file` trỏ tới `FileObject`, `value` là tên tệp |

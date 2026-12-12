@@ -4,7 +4,7 @@
 import { canSources, type TeamAccess } from '@qlcv/shared';
 import type { PrismaService } from '../common/prisma.service';
 import type { Prisma } from '../generated/prisma/client';
-import { teamAccessOfMember } from '../tasks/task-rows';
+import { MEMBER_ACCESS_INCLUDE, teamAccessOfMember } from '../tasks/task-rows';
 
 /** Người xem thấy nguồn / tổ hợp: quyền ở nhóm sở hữu (thấy qua nhóm được chia sẻ, qua tổ hợp: null). */
 export interface SourceView {
@@ -90,7 +90,7 @@ export function sourceTeamIdsOf(viewer: Viewer): string[] {
  * @returns       quyền theo id nhóm
  */
 export async function accessByTeamOf(prisma: PrismaService, userId: string): Promise<Map<string, TeamAccess>> {
-  const members = await prisma.member.findMany({ where: { userId }, include: { team: true, role: true } });
+  const members = await prisma.member.findMany({ where: { userId }, include: MEMBER_ACCESS_INCLUDE });
   return new Map(members.map((member) => [member.teamId, teamAccessOfMember(member, userId)]));
 }
 

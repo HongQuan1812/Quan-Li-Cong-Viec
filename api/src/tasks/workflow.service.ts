@@ -64,7 +64,7 @@ import { FilesService, type NewFile, type UploadedFile } from '../files/files.se
 import { TaskNotices } from '../notify/task-notices';
 import { Prisma, type FileObject } from '../generated/prisma/client';
 import { personalTeamId } from '../teams/personal-team';
-import { TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
+import { MEMBER_ACCESS_INCLUDE, TASK_DETAIL_INCLUDE, TASK_INCLUDE, pendingRegiveOf, teamAccessOfMember, toTaskDetail, toTaskSummary, type TaskDetailRow, type TaskRow } from './task-rows';
 import { checkTaskFile, checkTaskSourceChoice, removeStrayCites, taskSourceLinks } from './task-sources';
 import { TasksService } from './tasks.service';
 import { resolveTagInputs } from '../tags/tag-lists';
@@ -382,7 +382,7 @@ export class WorkflowService {
    */
   async createPersonalTask(userId: string, taskInput: CreateTaskRequest, upload: UploadedFile | null = null): Promise<CreateTaskResponse> {
     const teamId = personalTeamId(userId);
-    const member = await this.prisma.member.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } }, include: { team: true, role: true } });
+    const member = await this.prisma.member.findUniqueOrThrow({ where: { teamId_userId: { teamId, userId } }, include: MEMBER_ACCESS_INCLUDE });
     return this.createTask(teamId, teamAccessOfMember(member, userId), userId, taskInput, upload);
   }
 

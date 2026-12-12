@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultJoinRoleId, memberBlock, roleChangeLeavesNoManager } from './teams--membership';
+import { defaultJoinRoleId, memberBlock, ownerVoteWinner, roleChangeLeavesNoManager } from './teams--membership';
 
 describe('vào, ra nhóm', () => {
   it('chủ nhóm, người quản lí cuối cùng không rời / bị bỏ được', () => {
@@ -22,4 +22,18 @@ describe('vào, ra nhóm', () => {
   });
 
 
+});
+
+describe('ownerVoteWinner', () => {
+  it('nhiều phiếu nhất làm chủ nhóm', () => {
+    expect(ownerVoteWinner(['a', 'b', 'c'], ['b', 'b', 'a'], 0)).toBe('b');
+  });
+  it('hòa thì bốc ngẫu nhiên trong số người hòa, không ai bầu thì mọi người hòa', () => {
+    expect(ownerVoteWinner(['a', 'b', 'c'], ['a', 'c'], 0)).toBe('a');
+    expect(ownerVoteWinner(['a', 'b', 'c'], ['a', 'c'], 0.99)).toBe('c');
+    expect(ownerVoteWinner(['a', 'b', 'c'], [], 0.5)).toBe('b');
+  });
+  it('bỏ phiếu cho người không còn ở nhóm', () => {
+    expect(ownerVoteWinner(['a', 'b'], ['x', 'x', 'b'], 0)).toBe('b');
+  });
 });

@@ -3,6 +3,7 @@ import type { TeamPermission } from '../aux-schema/teams--permissions';
 import {
   ALL_TEAM_PERMISSIONS,
   canApproveMembers,
+  effectivePermissions,
   canDeleteTeam,
   canEditTeamSettings,
   canInvite,
@@ -53,5 +54,13 @@ describe('quyền trong nhóm', () => {
     expect(canPostNews(accessWith([], { personal: true }))).toBe(true);
     expect(canManageNews(accessWith(['manageNews']))).toBe(true);
     expect(canManageNews(accessWith(['manageNews'], { personal: true }))).toBe(false);
+  });
+});
+
+describe('effectivePermissions', () => {
+  it('chủ nhóm tạm có Quản lí nhóm khi nhóm không còn người quản lí', () => {
+    expect(effectivePermissions(['viewSources'], true, 0)).toEqual(['viewSources', 'manage']);
+    expect(effectivePermissions(['viewSources'], true, 1)).toEqual(['viewSources']);
+    expect(effectivePermissions(['viewSources'], false, 0)).toEqual(['viewSources']);
   });
 });

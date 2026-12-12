@@ -16,6 +16,7 @@ import {
   type PublicTeamsResponse,
   type Team,
   type TeamAccess,
+  effectivePermissions,
   type TeamDeleteInfo,
   type TeamDeleteSources,
   type TeamRequest,
@@ -55,6 +56,13 @@ const membershipInclude = (userId: string) =>
         infoFields: { orderBy: { position: 'asc' }, select: TEAM_INFO_FIELD_SELECT },
         memberInfos: { where: { userId }, select: { fieldId: true, ownValue: true, profileValue: { select: { value: true } } } },
         requests: { where: { kind: { in: ['join', 'leave'] } }, select: { userId: true, kind: true, createdAt: true } },
+        ownerVotes: { select: { voterId: true } },
+        // Đang bầu chủ nhóm: các thành viên (ứng viên); không bầu thì không đọc
+        members: {
+          where: { team: { ownerVoteEndsAt: { not: null } } },
+          orderBy: { joinedAt: 'asc' },
+          select: { user: { select: { id: true, name: true } }, role: { select: { name: true } } },
+        },
       },
     },
   }) satisfies Prisma.MemberInclude;
@@ -101,18 +109,28 @@ export class TeamsService {
    */
   private toTeam(membership: MembershipRow): Team {
     const { team, role } = membership;
-    const access: TeamAccess = { isOwner: team.ownerId === membership.userId, personal: false, permissions: role.permissions };
+    const managerCount = team.roles.filter((teamRole) => teamRole.permissions.includes('manage')).reduce((sum, teamRole) => sum + teamRole._count.members, 0);
+    const isOwner = team.ownerId === membership.userId;
+    const access: TeamAccess = { isOwner, personal: false, permissions: effectivePermissions(role.permissions, isOwner, managerCount) };
     const myLeaveRequest = team.requests.find((request) => request.kind === 'leave' && request.userId === membership.userId);
     return {
       ...toPublicTeam(team),
       memberCount: team._count.members,
       owner: team.owner,
+      ownerVote: team.ownerVoteEndsAt
+        ? {
+            endsAt: toVietnamTime(team.ownerVoteEndsAt),
+            votedCount: team.ownerVotes.length,
+            myVoted: team.ownerVotes.some((vote) => vote.voterId === membership.userId),
+            candidates: team.members.map((member) => ({ ...member.user, roleName: member.role.name })),
+          }
+        : null,
       roles: team.roles.map(({ id, name, permissions, _count }) => ({ id, name, permissions, memberCount: _count.members })),
       infoFields: team.infoFields.map(toTeamInfoField),
       myAnsweredFieldIds: [...usableAnswers(team.infoFields, team.memberInfos).keys()],
       myRole: { id: role.id, name: role.name },
-      myPermissions: role.permissions,
-      managerCount: team.roles.filter((teamRole) => teamRole.permissions.includes('manage')).reduce((sum, teamRole) => sum + teamRole._count.members, 0),
+      myPermissions: [...access.permissions],
+      managerCount,
       myLeaveRequestAt: myLeaveRequest ? toVietnamTime(myLeaveRequest.createdAt) : null,
       reviewCount: canApproveMembers(access) ? team.requests.length : 0,
     };
@@ -223,7 +241,7 @@ export class TeamsService {
       await transaction.task.deleteMany({ where: { teamId } });
 
       // Xóa cùng nhóm: nguồn, tổ hợp không còn việc nào dùng
-      const usage = { id: true, createdById: true, _count: { select: { tasks: true } } } as const;
+      const usage = { id: true, createdById: true, createdBy: { select: { deletedAt: true } }, _count: { select: { tasks: true } } } as const;
       const sources = await transaction.source.findMany({ where: { teamId }, select: usage });
       const groups = await transaction.sourceGroup.findMany({ where: { teamId }, select: usage });
       const removable = (row: { _count: { tasks: number } }) => sourcesMode === 'delete' && !row._count.tasks;
@@ -232,8 +250,10 @@ export class TeamsService {
         ...(await deleteSources(transaction, sources.filter(removable).map((source) => source.id))),
       ];
 
-      // Còn lại: về nhóm cá nhân của người tạo (tài khoản không còn: của chủ nhóm); nhóm cá nhân đó không cần nằm trong danh sách chia sẻ
-      const personalOf = (row: { createdById: string | null }) => personalTeamId(row.createdById ?? team.ownerId);
+      // Còn lại: về nhóm cá nhân của người tạo (tài khoản không còn, đã xóa: của chủ nhóm); nhóm cá nhân đó không cần nằm trong danh sách chia sẻ.
+      // Xóa nhóm luôn có chủ nhóm (đang bầu thì khóa; xóa tài khoản thì người bị xóa là chủ nhóm)
+      const personalOf = (row: { createdById: string | null; createdBy: { deletedAt: Date | null } | null }) =>
+        personalTeamId(row.createdById && !row.createdBy?.deletedAt ? row.createdById : (team.ownerId ?? ''));
       for (const source of sources.filter((row) => !removable(row))) {
         const personal = personalOf(source);
         await transaction.source.update({ where: { id: source.id }, data: { teamId: personal } });

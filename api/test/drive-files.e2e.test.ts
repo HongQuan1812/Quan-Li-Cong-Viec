@@ -319,6 +319,11 @@ describe('Tệp Drive của nguồn, bản giả dev-google-drive', () => {
     expect(SourceGroupDetailSchema.parse((await call(owner.cookie, sourceGroupPath(group.id)).expect(200)).body).files[0]).toMatchObject(lost);
     expect((await postFilesOf(owner.cookie, team.id, post.id))[0]).toMatchObject(lost);
 
+    // Báo thành viên còn lại: N tệp Drive thành Mất tệp (Thay đổi trong nhóm)
+    await expect
+      .poll(() => prisma.notification.findMany({ where: { userId: owner.userId, teamId: team.id, type: 'teamChange' }, select: { body: true } }), { timeout: 3000 })
+      .toEqual([{ body: expect.stringContaining('3 tệp Drive thành Mất tệp') }]);
+
     // Nguồn cá nhân không đổi
     expect((await sourceOf(member.cookie, personal.id)).file).toMatchObject({ missing: false, drive: { email: 'thu.drive@gmail.com', lostReason: null } });
   });

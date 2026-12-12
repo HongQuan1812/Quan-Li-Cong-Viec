@@ -26,6 +26,8 @@ model User {
   createdAt DateTime @default(now()) @db.Timestamptz(3)
   // Đã qua màn Bổ sung thông tin chưa (docs 10): tự tạo khi đăng nhập Google lần đầu, Admin tạo thì false
   completed Boolean  @default(true)
+  // Xóa tài khoản (docs 08): giữ dòng cho dữ liệu nhóm còn trỏ tới, tên thêm " (đã xóa)", email đổi để email cũ tạo lại được; còn dùng: null
+  deletedAt DateTime? @db.Timestamptz(3)
 
   authSessions        AuthSession[]
   profileFields       ProfileField[]
@@ -73,6 +75,9 @@ model User {
   backupRuns          BackupRun[]
   pushSubscriptions   PushSubscription[]
   notifications       Notification[]
+  // Phiếu bầu chủ nhóm mình bỏ; phiếu bầu cho mình
+  ownerVotes          TeamOwnerVote[]     @relation("TeamOwnerVoter")
+  ownerVotesReceived  TeamOwnerVote[]     @relation("TeamOwnerCandidate")
 }
 
 // Phiên đăng nhập: trình duyệt giữ cookie chứa mã ngẫu nhiên, ở đây chỉ lưu bản băm SHA-256 của mã đó
@@ -194,9 +199,11 @@ model Team {
   approveOut  Boolean        @default(false)
   createdById String
   createdBy   User           @relation("TeamCreatedBy", fields: [createdById], references: [id])
-  // Chủ nhóm: mặc định người tạo, chuyển được cho thành viên khác; xóa nhóm, chuyển chủ nhóm
-  ownerId     String
-  owner       User           @relation("TeamOwner", fields: [ownerId], references: [id])
+  // Chủ nhóm: mặc định người tạo, chuyển được cho thành viên khác; xóa nhóm, chuyển chủ nhóm. Đang bầu chủ nhóm (chủ nhóm bị xóa tài khoản): null
+  ownerId     String?
+  owner       User?          @relation("TeamOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  // Đang bầu chủ nhóm: giờ hết hạn; không bầu: null
+  ownerVoteEndsAt DateTime?  @db.Timestamptz(3)
   createdAt   DateTime       @default(now()) @db.Timestamptz(3)
 
   roles              Role[]
@@ -220,6 +227,8 @@ model Team {
   notifications      Notification[]
   // Tin ghim vào nhóm (ngăn Tin đã ghim)
   pinnedPosts        PostTeamPin[]
+  // Phiếu bầu chủ nhóm đang mở
+  ownerVotes         TeamOwnerVote[]
 
   @@index([visibility])
 }
@@ -1223,4 +1232,18 @@ model BackupRun {
 
   @@index([startedAt])
   @@index([targetId, status])
+}
+
+// Phiếu bầu chủ nhóm (docs 08): mỗi người một phiếu mỗi nhóm, chốt xong thì xóa; người bầu / được bầu rời nhóm thì xóa phiếu
+model TeamOwnerVote {
+  teamId      String
+  team        Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  voterId     String
+  voter       User     @relation("TeamOwnerVoter", fields: [voterId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   User     @relation("TeamOwnerCandidate", fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([teamId, voterId])
+  @@index([candidateId])
 }

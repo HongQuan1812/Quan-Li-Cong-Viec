@@ -33,7 +33,46 @@ export type NotifyEvent =
   | { type: 'news'; postId: string; teamName: string; byName: string; text: string; fileCount: number }
   /** lời mời, yêu cầu vào ra nhóm: mình được byName mời (invited) · byName xin vào / xin rời nhóm mình duyệt được (joinRequest, leaveRequest) ·
       yêu cầu vào của mình được byName duyệt (approved) / từ chối (rejected) */
-  | { type: 'team'; kind: TeamNoticeKind; teamId: string; teamName: string; byName: string };
+  | { type: 'team'; kind: TeamNoticeKind; teamId: string; teamName: string; byName: string }
+  /** thay đổi trong nhóm mình ở: tài khoản bị xóa · người rời làm tệp Drive thành Mất tệp · chốt bầu chủ nhóm */
+  | { type: 'teamChange'; teamId: string; teamName: string; change: TeamChange };
+
+/** Một thay đổi trong nhóm (loại tin Thay đổi trong nhóm). */
+export type TeamChange =
+  | ({ kind: 'accountDeleted'; name: string } & TeamChangeCounts)
+  | { kind: 'left'; name: string; lostFileCount: number }
+  | { kind: 'newOwner'; name: string };
+
+/** Những gì xảy ra ở một nhóm khi xóa tài khoản (tin báo thành viên). */
+export interface TeamChangeCounts {
+  /** đang bầu chủ nhóm: giờ hết hạn (giờ Việt Nam 'YYYY-MM-DDTHH:mm') · không bầu: null */
+  voteEndsAt: string | null;
+  /** nhóm còn đúng một người: người đó làm chủ nhóm · không: null */
+  newOwner: string | null;
+  /** người tạm giữ quyền quản lí: vd 'Chủ nhóm Bùi Gia Bảo', đang bầu: 'Chủ nhóm mới' · không: null */
+  tempManager: string | null;
+  sentBackCount: number;
+  lostFileCount: number;
+  movedCount: number;
+  unsharedCount: number;
+}
+
+/**
+ * Các dòng của một nhóm khi xóa tài khoản, chỉ dòng có xảy ra (docs 08, mục Xóa tài khoản).
+ * @param counts  những gì xảy ra ở nhóm
+ * @returns       vd ['Đang bầu chủ nhóm mới (hết hạn 13/12 09:00)', '2 việc về Chờ duyệt']
+ */
+function teamChangeLines(counts: TeamChangeCounts): string[] {
+  return [
+    counts.voteEndsAt ? `Đang bầu chủ nhóm mới (hết hạn ${shortTime(counts.voteEndsAt)})` : '',
+    counts.newOwner ? `${counts.newOwner} làm chủ nhóm` : '',
+    counts.tempManager ? `${counts.tempManager} tạm giữ quyền quản lí` : '',
+    counts.sentBackCount ? `${counts.sentBackCount} việc về Chờ duyệt` : '',
+    counts.lostFileCount ? `${counts.lostFileCount} tệp Drive thành Mất tệp` : '',
+    counts.movedCount ? `${counts.movedCount} nguồn, tổ hợp chuyển sang thuộc nhóm` : '',
+    counts.unsharedCount ? `Bỏ ${counts.unsharedCount} nguồn, tổ hợp, tin được chia sẻ cho nhóm` : '',
+  ].filter(Boolean);
+}
 
 /** Các sự việc của loại tin Lời mời và yêu cầu nhóm. */
 export type TeamNoticeKind = 'invited' | 'joinRequest' | 'leaveRequest' | 'approved' | 'rejected';
@@ -101,6 +140,7 @@ export function notifyContent(event: NotifyEvent): NotifyContent {
   }
 
   if (event.type === 'team') return teamNotifyContent(event);
+  if (event.type === 'teamChange') return teamChangeContent(event);
 
   const { task } = event;
   const about = { url: taskPagePath(task.id), tag: `qlcv-task-${task.id}`, subject: task.title };
@@ -146,6 +186,22 @@ function teamNotifyContent(event: Extract<NotifyEvent, { type: 'team' }>): Notif
   return { title: notice.title, body: `${event.teamName} · ${event.byName} ${notice.action}`, url: notice.url(event.teamId), tag: `qlcv-team-${event.teamId}-${event.kind}`, subject: event.teamName };
 }
 
+/**
+ * Thông báo của một thay đổi trong nhóm, vd "Tài khoản Lê Văn An đã bị xóa · Phòng Đào tạo · 2 việc về Chờ duyệt". Bấm mở trang nhóm.
+ * @param event  sự việc
+ * @returns      nội dung thông báo
+ */
+function teamChangeContent(event: Extract<NotifyEvent, { type: 'teamChange' }>): NotifyContent {
+  const { change } = event;
+  const [title, lines] =
+    change.kind === 'accountDeleted'
+      ? [`Tài khoản ${change.name} đã bị xóa`, teamChangeLines(change)]
+      : change.kind === 'left'
+        ? [`${change.name} đã rời nhóm`, [`${change.lostFileCount} tệp Drive thành Mất tệp`]]
+        : [`${change.name} là chủ nhóm mới`, []];
+  return { title, body: [event.teamName, ...lines].join(' · '), url: teamPagePathOf(event.teamId), tag: `qlcv-team-change-${event.teamId}`, subject: event.teamName };
+}
+
 /** Dòng đậm của thông báo gộp nhiều tin cùng loại. */
 const BATCH_TITLE: Record<NotifyType, (count: number) => string> = {
   assigned: (count) => `${count} việc mới được giao cho bạn`,
@@ -158,6 +214,7 @@ const BATCH_TITLE: Record<NotifyType, (count: number) => string> = {
   signupClose: (count) => `${count} việc sắp đóng đăng kí`,
   news: (count) => `${count} tin mới trong nhóm`,
   team: (count) => `${count} tin về nhóm`,
+  teamChange: (count) => `${count} thay đổi trong nhóm`,
 };
 
 /** Thông báo gộp kể tên tối đa 3 tin. */
