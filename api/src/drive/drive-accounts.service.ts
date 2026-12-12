@@ -1,6 +1,6 @@
 /* Tài khoản Google Drive đã kết nối của từng người (docs 06, mục Trang Tôi; docs 10, mục Bảo mật): danh sách, kết nối (bản thật: popup Google,
    bản giả dev-google-drive: gõ email), ngắt kết nối (thu hồi token ở Google rồi xóa). Mỗi người nhiều tài khoản, ghi theo mã tài khoản Google (sub).
-   Trang Tôi: số nguồn, tổ hợp, tin đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu; Ngừng chia sẻ với một nhóm. */
+   Trang Tôi: số nguồn, tổ hợp, tin đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu; Ngừng chia sẻ, Chia sẻ lại với một nhóm. */
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { DRIVE_MESSAGES, type DriveAccount, type DriveAccountUses, type DriveTeamUse, type GoogleConnectMode } from '@qlcv/shared';
@@ -31,7 +31,7 @@ export class DriveAccountsService {
    * @param prisma              đọc, ghi bảng DriveAccount
    * @param appConfig           OAuth client, API giả / thật
    * @param googleOAuthService  đổi code lấy ID token, refresh token
-   * @param filesService        Ngừng chia sẻ: đánh dấu tệp
+   * @param filesService        Ngừng chia sẻ, Chia sẻ lại: đánh dấu, bỏ đánh dấu tệp
    */
   constructor(
     private readonly prisma: PrismaService,
@@ -48,27 +48,42 @@ export class DriveAccountsService {
 
   /**
    * Các tài khoản Drive của một người, theo lúc kết nối, kèm số nguồn, tổ hợp, việc, tin đang đọc tệp từ mỗi tài khoản theo nhóm sở hữu (việc: nhóm của việc)
-   * (tệp đã mất, đã ngừng chia sẻ không đếm).
+   * (tệp đã mất, đã ngừng chia sẻ không đếm), và các nhóm đã ngừng chia sẻ mà mình còn ở (đếm thứ mất tệp vì ngừng chia sẻ).
    * @param userId  người dùng
-   * @returns       tài khoản (id, email, các nhóm)
+   * @returns       tài khoản (id, email, các nhóm đang đọc, các nhóm đã ngừng chia sẻ)
    */
   async list(userId: string): Promise<DriveAccountUses[]> {
     const accounts = await this.prisma.driveAccount.findMany({ where: { userId }, orderBy: [{ connectedAt: 'asc' }, { id: 'asc' }] });
     if (!accounts.length) return [];
+    const [reading, stopped] = await Promise.all([
+      this.teamUses(accounts, { driveUserId: userId, driveStopped: false, missingAt: null }, {}),
+      this.teamUses(accounts, { driveUserId: userId, driveStopped: true, driveLostReason: 'stopped' }, { members: { some: { userId } } }),
+    ]);
+    return accounts.map((account) => ({ ...driveAccountOf(account), teams: reading.get(account.id) ?? [], stoppedTeams: stopped.get(account.id) ?? [] }));
+  }
 
-    // Nguồn, tổ hợp, việc, tin có tệp còn đọc được từ các tài khoản này
-    const readable = { driveUserId: userId, driveStopped: false, missingAt: null } satisfies Prisma.FileObjectWhereInput;
+  /**
+   * Đếm nguồn, tổ hợp, việc, tin có tệp thỏa điều kiện, theo tài khoản rồi theo nhóm sở hữu (việc: nhóm của việc); cá nhân trước, rồi theo tên.
+   * @param accounts   các tài khoản của một người
+   * @param fileWhere  điều kiện của tệp
+   * @param teamWhere  điều kiện của nhóm sở hữu
+   * @returns          id tài khoản → các nhóm (tài khoản không có gì: không có khóa)
+   */
+  private async teamUses(accounts: DriveAccountRow[], fileWhere: Prisma.FileObjectWhereInput, teamWhere: Prisma.TeamWhereInput): Promise<Map<string, DriveTeamUse[]>> {
+    // Nguồn, tổ hợp, việc, tin có tệp thỏa điều kiện
     const team = { select: { id: true, name: true, personal: true } } as const;
-    const readableFiles = { where: { file: readable }, select: { file: { select: { driveGoogleSub: true } } } } as const;
+    const inTeam = { team: teamWhere };
+    const matchingFiles = { where: { file: fileWhere }, select: { file: { select: { driveGoogleSub: true } } } } as const;
     const [sources, groups, tasks, posts] = await Promise.all([
-      this.prisma.source.findMany({ where: { file: readable }, select: { team, file: { select: { driveGoogleSub: true } } } }),
-      this.prisma.sourceGroup.findMany({ where: { files: { some: { file: readable } } }, select: { team, files: readableFiles } }),
-      this.prisma.task.findMany({ where: { file: readable }, select: { team, file: { select: { driveGoogleSub: true } } } }),
-      this.prisma.post.findMany({ where: { files: { some: { file: readable } } }, select: { team, files: readableFiles } }),
+      this.prisma.source.findMany({ where: { file: fileWhere, ...inTeam }, select: { team, file: { select: { driveGoogleSub: true } } } }),
+      this.prisma.sourceGroup.findMany({ where: { files: { some: { file: fileWhere } }, ...inTeam }, select: { team, files: matchingFiles } }),
+      this.prisma.task.findMany({ where: { file: fileWhere, ...inTeam }, select: { team, file: { select: { driveGoogleSub: true } } } }),
+      this.prisma.post.findMany({ where: { files: { some: { file: fileWhere } }, ...inTeam }, select: { team, files: matchingFiles } }),
     ]);
 
     // Gom theo tài khoản rồi theo nhóm; cá nhân trước, rồi theo tên
-    return accounts.map((account) => {
+    const usesByAccount = new Map<string, DriveTeamUse[]>();
+    for (const account of accounts) {
       const teams = new Map<string, DriveTeamUse>();
       const countIn = (holderTeam: { id: string; name: string; personal: boolean }, kind: 'sources' | 'groups' | 'tasks' | 'posts') => {
         const use = teams.get(holderTeam.id) ?? { teamId: holderTeam.id, name: holderTeam.name, personal: holderTeam.personal, sources: 0, groups: 0, tasks: 0, posts: 0 };
@@ -80,9 +95,14 @@ export class DriveAccountsService {
       for (const group of groups) if (fromAccount(group)) countIn(group.team, 'groups');
       for (const task of tasks) if (task.file?.driveGoogleSub === account.googleSub) countIn(task.team, 'tasks');
       for (const post of posts) if (fromAccount(post)) countIn(post.team, 'posts');
-      const ordered = [...teams.values()].sort((first, second) => Number(second.personal) - Number(first.personal) || first.name.localeCompare(second.name, 'vi'));
-      return { ...driveAccountOf(account), teams: ordered };
-    });
+      if (teams.size) {
+        usesByAccount.set(
+          account.id,
+          [...teams.values()].sort((first, second) => Number(second.personal) - Number(first.personal) || first.name.localeCompare(second.name, 'vi')),
+        );
+      }
+    }
+    return usesByAccount;
   }
 
   /**
@@ -94,11 +114,36 @@ export class DriveAccountsService {
    * @throws           404 tài khoản không có, không phải của mình · 422 nhóm cá nhân
    */
   async stopShare(userId: string, accountId: string, teamId: string): Promise<void> {
-    const account = await this.prisma.driveAccount.findFirst({ where: { id: accountId, userId } });
-    if (!account) throw new ApiException(404, DRIVE_MESSAGES.accountNotFound);
+    const account = await this.ownAccount(userId, accountId);
     const team = await this.prisma.team.findUnique({ where: { id: teamId }, select: { personal: true } });
     if (team?.personal) throw new ApiException(422, DRIVE_MESSAGES.stopPersonal);
     await this.filesService.stopDriveShare(account, teamId);
+  }
+
+  /**
+   * Chia sẻ lại một tài khoản của mình với một nhóm đã ngừng chia sẻ: tệp mất vì ngừng chia sẻ đọc lại được, lưu ngay. Chỉ khi còn ở nhóm.
+   * @param userId     người đang đăng nhập
+   * @param accountId  id tài khoản
+   * @param teamId     nhóm sở hữu nguồn, tổ hợp, việc, tin
+   * @throws           404 tài khoản không có, không phải của mình · 403 không còn ở nhóm
+   */
+  async reshare(userId: string, accountId: string, teamId: string): Promise<void> {
+    const account = await this.ownAccount(userId, accountId);
+    if (!(await this.prisma.member.findUnique({ where: { teamId_userId: { teamId, userId } } }))) throw new ApiException(403, DRIVE_MESSAGES.reshareNotMember);
+    await this.filesService.reshareDrive(account, teamId);
+  }
+
+  /**
+   * Một tài khoản Drive của chính mình.
+   * @param userId     người đang đăng nhập
+   * @param accountId  id tài khoản
+   * @returns          dòng tài khoản
+   * @throws           404 không có, hoặc không phải của mình
+   */
+  private async ownAccount(userId: string, accountId: string): Promise<DriveAccountRow> {
+    const account = await this.prisma.driveAccount.findFirst({ where: { id: accountId, userId } });
+    if (!account) throw new ApiException(404, DRIVE_MESSAGES.accountNotFound);
+    return account;
   }
 
   /* JUST FOR DEMO: START · bản giả dev-google-drive: không qua Google, tài khoản là email gõ vào, không có refresh token. Bản thật: startConnect / finishConnect */
@@ -166,8 +211,7 @@ export class DriveAccountsService {
    * @throws           404 không có, hoặc không phải của mình
    */
   async disconnect(userId: string, accountId: string): Promise<DriveAccount> {
-    const account = await this.prisma.driveAccount.findFirst({ where: { id: accountId, userId } });
-    if (!account) throw new ApiException(404, DRIVE_MESSAGES.accountNotFound);
+    const account = await this.ownAccount(userId, accountId);
     await this.revoke(account);
     await this.prisma.driveAccount.delete({ where: { id: account.id } });
     return driveAccountOf(account);

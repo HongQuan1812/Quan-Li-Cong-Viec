@@ -102,6 +102,18 @@ export function sumDriveUses(counts: readonly DriveUseCount[]): DriveUseCount {
 export const hasDriveUses = (count: DriveUseCount): boolean => DRIVE_USE_UNITS.some(([key]) => count[key] > 0);
 
 /**
+ * Dòng chỗ dùng của một tài khoản ở trang Tôi: đang đọc ở mấy nhóm, đã ngừng chia sẻ với mấy nhóm.
+ * @param teams         nhóm đang đọc
+ * @param stoppedTeams  nhóm đã ngừng chia sẻ
+ * @returns             các phần nối bằng " · ", vd ['2 nguồn, 1 tin', '1 nhóm', 'Ngừng chia sẻ 1 nhóm']; không có gì: []
+ */
+export function driveAccountUseParts(teams: readonly DriveUseCount[], stoppedTeams: readonly unknown[]): string[] {
+  const parts = teams.length ? [driveUsesText(sumDriveUses(teams)), `${teams.length} nhóm`] : [];
+  if (stoppedTeams.length) parts.push(`Ngừng chia sẻ ${stoppedTeams.length} nhóm`);
+  return parts;
+}
+
+/**
  * Câu đếm nguồn, tổ hợp, việc, tin kèm số nhóm (trang Tôi, hộp Ngắt kết nối).
  * @param counts  số của từng nhóm (mỗi nhóm một phần tử, chỉ nhóm có dùng)
  * @returns       vd '3 nguồn, 1 tổ hợp, 2 tin · 2 nhóm'; không nhóm nào: ''

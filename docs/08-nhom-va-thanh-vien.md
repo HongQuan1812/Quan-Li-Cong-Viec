@@ -55,7 +55,7 @@ Nhóm công khai         │                                         │
 | Bỏ khỏi nhóm | `manage`, có hoàn tác |
 | Chặn | Chủ nhóm, người quản lí cuối cùng không rời / bị bỏ được ([03](03-quyen.md)) |
 | Hệ quả | Việc đã giao, chưa xong của người đó về Chờ duyệt để giao lại ([04](04-cong-viec.md)) |
-| Nguồn đọc tệp Drive của người rời / bị bỏ | App chép tệp lên máy chủ của nhóm (nhóm duyệt khi rời: lúc được duyệt; bị bỏ: hết 10 giây hoàn tác). Hộp Rời nhóm báo trước ([06](06-nguon.md), mục Trang Tôi, rời nhóm) |
+| Nguồn đọc tệp Drive của người rời / bị bỏ | Thành **Mất tệp** ở nhóm đó (nhóm duyệt khi rời: lúc được duyệt; bị bỏ: hết 10 giây hoàn tác). Hộp Rời nhóm báo trước ([06](06-nguon.md), mục Trang Tôi, rời nhóm) |
 
 ## Thẻ Thành viên
 
@@ -141,7 +141,7 @@ Cộng tác viên                 Điền ngay
 Chưa điền 3 trường không bắt buộc           chỉ khi có
 ```
   Nhóm không có trường nào: "Nhóm không yêu cầu thông tin", không có nút.
-- Mục **Google Drive** (luôn có, nút **+ Thêm tài khoản**): mỗi tài khoản một mục, cùng kiểu với mục nhóm (email, "N nguồn · M nhóm", nút rút phích cắm = Ngắt kết nối); mở ra thì danh sách nhóm thụt vào, có vạch dọc bên trái, mỗi nhóm một dòng có **Ngừng chia sẻ** ([06](06-nguon.md)).
+- Mục **Google Drive** (luôn có, nút **+ Thêm tài khoản**): mỗi tài khoản một mục, cùng kiểu với mục nhóm (email, "N nguồn · M nhóm", nút rút phích cắm = Ngắt kết nối); mở ra thì danh sách nhóm thụt vào, có vạch dọc bên trái, mỗi nhóm một dòng có **Ngừng chia sẻ**, nhóm đã ngừng có **Chia sẻ lại** ([06](06-nguon.md)).
 
 ```
 ▲ leminhanh@gmail.com

@@ -1,6 +1,6 @@
 /* Hộp hỏi lại khi rời nhóm (theo leaveTeam của bản mẫu). Nhóm duyệt lúc ra thì không hỏi, gửi yêu cầu luôn;
    trừ khi nhóm đang đọc tệp từ Google Drive của mình: hộp "Xin rời nhóm?" (nút Gửi yêu cầu) báo trước, như hộp Rời nhóm.
-   Bước 4 thêm: việc đã giao cho mình về Chờ duyệt; bước 7 thêm: tệp Drive của mình được chép lên máy chủ của nhóm (docs 06, mục Trang Tôi, rời nhóm). */
+   Bước 4 thêm: việc đã giao cho mình về Chờ duyệt; bước 7 thêm: tệp Drive của mình ở nhóm thành Mất tệp (docs 06, mục Trang Tôi, rời nhóm). */
 import { DRIVE_MESSAGES, driveUsesText, type Team } from '@qlcv/shared';
 import { useMyDriveUsesIn } from '../../api/drive';
 import { Button } from '../../components/Button';

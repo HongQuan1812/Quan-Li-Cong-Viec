@@ -2,5 +2,5 @@
 .note{margin:0;font-size:14px;line-height:1.55}
 .note b{font-weight:600;overflow-wrap:anywhere}
 .actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}
-/* hộp Rời nhóm: nguồn, tổ hợp của nhóm đang đọc Drive của mình sẽ được chép lên máy chủ (.driveUses của bản mẫu) */
+/* hộp Rời nhóm: nguồn, tổ hợp của nhóm đang đọc Drive của mình sẽ thành Mất tệp (.driveUses của bản mẫu) */
 .uses{margin:12px 0 0;padding:12px 14px;border-radius:var(--r-lg);background:var(--s-bs-bg);font-size:13px;line-height:1.5}

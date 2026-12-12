@@ -1,14 +1,15 @@
 /* Mục Google Drive ở khung Tóm tắt của trang Tôi (docs 06, mục Trang Tôi; docs 08): luôn có, cùng kiểu với mục Nhóm
    (không viền khung, các tài khoản cách nhau bằng đường kẻ ngang). + Thêm tài khoản ở đầu mục; mỗi tài khoản một mục: email (dài thì cắt "…",
-   di chuột thấy đủ), số nguồn, tổ hợp, tin · số nhóm đang đọc tệp (bấm để mở danh sách nhóm, mỗi nhóm có Ngừng chia sẻ, nhóm cá nhân không có),
-   🔌 Ngắt kết nối. Kết nối, ngắt kết nối, Ngừng chia sẻ lưu ngay. Đếm tin: bước 8. */
-import { useState } from 'react';
-import { driveUsesText, sumDriveUses, type DriveAccountUses } from '@qlcv/shared';
-import { useDriveAccounts } from '../../api/drive';
+   di chuột thấy đủ), số nguồn, tổ hợp, tin · số nhóm đang đọc tệp · số nhóm đã ngừng chia sẻ (bấm để mở danh sách nhóm, mỗi nhóm có Ngừng chia sẻ,
+   nhóm cá nhân không có; nhóm đã ngừng chia sẻ ở sau, có Chia sẻ lại), 🔌 Ngắt kết nối. Kết nối, ngắt kết nối, Ngừng chia sẻ, Chia sẻ lại lưu ngay. */
+import { Fragment, useState } from 'react';
+import { DRIVE_MESSAGES, driveAccountUseParts, driveUsesText, type DriveAccountUses, type DriveTeamUse } from '@qlcv/shared';
+import { useDriveAccounts, useReshareDrive } from '../../api/drive';
 import { IconButton } from '../../components/FieldList';
 import { PanelSection } from '../../components/InfoPanel';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { ChevronDownIcon } from '../../components/table/icons';
+import { useToast } from '../../components/Toast';
 import { AddDriveAccountButton } from '../../features/drive/AddDriveAccountButton';
 import { DisconnectDriveDialog } from '../../features/drive/DisconnectDriveDialog';
 import { GoogleDriveIcon, UnplugIcon } from '../../features/drive/driveIcons';
@@ -30,6 +31,18 @@ export function MyDriveSection() {
   const [openAccountIds, setOpenAccountIds] = useState<ReadonlySet<string>>(new Set());
   const [disconnecting, setDisconnecting] = useState<DriveAccountUses | null>(null);
   const [stopping, setStopping] = useState<StopDriveShareTarget | null>(null);
+  const reshareDrive = useReshareDrive();
+  const toast = useToast();
+
+  /** Chia sẻ lại một nhóm: lưu ngay, báo. */
+  const reshare = (account: DriveAccountUses, use: DriveTeamUse) =>
+    reshareDrive.mutate(
+      { accountId: account.id, teamId: use.teamId },
+      {
+        onSuccess: () => toast(DRIVE_MESSAGES.resharedShare(account.email, use.name), 'success'),
+        onError: (error) => toast(error instanceof Error ? error.message : DRIVE_MESSAGES.accountNotFound, 'error'),
+      },
+    );
 
   /** Mở / thu danh sách nhóm của một tài khoản. */
   const toggle = (accountId: string) =>
@@ -55,7 +68,8 @@ export function MyDriveSection() {
       ) : (
         <ul className={teamStyles.list}>
           {accounts.map((account) => {
-            const open = account.teams.length > 0 && openAccountIds.has(account.id);
+            const parts = driveAccountUseParts(account.teams, account.stoppedTeams);
+            const open = parts.length > 0 && openAccountIds.has(account.id);
             return (
               <li key={account.id} className={teamStyles.item}>
                 <strong className={styles.email} title={account.email}>
@@ -63,13 +77,17 @@ export function MyDriveSection() {
                   <span>{account.email}</span>
                 </strong>
                 <div className={styles.foot}>
-                  {account.teams.length ? (
+                  {parts.length ? (
                     <button type="button" className={`${teamStyles.role} ${styles.toggle}`} aria-expanded={open} onClick={() => toggle(account.id)}>
-                      <span>{driveUsesText(sumDriveUses(account.teams))}</span> ·{' '}
-                      <span>
-                        {account.teams.length} nhóm
-                        <ChevronDownIcon />
-                      </span>
+                      {parts.map((part, index) => (
+                        <Fragment key={part}>
+                          {index > 0 && ' · '}
+                          <span>
+                            {part}
+                            {index === parts.length - 1 && <ChevronDownIcon />}
+                          </span>
+                        </Fragment>
+                      ))}
                     </button>
                   ) : (
                     <span className={teamStyles.role}>Chưa dùng ở nguồn, tin nào</span>
@@ -79,7 +97,7 @@ export function MyDriveSection() {
                   </IconButton>
                 </div>
                 {open && (
-                  <ul className={styles.teams} aria-label={`Nhóm đang đọc Drive ${account.email}`}>
+                  <ul className={styles.teams} aria-label={`Nhóm dùng Drive ${account.email}`}>
                     {account.teams.map((use) => {
                       const name = use.personal ? 'Cá nhân' : use.name;
                       return (
@@ -96,6 +114,17 @@ export function MyDriveSection() {
                         </li>
                       );
                     })}
+                    {account.stoppedTeams.map((use) => (
+                      <li key={`stopped-${use.teamId}`}>
+                        <div className={styles.teamName}>
+                          <span title={use.name}>{use.name}</span>
+                          <small>{driveUsesText(use)} · Đã ngừng chia sẻ</small>
+                        </div>
+                        <button type="button" className={teamStyles.linkButton} disabled={reshareDrive.isPending} onClick={() => reshare(account, use)}>
+                          Chia sẻ lại
+                        </button>
+                      </li>
+                    ))}
                   </ul>
                 )}
               </li>

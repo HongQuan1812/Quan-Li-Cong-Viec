@@ -1,7 +1,7 @@
 /* Nhóm API Google Drive: tài khoản Drive đã kết nối của mình, kết nối thêm (bản thật: popup Google; bản giả dev-google-drive: gõ email), ngắt kết nối,
    mở Google Picker (bản giả: tệp Drive mẫu), xem trước tệp vừa chọn.
    Ai cũng tự làm với Drive của mình, không cần quyền trong nhóm (docs 06). */
-import { Body, Controller, Delete, Get, HttpCode, Param, Post, Query, Req, Res, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, Res, StreamableFile } from '@nestjs/common';
 import { ApiNoContentResponse, ApiOkResponse, ApiProduces, ApiTags } from '@nestjs/swagger';
 import {
   ConnectDriveRequestSchema,
@@ -137,6 +137,20 @@ export class DriveController {
   @ApiNoContentResponse()
   async stopShare(@CurrentUser() user: User, @Param('accountId') accountId: string, @Param('teamId') teamId: string): Promise<void> {
     await this.driveAccounts.stopShare(user.id, accountId, teamId);
+  }
+
+  /**
+   * Chia sẻ lại một tài khoản Drive của mình với một nhóm đã ngừng chia sẻ, lưu ngay.
+   * @param user       người đang đăng nhập
+   * @param accountId  id tài khoản
+   * @param teamId     id nhóm
+   * @throws           404 tài khoản không phải của mình · 403 không còn ở nhóm
+   */
+  @Put(DRIVE_ENDPOINTS.teamShare)
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  async reshare(@CurrentUser() user: User, @Param('accountId') accountId: string, @Param('teamId') teamId: string): Promise<void> {
+    await this.driveAccounts.reshare(user.id, accountId, teamId);
   }
 
   /**

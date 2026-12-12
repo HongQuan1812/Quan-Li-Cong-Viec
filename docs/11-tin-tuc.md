@@ -71,7 +71,7 @@ Chia sẻ cho   ☐ Cộng tác viên            ← đổi Thuộc nhóm thì d
 
 Chia sẻ từ hai nhóm trở lên ghi "chia sẻ cho N nhóm" (di chuột thấy đủ tên). Tên nhóm mình đang ở bấm được, mở thẻ Tin tức của nhóm đó.
 - Lấy tệp **Từ máy** (tải lên máy chủ của nhóm) hoặc **Google Drive** (như form nguồn: kết nối tài khoản, Chọn tệp). Chọn trên Drive thì **thêm** vào danh sách, một tin trộn được cả hai.
-- Tệp Drive theo đúng luật Drive của nguồn ([06](06-nguon.md)): người đăng ngắt kết nối / ngừng chia sẻ với nhóm → **Mất tệp**; sửa trên Drive → **Tệp đã sửa**; người đăng rời / bị bỏ khỏi nhóm → chép lên máy chủ, nhãn **Bản sao từ Drive**. Trang Tôi đếm cả tin ("2 nguồn, 3 tin · 1 nhóm").
+- Tệp Drive theo đúng luật Drive của nguồn ([06](06-nguon.md)): người đăng ngắt kết nối / ngừng chia sẻ với nhóm → **Mất tệp**; sửa trên Drive → **Tệp đã sửa**; người đăng rời / bị bỏ khỏi nhóm → **Mất tệp** ở nhóm đó. Trang Tôi đếm cả tin ("2 nguồn, 3 tin · 1 nhóm").
 - Đăng, sửa, xóa chờ **10 giây hoàn tác** ([09](09-quy-uoc-giao-dien.md)). Trong lúc chờ: tin mới hiện mờ ở đầu bảng tin, ghi "Đang chờ đăng"; tin đang xóa mờ đi, ghi "Đang chờ xóa".
 - Sửa tin: ghi "đã sửa" sau giờ đăng (di chuột thấy giờ sửa).
 
@@ -109,7 +109,7 @@ Bản mẫu chưa có; bản thật thêm. Tin nhắc tới **việc**, **nguồ
 | Ghi âm | Thanh tên + trình phát |
 | `.doc`, `.xls` cũ | "Chưa xem trước được loại tệp này. Tải về để mở." |
 | Mất tệp | Nhãn Mất tệp, khung báo lí do, không có Tải về ([06](06-nguon.md), mục Mất tệp) |
-| Tệp Drive | Thanh tên thêm nhãn **Drive** và nút ↗ Mở trên Drive; ảnh có nhãn ở góc. Bản sao: nhãn **Bản sao từ Drive** |
+| Tệp Drive | Thanh tên thêm nhãn **Drive** và nút ↗ Mở trên Drive; ảnh có nhãn ở góc |
 
 **Phóng to** mở trình xem tệp toàn màn hình, như tệp gốc của nguồn (chưa có đoạn trích).
 
@@ -206,7 +206,7 @@ Mới nhất ở trên. **Cuộn tới đâu tải tới đó**, 10 tin một l�
 |---|---|
 | `id`, `team`, `by`, `at` | Người đăng, lúc đăng |
 | `text` | Chữ thường |
-| `files` | `[{id, name, size, img?, drive?, fromDrive?}]`; `img`: ảnh thu nhỏ (bản mẫu); `drive`, `fromDrive` như tệp gốc của nguồn |
+| `files` | `[{id, name, size, img?, drive?}]`; `img`: ảnh thu nhỏ (bản mẫu); `drive` như tệp gốc của nguồn |
 | `reacts` | `{người: 'like' \| 'love' \| 'haha'}` |
 | `editedAt` | Lúc sửa gần nhất |
 

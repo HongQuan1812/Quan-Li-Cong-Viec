@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRIVE_PICKER_MIME_TYPES, driveFileNameOf, driveUsesSummary, driveUsesText, hasDriveUses, isDriveLink } from './drive';
+import { DRIVE_PICKER_MIME_TYPES, driveAccountUseParts, driveFileNameOf, driveUsesSummary, driveUsesText, hasDriveUses, isDriveLink } from './drive';
 
 describe('driveFileNameOf', () => {
   it('Docs, Slides thêm .pdf, Sheets thêm .xlsx; tệp thường giữ nguyên', () => {
@@ -38,5 +38,15 @@ describe('driveUsesText, driveUsesSummary', () => {
     expect(hasDriveUses({ sources: 0, groups: 0, tasks: 0, posts: 0 })).toBe(false);
     expect(hasDriveUses({ sources: 0, groups: 0, tasks: 1, posts: 0 })).toBe(true);
     expect(driveUsesSummary([])).toBe('');
+  });
+});
+
+describe('driveAccountUseParts', () => {
+  const use = { sources: 1, groups: 0, tasks: 0, posts: 2 };
+  it('đang đọc ở mấy nhóm, đã ngừng chia sẻ với mấy nhóm; không có gì: rỗng', () => {
+    expect(driveAccountUseParts([use], [])).toEqual(['1 nguồn, 2 tin', '1 nhóm']);
+    expect(driveAccountUseParts([use], [use])).toEqual(['1 nguồn, 2 tin', '1 nhóm', 'Ngừng chia sẻ 1 nhóm']);
+    expect(driveAccountUseParts([], [use, use])).toEqual(['Ngừng chia sẻ 2 nhóm']);
+    expect(driveAccountUseParts([], [])).toEqual([]);
   });
 });

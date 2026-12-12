@@ -2,7 +2,7 @@
    Route trong nhóm đã qua TeamAccessGuard (là thành viên, có quyền); route của người chưa ở nhóm (tham gia, hủy việc chờ của mình) tự kiểm ở đây.
    Thông tin thành viên: tham gia thì ghi kèm (đủ trường bắt buộc); rời nhóm, bị bỏ, yêu cầu vào bị từ chối / hủy thì xóa.
    Rời nhóm, bị bỏ: việc đã giao chưa xong của người đó về Chờ duyệt (sendBackToPending của workflow.service.ts), báo người duyệt, người còn lại của việc (TaskNotices);
-   tệp Drive của người đó ở nguồn, tổ hợp của nhóm được chép lên máy chủ (copyDriveToServer, sau khi đã bỏ khỏi nhóm: rời bị chặn thì không chép).
+   tệp Drive của người đó ở nguồn, tổ hợp, việc, tin của nhóm thành Mất tệp (stopDriveOfLeaver, sau khi đã bỏ khỏi nhóm: rời bị chặn thì không đổi).
    Mời, xin vào / xin rời phải chờ duyệt, duyệt / từ chối yêu cầu vào: báo người liên quan (TeamNotices).
    Luật lấy từ shared (memberBlock, defaultJoinRoleId), không viết lại. */
 import { randomUUID } from 'node:crypto';
@@ -56,7 +56,7 @@ export class MembershipsService {
   /**
    * @param prisma             kết nối database
    * @param memberInfoService  ghi, xóa thông tin thành viên
-   * @param filesService       xóa tệp không còn dùng, chép tệp Drive của người rời lên máy chủ
+   * @param filesService       xóa tệp không còn dùng, đánh dấu Mất tệp cho tệp Drive của người rời
    * @param taskNotices        báo việc về Chờ duyệt khi có người rời nhóm
    * @param teamNotices        báo lời mời, yêu cầu vào ra nhóm, kết quả duyệt
    */
@@ -180,7 +180,7 @@ export class MembershipsService {
     });
     if (response.status === 'left') {
       this.taskNotices.sentBack(teamId, response.sentBackIds, userId, userId);
-      await this.filesService.copyDriveToServer(teamId, userId);
+      await this.filesService.stopDriveOfLeaver(teamId, userId);
     } else this.teamNotices.requested(response.requestId);
     return { status: response.status };
   }
@@ -270,7 +270,7 @@ export class MembershipsService {
       return;
     }
     this.taskNotices.sentBack(teamId, decided.sentBackIds, decided.leaverId, userId);
-    await this.filesService.copyDriveToServer(teamId, decided.leaverId);
+    await this.filesService.stopDriveOfLeaver(teamId, decided.leaverId);
   }
 
   /**
@@ -311,7 +311,7 @@ export class MembershipsService {
       return sendBackToPending(transaction, teamId, userId);
     });
     this.taskNotices.sentBack(teamId, sentBackIds, userId, actorId);
-    await this.filesService.copyDriveToServer(teamId, userId);
+    await this.filesService.stopDriveOfLeaver(teamId, userId);
   }
 
   /* ---------- Phần dùng chung ---------- */

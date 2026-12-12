@@ -11,7 +11,7 @@ import { useFileContent } from '../../api/files';
 import { Highlight } from '../../components/table/Highlight';
 import { useToast } from '../../components/Toast';
 import { saveToDevice } from '../../lib/saveToDevice';
-import { CopiedFromDriveTag, DriveFileTag, DriveOpenButton } from '../drive/DriveFileTag';
+import { DriveFileTag, DriveOpenButton } from '../drive/DriveFileTag';
 import { ExcelView } from '../file-preview/ExcelView';
 import { PdfView } from '../file-preview/PdfView';
 import { PreviewMessage } from '../file-preview/PreviewMessage';
@@ -83,10 +83,9 @@ export function PostImages({ files, onOpen }: { files: SourceFile[]; onOpen: (fi
                 +{hiddenCount}
               </span>
             )}
-            {(file.drive || file.copiedFromDrive) && (
+            {file.drive && (
               <span className={styles.imageTag}>
-                {file.drive && <DriveFileTag drive={file.drive} />}
-                {file.copiedFromDrive && <CopiedFromDriveTag copied={file.copiedFromDrive} />}
+                <DriveFileTag drive={file.drive} />
               </span>
             )}
           </button>
@@ -173,7 +172,6 @@ export function PostFileBox({ file, query, onOpen, compact = false }: PostFileBo
         </span>
         <span className={styles.fileSize}>{formatFileSize(file.size)}</span>
         {file.drive && <DriveFileTag drive={file.drive} />}
-        {file.copiedFromDrive && <CopiedFromDriveTag copied={file.copiedFromDrive} />}
         <FileStateBadge file={file} />
         {file.drive && <DriveOpenButton drive={file.drive} fileName={file.name} />}
         <button type="button" className={styles.iconButton} aria-label={`Phóng to ${file.name}`} title="Phóng to" onClick={onOpen}>

@@ -3,7 +3,7 @@
    Mỗi người kết nối được nhiều tài khoản Google, không cần trùng email đăng nhập; máy chủ ghi theo mã tài khoản Google (sub), giữ refresh token đã mã hóa,
    giao diện chỉ thấy email. Chọn tệp: Google Picker (bản giả: danh sách tệp Drive mẫu); tệp đã chọn gửi kèm nguồn (DriveFileChoice),
    máy chủ kiểm bằng token của chính người gửi, đọc tệp qua máy chủ (files.ts).
-   Trang Tôi: mỗi tài khoản kèm số nguồn, tổ hợp đang đọc tệp theo nhóm sở hữu; Ngừng chia sẻ với một nhóm. Rời nhóm: máy chủ chép tệp lên (teams). */
+   Trang Tôi: mỗi tài khoản kèm số nguồn, tổ hợp đang đọc tệp theo nhóm sở hữu; Ngừng chia sẻ, Chia sẻ lại với một nhóm. Rời nhóm: tệp của nhóm đó thành Mất tệp (teams). */
 import { z } from 'zod';
 import { DRIVE_EXPORT_MAX_MB } from '../business-rules/drive';
 import { GOOGLE_CONNECT_MESSAGES, GOOGLE_CONNECT_MODES, GoogleConnectRequestSchema, googleConnectMessageSchema, googleConnectResponseSchema, type GoogleConnectError } from './google-connect';
@@ -22,7 +22,8 @@ export const DRIVE_ENDPOINTS = {
   /** DELETE → 204: ngắt kết nối một tài khoản của mình (bản thật: thu hồi token ở Google rồi xóa); không phải của mình: 404 */
   account: '/drive/accounts/:accountId',
   /** DELETE → 204: Ngừng chia sẻ một tài khoản của mình với một nhóm: nguồn, tổ hợp của nhóm đó đọc tệp từ tài khoản này thành Mất tệp, lưu ngay;
-      không gọi Google. Tài khoản không phải của mình: 404 · nhóm cá nhân: 422 */
+      không gọi Google. Tài khoản không phải của mình: 404 · nhóm cá nhân: 422.
+      PUT → 204: Chia sẻ lại: tệp mất vì ngừng chia sẻ đọc lại được, lưu ngay. Tài khoản không phải của mình: 404 · không còn ở nhóm: 403 */
   teamShare: '/drive/accounts/:accountId/teams/:teamId',
   /** GET → DrivePickerResponse: mở Google Picker cho một tài khoản của mình: access token ngắn hạn (drive.file), API key, appId;
       tài khoản bản giả: danh sách tệp Drive mẫu. Không phải của mình: 404 · chưa có GOOGLE_PICKER_API_KEY: 503 · Google từ chối cấp token: 409 */
@@ -57,7 +58,7 @@ export function driveAccountPath(accountId: string): string {
 }
 
 /**
- * Đường dẫn API Ngừng chia sẻ một tài khoản Drive với một nhóm.
+ * Đường dẫn API Ngừng chia sẻ (DELETE), Chia sẻ lại (PUT) một tài khoản Drive với một nhóm.
  * @param accountId  id tài khoản Drive
  * @param teamId     id nhóm
  * @returns          vd '/drive/accounts/da-1/teams/t1'
@@ -93,8 +94,9 @@ export const DriveTeamUseSchema = z.object({
 });
 export type DriveTeamUse = z.infer<typeof DriveTeamUseSchema>;
 
-/** Một tài khoản Drive ở trang Tôi: kèm các nhóm đang đọc tệp từ tài khoản này, theo tên nhóm (cá nhân trước). */
-export const DriveAccountUsesSchema = DriveAccountSchema.extend({ teams: z.array(DriveTeamUseSchema) });
+/** Một tài khoản Drive ở trang Tôi: kèm các nhóm đang đọc tệp từ tài khoản này, theo tên nhóm (cá nhân trước);
+    các nhóm mình đã ngừng chia sẻ (mình còn ở nhóm), theo tên nhóm, số đếm là nguồn, tổ hợp, việc, tin mất tệp vì ngừng chia sẻ. */
+export const DriveAccountUsesSchema = DriveAccountSchema.extend({ teams: z.array(DriveTeamUseSchema), stoppedTeams: z.array(DriveTeamUseSchema) });
 export type DriveAccountUses = z.infer<typeof DriveAccountUsesSchema>;
 
 /** Trả về từ GET /drive/accounts. connectMode: cách kết nối của máy chủ (GOOGLE_CONNECT_MODES). */
@@ -146,20 +148,9 @@ export const DrivePickerResponseSchema = z.discriminatedUnion('kind', [
 export type DrivePickerResponse = z.infer<typeof DrivePickerResponseSchema>;
 
 /** Vì sao không đọc được tệp Drive (Mất tệp): tệp đã xóa / bỏ vào thùng rác, người chọn tệp đã ngắt kết nối tài khoản,
-    Google thu hồi quyền / token hết hạn, người chọn tệp ngừng chia sẻ với nhóm (7d). */
-export const DRIVE_LOST_REASONS = ['deleted', 'disconnected', 'revoked', 'stopped'] as const;
+    Google thu hồi quyền / token hết hạn, người chọn tệp ngừng chia sẻ với nhóm, người chọn tệp rời / bị bỏ khỏi nhóm. */
+export const DRIVE_LOST_REASONS = ['deleted', 'disconnected', 'revoked', 'stopped', 'left'] as const;
 export type DriveLostReason = (typeof DRIVE_LOST_REASONS)[number];
-
-/** Tệp Drive đã chép lên máy chủ khi người thêm rời / bị bỏ khỏi nhóm (nhãn Bản sao từ Drive). */
-export const SourceFileCopiedSchema = z.object({
-  /** email tài khoản Google đã chép từ đó */
-  email: z.string(),
-  /** tên người rời nhóm (lúc chép) */
-  byName: z.string(),
-  /** lúc chép, giờ Việt Nam */
-  at: z.string(),
-});
-export type SourceFileCopied = z.infer<typeof SourceFileCopiedSchema>;
 
 /** Phần Drive của một tệp (SourceFileSchema): tài khoản, đường dẫn Mở trên Drive (tệp đã xóa trên Drive: null), lí do mất tệp. */
 export const SourceFileDriveSchema = z.object({
@@ -211,19 +202,22 @@ export const DRIVE_MESSAGES = {
     disconnected: 'Không đọc được tệp trên Google Drive: người thêm đã ngắt kết nối tài khoản Drive này.',
     revoked: 'Không đọc được tệp trên Google Drive: tài khoản Google đã thu hồi quyền hoặc hết hạn.',
     stopped: 'Không đọc được tệp trên Google Drive: người thêm đã ngừng chia sẻ với nhóm.',
+    left: 'Không đọc được tệp trên Google Drive: người thêm không còn ở nhóm.',
   } satisfies Record<DriveLostReason, string>,
   /** Nhãn Tệp đã sửa của tệp Drive: di chuột */
   edited: (at: string) => `Tệp đã sửa trên Google Drive lúc ${at}, sau khi thêm. Đoạn trích có thể lệch.`,
-  /** Nhãn Bản sao từ Drive: di chuột */
-  copiedFrom: (copied: SourceFileCopied) => `Chép từ Google Drive ${copied.email} lúc ${copied.at}, khi ${copied.byName} không còn ở nhóm. Lưu ở máy chủ.`,
   /** Hộp Ngắt kết nối: câu thêm khi tài khoản đang được dùng (summary = driveUsesSummary) */
   disconnectUses: (summary: string) => `${summary} đang đọc tệp từ Drive này sẽ thành Mất tệp.`,
   /** Ngừng chia sẻ xong (toast) */
   stoppedShare: (email: string, teamName: string) => `Đã ngừng chia sẻ Drive ${email} với nhóm ${teamName}`,
   /** Ngừng chia sẻ với nhóm cá nhân (422) */
   stopPersonal: 'Nhóm cá nhân không ngừng chia sẻ được.',
+  /** Chia sẻ lại xong (toast) */
+  resharedShare: (email: string, teamName: string) => `Đã chia sẻ lại Drive ${email} với nhóm ${teamName}`,
+  /** Chia sẻ lại với nhóm mình không còn ở (403) */
+  reshareNotMember: 'Bạn không còn ở nhóm này, không chia sẻ lại được.',
   /** Hộp Rời nhóm khi nhóm đang đọc tệp Drive của mình (uses = driveUsesText) */
-  leaveNote: (uses: string) => `${uses} của nhóm đang đọc tệp từ Google Drive của bạn. Khi rời nhóm, các tệp này được chép lên máy chủ của nhóm, nhóm không đọc Drive của bạn nữa.`,
+  leaveNote: (uses: string) => `${uses} của nhóm đang đọc tệp từ Google Drive của bạn. Khi rời nhóm, các tệp này thành Mất tệp.`,
   /** Lỗi khi kết nối (tin từ trang callback trong popup) */
   connectError: {
     denied: 'Bạn chưa cho phép ứng dụng đọc Google Drive.',

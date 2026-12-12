@@ -123,7 +123,7 @@ function TeamLoaded({ team, backButton }: { team: Team; backButton: ReactNode })
   const { scheduleUpdate, scheduleDelete } = useTeamActions();
   const { leave, withdraw, busy } = useMembershipActions();
   const leaveBlock = myLeaveBlock(team, user.id);
-  // Nhóm đang đọc tệp Drive của mình: luôn hỏi lại (hộp báo sẽ chép lên máy chủ), kể cả nhóm duyệt khi rời
+  // Nhóm đang đọc tệp Drive của mình: luôn hỏi lại (hộp báo sẽ thành Mất tệp), kể cả nhóm duyệt khi rời
   const myDriveUses = useMyDriveUsesIn(team.id);
   const unreadPosts = useUnreadPosts().data?.teams[team.id] ?? 0;
   const asksBeforeLeave = !team.approveOut || hasDriveUses(myDriveUses);

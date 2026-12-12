@@ -1,9 +1,9 @@
-/* Dòng tệp (fileRow của bản mẫu): nhãn đuôi tệp, tên (bấm để mở trình xem tệp), cỡ, nhãn nơi lưu Drive / Bản sao từ Drive, nhãn Mất tệp / Tệp đã sửa,
+/* Dòng tệp (fileRow của bản mẫu): nhãn đuôi tệp, tên (bấm để mở trình xem tệp), cỡ, nhãn nơi lưu Drive, nhãn Mất tệp / Tệp đã sửa,
    nút ↗ Mở trên Drive, nút gỡ (form). Dùng ở trang nguồn (mục Tệp gốc), form Thêm / sửa nguồn, tổ hợp, hộp và mục Báo cáo tiến độ. */
 import type { ReactNode } from 'react';
-import { DRIVE_MESSAGES, fileExtLabel, formatDateTime, formatFileSize, type SourceFileCopied, type SourceFileDrive } from '@qlcv/shared';
+import { DRIVE_MESSAGES, fileExtLabel, formatDateTime, formatFileSize, type SourceFileDrive } from '@qlcv/shared';
 import { CloseIcon } from '../../components/CloseIcon';
-import { CopiedFromDriveTag, DriveFileTag, DriveOpenButton } from '../drive/DriveFileTag';
+import { DriveFileTag, DriveOpenButton } from '../drive/DriveFileTag';
 import styles from './FileRow.module.css';
 
 /** Một tệp để hiện. */
@@ -14,12 +14,10 @@ export interface FileRowFile {
   changedAt?: string | null;
   /** tệp trên Google Drive: tài khoản, Mở trên Drive, lí do mất tệp */
   drive?: SourceFileDrive | null;
-  /** tệp Drive đã chép lên máy chủ khi người thêm rời nhóm */
-  copiedFromDrive?: SourceFileCopied | null;
 }
 
 /** Các phần của tệp để biết tình trạng, lí do. */
-type FileStateFile = Pick<FileRowFile, 'missing' | 'changedAt' | 'drive' | 'copiedFromDrive'>;
+type FileStateFile = Pick<FileRowFile, 'missing' | 'changedAt' | 'drive'>;
 
 /**
  * Danh sách tệp.
@@ -47,12 +45,12 @@ const editedReason = (changedAt: string) => `Tệp đã sửa trên máy chủ l
 const lostReasonOf = (file: Pick<FileRowFile, 'drive'>) => (file.drive?.lostReason ? DRIVE_MESSAGES.lost[file.drive.lostReason] : LOST_REASON);
 
 /**
- * Lí do Tệp đã sửa của một tệp: sửa trên Drive (tệp Drive, hoặc bản sao từ Drive mà lần sửa trước lúc chép) hay trên máy chủ.
+ * Lí do Tệp đã sửa của một tệp: sửa trên Drive hay trên máy chủ.
  * @param file  tệp đã sửa
  * @returns     câu lí do
  */
-const editedReasonOf = (file: Pick<FileRowFile, 'drive' | 'copiedFromDrive'> & { changedAt: string }) =>
-  file.drive || (file.copiedFromDrive && file.changedAt <= file.copiedFromDrive.at) ? DRIVE_MESSAGES.edited(formatDateTime(file.changedAt)) : editedReason(file.changedAt);
+const editedReasonOf = (file: Pick<FileRowFile, 'drive'> & { changedAt: string }) =>
+  file.drive ? DRIVE_MESSAGES.edited(formatDateTime(file.changedAt)) : editedReason(file.changedAt);
 
 /**
  * Nhãn tình trạng tệp: Mất tệp đỏ, Tệp đã sửa vàng (lostBadge, editedBadge của bản mẫu).
@@ -117,7 +115,6 @@ export function FileRow({ file, onOpen, onRemove }: { file: FileRowFile; onOpen:
       </button>
       <span className={styles.size}>{formatFileSize(file.size)}</span>
       {file.drive && <DriveFileTag drive={file.drive} />}
-      {file.copiedFromDrive && <CopiedFromDriveTag copied={file.copiedFromDrive} />}
       <FileStateBadge file={file} />
       {file.drive && <DriveOpenButton drive={file.drive} fileName={file.name} />}
       {onRemove && (

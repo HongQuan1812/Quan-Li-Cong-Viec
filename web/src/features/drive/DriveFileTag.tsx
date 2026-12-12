@@ -1,7 +1,6 @@
-/* Nhãn nơi lưu Drive (driveTag của bản mẫu), nhãn Bản sao từ Drive (tệp đã chép lên máy chủ khi người thêm rời nhóm)
-   và nút ↗ Mở trên Drive (driveOpenBtn) của một tệp trên Google Drive.
+/* Nhãn nơi lưu Drive (driveTag của bản mẫu) và nút ↗ Mở trên Drive (driveOpenBtn) của một tệp trên Google Drive.
    Dùng ở dòng tệp, cột Tệp gốc. Mở trên Drive: webViewLink máy chủ lấy từ Google, chỉ mở khi đúng tên miền của Google (docs 10, Bảo mật điểm 4). */
-import { DRIVE_MESSAGES, formatDateTime, isDriveLink, type SourceFileCopied, type SourceFileDrive } from '@qlcv/shared';
+import { DRIVE_MESSAGES, isDriveLink, type SourceFileDrive } from '@qlcv/shared';
 import { GoogleDriveIcon } from './driveIcons';
 import styles from './DriveFileTag.module.css';
 
@@ -15,19 +14,6 @@ export function DriveFileTag({ drive }: { drive: Pick<SourceFileDrive, 'email'> 
     <span className={styles.tag} title={DRIVE_MESSAGES.storedOn(drive.email)}>
       <GoogleDriveIcon size={13} />
       Drive
-    </span>
-  );
-}
-
-/**
- * Nhãn xám "Bản sao từ Drive" (di chuột: chép từ Drive nào, lúc nào, khi ai rời nhóm).
- * @param copied  tài khoản, người rời, lúc chép
- * @returns       <span>
- */
-export function CopiedFromDriveTag({ copied }: { copied: SourceFileCopied }) {
-  return (
-    <span className={styles.tag} title={DRIVE_MESSAGES.copiedFrom({ ...copied, at: formatDateTime(copied.at) })}>
-      Bản sao từ Drive
     </span>
   );
 }

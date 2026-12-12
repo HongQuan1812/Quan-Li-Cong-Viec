@@ -101,6 +101,19 @@ export function useStopDriveShare() {
 }
 
 /**
+ * Chia sẻ lại một tài khoản Drive của mình với một nhóm đã ngừng chia sẻ: tệp của nhóm đó đọc lại được.
+ * Xong thì tải lại tài khoản, nguồn, việc.
+ * @returns  kết quả useMutation; gọi mutateAsync({ accountId, teamId })
+ */
+export function useReshareDrive() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ accountId, teamId }: { accountId: string; teamId: string }) => apiFetch<void>(driveTeamSharePath(accountId, teamId), { method: 'PUT' }),
+    onSuccess: () => refreshDriveUses(queryClient),
+  });
+}
+
+/**
  * Mở Picker cho một tài khoản: máy chủ trả access token ngắn hạn cho Google Picker (bản giả: tệp Drive mẫu). Gọi mỗi lần bấm Chọn tệp, không lưu tạm.
  * @param accountId  id tài khoản
  * @returns          DrivePickerResponse

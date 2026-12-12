@@ -102,7 +102,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `shared` | [nhóm] được chia sẻ |
 | `type` | `Văn bản` (PDF, Word, Excel) · `Ghi âm` (mp3, m4a, wav) · `Hình ảnh` (png, jpg); **tính theo tệp gốc**, người dùng không chọn |
 | `title`, `issuer` (chủ thể ban hành), `date` (ngày ban hành) | Bắt buộc |
-| `files` | `[{id, name, size, missing?, changedAt?, drive?, fromDrive?}]`, **mỗi nguồn một tệp**. `fromDrive: {account, fileId, by, at}`: tệp Drive đã chép lên máy chủ khi người thêm rời / bị bỏ khỏi nhóm ([06](06-nguon.md)). `missing`: tệp tải lên không còn trên máy chủ (bản mẫu đặt sẵn; Mất tệp, [06](06-nguon.md)). `changedAt`: tệp tải lên đã sửa trên máy chủ sau khi thêm (lúc sửa; Tệp đã sửa). Tệp từ Google Drive có `drive: {account, fileId, by, modifiedAt, stopped?}` (email tài khoản, id tệp trên Drive, người chọn tệp, lần sửa cuối trên Drive lúc chọn hoặc lúc bấm Đã kiểm tra, đã ngừng chia sẻ với nhóm), không lưu ở máy chủ |
+| `files` | `[{id, name, size, missing?, changedAt?, drive?}]`, **mỗi nguồn một tệp**. `missing`: tệp tải lên không còn trên máy chủ (bản mẫu đặt sẵn; Mất tệp, [06](06-nguon.md)). `changedAt`: tệp tải lên đã sửa trên máy chủ sau khi thêm (lúc sửa; Tệp đã sửa). Tệp từ Google Drive có `drive: {account, fileId, by, modifiedAt, stopped?}` (email tài khoản, id tệp trên Drive, người chọn tệp, lần sửa cuối trên Drive lúc chọn hoặc lúc bấm Đã kiểm tra, đã ngừng chia sẻ với nhóm), không lưu ở máy chủ |
 | `html`, `text` | Nội dung tóm tắt (HTML và chữ thường) |
 | `transcript` | Transcript người dùng tạo / dán (ghi âm) |
 | `noTranscript` | Đã xóa transcript mẫu |
@@ -117,7 +117,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `title` | Bắt buộc |
 | `desc` | HTML |
 | `srcs` | [nguồn]; một nguồn nằm được trong nhiều tổ hợp |
-| `files` | Tệp riêng: chỉ thuộc tổ hợp, không vào Kho nguồn, xóa tổ hợp là xóa luôn. Cùng dạng tệp như nguồn (`missing?`, `changedAt?`, `drive?`, `fromDrive?`) |
+| `files` | Tệp riêng: chỉ thuộc tổ hợp, không vào Kho nguồn, xóa tổ hợp là xóa luôn. Cùng dạng tệp như nguồn (`missing?`, `changedAt?`, `drive?`) |
 | `tags` | Như nguồn. Bản thật: bảng `SourceGroupTag` (tổ hợp, tag) |
 
 ## Tin tức (`db.posts`)
@@ -127,7 +127,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `id`, `team`, `by`, `at` | Nhóm sở hữu (nhóm cá nhân `p-<người>` là tin Cá nhân), người đăng, lúc đăng |
 | `shared` | [nhóm], nhóm được chia sẻ: tin hiện thêm ở Tin tức của các nhóm này |
 | `text` | Chữ thường, giữ xuống dòng |
-| `files` | `[{id, name, size, img?, drive?, fromDrive?}]`, nhiều tệp (tải lên hoặc Google Drive, như tệp gốc của nguồn). `img`: ảnh thu nhỏ lưu kèm (chỉ bản mẫu) |
+| `files` | `[{id, name, size, img?, drive?}]`, nhiều tệp (tải lên hoặc Google Drive, như tệp gốc của nguồn). `img`: ảnh thu nhỏ lưu kèm (chỉ bản mẫu) |
 | `reacts` | `{người: 'like' \| 'love' \| 'haha'}`, mỗi người một cảm xúc |
 | `reads` | Bản thật: người đã đọc tin (tin đã hiện trên màn hình), lúc đọc ([11](11-tin-tuc.md), mục Tin chưa đọc) |
 | `editedAt` | Lúc sửa gần nhất |
@@ -176,7 +176,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `Tag` (team, kind `task` / `source`, name, nameKey), `TaskTag` (task, tag) | `taskTags`, `sourceTags` | Tên không trùng trong (team, kind, nameKey). Xóa tag thì xóa các dòng gắn |
 | `SourceGroup`, `SourceGroupItem` (group, source, thứ tự, lúc thêm, người thêm), `SourceGroupFile` (group, file: tệp riêng), `SourceGroupShare` (group, team), `SourceGroupTag` (group, tag) | tổ hợp | Việc thuộc tổ hợp: cột `Task.groupId` (kèm lúc, người chọn tổ hợp); dòng `TaskSource` của việc luôn là các nguồn của tổ hợp (sửa nguồn của tổ hợp thì đổi theo) |
 | `Post` (team, by, at, text, editedAt), `PostShare` (post, team), `PostFile` (post, file, thứ tự), `PostTask` (post, task, thứ tự; khóa post + task), `PostSource` (post, source, thứ tự; khóa post + source), `PostSourceGroup` (post, group, thứ tự; khóa post + group), `PostReaction` (post, user, kind; khóa post + user), `PostRead` (post, user, at; khóa post + user), `PostTeamPin` (post, team, at, người ghim; khóa post + team), `PostUserPin` (post, user, at; khóa post + user) | `posts` | Xóa nhóm thì xóa tin, bỏ nhóm khỏi `PostShare`, `PostTeamPin`. Gỡ khỏi nhóm này: xóa dòng `PostShare`, `PostTeamPin` của nhóm đó. Xóa việc, nguồn, tổ hợp thì bỏ dòng `PostTask`, `PostSource`, `PostSourceGroup`. Người đăng xóa tài khoản: tin còn, người đăng trống |
-| `FileObject` | mọi tệp | Như Cổng xử lí đơn: lưu ở ổ đĩa máy chủ. Mất tệp không lưu cột riêng: máy chủ biết khi đọc tệp. Tệp Drive: thêm `driveFileId`, tài khoản (`driveUserId` người chọn tệp, `driveGoogleSub`, `driveEmail`), `driveMimeType` (Docs / Sheets / Slides: export), `driveModifiedAt` (lần sửa lúc chọn), `driveWebViewLink`, `driveLostReason` (tệp đã xóa / ngắt kết nối / thu hồi quyền / ngừng chia sẻ), `driveStopped` (ngừng chia sẻ với nhóm, hoặc người thêm rời nhóm mà không chép được: máy chủ không đọc Drive cho tệp này nữa, giữ lí do mất tệp), không có tệp trên ổ (`storagePath`, mã băm trống). Chép lên máy chủ khi người thêm rời nhóm: có tệp trên ổ, bỏ các cột Drive, giữ `copiedFromDrive*` (email tài khoản, tên người rời, lúc chép) để hiện Bản sao từ Drive |
+| `FileObject` | mọi tệp | Như Cổng xử lí đơn: lưu ở ổ đĩa máy chủ. Mất tệp không lưu cột riêng: máy chủ biết khi đọc tệp. Tệp Drive: thêm `driveFileId`, tài khoản (`driveUserId` người chọn tệp, `driveGoogleSub`, `driveEmail`), `driveMimeType` (Docs / Sheets / Slides: export), `driveModifiedAt` (lần sửa lúc chọn), `driveWebViewLink`, `driveLostReason` (tệp đã xóa / ngắt kết nối / thu hồi quyền / ngừng chia sẻ / người thêm rời nhóm), `driveStopped` (ngừng chia sẻ với nhóm, hoặc người thêm rời / bị bỏ khỏi nhóm: máy chủ không đọc Drive cho tệp này nữa, giữ lí do mất tệp), không có tệp trên ổ (`storagePath`, mã băm trống) |
 | `DriveAccount` (user, mã tài khoản Google `sub`, email, refresh token mã hóa) | `db.drive` (`{userId: [email]}`) | Mỗi người **nhiều** tài khoản Google đã kết nối, mỗi tài khoản một dòng; khóa user + `sub` ([10](10-ban-mau-va-ban-that.md), mục Bảo mật) |
 | `NotifySetting` (user, nhắc trước: các lần nhắc tính bằng phút trước hạn, loại tin × kênh JSONB, giờ yên lặng kèm tin quá hạn vẫn gửi ngay, gom tin) | `db.notify` | Mỗi người một dòng, chỉ tạo khi đổi lần đầu; chưa có dòng thì dùng mặc định ([12](12-thong-bao.md)). Xóa tài khoản thì xóa theo |
 | `CalendarAccount` (user, mã tài khoản Google `sub`, email, refresh token mã hóa, id lịch Công việc, lần ghi gần nhất, vấn đề) | `db.notify[…].cal.on` | Mỗi người **một** tài khoản Google Calendar; refresh token mã hóa như `DriveAccount`. Id lịch: lịch Công việc máy chủ tạo; người dùng xóa lịch thì tạo lại. Vấn đề `revoked`: Google thu hồi quyền, ngừng ghi tới khi kết nối lại ([12](12-thong-bao.md), mục Kênh Google Calendar). Xóa tài khoản thì xóa theo |

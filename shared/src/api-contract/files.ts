@@ -2,7 +2,7 @@
    Tệp mới chỉ nằm ở trình duyệt tới khi bấm lưu, rồi đi chung một lần với thứ chứa nó (multipart): nguồn (sources.ts), tổ hợp (source-groups.ts),
    báo cáo tiến độ (task-reports.ts), giá trị ở trang Tôi (profile.ts), thông tin cho nhóm (member-info.ts). Thông tin một tệp gốc / tệp riêng (SourceFileSchema) dùng chung cho nguồn, tổ hợp, việc. */
 import { z } from 'zod';
-import { SourceFileCopiedSchema, SourceFileDriveSchema } from './drive';
+import { SourceFileDriveSchema } from './drive';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
@@ -74,7 +74,5 @@ export const SourceFileSchema = z.object({
   changedAt: z.string().nullable(),
   /** tệp trên Google Drive (không lưu ở máy chủ): tài khoản, Mở trên Drive, lí do mất tệp; tệp tải lên: null */
   drive: SourceFileDriveSchema.nullable(),
-  /** tệp Drive đã chép lên máy chủ khi người thêm rời nhóm (nhãn Bản sao từ Drive); còn lại null */
-  copiedFromDrive: SourceFileCopiedSchema.nullable(),
 });
 export type SourceFile = z.infer<typeof SourceFileSchema>;

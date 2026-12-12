@@ -25,7 +25,6 @@ import {
   parseTranscript,
   previewKindOf,
   transcriptFileName,
-  type SourceFileCopied,
   type SourceFileDrive,
 } from '@qlcv/shared';
 import { useFileContent, usePrefetchFileContents } from '../../api/files';
@@ -67,8 +66,6 @@ export interface PreviewFile {
   missing?: boolean;
   /** tệp trên Google Drive: tài khoản, Mở trên Drive, lí do mất tệp */
   drive?: SourceFileDrive | null;
-  /** tệp Drive đã chép lên máy chủ khi người thêm rời nhóm (lí do Tệp đã sửa: trên Drive) */
-  copiedFromDrive?: SourceFileCopied | null;
   /** tệp đã sửa sau khi thêm (tệp đã lưu): lúc thấy khác; dải vàng Tệp đã sửa, nút Đã kiểm tra */
   changedAt?: string | null;
   /** đường dẫn API nội dung khi không phải tệp đã lưu (tệp vừa chọn trên Drive ở form: driveFilePath); mặc định theo id */
@@ -434,7 +431,7 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
           {file.id && file.changedAt && !file.missing && !checkedIds.has(file.id) && (
             <EditedFileNote
               key={file.id}
-              file={{ id: file.id, changedAt: file.changedAt, drive: file.drive, copiedFromDrive: file.copiedFromDrive }}
+              file={{ id: file.id, changedAt: file.changedAt, drive: file.drive }}
               onChecked={() => setCheckedIds((ids) => new Set(ids).add(file.id!))}
             />
           )}
