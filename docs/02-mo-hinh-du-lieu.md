@@ -128,7 +128,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `shared` | [nhóm], nhóm được chia sẻ: tin hiện thêm ở Tin tức của các nhóm này |
 | `text` | Chữ thường, giữ xuống dòng |
 | `files` | `[{id, name, size, img?, drive?}]`, nhiều tệp (tải lên hoặc Google Drive, như tệp gốc của nguồn). `img`: ảnh thu nhỏ lưu kèm (chỉ bản mẫu) |
-| `reacts` | `{người: 'like' \| 'love' \| 'haha'}`, mỗi người một cảm xúc |
+| `reacts` | `{người: 'like' \| 'love' \| 'haha' \| 'wow' \| 'angry'}`, mỗi người một cảm xúc |
 | `reads` | Bản thật: người đã đọc tin (tin đã hiện trên màn hình), lúc đọc ([11](11-tin-tuc.md), mục Tin chưa đọc) |
 | `editedAt` | Lúc sửa gần nhất |
 

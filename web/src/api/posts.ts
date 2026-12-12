@@ -2,7 +2,7 @@
    đăng / sửa tin (multipart: tệp tải lên ở 'files', tệp chọn trên Drive ở post.driveFiles), xóa tin, gỡ tin khỏi nhóm nhận (xong thì tải lại mọi bảng tin);
    tin chưa đọc: số theo nhóm / tổng, đánh dấu đã đọc (docs 11, mục Tin chưa đọc); ghim tin (lưu ngay), ngăn Tin đã ghim (docs 11, mục Ghim tin);
    lựa chọn của ô Gắn việc, nguồn. */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   POST_FORM_PARTS,
@@ -10,6 +10,7 @@ import {
   postPinPath,
   postReactionPath,
   postSharePath,
+  reactionsByKind,
   teamPinnedPostsPath,
   teamPostsPath,
   type CreatePostRequest,
@@ -50,15 +51,42 @@ export const useUnreadPosts = () =>
 export const usePostLinkOptions = () => useQuery({ queryKey: [...POSTS_KEY, 'link-options'], queryFn: () => apiFetch<PostLinkOptionsResponse>(ENDPOINTS.posts.linkOptions) });
 
 /**
- * Đánh dấu đã đọc các tin vừa hiện trên màn hình (lưu ngay, không chờ 10 giây); xong thì tải lại số tin chưa đọc.
- * Nhãn Mới trên tin giữ tới khi tải lại bảng tin.
- * @returns  kết quả useMutation; mutate(postIds)
+ * Đổi các tin trên mọi bảng tin đang lưu tạm.
+ * @param queryClient  bộ nhớ tạm
+ * @param postIds      các tin cần đổi
+ * @param change       tin hiện có → các trường mới
  */
-export function useMarkPostsRead() {
+const patchPosts = (queryClient: QueryClient, postIds: readonly string[], change: (post: Post) => Partial<Post>) =>
+  queryClient.setQueriesData<ListPage<Post>>({ queryKey: POSTS_KEY }, (page) =>
+    // Cùng khóa còn có dữ liệu không phải bảng tin (lựa chọn của ô Gắn việc, nguồn): để nguyên
+    page?.rows ? { ...page, rows: page.rows.map((post) => (postIds.includes(post.id) ? { ...post, ...change(post) } : post)) } : page,
+  );
+
+/**
+ * Tin sau khi mình xem: thêm mình vào cuối người đã xem (đã có thì thôi).
+ * @param post  tin
+ * @param me    mình
+ * @returns     các trường đổi
+ */
+const viewedBy = (post: Post, me: Person): Pick<Post, 'viewed' | 'readers'> => ({
+  viewed: true,
+  readers: post.readers.some((person) => person.id === me.id) ? post.readers : [...post.readers, me],
+});
+
+/**
+ * Đánh dấu đã đọc, ghi lượt xem các tin vừa hiện trên màn hình (lưu ngay, không chờ 10 giây); xong thì số đã xem tăng ngay, tải lại số tin chưa đọc.
+ * Nhãn Mới trên tin giữ tới khi tải lại bảng tin.
+ * @param me  người đang đăng nhập (thêm vào người đã xem)
+ * @returns   kết quả useMutation; mutate(postIds)
+ */
+export function useMarkPostsRead(me: Person) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (postIds: string[]) => apiFetch<void>(ENDPOINTS.posts.read, { method: 'POST', body: JSON.stringify({ postIds }) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: POSTS_UNREAD_KEY }),
+    onSuccess: (_result, postIds) => {
+      patchPosts(queryClient, postIds, (post) => viewedBy(post, me));
+      return queryClient.invalidateQueries({ queryKey: POSTS_UNREAD_KEY });
+    },
   });
 }
 
@@ -94,30 +122,26 @@ export const teamPostsSource = (teamId: string) => postListSource(teamPostsPath(
  * @returns     cảm xúc mới
  */
 function reactionsAfter(post: PostReactions, me: Person, kind: PostReactionKind | null): PostReactions {
-  const people = (one: PostReactionKind) => [...post.reactions[one].filter((person) => person.id !== me.id), ...(one === kind ? [me] : [])];
-  return { reactions: { like: people('like'), love: people('love'), haha: people('haha') }, myReaction: kind };
+  return {
+    reactions: reactionsByKind((one) => [...post.reactions[one].filter((person) => person.id !== me.id), ...(one === kind ? [me] : [])]),
+    myReaction: kind,
+  };
 }
 
 /**
- * Thả, đổi, bỏ cảm xúc (lưu ngay, không chờ 10 giây): đổi ngay trên mọi bảng tin đang lưu tạm, máy chủ trả thì lấy theo máy chủ; lỗi thì trả lại như cũ.
+ * Thả, đổi, bỏ cảm xúc (lưu ngay, không chờ 10 giây; thả là đã xem): đổi ngay trên mọi bảng tin đang lưu tạm, máy chủ trả thì lấy theo máy chủ; lỗi thì trả lại như cũ.
  * @param me  người đang đăng nhập (tên hiện ngay ở danh sách người đã thả)
  * @returns   kết quả useMutation; mutate({ post, kind })
  */
 export function useReactToPost(me: Person) {
   const queryClient = useQueryClient();
 
-  /** Ghi cảm xúc của một tin vào mọi trang bảng tin đang lưu tạm. */
-  const patchPost = (postId: string, reactions: PostReactions) =>
-    queryClient.setQueriesData<ListPage<Post>>({ queryKey: POSTS_KEY }, (page) =>
-      page && { ...page, rows: page.rows.map((post) => (post.id === postId ? { ...post, ...reactions } : post)) },
-    );
-
   return useMutation({
     mutationFn: ({ post, kind }: { post: Post; kind: PostReactionKind | null }) =>
       apiFetch<PostReactions>(postReactionPath(post.id), { method: 'PUT', body: JSON.stringify({ kind }) }),
-    onMutate: ({ post, kind }) => patchPost(post.id, reactionsAfter(post, me, kind)),
-    onSuccess: (reactions, { post }) => patchPost(post.id, reactions),
-    onError: (_error, { post }) => patchPost(post.id, { reactions: post.reactions, myReaction: post.myReaction }),
+    onMutate: ({ post, kind }) => patchPosts(queryClient, [post.id], (current) => ({ ...reactionsAfter(current, me, kind), ...(kind && viewedBy(current, me)) })),
+    onSuccess: (reactions, { post }) => patchPosts(queryClient, [post.id], () => reactions),
+    onError: (_error, { post }) => patchPosts(queryClient, [post.id], () => ({ reactions: post.reactions, myReaction: post.myReaction, viewed: post.viewed, readers: post.readers })),
   });
 }
 

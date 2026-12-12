@@ -14,6 +14,7 @@ import {
   canPostNews,
   hasNews,
   postFormErrors,
+  reactionsByKind,
   type CreatePostRequest,
   type EditPostRequest,
   type ListQuery,
@@ -69,9 +70,8 @@ type PostRow = Prisma.PostGetPayload<{ include: typeof POST_INCLUDE }>;
  * @returns          người đã thả theo cảm xúc, cảm xúc của mình
  */
 function reactionsOf(reactions: readonly { kind: PostReactionKind; user: { id: string; name: string } }[], viewerId: string): PostReactions {
-  const people = (kind: PostReactionKind) => reactions.filter((reaction) => reaction.kind === kind).map((reaction) => reaction.user);
   return {
-    reactions: { like: people('like'), love: people('love'), haha: people('haha') },
+    reactions: reactionsByKind((kind) => reactions.filter((reaction) => reaction.kind === kind).map((reaction) => reaction.user)),
     myReaction: reactions.find((reaction) => reaction.user.id === viewerId)?.kind ?? null,
   };
 }
@@ -177,7 +177,8 @@ export class PostsService {
       canDelete: canEdit || (!!ownerAccess && canManageNews(ownerAccess)),
       canUnshare: row.teamId !== viewTeamId && row.shares.some((share) => share.team.id === viewTeamId) && !!viewAccess && canManageNews(viewAccess),
       unread,
-      readers: row.reads.filter((read) => read.userId !== row.byId).map((read) => read.user),
+      viewed: row.byId === viewer.userId || row.reads.some((read) => read.userId === viewer.userId),
+      readers: row.reads.map((read) => read.user),
       pinnedTeam: viewTeamId !== null && row.teamPins.some((pin) => pin.teamId === viewTeamId),
       pinnedMine: row.userPins.some((pin) => pin.userId === viewer.userId),
       canPinTeam: !!viewAccess && canManageNews(viewAccess),
@@ -288,13 +289,14 @@ export class PostsService {
     const post = await this.prisma.post.findFirst({ where: { id: postId, ...postsOfTeams(teamIds) }, select: { id: true } });
     if (!post) throw new ApiException(404, POST_MESSAGES[404]);
 
-    // Đổi cảm xúc thì ghi lại lúc thả (tên người thả xếp theo lúc thả)
+    // Đổi cảm xúc thì ghi lại lúc thả (tên người thả xếp theo lúc thả); thả cảm xúc là đã xem, kể cả người đăng
     if (kind && POST_REACTIONS.includes(kind)) {
       await this.prisma.postReaction.upsert({
         where: { postId_userId: { postId, userId } },
         create: { postId, userId, kind },
         update: { kind, at: new Date() },
       });
+      await this.prisma.postRead.createMany({ data: [{ postId, userId, at: new Date() }], skipDuplicates: true });
     } else {
       await this.prisma.postReaction.deleteMany({ where: { postId, userId } });
     }
@@ -302,13 +304,13 @@ export class PostsService {
   }
 
   /**
-   * Đánh dấu đã đọc các tin vừa hiện trên màn hình (lưu ngay); tin không xem được, đã đọc thì bỏ qua.
+   * Đánh dấu đã đọc các tin vừa hiện trên màn hình (lưu ngay), cũng là ghi lượt xem; tin không xem được, tin của mình, đã đọc thì bỏ qua.
    * @param postIds  các tin
    * @param userId   người đọc
    */
   async markRead(postIds: readonly string[], userId: string): Promise<void> {
     const teamIds = [...(await accessByTeamOf(this.prisma, userId)).keys()];
-    const visible = await this.prisma.post.findMany({ where: { id: { in: [...new Set(postIds)] }, ...postsOfTeams(teamIds) }, select: { id: true } });
+    const visible = await this.prisma.post.findMany({ where: { id: { in: [...new Set(postIds)] }, AND: [postsOfTeams(teamIds), { OR: [{ byId: null }, { byId: { not: userId } }] }] }, select: { id: true } });
     const at = new Date();
     await this.prisma.postRead.createMany({ data: visible.map((post) => ({ postId: post.id, userId, at })), skipDuplicates: true });
   }

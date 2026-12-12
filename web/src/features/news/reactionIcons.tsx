@@ -1,4 +1,4 @@
-/* Biểu tượng ba cảm xúc của tin (REACTIONS của bản mẫu): Thích xanh, Yêu thích đỏ, Haha vàng. */
+/* Biểu tượng năm cảm xúc của tin (REACTIONS của bản mẫu, thêm Wow, Phẫn nộ): Thích xanh, Yêu thích đỏ, Haha và Wow vàng, Phẫn nộ cam đỏ. */
 import type { ReactNode } from 'react';
 import type { PostReactionKind } from '@qlcv/shared';
 
@@ -21,6 +21,24 @@ export const REACTION_ICON: Record<PostReactionKind, ReactNode> = {
       <path d="M6.8 9.6l2.4.9-2.4.9M17.2 9.6l-2.4.9 2.4.9" stroke="#5B3A00" strokeWidth="1.3" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M6.5 13.2h11c0 3.2-2.5 5.4-5.5 5.4s-5.5-2.2-5.5-5.4z" fill="#5B3A00" />
       <path d="M9 17.4c.8-.8 1.8-1.2 3-1.2s2.2.4 3 1.2c-.9.7-1.9 1.1-3 1.1s-2.1-.4-3-1.1z" fill="#F0506E" />
+    </svg>
+  ),
+  wow: (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#F7B928" />
+      <path d="M6.3 6.9c.5-1 1.6-1.6 2.8-1.4M17.7 6.9c-.5-1-1.6-1.6-2.8-1.4" stroke="#5B3A00" strokeWidth="1.3" fill="none" strokeLinecap="round" />
+      <ellipse cx="8.3" cy="10" rx="1.4" ry="1.8" fill="#5B3A00" />
+      <ellipse cx="15.7" cy="10" rx="1.4" ry="1.8" fill="#5B3A00" />
+      <ellipse cx="12" cy="16.6" rx="2.7" ry="3.4" fill="#5B3A00" />
+    </svg>
+  ),
+  angry: (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="12" r="12" fill="#E9573F" />
+      <path d="M5.8 9.4l4.6 2.1M18.2 9.4l-4.6 2.1" stroke="#4A1208" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+      <circle cx="8.6" cy="12.9" r="1.4" fill="#4A1208" />
+      <circle cx="15.4" cy="12.9" r="1.4" fill="#4A1208" />
+      <path d="M8.6 18.2c.8-1.2 2-1.8 3.4-1.8s2.6.6 3.4 1.8" stroke="#4A1208" strokeWidth="1.6" fill="none" strokeLinecap="round" />
     </svg>
   ),
 };

@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { ENDPOINTS, PostPageResponseSchema, PostUnreadResponseSchema, listQueryParams, teamPostsPath, type ListQuery } from '@qlcv/shared';
+import { ENDPOINTS, PostPageResponseSchema, PostUnreadResponseSchema, listQueryParams, postReactionPath, teamPostsPath, type ListQuery } from '@qlcv/shared';
 import { PrismaService } from '../src/common/prisma.service';
 import { createTestApp } from './create-test-app';
 import { createTestUser, deleteTestUsers, loginAs } from './test-users';
@@ -27,7 +27,7 @@ describe('posts: tin chưa đọc', () => {
    * Gọi một đường dẫn (sau /api) đã gắn cookie.
    * @returns  request Supertest
    */
-  const call = (cookie: string, method: 'get' | 'post', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
+  const call = (cookie: string, method: 'get' | 'post' | 'put', path: string) => request(app.getHttpServer())[method](`/api${path}`).set('Cookie', cookie);
 
   /** Số tin chưa đọc đã kiểm schema. */
   const unreadOf = async (cookie: string) => PostUnreadResponseSchema.parse((await call(cookie, 'get', ENDPOINTS.posts.unread).expect(200)).body);
@@ -102,6 +102,29 @@ describe('posts: tin chưa đọc', () => {
 
     // Đọc lại không lỗi
     await markRead(khoaCookie, [fresh]).expect(204);
+  });
+
+  it('đã xem: tin đăng trước khi vào nhóm cũng ghi; thả cảm xúc là đã xem, kể cả người đăng; người đăng chỉ xem thì không tính', async () => {
+    const old = await addPost('old-view', 't1', 'u1', new Date('2000-01-01T00:00:00Z'));
+    const postOf = async (cookie: string) =>
+      PostPageResponseSchema.parse((await call(cookie, 'get', `${teamPostsPath('t1')}?${new URLSearchParams(listQueryParams(FIRST_PAGE))}`).expect(200)).body).posts.find((post) => post.id === old)!;
+    const readerIds = async (cookie: string) => (await postOf(cookie)).readers.map((person) => person.id);
+    const react = (cookie: string, kind: string | null) => call(cookie, 'put', postReactionPath(old)).send({ kind }).expect(200);
+
+    // Tin cũ: không Mới nhưng chưa xem; xem rồi thì ai cũng thấy số
+    expect(await postOf(khoaCookie)).toMatchObject({ unread: false, viewed: false, readers: [] });
+    await markRead(khoaCookie, [old]).expect(204);
+    expect(await postOf(khoaCookie)).toMatchObject({ viewed: true, readers: [{ id: 'u3' }] });
+    expect(await readerIds(anhCookie)).toEqual(['u3']);
+
+    // Người đăng: xem không tính, thả cảm xúc thì tính; bỏ cảm xúc vẫn là đã xem
+    expect((await postOf(anhCookie)).viewed).toBe(true);
+    await markRead(anhCookie, [old]).expect(204);
+    expect(await readerIds(khoaCookie)).toEqual(['u3']);
+    await react(anhCookie, 'love');
+    expect(await readerIds(khoaCookie)).toEqual(['u3', 'u1']);
+    await react(anhCookie, null);
+    expect(await readerIds(khoaCookie)).toEqual(['u3', 'u1']);
   });
 
   it('tin chia sẻ cho nhóm khác: đếm ở cả hai nhóm, tổng một lần; đọc ở một nơi là đã đọc mọi nơi', async () => {

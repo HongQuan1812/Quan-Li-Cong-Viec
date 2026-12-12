@@ -439,6 +439,8 @@ try {
         shares: { create: seedPost.shared.map((teamId) => ({ teamId })) },
         files: { create: files },
         reactions: { create: seedPost.reactions.map(([userId, kind], index) => ({ userId, kind, at: new Date(postedAt.getTime() + (index + 1) * 60_000) })) },
+        // Thả cảm xúc là đã xem (docs 11)
+        reads: { create: seedPost.reactions.map(([userId], index) => ({ userId, at: new Date(postedAt.getTime() + (index + 1) * 60_000) })) },
       },
     });
   }

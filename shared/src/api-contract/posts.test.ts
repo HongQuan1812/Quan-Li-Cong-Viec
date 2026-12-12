@@ -5,7 +5,8 @@ describe('tin tức', () => {
   it('bấm cảm xúc khác là đổi, bấm lại cảm xúc đang chọn là bỏ', () => {
     expect(nextPostReaction(null, 'like')).toBe('like');
     expect(nextPostReaction('like', 'love')).toBe('love');
-    expect(nextPostReaction('haha', 'haha')).toBeNull();
+    expect(nextPostReaction('haha', 'wow')).toBe('wow');
+    expect(nextPostReaction('angry', 'angry')).toBeNull();
   });
 
   it('Tin của tôi có thêm cột lọc Nhóm, thẻ Tin tức thì không', () => {

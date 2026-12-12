@@ -17,7 +17,7 @@ Tin tức · Phân công · Lịch · Thành viên · Kho nguồn · Thiết l�
 │ │ DOCX Biên bản họp….docx   47 KB  ⤢  ⤓   │ │   thanh tên: Phóng to, Tải về
 │ │ ░░ trang Word xem ngay, cuộn được ░░░░░░ │ │   khung cao cố định
 │ └──────────────────────────────────────────┘ │
-│ [👍 Thích 3] [❤ Yêu thích 1] [😆 Haha]        │
+│ [👍 3] [❤ 1] [😆] [😮] [😡]                  │
 └──────────────────────────────────────────────┘
 ```
 
@@ -119,8 +119,8 @@ Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`)
 
 ## Cảm xúc
 
-- Ba cảm xúc: **Thích**, **Yêu thích**, **Haha**. Mỗi người **một** cảm xúc cho một tin: bấm cảm xúc khác là đổi, bấm lại cảm xúc đang chọn là bỏ.
-- Mỗi nút ghi số người; nút mình đang chọn tô màu. Di chuột thấy tên người đã thả ("Bạn" cho mình).
+- Năm cảm xúc: **Thích**, **Yêu thích**, **Haha**, **Wow**, **Phẫn nộ** (bản mẫu có ba: chưa có Wow, Phẫn nộ). Mỗi người **một** cảm xúc cho một tin: bấm cảm xúc khác là đổi, bấm lại cảm xúc đang chọn là bỏ.
+- Mỗi nút chỉ có biểu tượng, kèm số người đã thả (chưa ai thả thì không ghi số); nút mình đang chọn tô màu. Di chuột thấy tên cảm xúc và tên người đã thả ("Bạn" cho mình).
 - **Lưu ngay**, không chờ 10 giây.
 
 ## Tin chưa đọc
@@ -134,7 +134,10 @@ Bản mẫu chưa có; bản thật thêm.
   - **cuộn trong khung xem trước tệp** của tin (PDF, Word, Excel…) tổng cộng ít nhất một chiều cao khung (ít nhất 200 px); cuộn nhầm vài nấc không tính.
 - Đọc một lần là đã đọc ở mọi nơi tin hiện (nhóm sở hữu, nhóm được chia sẻ, Tin của tôi). Sửa tin không làm tin thành chưa đọc lại. **Lưu ngay**, không chờ 10 giây.
 - Tin chưa đọc có nhãn **Mới** cạnh giờ đăng; nhãn còn tới khi tải lại bảng tin.
-- **Người đã xem**: góc phải hàng cảm xúc ghi "<số> đã xem" (chưa ai xem thì không hiện); di chuột thấy tên ("Bạn" cho mình), theo lúc xem. Ai thấy tin cũng thấy. Không tính người đăng; chỉ có từ khi bản thật thêm Tin chưa đọc.
+- **Người đã xem**: góc phải hàng cảm xúc ghi "<số> đã xem" (chưa ai xem: "0 đã xem"); di chuột thấy tên ("Bạn" cho mình), theo lúc xem. Ai thấy tin cũng thấy; mình vừa xem thì số tăng ngay.
+  - Xem tính như **Đọc** ở trên, nhưng tính cho mọi tin, kể cả tin đăng trước khi mình vào nhóm (tin đó vẫn không có nhãn Mới, không vào số tin chưa đọc).
+  - **Thả cảm xúc là đã xem**; bỏ cảm xúc thì vẫn là đã xem. Người đăng không tính, trừ khi tự thả cảm xúc cho tin của mình.
+  - Chỉ có từ khi bản thật thêm Tin chưa đọc; tin cũ hơn: người đã thả cảm xúc được tính là đã xem.
 - Số tin chưa đọc: cạnh chữ **Tin tức** trên hàng thẻ của trang nhóm (tin của nhóm, tin chia sẻ cho nhóm) và trên mục **Tin của tôi** ở menu (mọi nhóm, mỗi tin đếm một lần). Không có tin chưa đọc thì không hiện số. Số tự cập nhật mỗi phút và khi quay lại trang.
 
 ## Ghim tin
@@ -166,7 +169,7 @@ Thanh trên cùng dùng lại thanh công cụ của bảng ([09](09-quy-uoc-gia
 | Phần | Luật |
 |---|---|
 | Tìm | Nội dung, tên người đăng, tên tệp; chữ khớp tô vàng (lúc đang tìm, đường dẫn trong tin không bấm được) |
-| Lọc | **Người đăng** (thành viên nhóm) · **Ngày đăng** (= hoặc Trong khoảng) · **Đính kèm** (Có ảnh / Có tệp / Không đính kèm) · **Cảm xúc của bạn** (Thích / Yêu thích / Haha / Chưa thả); nối Và / Hoặc, nhóm con như bảng |
+| Lọc | **Người đăng** (thành viên nhóm) · **Ngày đăng** (= hoặc Trong khoảng) · **Đính kèm** (Có ảnh / Có tệp / Không đính kèm) · **Cảm xúc của bạn** (Thích / Yêu thích / Haha / Wow / Phẫn nộ / Chưa thả); nối Và / Hoặc, nhóm con như bảng |
 | Không tin nào khớp | "Không có tin nào khớp tìm kiếm hoặc bộ lọc." |
 | Đổi nhóm | Tìm, lọc về ban đầu |
 
@@ -207,7 +210,7 @@ Mới nhất ở trên. **Cuộn tới đâu tải tới đó**, 10 tin một l�
 | `id`, `team`, `by`, `at` | Người đăng, lúc đăng |
 | `text` | Chữ thường |
 | `files` | `[{id, name, size, img?, drive?}]`; `img`: ảnh thu nhỏ (bản mẫu); `drive` như tệp gốc của nguồn |
-| `reacts` | `{người: 'like' \| 'love' \| 'haha'}` |
+| `reacts` | `{người: 'like' \| 'love' \| 'haha' \| 'wow' \| 'angry'}` |
 | `editedAt` | Lúc sửa gần nhất |
 
 Code: `js/domain/news.js` (quyền), `js/pages/news.js` (thẻ), `js/forms/post-form.js` (hộp Đăng tin), `js/data/seed-news.js` (tin mẫu).

@@ -89,11 +89,13 @@ model PostSourceGroup {
   @@index([groupId])
 }
 
-// Ba cảm xúc của tin (POST_REACTIONS của shared)
+// Năm cảm xúc của tin (POST_REACTIONS của shared)
 enum PostReactionKind {
   like
   love
   haha
+  wow
+  angry
 }
 
 // Cảm xúc: mỗi người một cảm xúc cho một tin; lúc thả để xếp tên người đã thả
@@ -108,7 +110,7 @@ model PostReaction {
   @@id([postId, userId])
 }
 
-// Người đã đọc tin (tin đã hiện trên màn hình; docs 11, mục Tin chưa đọc): mỗi người một dòng, sửa tin không bỏ dòng
+// Người đã đọc tin (tin đã hiện trên màn hình, hoặc đã thả cảm xúc; docs 11, mục Tin chưa đọc): mỗi người một dòng, sửa tin không bỏ dòng
 model PostRead {
   postId String
   post   Post     @relation(fields: [postId], references: [id], onDelete: Cascade)

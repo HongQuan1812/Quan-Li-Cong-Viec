@@ -2,7 +2,7 @@
    Nguồn, tổ hợp mới thêm ở khung Gắn việc, nguồn, tổ hợp lưu lúc gửi (trước tin); Hoàn tác thì không lưu.
    Trong lúc chờ: tin mới hiện mờ ở đầu bảng tin các nhóm của nó, ghi "Đang chờ đăng"; tin đang xóa / gỡ mờ đi, ghi "Đang chờ xóa" / "Đang chờ gỡ". */
 import { useSyncExternalStore } from 'react';
-import { POST_MESSAGES, vietnamNow, type Post, type TaskTeam } from '@qlcv/shared';
+import { POST_MESSAGES, reactionsByKind, vietnamNow, type Post, type TaskTeam } from '@qlcv/shared';
 import { useCreatePost, useDeletePost, useUnsharePost, useUpdatePost } from '../../api/posts';
 import { useToast } from '../../components/Toast';
 import { createKeyStore } from '../../lib/keyStore';
@@ -159,12 +159,13 @@ export function usePostActions() {
         tasks: result.tasks,
         sources: result.sources,
         groups: result.groups,
-        reactions: { like: [], love: [], haha: [] },
+        reactions: reactionsByKind(() => []),
         myReaction: null,
         canEdit: false,
         canDelete: false,
         canUnshare: false,
         unread: false,
+        viewed: true,
         readers: [],
         pinnedTeam: false,
         pinnedMine: false,

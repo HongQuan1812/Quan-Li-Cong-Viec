@@ -154,10 +154,11 @@ describe('posts', () => {
     expect(changed.myReaction).toBe('love');
     expect(changed.reactions.like.map((person) => person.id)).toEqual(['u3']);
     expect(changed.reactions.love.map((person) => person.id)).toEqual(['u1']);
+    for (const kind of ['wow', 'angry'] as const) expect(await react(kind)).toMatchObject({ myReaction: kind, reactions: { love: [], [kind]: [{ id: 'u1' }] } });
     expect((await react(null)).myReaction).toBeNull();
 
     // Cảm xúc sai: 422
-    await call(anhCookie, 'put', postReactionPath('p4')).send({ kind: 'angry' }).expect(422);
+    await call(anhCookie, 'put', postReactionPath('p4')).send({ kind: 'khong-co' }).expect(422);
   });
 
   it('người ngoài: 404 như không có ở thẻ Tin tức, cảm xúc, tệp của tin; nhóm cá nhân không có thẻ Tin tức', async () => {

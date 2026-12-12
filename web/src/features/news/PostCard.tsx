@@ -65,12 +65,12 @@ export function PostCard({ post, viewTeamId, viewTeamName = '', myTeamIds, query
   const hiddenFiles = otherFiles.slice(POST_ATTACHMENTS_SHOWN);
   const author = post.by?.name ?? 'Tài khoản đã xóa';
   const postRef = useRef<HTMLElement>(null);
-  useReadOnInnerScroll(postRef, post.unread ? post.id : null);
+  useReadOnInnerScroll(postRef, post.viewed ? null : post.id);
 
   /** Bấm nút, đường dẫn trong thân tin (Xem thêm, ảnh, tệp, cảm xúc…) thì tính đã đọc; đầu tin (người đăng, nhóm, Sửa / Xóa) thì không. */
   const readOnClick = (event: MouseEvent<HTMLElement>) => {
     const target = event.target as Element;
-    if (post.unread && target.closest('button, a') && !target.closest('header')) markPostRead(post.id);
+    if (!post.viewed && target.closest('button, a') && !target.closest('header')) markPostRead(post.id);
   };
 
   return (
@@ -78,7 +78,7 @@ export function PostCard({ post, viewTeamId, viewTeamName = '', myTeamIds, query
       ref={postRef}
       className={`${styles.post} ${waitingFiles || pending ? styles.pending : ''}`}
       aria-label={`Tin của ${author}`}
-      data-unread-post={post.unread ? post.id : undefined}
+      data-unviewed-post={post.viewed ? undefined : post.id}
       onClickCapture={readOnClick}
     >
       <header className={styles.head}>

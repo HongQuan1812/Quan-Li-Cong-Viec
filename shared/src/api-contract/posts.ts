@@ -94,11 +94,11 @@ export const postSharePath = (postId: string, teamId: string) =>
 
 /* ---------- Cảm xúc ---------- */
 
-/** Ba cảm xúc, theo thứ tự ở hàng nút (REACTIONS của bản mẫu). */
-export const POST_REACTIONS = ['like', 'love', 'haha'] as const;
+/** Năm cảm xúc, theo thứ tự ở hàng nút (REACTIONS của bản mẫu, thêm Wow, Phẫn nộ). */
+export const POST_REACTIONS = ['like', 'love', 'haha', 'wow', 'angry'] as const;
 export type PostReactionKind = (typeof POST_REACTIONS)[number];
 
-export const POST_REACTION_LABEL: Record<PostReactionKind, string> = { like: 'Thích', love: 'Yêu thích', haha: 'Haha' };
+export const POST_REACTION_LABEL: Record<PostReactionKind, string> = { like: 'Thích', love: 'Yêu thích', haha: 'Haha', wow: 'Wow', angry: 'Phẫn nộ' };
 
 /**
  * Cảm xúc của mình sau khi bấm một nút: bấm cảm xúc khác là đổi, bấm lại cảm xúc đang chọn là bỏ (docs 11, mục Cảm xúc).
@@ -114,11 +114,19 @@ export type PostReactionRequest = z.infer<typeof PostReactionRequestSchema>;
 
 /** Cảm xúc của một tin: người đã thả theo từng cảm xúc (theo lúc thả), cảm xúc của mình. */
 export const PostReactionsSchema = z.object({
-  reactions: z.object({ like: z.array(PersonSchema), love: z.array(PersonSchema), haha: z.array(PersonSchema) }),
+  reactions: z.record(z.enum(POST_REACTIONS), z.array(PersonSchema)),
   /** cảm xúc mình đang chọn; chưa thả: null */
   myReaction: z.enum(POST_REACTIONS).nullable(),
 });
 export type PostReactions = z.infer<typeof PostReactionsSchema>;
+
+/**
+ * Gom người đã thả theo từng cảm xúc, đủ mọi cảm xúc của POST_REACTIONS.
+ * @param peopleOf  người đã thả một cảm xúc
+ * @returns         reactions của PostReactions
+ */
+export const reactionsByKind = (peopleOf: (kind: PostReactionKind) => PostReactions['reactions'][PostReactionKind]): PostReactions['reactions'] =>
+  Object.fromEntries(POST_REACTIONS.map((kind) => [kind, peopleOf(kind)])) as PostReactions['reactions'];
 
 /* ---------- Gắn việc, nguồn, tổ hợp ---------- */
 
@@ -198,7 +206,9 @@ export const PostSchema = PostReactionsSchema.extend({
   canUnshare: z.boolean(),
   /** tin chưa đọc với mình (docs 11, mục Tin chưa đọc): nhãn Mới, hiện trên màn hình thì đánh dấu đã đọc */
   unread: z.boolean(),
-  /** người đã xem (tin đã hiện trên màn hình), theo lúc xem; không có người đăng */
+  /** mình đã xem (đã ghi lượt xem), hoặc là tin của mình: không cần ghi lượt xem nữa. Khác unread: tin đăng trước khi mình vào nhóm không Mới nhưng vẫn ghi lượt xem */
+  viewed: z.boolean(),
+  /** người đã xem (tin đã hiện trên màn hình, hoặc đã thả cảm xúc), theo lúc xem; người đăng chỉ có khi tự thả cảm xúc */
   readers: z.array(PersonSchema),
   /** thẻ Tin tức: tin đã ghim vào nhóm đang xem; Tin của tôi: false */
   pinnedTeam: z.boolean(),

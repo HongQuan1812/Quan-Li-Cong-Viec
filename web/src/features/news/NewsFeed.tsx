@@ -2,7 +2,7 @@
    Thanh trên cùng dùng lại thanh công cụ của bảng, không có Sắp xếp (luôn mới nhất ở trên): ô tìm, Lọc, + Đăng tin (khi đăng được).
    Thanh dính trên cùng khi cuộn: cuộn xuống thì ẩn, cuộn lên là hiện lại ngay (useHideOnScrollDown).
    Tìm, lọc ở máy chủ, nhớ theo bảng (mỗi nhóm một bảng: đổi nhóm thì tìm, lọc về ban đầu). Tin đang chờ đăng luôn ở đầu, không theo tìm / lọc.
-   Cuộn tới đâu tải tới đó, mỗi lần POST_PAGE_SIZE tin (useScrollList, docs 09, 11). Tin chưa đọc hiện trên màn hình thì đánh dấu đã đọc (useMarkReadOnView).
+   Cuộn tới đâu tải tới đó, mỗi lần POST_PAGE_SIZE tin (useScrollList, docs 09, 11). Tin mình chưa xem hiện trên màn hình thì đánh dấu đã đọc, ghi lượt xem (useMarkReadOnView).
    Bấm ảnh, Phóng to: trình xem tệp toàn màn hình. Sửa, xóa, gỡ tin: chờ 10 giây hoàn tác (usePostActions).
    Nút tròn Tin đã ghim (kèm số tin) ở góc phải dưới mở ngăn trượt từ phải: tin ghim vào nhóm (thẻ Tin tức) / tin mình ghim riêng (Tin của tôi), ghim sau ở trên,
    có tìm / lọc riêng; bảng tin giữ dòng thời gian (docs 11, mục Ghim tin). */
@@ -53,7 +53,7 @@ export function NewsFeed({ viewTeamId, tableId, source, canPost, viewTeamName = 
   useMarkReadOnView(
     postsRef,
     postsList.rows
-      .filter((post) => post.unread)
+      .filter((post) => !post.viewed)
       .map((post) => post.id)
       .join(' '),
   );

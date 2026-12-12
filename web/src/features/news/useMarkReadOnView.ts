@@ -1,11 +1,12 @@
-/* Đánh dấu tin chưa đọc là đã đọc (docs 11, mục Tin chưa đọc), thỏa một trong hai:
+/* Đánh dấu tin mình chưa xem là đã đọc, ghi lượt xem (docs 11, mục Tin chưa đọc; kể cả tin đăng trước khi mình vào nhóm), thỏa một trong các cách:
    - tin nằm trên màn hình đủ READ_AFTER_MS (ít nhất nửa tin hiện ra; tin cao hơn màn hình: chiếm nửa màn hình); ra khỏi màn hình sớm hơn thì không tính;
    - bấm vào tin (Xem thêm, ảnh, tệp, Phóng to, Tải về, cảm xúc, đường dẫn trong tin): markPostRead;
    - cuộn trong khung xem trước tệp của tin (PDF, Word…) tổng cộng ít nhất một chiều cao khung: useReadOnInnerScroll.
-   Gom các tin vừa đọc, chờ một chút rồi gửi một lần; tin đã gửi thì không gửi lại. */
+   Gom các tin vừa đọc, chờ một chút rồi gửi một lần; tin đang gửi thì không gửi lại, gửi xong thì tin thành đã xem (viewed), gửi lỗi thì xem lại sẽ gửi lại. */
 import { useEffect, type RefObject } from 'react';
 import { POST_READ_MAX } from '@qlcv/shared';
 import { useMarkPostsRead } from '../../api/posts';
+import { useAuth } from '../auth/useAuth';
 
 /** Tin phải nằm trên màn hình bấy nhiêu mới tính đã đọc (lướt nhanh qua không tính). */
 const READ_AFTER_MS = 2000;
@@ -19,15 +20,15 @@ const INNER_SCROLL_MIN_PX = 200;
 /** Các mốc tỉ lệ hiện của một tin để kiểm lại (mỗi 10%). */
 const THRESHOLDS = Array.from({ length: 11 }, (_, index) => index / 10);
 
-/** Các tin đã gửi đánh dấu đã đọc trong lần mở app này (nhãn Mới còn tới khi tải lại bảng tin, không gửi lại). */
-const sentPostIds = new Set<string>();
+/** Các tin đang gửi, chưa có kết quả. */
+const sendingPostIds = new Set<string>();
 
 /** Các tin đang chờ gửi. */
 const waitingPostIds = new Set<string>();
 let sendTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Hàm gửi lên máy chủ của bảng tin đang mở (useMarkReadOnView đặt); không có bảng tin nào: null. */
-let sendToServer: ((postIds: string[]) => void) | null = null;
+let sendToServer: ((postIds: string[]) => Promise<unknown>) | null = null;
 
 /** Gửi các tin đang chờ (mỗi lần không quá POST_READ_MAX tin; còn thì gửi tiếp lần sau). */
 function sendWaiting() {
@@ -36,18 +37,22 @@ function sendWaiting() {
   const postIds = [...waitingPostIds].slice(0, POST_READ_MAX);
   for (const postId of postIds) {
     waitingPostIds.delete(postId);
-    sentPostIds.add(postId);
+    sendingPostIds.add(postId);
   }
-  if (postIds.length) sendToServer(postIds);
+  if (postIds.length) {
+    sendToServer(postIds)
+      .catch(() => undefined)
+      .finally(() => postIds.forEach((postId) => sendingPostIds.delete(postId)));
+  }
   if (waitingPostIds.size) sendTimer = setTimeout(sendWaiting, SEND_DELAY_MS);
 }
 
 /**
- * Tính một tin là đã đọc: đưa vào hàng chờ gửi. Tin đã gửi, đang chờ thì thôi.
+ * Tính một tin là đã đọc: đưa vào hàng chờ gửi. Tin đang gửi, đang chờ thì thôi.
  * @param postId  id tin
  */
 export function markPostRead(postId: string) {
-  if (sentPostIds.has(postId) || waitingPostIds.has(postId)) return;
+  if (sendingPostIds.has(postId) || waitingPostIds.has(postId)) return;
   waitingPostIds.add(postId);
   clearTimeout(sendTimer);
   sendTimer = setTimeout(sendWaiting, SEND_DELAY_MS);
@@ -64,16 +69,17 @@ function isShownEnough(entry: IntersectionObserverEntry): boolean {
 }
 
 /**
- * Đánh dấu đã đọc các tin chưa đọc (thẻ có data-unread-post="<id tin>") khi chúng nằm trên màn hình đủ lâu.
+ * Đánh dấu đã đọc các tin mình chưa xem (thẻ có data-unviewed-post="<id tin>") khi chúng nằm trên màn hình đủ lâu.
  * @param containerRef  khung chứa các tin
- * @param unreadKey     id các tin chưa đọc đang hiện, nối lại: đổi thì quan sát lại
+ * @param unviewedKey   id các tin chưa xem đang hiện, nối lại: đổi thì quan sát lại
  */
-export function useMarkReadOnView(containerRef: RefObject<HTMLElement | null>, unreadKey: string) {
-  const markRead = useMarkPostsRead();
+export function useMarkReadOnView(containerRef: RefObject<HTMLElement | null>, unviewedKey: string) {
+  const { user } = useAuth();
+  const markRead = useMarkPostsRead({ id: user.id, name: user.name });
 
   // Bảng tin đang mở là nơi gửi; rời trang thì gửi luôn các tin đang chờ
   useEffect(() => {
-    sendToServer = markRead.mutate;
+    sendToServer = markRead.mutateAsync;
   });
   useEffect(
     () => () => {
@@ -86,12 +92,12 @@ export function useMarkReadOnView(containerRef: RefObject<HTMLElement | null>, u
   // Tin hiện đủ thì bắt đầu tính giờ, ra khỏi màn hình thì thôi; đủ giờ thì tính đã đọc, thôi quan sát tin đó
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || !unreadKey) return;
+    if (!container || !unviewedKey) return;
     const timers = new Map<Element, ReturnType<typeof setTimeout>>();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          const postId = (entry.target as HTMLElement).dataset.unreadPost;
+          const postId = (entry.target as HTMLElement).dataset.unviewedPost;
           if (!postId) continue;
           if (!isShownEnough(entry)) {
             clearTimeout(timers.get(entry.target));
@@ -107,18 +113,18 @@ export function useMarkReadOnView(containerRef: RefObject<HTMLElement | null>, u
       },
       { threshold: THRESHOLDS },
     );
-    for (const element of container.querySelectorAll<HTMLElement>('[data-unread-post]')) observer.observe(element);
+    for (const element of container.querySelectorAll<HTMLElement>('[data-unviewed-post]')) observer.observe(element);
     return () => {
       observer.disconnect();
       for (const timer of timers.values()) clearTimeout(timer);
     };
-  }, [containerRef, unreadKey]);
+  }, [containerRef, unviewedKey]);
 }
 
 /**
- * Cuộn trong khung xem trước tệp của một tin chưa đọc (PDF, Word…) tổng cộng ít nhất một chiều cao khung thì tính đã đọc.
+ * Cuộn trong khung xem trước tệp của một tin chưa xem (PDF, Word…) tổng cộng ít nhất một chiều cao khung thì tính đã đọc.
  * @param postRef  thẻ của tin
- * @param postId   id tin; tin đã đọc: null (không theo dõi)
+ * @param postId   id tin; tin đã xem: null (không theo dõi)
  */
 export function useReadOnInnerScroll(postRef: RefObject<HTMLElement | null>, postId: string | null) {
   useEffect(() => {
