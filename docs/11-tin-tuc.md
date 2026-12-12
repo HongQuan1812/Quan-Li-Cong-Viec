@@ -104,19 +104,19 @@ Bản mẫu chưa có; bản thật thêm. Tin nhắc tới **việc**, **nguồ
 | Loại | Cách hiện |
 |---|---|
 | Ảnh | Một ảnh: to, giữ tỉ lệ · Hai ảnh: hai cột · Ba ảnh trở lên: ảnh đầu trọn hàng, 2 ảnh dưới hai cột; quá 3 ảnh chỉ hiện 3, ảnh thứ ba phủ **+N** (số ảnh còn lại). Bấm để xem toàn màn hình |
+| Video | Như ảnh, không có thanh tên. Tin chỉ có một video (không kèm ảnh, video khác): trình phát ngay trên tin, bấm mới phát, giữ tỉ lệ, góc trên phải có nút ⤢ mở trình xem, hiện và ẩn cùng thanh điều khiển: video đang dừng thì giữ, đang chạy thì rê chuột hoặc chạm vào mới hiện. Từ hai ảnh, video trở lên: cùng nằm trong lưới ảnh, ô video có dấu ▶, bấm thì mở trình xem và phát. Máy không phát được thì báo, mở trình xem để tải về. Lọc Đính kèm tính là tệp |
 | PDF, Word | Thanh tên (nhãn đuôi, tên, cỡ, **Phóng to**, **Tải về**) + khung cao cố định hiện các trang, cuộn được |
 | Excel | Như trên, hiện sheet đầu; nhiều sheet thì ghi "còn N sheet khác, bấm Phóng to để xem" |
 | Ghi âm | Thanh tên + trình phát |
-| Video | Thanh tên + trình phát trong khung cao cố định, video phóng tới khi chạm cạnh khung, giữ tỉ lệ (phần dư nền đen), bấm mới phát; máy không phát được thì báo, tải về để mở. Lọc Đính kèm tính là tệp |
 | `.doc`, `.xls` cũ | "Chưa xem trước được loại tệp này. Tải về để mở." |
 | Mất tệp | Nhãn Mất tệp, khung báo lí do, không có Tải về ([06](06-nguon.md), mục Mất tệp) |
 | Tệp Drive | Thanh tên thêm nhãn **Drive** và nút ↗ Mở trên Drive; ảnh có nhãn ở góc |
 
 **Phóng to** mở trình xem tệp toàn màn hình, như tệp gốc của nguồn (chưa có đoạn trích).
 
-Tin có từ 2 tệp trở lên (ảnh cũng tính là tệp): trên các tệp ghi "N tệp đính kèm" và nút **Xem tệp** (mở tệp đầu). Trình xem của tin nhiều tệp có dải tab tệp như Trình Preview của tổ hợp, chuyển tệp như ở đó (bấm tab, mũi tên ‹ ›, vuốt ngang); Phóng to, bấm ảnh cũng mở kèm dải tab này. Khi đó mỗi tệp không phải ảnh chỉ một hàng thanh tên (nhãn đuôi, tên, cỡ, Phóng to, Tải về), không có khung xem trước, tối đa 3 hàng; quá 3 tệp thì dưới cùng có nút **+N tệp khác** (mở trình xem ở tệp thứ tư, có dải tab mọi tệp). Ảnh vẫn hiện lưới.
+Tin có từ 2 tệp trở lên (ảnh cũng tính là tệp): trên các tệp ghi "N tệp đính kèm" và nút **Xem tệp** (mở tệp đầu). Trình xem của tin nhiều tệp có dải tab tệp như Trình Preview của tổ hợp, chuyển tệp như ở đó (bấm tab, mũi tên ‹ ›, vuốt ngang); Phóng to, bấm ảnh cũng mở kèm dải tab này. Khi đó mỗi tệp không phải ảnh, video chỉ một hàng thanh tên (nhãn đuôi, tên, cỡ, Phóng to, Tải về), không có khung xem trước, tối đa 3 hàng; quá 3 tệp thì dưới cùng có nút **+N tệp khác** (mở trình xem ở tệp thứ tư, có dải tab mọi tệp). Ảnh, video vẫn hiện lưới.
 
-Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ, **ghi âm** tím (khung trình phát cũng nhuốm tím nhạt), **video** hồng. Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác giữ màu thường.
+Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ, **ghi âm** tím (khung trình phát cũng nhuốm tím nhạt). Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác giữ màu thường.
 
 ## Cảm xúc
 

@@ -5,7 +5,7 @@
    "Đang chờ đăng" (tin mới: tệp vừa chọn hiện thành danh sách tên, chưa có cảm xúc) / "Đang chờ xóa" / "Đang chờ gỡ". */
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { POST_MESSAGES, formatDateTime, isPostImage, type Post, type SourceFile, type TaskTeam } from '@qlcv/shared';
+import { POST_MESSAGES, formatDateTime, isPostMedia, type Post, type SourceFile, type TaskTeam } from '@qlcv/shared';
 import { Icon } from '../../app/pageIcons';
 import { teamPagePath } from '../../app/paths';
 import { Avatar } from '../../components/Avatar';
@@ -15,7 +15,7 @@ import { Highlight } from '../../components/table/Highlight';
 import { useAuth } from '../auth/useAuth';
 import { FileList, FileRow } from '../files/FileRow';
 import { newFileInfo, newFilePreview, type NewSourceFile } from '../sources/newSourceFile';
-import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostImages } from './PostAttachments';
+import { POST_ATTACHMENTS_SHOWN, PostFileBox, PostMedia } from './PostAttachments';
 import { PostLinks } from './PostLinks';
 import { PinIcon, PostPinMenu, isPinnedHere } from './PostPin';
 import { PostReactions } from './PostReactions';
@@ -59,18 +59,18 @@ interface PostCardProps {
 export function PostCard({ post, viewTeamId, viewTeamName = '', myTeamIds, query, onOpenFile, waitingFiles, onOpenNew, onEdit, onDelete, onUnshare }: PostCardProps) {
   const pending = usePostPending(post.id, viewTeamId);
   const myId = useAuth().user.id;
-  const images = post.files.filter(isPostImage);
-  const otherFiles = post.files.filter((file) => !isPostImage(file));
+  const media = post.files.filter(isPostMedia);
+  const otherFiles = post.files.filter((file) => !isPostMedia(file));
   const shownFiles = otherFiles.slice(0, POST_ATTACHMENTS_SHOWN);
   const hiddenFiles = otherFiles.slice(POST_ATTACHMENTS_SHOWN);
   const author = post.by?.name ?? 'Tài khoản đã xóa';
   const postRef = useRef<HTMLElement>(null);
   useReadOnInnerScroll(postRef, post.viewed ? null : post.id);
 
-  /** Bấm nút, đường dẫn trong thân tin (Xem thêm, ảnh, tệp, cảm xúc…) thì tính đã đọc; đầu tin (người đăng, nhóm, Sửa / Xóa) thì không. */
+  /** Bấm nút, đường dẫn trong thân tin (Xem thêm, ảnh, video, tệp, cảm xúc…) thì tính đã đọc; đầu tin (người đăng, nhóm, Sửa / Xóa) thì không. */
   const readOnClick = (event: MouseEvent<HTMLElement>) => {
     const target = event.target as Element;
-    if (!post.viewed && target.closest('button, a') && !target.closest('header')) markPostRead(post.id);
+    if (!post.viewed && target.closest('button, a, video') && !target.closest('header')) markPostRead(post.id);
   };
 
   return (
@@ -149,7 +149,7 @@ export function PostCard({ post, viewTeamId, viewTeamName = '', myTeamIds, query
           </button>
         </div>
       )}
-      {images.length > 0 && <PostImages files={images} onOpen={onOpenFile} />}
+      {media.length > 0 && <PostMedia files={media} onOpen={onOpenFile} />}
       {shownFiles.map((file) => (
         <PostFileBox key={file.id} file={file} query={query} onOpen={() => onOpenFile(file)} compact={post.files.length > 1} />
       ))}

@@ -322,11 +322,11 @@ export const POST_NO_REACTION = 'none';
 export const POST_REACTION_OPTIONS = [...POST_REACTIONS.map((kind) => ({ value: kind, label: POST_REACTION_LABEL[kind] })), { value: POST_NO_REACTION, label: 'Chưa thả' }];
 
 /**
- * Tệp hiện thành ảnh trong lưới ảnh của tin: ảnh còn tệp (mất tệp thì hiện khung báo như tệp khác).
+ * Tệp hiện trong lưới ảnh của tin, không có thanh tên: ảnh, video còn tệp (mất tệp thì hiện khung báo như tệp khác).
  * @param file  tệp đính kèm
- * @returns     true = ảnh
+ * @returns     true = ảnh, video
  */
-export const isPostImage = (file: Pick<z.infer<typeof SourceFileSchema>, 'name' | 'missing'>) => previewKindOf(file.name) === 'image' && !file.missing;
+export const isPostMedia = (file: Pick<z.infer<typeof SourceFileSchema>, 'name' | 'missing'>) => ['image', 'video'].includes(previewKindOf(file.name) ?? '') && !file.missing;
 
 /**
  * Giá trị Đính kèm đầu tiên của một tin (để hiện, lọc ở trình duyệt): có ảnh, rồi có tệp, rồi không đính kèm.

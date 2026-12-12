@@ -8,6 +8,9 @@ import styles from './FilePreview.module.css';
 /** Chiều cao hàng nút, thanh tua ở đáy trình phát (px): kéo ở đây là tua, không phải vuốt chuyển tệp. */
 const CONTROLS_HEIGHT_PX = 80;
 
+/** Đuôi đường dẫn để máy vẽ sẵn khung hình đầu khi chưa phát (iPhone không có thì để đen). */
+export const FIRST_FRAME = '#t=0.001';
+
 /**
  * Trình phát video từ nội dung đã tải.
  * @param blob      nội dung video
@@ -39,7 +42,7 @@ export function VideoView({ blob, fileName, autoPlay = false }: { blob: Blob; fi
       playsInline
       autoPlay={autoPlay}
       preload="metadata"
-      src={videoUrl}
+      src={autoPlay ? videoUrl : `${videoUrl}${FIRST_FRAME}`}
       aria-label={`Xem ${fileName}`}
       onLoadedMetadata={checkPicture}
       onError={() => setFailed(true)}
