@@ -18,8 +18,8 @@ export const TASK_LIST_MODES = [
 ] as const;
 export type TaskListMode = (typeof TASK_LIST_MODES)[number][0];
 
-/** Cách xem, kì của Lịch đã chọn ở từng danh sách (nhớ tới khi tải lại trang); chưa chọn: Danh sách, lịch tháng này. */
-const savedModes = new Map<string, { mode: TaskListMode; period: Period }>();
+/** Cách xem, kì, kiểu ngày (dương / âm) của Lịch đã chọn ở từng danh sách (nhớ tới khi tải lại trang); chưa chọn: Danh sách, lịch tháng này, ngày dương. */
+const savedModes = new Map<string, { mode: TaskListMode; period: Period; lunar: boolean }>();
 
 /**
  * Tên riêng của Danh sách công việc ở thẻ Phân công của một nhóm (nhớ cách xem).
@@ -58,14 +58,15 @@ export function useTaskListView(tableId: string) {
   const [filters, setFilters] = useState<FilterGroup>(() => saved?.filters ?? createFilterGroup());
   const [mode, setMode] = useState<TaskListMode>(() => savedModes.get(tableId)?.mode ?? 'list');
   const [period, setPeriod] = useState<Period>(() => savedModes.get(tableId)?.period ?? { view: 'month', date: vietnamNow().slice(0, 10) });
+  const [lunar, setLunar] = useState(() => savedModes.get(tableId)?.lunar ?? false);
 
   // Nhớ lại mỗi khi cách xem thay đổi (danh sách cuộn, không có trang)
   useEffect(() => {
     saveTableState(tableId, { query, sorting, filters, pageIndex: 0 });
   }, [tableId, query, sorting, filters]);
   useEffect(() => {
-    savedModes.set(tableId, { mode, period });
-  }, [tableId, mode, period]);
+    savedModes.set(tableId, { mode, period, lunar });
+  }, [tableId, mode, period, lunar]);
 
   return {
     query,
@@ -81,6 +82,9 @@ export function useTaskListView(tableId: string) {
     /** kì đang xem của Lịch */
     period,
     setPeriod,
+    /** Lịch ghi ngày âm */
+    lunar,
+    setLunar,
     /** Giá trị đang lọc bằng ô thống kê ở một cột (quickFilterValue) */
     quickFilter: (fieldKey: string) => quickFilterValue(filters, fieldKey),
     /** Bấm ô thống kê: lọc theo giá trị đó, bấm lại thì bỏ (null = ô trống) */

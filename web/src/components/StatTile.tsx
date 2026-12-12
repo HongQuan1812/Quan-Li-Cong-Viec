@@ -12,6 +12,8 @@ export interface StatTilePart {
 
 interface StatTileProps {
   name: string;
+  /** chữ phụ nhỏ sau tên, vd tháng âm ở thẻ tháng của lịch năm */
+  nameNote?: string;
   /** chữ tổng bên phải tên, vd '5 việc' */
   countText: string;
   parts: readonly StatTilePart[];
@@ -31,12 +33,15 @@ interface StatTileProps {
  * @param props  xem StatTileProps
  * @returns      <button>
  */
-export function StatTile({ name, countText, parts, empty, selected, title, onClick, peek = false }: StatTileProps) {
+export function StatTile({ name, nameNote, countText, parts, empty, selected, title, onClick, peek = false }: StatTileProps) {
   const zero = !parts.length;
   return (
     <button type="button" className={`${styles.tile} ${selected ? styles.on : ''} ${zero ? styles.zero : ''}`} aria-pressed={selected} title={title} onClick={onClick} data-peek={(peek && !selected) || undefined}>
       <span className={styles.head}>
-        <b className={styles.name}>{name}</b>
+        <b className={styles.name}>
+          {name}
+          {nameNote && <small className={styles.nameNote}>{nameNote}</small>}
+        </b>
         <span>{countText}</span>
       </span>
       {/* tên đủ, hiện đè lên đầu thẻ khi di chuột / chọn / chạm một lần */}

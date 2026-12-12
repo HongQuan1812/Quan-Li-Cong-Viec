@@ -3,5 +3,6 @@
 .nav>[role=radiogroup]{margin-right:8px}
 .steps{display:inline-flex;gap:8px}
 .steps>button{min-height:34px;padding:0 12px}
-.range{font-size:15px;margin-left:4px}
+.range{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;font-size:15px;margin-left:4px}
+.note{font-size:13px;color:var(--muted)}
 .extra{margin-left:auto}

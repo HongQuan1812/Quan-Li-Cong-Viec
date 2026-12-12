@@ -58,7 +58,11 @@ Hộp **Chốt người cho các việc** (mọi ca hết hạn đăng kí của
 
 - Việc trên lịch là việc của danh sách đó (Việc của tôi; việc của nhóm mình xem được), cùng ô tìm, bộ lọc, ô thống kê bấm để lọc với cách xem Danh sách.
 - Bấm **+** ở một ngày / ô giờ: Việc của tôi thêm việc cá nhân; thẻ Phân công cần quyền Thêm việc.
-- Cách xem, kì đang xem nhớ tới khi tải lại trang.
+- Cách xem, kì đang xem, nút Lịch âm nhớ tới khi tải lại trang.
+- Nút gạt **Lịch âm** ở cuối thanh chọn kì: chỉ đổi cách ghi ngày, lưới, kì đang xem và giờ của việc vẫn theo lịch dương.
+  - Tháng, Tuần: số ngày là ngày âm, ngày dương nhỏ bên cạnh. Lịch tháng ghi số ngày, mùng 1 ghi kèm tháng (vd 1/11); lịch tuần ngày nào cũng ghi cả tháng. Tháng nhuận thêm chữ N (vd 1/6N).
+  - Chữ kì có thêm âm lịch, vd "Tháng 12/2026 · Âm lịch: tháng 10 – 11 Bính Ngọ". Năm: mỗi thẻ tháng ghi thêm các tháng âm.
+  - Tính theo âm lịch Việt Nam (múi giờ +7).
 
 Việc có **Khung thời gian** lên lịch. Việc lặp tách thành từng lần.
 

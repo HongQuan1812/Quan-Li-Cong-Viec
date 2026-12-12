@@ -102,6 +102,12 @@
 .dayNumber::after{content:'';position:absolute;inset:0;z-index:0}
 .day.out .dayNumber{color:var(--faint)}
 .day.today .dayNumber{background:var(--accent);color:var(--on-accent)}
+/* Lịch âm: ngày dương nhỏ cạnh ngày âm; đẩy nút + sang phải */
+.solarDay{font-size:11.5px;font-weight:400;color:var(--faint);font-variant-numeric:tabular-nums}
+.dayTop .solarDay{margin:0 auto 0 2px}
+/* đầu cột lịch tuần: ngày dương xuống dòng dưới, cột hẹp không đè nhau */
+.dayLabel:has(.solarDay){flex-wrap:wrap;row-gap:0}
+.dayLabel .solarDay{flex-basis:100%}
 .dayAdd{position:relative;z-index:2;width:26px;height:26px;border:0;border-radius:999px;background:none;color:var(--faint);font:inherit;font-size:16px;cursor:pointer;opacity:0}
 .day:hover .dayAdd,.dayAdd:focus-visible{opacity:1}
 .dayAdd:hover{background:var(--surface-2);color:var(--fg)}
@@ -123,7 +129,8 @@
   .monthWeek{grid-template-rows:30px repeat(var(--lanes),22px) minmax(20px,1fr);min-height:100px}
   .day{padding:3px 2px 4px}
   .dayTop{justify-content:center}
-  .dayNumber{min-width:24px;height:24px;font-size:12px}
+  .dayTop .solarDay{margin:0 0 0 1px;font-size:10.5px}
+  .dayNumber{min-width:24px;height:24px;padding:0;font-size:12px}
   .dayAdd{display:none}
   .month .barCell{margin:0 2px}
   .month .barCell.cutStart{margin-left:0}

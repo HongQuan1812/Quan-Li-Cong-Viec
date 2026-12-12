@@ -19,8 +19,12 @@ import {
   calendarWeekBars,
   dayMonth,
   isStripItem,
+  lunarDayMonth,
+  lunarMonthsOf,
+  lunarPeriodLabel,
   minutesOfDay,
   taskStatusOf,
+  toLunarDay,
   vietnamNow,
   type CalendarItem,
   type TaskSummary,
@@ -30,6 +34,7 @@ import { taskPagePath } from '../../app/paths';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { PeriodNav } from '../../components/PeriodNav';
 import { StatTile } from '../../components/StatTile';
+import { Switch } from '../../components/Switch';
 import type { BackTarget } from './taskBack';
 import { StatusPill } from './StatusPill';
 import { TASK_STATUS_COLOR } from './taskStatusColor';
@@ -55,6 +60,8 @@ export type CalendarAddTime = { start: string; end: string };
 interface CalendarContext {
   now: string;
   showTeam: boolean;
+  /** ghi ngày âm, ngày dương nhỏ bên cạnh */
+  lunar: boolean;
   backTo: BackTarget;
   /** bấm + ở một ngày / ô giờ; không được thêm việc: không có */
   onAdd?: (time: CalendarAddTime) => void;
@@ -276,7 +283,8 @@ function CalendarWeek({ monday, items, context }: { monday: string; items: Item[
               {/* thứ, ngày bám mép khung trượt khi cột rộng hơn màn hình */}
               <span className={styles.dayLabel}>
                 <span>{name}</span>
-                <b>{dayMonth(day)}</b>
+                <b>{context.lunar ? lunarDayMonth(toLunarDay(day)) : dayMonth(day)}</b>
+                {context.lunar && <small className={styles.solarDay}>{dayMonth(day)}</small>}
               </span>
             </div>
           ))}
@@ -377,13 +385,16 @@ function CalendarMonth({ range, month, items, context }: { range: { from: string
                 {/* ô ngày: nền, số ngày (sang lịch tuần), nút + */}
                 {days.map((day, index) => {
                   const out = day.slice(0, 7) !== month;
+                  const solarNumber = Number(day.slice(8, 10));
+                  const lunarDay = context.lunar ? toLunarDay(day) : null;
                   return (
                     <div key={day} className={`${styles.day} ${out ? styles.out : ''} ${day === today ? styles.today : ''}`} style={{ gridColumn: index + 1 }}>
                       <DayFlash day={day} />
                       <div className={styles.dayTop}>
-                        <button type="button" className={styles.dayNumber} aria-label={`Xem tuần có ngày ${dayMonth(day)}/${day.slice(0, 4)}`} onClick={() => context.goTo('week', day)}>
-                          {Number(day.slice(8, 10))}
+                        <button type="button" className={styles.dayNumber} aria-label={`Xem tuần có ngày ${dayMonth(day)}/${day.slice(0, 4)}${lunarDay ? ` (âm lịch ${lunarDayMonth(lunarDay)})` : ''}`} onClick={() => context.goTo('week', day)}>
+                          {!lunarDay ? solarNumber : lunarDay.day === 1 ? lunarDayMonth(lunarDay) : lunarDay.day}
                         </button>
+                        {lunarDay && <small className={styles.solarDay}>{solarNumber}</small>}
                         {context.onAdd && !out && (
                           <button type="button" className={styles.dayAdd} aria-label={`Thêm vào ${dayMonth(day)}/${day.slice(0, 4)}`} onClick={() => context.onAdd!(addTimeOf(day))}>
                             +
@@ -464,6 +475,7 @@ function CalendarYear({ year, items, context }: { year: string; items: Item[]; c
           <StatTile
             key={month}
             name={`Tháng ${index + 1}`}
+            nameNote={context.lunar ? `âm ${lunarMonthsOf(`${month}-01`)}` : undefined}
             countText={`${tasks.length} việc`}
             parts={parts}
             empty="Chưa có lịch"
@@ -495,7 +507,7 @@ interface TaskCalendarProps {
  * @returns      nội dung khung
  */
 export function TaskCalendar({ scope, view, showTeam, backTo, onAdd }: TaskCalendarProps) {
-  const { period, setPeriod } = view;
+  const { period, setPeriod, lunar, setLunar } = view;
   const range = calendarRange(period.view, period.date);
   const query = useTaskCalendar(scope, view.criteria, range);
   const now = vietnamNow();
@@ -503,6 +515,7 @@ export function TaskCalendar({ scope, view, showTeam, backTo, onAdd }: TaskCalen
   const context: CalendarContext = {
     now,
     showTeam,
+    lunar,
     backTo,
     onAdd,
     goTo: (nextView, date) => {
@@ -532,7 +545,13 @@ export function TaskCalendar({ scope, view, showTeam, backTo, onAdd }: TaskCalen
 
   return (
     <div className={styles.calendar}>
-      <PeriodNav name="taskCalendarView" period={period} onChange={setPeriod} />
+      <PeriodNav
+        name="taskCalendarView"
+        period={period}
+        onChange={setPeriod}
+        note={lunar ? `Âm lịch: ${lunarPeriodLabel(period.view, period.date)}` : undefined}
+        extra={<Switch checked={lunar} onChange={setLunar} label="Lịch âm" />}
+      />
       {body}
       <ul className={styles.key} aria-label="Màu trạng thái">
         {TASK_STATUSES.map((status) => (
