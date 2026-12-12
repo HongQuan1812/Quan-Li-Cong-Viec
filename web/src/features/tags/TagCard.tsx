@@ -13,22 +13,13 @@ import { EditIcon, TrashIcon } from '../../components/FieldList';
 import { LegendButton } from '../../components/LegendButton';
 import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
+import { TAG_ICON } from '../../components/TagChips';
 import { FLASH_CLASS, useFlashing } from '../../lib/flash';
 import { useUndoable } from '../undo/UndoProvider';
+import { TAG_NONE_COLOR, tagColorAt } from './tagColors';
 import { TagDialog } from './TagDialog';
 import { tagUndoKey, useTagActions } from './useTagActions';
 import styles from './TagCard.module.css';
-
-/** Màu của từng tag theo thứ tự trong danh sách (như bản mẫu); quá 8 tag thì lặp lại. */
-const TAG_COLORS = ['#3b6fd8', '#e08a2c', '#1f9d74', '#8b5cf6', '#d64f7a', '#1e9bb8', '#b08a1e', '#64748b'];
-
-/** Biểu tượng tag: nhãn treo. */
-export const TAG_ICON = (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z" />
-    <circle cx="7.5" cy="7.5" r="1.5" />
-  </svg>
-);
 
 /** Tên cột lọc theo tag ở danh sách. */
 const TAG_FIELD_KEY = 'tag';
@@ -104,7 +95,7 @@ export function TagCard({ kind, scope, view, unit, items, className = '' }: TagC
             kind={kind}
             scope={scope}
             tag={tag}
-            color={TAG_COLORS[index % TAG_COLORS.length]!}
+            color={tagColorAt(index)}
             selected={filter === tag.id}
             canEdit={list.canEdit}
             onToggle={() => toggle(tag.id)}
@@ -117,7 +108,7 @@ export function TagCard({ kind, scope, view, unit, items, className = '' }: TagC
           label="Chưa có tag"
           amount={list.noneCount}
           selected={filter === null}
-          color="var(--gray-dot)"
+          color={TAG_NONE_COLOR}
           marker={TAG_ICON}
           onClick={() => toggle(null)}
         />

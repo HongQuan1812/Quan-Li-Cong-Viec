@@ -8,6 +8,5 @@
 .square{width:10px;height:10px;border-radius:3px}
 /* dấu là biểu tượng (vd nhóm công việc): nét theo màu, phần đầu tô nhạt */
 .marker{width:16px;height:16px;display:grid;place-items:center}
-.marker svg path:first-child{fill:currentColor;fill-opacity:.22}
 /* làm nổi cùng lát đang di chuột ở biểu đồ */
 .item.focused{background:var(--hover)}

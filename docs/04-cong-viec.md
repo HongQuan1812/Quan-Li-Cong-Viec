@@ -150,7 +150,7 @@ Tag công việc                  3 tag
 | Ô **Tag** | Các tag đang gắn hiện thành nhãn, mỗi nhãn có nút × để bỏ. Gõ vào ô để tìm trong danh sách (không phân biệt hoa thường, dấu), bấm một dòng để gắn. Người tạo được tag thì có dòng cuối **+ Tạo tag “<chữ đang gõ>”** (Enter khi không có dòng nào khớp cũng là tạo); gõ trùng tên tag đã có thì gắn tag đó. Đủ 10 tag thì không gắn thêm |
 | Form việc | Trong vùng Công việc (sau Nội dung) có hai ô: **Tag nhóm <tên nhóm của việc>** (form Thêm: nhóm đang chọn ở Thuộc nhóm; khóa khi không sửa được việc: "Cần quyền sửa việc để đổi.") và **Tag cá nhân** ("Chỉ mình bạn thấy."; luôn đổi được). Việc cá nhân chỉ có ô Tag cá nhân. Tag mới chỉ lưu khi bấm Lưu / Thêm; Sửa: hết 10 giây hoàn tác thì lưu việc rồi lưu Tag cá nhân (chỉ khi có đổi) |
 | Trang việc, khung Thông tin chung | Dòng **Tag nhóm <tên nhóm>** và **Tag cá nhân**, cùng tên như ô ở form; chỉ hiện nhãn (chưa có: "—"), đổi ở form Sửa |
-| Danh sách việc | Tag hiện thành nhãn nhỏ cạnh tên việc. Các trang "của tôi" hiện tag cá nhân, trang nhóm hiện tag của nhóm |
+| Danh sách việc | Dòng **Tag:** dưới dòng nguồn (không có tag thì không có dòng): mỗi tag một nhãn chỉ có viền, không nền, kèm biểu tượng tag cùng màu với tag đó ở khung Tag công việc. Các trang "của tôi" hiện tag cá nhân, trang nhóm hiện tag của nhóm |
 | Bảng, lọc | Cột **Tag** (chỉ lọc, không sắp xếp): lọc một tag là các việc có tag đó; Trống là việc chưa có tag. Trang "của tôi": lọc theo tag cá nhân |
 | Tên | Bắt buộc, tối đa 60 kí tự, không trùng tên tag khác trong cùng danh sách (không phân biệt hoa thường) |
 | Đổi tên | Mọi việc có tag đó hiện tên mới |
