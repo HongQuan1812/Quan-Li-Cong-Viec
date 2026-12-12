@@ -1,17 +1,16 @@
 /* Trang Quản lí tài khoản (#/cau-hinh/tai-khoan, chỉ Admin; chép từ Cổng, theo docs 08).
-   Bảng mọi tài khoản: họ tên (tài khoản của mình có nhãn "Bạn"), email, vai trò, SĐT, CCCD (che, nút Hiện CCCD), Tham gia (chưa đăng nhập lần nào: "Chưa đăng nhập");
+   Bảng mọi tài khoản: họ tên (tài khoản của mình có nhãn "Bạn"), email, vai trò, SĐT, Tham gia (chưa đăng nhập lần nào: "Chưa đăng nhập");
    tìm / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định xếp theo Tham gia mới nhất lên đầu. Không bấm dòng để mở (app chưa có trang thông tin người khác).
    + Tạo tài khoản, nút Sửa cuối dòng: lưu chờ 10 giây hoàn tác; xong hoặc hoàn tác thì dòng đó chớp sáng (như bản mẫu).
    Nút Xóa cuối dòng (khóa ở tài khoản của mình): không hỏi lại, chờ 10 giây hoàn tác (dòng mờ, "Đang chờ xóa"). */
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ACCOUNT_LIST_FIELDS, ACCOUNT_MESSAGES, APP_ROLE_LABEL, NOT_SIGNED_IN_LABEL, type Account, type AppRoleId, type CreateAccountRequest } from '@qlcv/shared';
-import { ACCOUNTS_SOURCE, useAccountCccds, useCreateAccount, useDeleteAccount, useUpdateAccount } from '../../api/accounts';
+import { ACCOUNTS_SOURCE, useCreateAccount, useDeleteAccount, useUpdateAccount } from '../../api/accounts';
 import { Button } from '../../components/Button';
 import { PendingDeleteLabel } from '../../components/DeleteButton';
 import { LoadError } from '../../components/LoadError';
 import { RefreshButton } from '../../components/RefreshButton';
 import { SectionHead } from '../../components/SectionHead';
-import { useCccdToggle } from '../../components/table/CccdToggleButton';
 import { HeaderCell } from '../../components/table/HeaderCell';
 import { Highlight } from '../../components/table/Highlight';
 import { Pager } from '../../components/table/Pager';
@@ -60,7 +59,7 @@ export function AccountsPage() {
 }
 
 /**
- * Thẻ bảng tài khoản: tiêu đề, nút ↻ và "+ Tạo tài khoản" ở đầu thẻ; thanh công cụ (có Hiện CCCD); hộp tạo / sửa tài khoản.
+ * Thẻ bảng tài khoản: tiêu đề, nút ↻ và "+ Tạo tài khoản" ở đầu thẻ; thanh công cụ; hộp tạo / sửa tài khoản.
  * @returns  thẻ
  */
 function AccountsCard() {
@@ -74,19 +73,6 @@ function AccountsCard() {
   const { searchText: query, sorting, filters, hasCriteria, isPageLoading, errorMessage } = accountsTable;
   // Hộp tạo / sửa: null = đóng; account null = tạo mới
   const [dialog, setDialog] = useState<{ account: Account | null } | null>(null);
-
-  // Hiện CCCD: chỉ tải CCCD của các tài khoản đang có trên trang bảng
-  const pageAccounts = accountsTable.rows;
-  const { revealedCccds: revealed, toggleButton: cccdToggleButton } = useCccdToggle(
-    useAccountCccds,
-    pageAccounts.map((account) => account.id),
-  );
-
-  // Đang hiện CCCD thì thay số che bằng số đầy đủ (tài khoản chưa có CCCD giữ nguyên null)
-  const pageRows = useMemo(() => {
-    if (!revealed) return pageAccounts;
-    return pageAccounts.map((account) => ({ ...account, maskedCccd: revealed[account.id] ?? account.maskedCccd }));
-  }, [pageAccounts, revealed]);
 
   /**
    * Bấm Tạo tài khoản / Lưu thay đổi: đóng hộp, chờ 10 giây hoàn tác rồi mới gửi.
@@ -162,7 +148,7 @@ function AccountsCard() {
         filterOptions={accountsTable.filterOptions}
         query={accountsTable.query}
         onQueryChange={accountsTable.setQuery}
-        searchPlaceholder="Tìm theo họ tên, email, vai trò, số điện thoại, CCCD"
+        searchPlaceholder="Tìm theo họ tên, email, vai trò, số điện thoại"
         searchLabel="Tìm tài khoản"
         sorting={sorting}
         onSortingChange={accountsTable.setSorting}
@@ -170,7 +156,6 @@ function AccountsCard() {
         filters={filters}
         onFiltersChange={accountsTable.setFilters}
         defaultFilterKey="role"
-        extraButtons={cccdToggleButton}
       />
 
       {/* Đang chờ trang mới: trang cũ mờ đi, không bấm được, có vạch tải ở mép trên bảng */}
@@ -195,10 +180,10 @@ function AccountsCard() {
                   <LoadError message={errorMessage} />
                 </td>
               </tr>
-            ) : pageRows.length === 0 ? (
+            ) : accountsTable.rows.length === 0 ? (
               <MessageRow text={hasCriteria ? 'Không có tài khoản nào khớp điều kiện tìm kiếm và bộ lọc.' : 'Chưa có tài khoản nào.'} />
             ) : (
-              pageRows.map((account) => (
+              accountsTable.rows.map((account) => (
                 <AccountRow
                   key={account.id}
                   account={account}
@@ -270,7 +255,7 @@ function AccountRow({ account, query, isMe, onEdit, onDelete }: { account: Accou
 }
 
 /**
- * Một ô của bảng tài khoản: họ tên in đậm (kèm nhãn "Bạn"), vai trò là nhãn màu, SĐT và CCCD kiểu số; ô trống ghi "—".
+ * Một ô của bảng tài khoản: họ tên in đậm (kèm nhãn "Bạn"), vai trò là nhãn màu, SĐT kiểu số; ô trống ghi "—".
  * @param field    cột
  * @param account  tài khoản của dòng
  * @param query    chữ đang tìm, để tô sáng
@@ -289,7 +274,7 @@ function AccountCell({ field, account, query, isMe }: { field: TableField<Accoun
     return <td className={`${styles.numberText} ${styles.nowrap}`}>{account.signedIn ? displayText(field, account) : <span className={tableStyles.dash}>{NOT_SIGNED_IN_LABEL}</span>}</td>;
   }
   const text = displayText(field, account);
-  const cellClass = field.key === 'name' ? tableStyles.nameCell : field.key === 'phone' || field.key === 'cccd' ? styles.numberText : '';
+  const cellClass = field.key === 'name' ? tableStyles.nameCell : field.key === 'phone' ? styles.numberText : '';
   return (
     <td className={cellClass}>
       {!text ? (

@@ -18,7 +18,3 @@
 .emptyValue{color:var(--faint);font-size:13.5px}
 .chip{display:inline-flex;align-items:center;min-height:22px;padding:2px 9px;border-radius:11px;line-height:1.35;max-width:100%;overflow-wrap:anywhere;font-size:12px;font-weight:500;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
 .need{color:var(--danger);font-size:12.5px}
-.viewFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.linkButton{border:0;background:none;color:var(--accent);font-weight:500;font-size:13px;cursor:pointer;padding:4px 2px}
-.linkButton:hover{text-decoration:underline;text-underline-offset:3px}
-.linkButton:disabled{color:var(--faint);cursor:default;text-decoration:none}

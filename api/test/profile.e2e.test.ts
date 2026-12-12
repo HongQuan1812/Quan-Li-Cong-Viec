@@ -24,10 +24,10 @@ describe('profile', () => {
   let app: INestApplication;
 
   /**
-   * Tạo một tài khoản mới (có hai trường cố định, SĐT 0911111111, CCCD 079204011111) rồi đăng nhập thử.
+   * Tạo một tài khoản mới (có trường cố định, SĐT 0911111111) rồi đăng nhập thử.
    * @returns  cookie và id tài khoản
    */
-  const newUser = () => createTestUser(app, TEST_EMAIL_PREFIX, { phone: '0911111111', cccd: '079204011111' });
+  const newUser = () => createTestUser(app, TEST_EMAIL_PREFIX, { phone: '0911111111' });
 
   /**
    * Gọi một API hồ sơ.
@@ -52,14 +52,13 @@ describe('profile', () => {
     await request(app.getHttpServer()).get('/api/profile/me').expect(401);
   });
 
-  it('hồ sơ mẫu của Lê Minh Anh: SĐT hai giá trị (chính là số cá nhân), CCCD che; Hiện thì ra số đầy đủ', async () => {
+  it('hồ sơ mẫu của Lê Minh Anh: SĐT hai giá trị (chính là số cá nhân); CCCD là trường thường, đủ số', async () => {
     const cookie = await loginAs(app, 'u1');
     const { fields } = profileOf((await call(cookie, 'get', '').expect(200)).body);
     expect(fields.map((field) => field.label)).toEqual(['Số điện thoại', 'CCCD', 'Ngày sinh', 'Địa chỉ thường trú']);
     expect(fields[0]!.values.map((value) => [value.value, value.note])).toEqual([['0911234567', 'Cá nhân'], ['02838291234', 'Cơ quan']]);
-    expect(fields[1]!.values[0]).toMatchObject({ value: '••••••••0137', masked: true });
-    const cccds = await call(cookie, 'get', '/cccds').expect(200);
-    expect(cccds.body).toEqual({ values: { [fields[1]!.values[0]!.id]: '079204010137' } });
+    expect(fields[1]!.values[0]).toMatchObject({ value: '079204010137' });
+    expect(fields[1]!.fixedKey).toBeNull();
   });
 
   it('đổi họ tên: trả phiên mới; một chữ thì 422', async () => {
@@ -70,23 +69,25 @@ describe('profile', () => {
     expect(invalid.body.message).toBe(VALIDATION_MESSAGES.fullName);
   });
 
-  it('Bổ sung thông tin: lưu họ tên, SĐT, CCCD thành giá trị chính, đánh dấu đã bổ sung; bỏ trống thì giữ giá trị cũ; sai dạng 422', async () => {
+  it('Bổ sung thông tin: lưu họ tên, SĐT thành giá trị chính, đánh dấu đã bổ sung; bỏ trống thì giữ giá trị cũ; sai dạng 422', async () => {
     const { cookie, userId } = await newUser();
     const prisma = app.get(PrismaService);
     await prisma.user.update({ where: { id: userId }, data: { completed: false } });
     const before = await request(app.getHttpServer()).get('/api/auth/me').set('Cookie', cookie).expect(200);
     expect(SessionSchema.parse(before.body).profileCompleted).toBe(false);
 
-    // Họ tên, SĐT mới; CCCD bỏ trống: giữ số Admin đã nhập
-    const saved = await call(cookie, 'put', '/onboarding').send({ name: ' Trần   Thu Hà ', cccd: '', phone: '0987.654.321' }).expect(200);
+    // SĐT bỏ trống: giữ số Admin đã nhập
+    const phoneOf = async () => profileOf((await call(cookie, 'get', '').expect(200)).body).fields[0]!.values[0]!.value;
+    await call(cookie, 'put', '/onboarding').send({ name: 'Trần Thu Hà', phone: '' }).expect(200);
+    expect(await phoneOf()).toBe('0911111111');
+
+    // Họ tên, SĐT mới
+    const saved = await call(cookie, 'put', '/onboarding').send({ name: ' Trần   Thu Hà ', phone: '0987.654.321' }).expect(200);
     expect(SessionSchema.parse(saved.body)).toMatchObject({ user: { name: 'Trần Thu Hà' }, profileCompleted: true });
-    const cccds = Object.values((await call(cookie, 'get', '/cccds').expect(200)).body.values);
-    expect(cccds).toEqual(['079204011111']);
-    const { fields } = profileOf((await call(cookie, 'get', '').expect(200)).body);
-    expect(fields[0]!.values[0]!.value).toBe('0987654321');
+    expect(await phoneOf()).toBe('0987654321');
 
     // Sai dạng: không lưu gì
-    const invalid = await call(cookie, 'put', '/onboarding').send({ name: 'Hà', cccd: '123', phone: '' }).expect(422);
+    const invalid = await call(cookie, 'put', '/onboarding').send({ name: 'Trần Hà', phone: '123' }).expect(422);
     expect(invalid.body.message).toBeTruthy();
   });
 
@@ -116,14 +117,13 @@ describe('profile', () => {
     expect((await call(cookie, 'delete', `/fields/${phone.id}`).expect(422)).body.message).toBe(PROFILE_FIELD_MESSAGES.fixedField);
 
     const deleted = profileOf((await call(cookie, 'delete', `/fields/${nickname.id}`).expect(200)).body);
-    expect(deleted.fields.map((field) => field.label)).toEqual(['Số điện thoại', 'CCCD']);
+    expect(deleted.fields.map((field) => field.label)).toEqual(['Số điện thoại']);
   });
 
-  it('giá trị: thêm, sửa, đặt chính, xóa giá trị chính thì giá trị kế tiếp thành chính; CCCD sai luật 422', async () => {
+  it('giá trị: thêm, sửa, đặt chính, xóa giá trị chính thì giá trị kế tiếp thành chính; SĐT sai dạng 422', async () => {
     const { cookie } = await newUser();
     const start = profileOf((await call(cookie, 'get', '').expect(200)).body);
     const phone = start.fields.find((field) => field.fixedKey === 'phone')!;
-    const cccd = start.fields.find((field) => field.fixedKey === 'cccd')!;
     const phoneValues = (profile: MyProfile) => profile.fields.find((field) => field.id === phone.id)!.values;
 
     const added = profileOf((await sendForm(call(cookie, 'post', `/fields/${phone.id}/values`), PROFILE_FORM_PARTS.request, { value: '028 3829 1234', note: 'Cơ quan' }).expect(200)).body);
@@ -139,8 +139,8 @@ describe('profile', () => {
     const afterDelete = profileOf((await call(cookie, 'delete', `/values/${officeId}`).expect(200)).body);
     expect(phoneValues(afterDelete).map((value) => value.value)).toEqual(['0911111111']);
 
-    const wrongCccd = await sendForm(call(cookie, 'post', `/fields/${cccd.id}/values`), PROFILE_FORM_PARTS.request, { value: '123' }).expect(422);
-    expect(wrongCccd.body.message).toBe(VALIDATION_MESSAGES.cccd);
+    const wrongPhone = await sendForm(call(cookie, 'post', `/fields/${phone.id}/values`), PROFILE_FORM_PARTS.request, { value: '123' }).expect(422);
+    expect(wrongPhone.body.message).toBe(VALIDATION_MESSAGES.phone);
   });
 
   it('trường, giá trị của người khác coi như không có (404)', async () => {

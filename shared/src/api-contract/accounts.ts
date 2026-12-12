@@ -1,24 +1,21 @@
 /* HỢP ĐỒNG nhóm API Quản lí tài khoản (chỉ Admin): đường dẫn, dữ liệu gửi / nhận, câu thông báo. Frontend và backend cùng theo file này.
-   SĐT, CCCD của tài khoản = giá trị đầu tiên (giá trị chính ★) của trường cố định Số điện thoại, CCCD ở hồ sơ Tôi (docs 08). */
+   SĐT của tài khoản = giá trị đầu tiên (giá trị chính ★) của trường cố định Số điện thoại ở hồ sơ Tôi (docs 08). */
 import { z } from 'zod';
 import { APP_ROLE_IDS, APP_ROLE_LABEL } from '../aux-schema/accounts--roles';
 import type { ListSortRule } from '../aux-schema/lists';
 import { formatPhone } from '../business-rules/lists--display-text';
 import type { TableField } from '../business-rules/lists--query';
-import { FullNameInputSchema, OptionalCccdInputSchema, OptionalPhoneInputSchema, VALIDATION_MESSAGES } from '../validators/profile';
+import { FullNameInputSchema, OptionalPhoneInputSchema, VALIDATION_MESSAGES } from '../validators/profile';
 import { ListPageMetaSchema } from './common';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
 export const ACCOUNT_ENDPOINTS = {
   /** GET ?<một trang> (xem listQueryParams() ở common.ts) → AccountsResponse: một trang trong mọi tài khoản,
-      cột theo ACCOUNT_LIST_FIELDS, CCCD đã che nhưng tìm được theo số CCCD đầy đủ.
+      cột theo ACCOUNT_LIST_FIELDS.
       POST CreateAccountRequest → Account (201): tạo tài khoản mới */
   list: '/accounts',
-  /** GET ?userIds=… → AccountCccdsResponse: CCCD đầy đủ của các tài khoản đang có trên trang bảng (bấm "Hiện CCCD"),
-      hoặc của tài khoản đang sửa (hộp Sửa điền sẵn số đầy đủ). Đặt trước /accounts/:userId để 'cccds' không bị hiểu là id */
-  cccds: '/accounts/cccds',
-  /** PUT UpdateAccountRequest → Account: sửa họ tên, CCCD, SĐT, vai trò. Email không đổi được.
+  /** PUT UpdateAccountRequest → Account: sửa họ tên, SĐT, vai trò. Email không đổi được.
       DELETE → 204: xóa tài khoản (docs 08, mục Xóa tài khoản); 422 tài khoản của mình */
   account: '/accounts/:userId',
 } as const;
@@ -34,7 +31,7 @@ export function accountPath(userId: string): string {
 
 /* ---------- Dữ liệu gửi / nhận ---------- */
 
-/** Một tài khoản trong bảng Quản lí tài khoản. CCCD là dữ liệu nhạy cảm nên chỉ trả dạng che. */
+/** Một tài khoản trong bảng Quản lí tài khoản. */
 export const AccountSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -42,8 +39,6 @@ export const AccountSchema = z.object({
   role: z.enum(APP_ROLE_IDS),
   /** chỉ chữ số, vd "0911234567"; null = chưa có */
   phone: z.string().nullable(),
-  /** vd "••••••••0137"; null = chưa có CCCD */
-  maskedCccd: z.string().nullable(),
   /** ngày tạo tài khoản, giờ Việt Nam 'YYYY-MM-DDTHH:mm' (cột Tham gia) */
   joinedAt: z.string(),
   /** đã đăng nhập ít nhất một lần (Admin tạo mà chưa đăng nhập: false, cột Tham gia ghi "Chưa đăng nhập") */
@@ -54,10 +49,6 @@ export type Account = z.infer<typeof AccountSchema>;
 /** Trả về từ GET /accounts: một trang tài khoản, kèm tổng số tài khoản khớp và lựa chọn lọc. */
 export const AccountsResponseSchema = ListPageMetaSchema.extend({ accounts: z.array(AccountSchema) });
 export type AccountsResponse = z.infer<typeof AccountsResponseSchema>;
-
-/** Trả về từ GET /accounts/cccds: CCCD đầy đủ theo id (tài khoản chưa có CCCD thì không có mặt). */
-export const AccountCccdsResponseSchema = z.object({ cccds: z.record(z.string(), z.string()) });
-export type AccountCccdsResponse = z.infer<typeof AccountCccdsResponseSchema>;
 
 /** Các cột của bảng Quản lí tài khoản. */
 export const ACCOUNT_LIST_FIELDS: TableField<Account>[] = [
@@ -73,7 +64,6 @@ export const ACCOUNT_LIST_FIELDS: TableField<Account>[] = [
     getOrder: (account) => APP_ROLE_IDS.indexOf(account.role),
   },
   { key: 'phone', label: 'Số điện thoại', type: 'text', getValue: (account) => (account.phone ? formatPhone(account.phone) : null) },
-  { key: 'cccd', label: 'CCCD', type: 'text', getValue: (account) => account.maskedCccd },
   { key: 'joinedAt', label: 'Tham gia', type: 'datetime', getValue: (account) => account.joinedAt },
 ];
 
@@ -86,11 +76,10 @@ export const ACCOUNT_LIST_DEFAULT_SORTING: ListSortRule[] = [
   { id: 'name', desc: false },
 ];
 
-/* Các ô dùng chung cho tạo và sửa: họ tên bắt buộc (ít nhất 2 chữ, gộp khoảng trắng thừa); CCCD và SĐT không bắt buộc
+/* Các ô dùng chung cho tạo và sửa: họ tên bắt buộc (ít nhất 2 chữ, gộp khoảng trắng thừa); SĐT không bắt buộc
    (gửi "" nếu không có), có nhập thì phải đúng định dạng; SĐT bỏ khoảng trắng, dấu chấm trước khi kiểm tra. */
 const accountFields = {
   name: FullNameInputSchema,
-  cccd: OptionalCccdInputSchema,
   phone: OptionalPhoneInputSchema,
   role: z.enum(APP_ROLE_IDS),
 };

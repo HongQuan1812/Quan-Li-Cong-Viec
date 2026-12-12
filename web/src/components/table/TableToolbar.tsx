@@ -1,5 +1,5 @@
 /* Thanh công cụ phía trên bảng: ô tìm kiếm, nút Sắp xếp, nút Lọc, và các nút thêm của từng trang
-   (vd Hiện CCCD) nằm ngay sau nút Lọc. Mỗi lúc chỉ mở một bảng nổi. Danh sách luôn một thứ tự (vd bảng tin: mới nhất ở trên) thì không có Sắp xếp. */
+   (vd + Đăng tin) nằm ngay sau nút Lọc. Mỗi lúc chỉ mở một bảng nổi. Danh sách luôn một thứ tự (vd bảng tin: mới nhất ở trên) thì không có Sắp xếp. */
 import { useCallback, useState, type ReactNode } from 'react';
 import { FilterPanel } from './FilterPanel';
 import { FilterIcon, SortIcon } from './icons';
@@ -27,7 +27,7 @@ interface TableToolbarProps<Row> {
   onFiltersChange: (filters: FilterGroup) => void;
   /** Cột của điều kiện lọc mới thêm, vd 'status' */
   defaultFilterKey: string;
-  /** Tùy chọn: các nút thêm, nằm ngay sau nút Lọc, vd <CccdToggleButton> */
+  /** Tùy chọn: các nút thêm, nằm ngay sau nút Lọc */
   extraButtons?: ReactNode;
 }
 

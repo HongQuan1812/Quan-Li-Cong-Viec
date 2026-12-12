@@ -1,9 +1,7 @@
 /* Hộp thoại tạo / sửa tài khoản. */
 .form{display:grid;gap:16px}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.muted{color:var(--muted)}
 .actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:8px}
-@media (max-width:620px){.grid2{grid-template-columns:minmax(0,1fr)}}
+
 
 /* Ô chọn vai trò: mỗi vai trò một nút tròn dài, chọn một */
 .rolePick{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}

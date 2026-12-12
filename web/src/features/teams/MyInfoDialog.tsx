@@ -421,7 +421,7 @@ function EditQuestion({
             ...groups.map(({ profileField, values, addable }) => ({
               key: profileField.id,
               label: profileField.label,
-              options: values.map((value) => ({ value: value.id, text: formatInfoValue(profileField.kind, value.value, value.masked), sub: value.note })),
+              options: values.map((value) => ({ value: value.id, text: formatInfoValue(profileField.kind, value.value), sub: value.note })),
               action: addable ? { value: `${ADD_VALUE_PREFIX}${profileField.id}`, text: '+ Thêm giá trị mới' } : null,
             })),
             // cuối cùng: tạo trường mới

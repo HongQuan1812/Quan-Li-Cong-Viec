@@ -12,8 +12,8 @@ export const MEMBER_INFO_ENDPOINTS = {
   /** GET → MemberInfoSheet: thông tin của mình cho nhóm, kèm gợi ý. Thành viên, người được mời, người đang xin vào, hoặc nhóm công khai (điền trước khi tham gia).
       PUT multipart (MEMBER_INFO_FORM_PARTS: SaveMemberInfoRequest, tệp tự điền mới ở memberInfoFilePart) → MemberInfoSheet: lưu (thành viên) */
   mine: '/teams/:teamId/my-info',
-  /** GET ?showCccd=true → MemberInfoSheet: thông tin một thành viên (quyền Xem thông tin thành viên hoặc Quản lí nhóm),
-      hoặc người đang xin vào (quyền Duyệt thành viên hoặc Quản lí nhóm). CCCD che, showCccd=true thì trả số đủ */
+  /** GET → MemberInfoSheet: thông tin một thành viên (quyền Xem thông tin thành viên hoặc Quản lí nhóm),
+      hoặc người đang xin vào (quyền Duyệt thành viên hoặc Quản lí nhóm) */
   member: '/teams/:teamId/members/:userId/info',
 } as const;
 
@@ -31,12 +31,10 @@ export function memberInfoPath(endpoint: keyof typeof MEMBER_INFO_ENDPOINTS, ids
 
 /** Câu trả lời một trường. */
 export const MemberInfoAnswerSchema = z.object({
-  /** giá trị: ngày 'YYYY-MM-DD', Chọn nhiều nối ", "; CCCD đang che thì đã che, vd "••••••••0137" */
+  /** giá trị: ngày 'YYYY-MM-DD', Chọn nhiều nối ", " */
   value: z.string(),
   /** nhãn của giá trị trong hồ sơ, vd 'Cá nhân'; tự điền: '' */
   note: z.string(),
-  /** true: value là CCCD đã che */
-  masked: z.boolean(),
   /** trường Tệp: tệp (value là tên tệp); kiểu khác: null */
   file: SourceFileSchema.nullable(),
   /** nguồn giá trị; thông tin người khác: null (chỉ chính chủ biết lấy từ đâu) */

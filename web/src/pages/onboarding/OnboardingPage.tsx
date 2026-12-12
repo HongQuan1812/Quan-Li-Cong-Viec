@@ -1,5 +1,5 @@
 /* Màn Bổ sung thông tin lần đầu đăng nhập (chép Cổng xử lí đơn; docs 10, mục Bổ sung thông tin): xác nhận họ tên,
-   CCCD và SĐT không bắt buộc. Nằm ngoài khung ứng dụng; chưa lưu thì AppLayout không cho vào trang nào khác. */
+   SĐT không bắt buộc. Nằm ngoài khung ứng dụng; chưa lưu thì AppLayout không cho vào trang nào khác. */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Navigate, useLocation } from 'react-router';
@@ -32,7 +32,7 @@ export function OnboardingPage() {
 }
 
 /**
- * Form bổ sung thông tin. Họ tên bắt buộc; CCCD và SĐT có nhập thì phải đúng định dạng, bỏ trống thì giữ giá trị đang có.
+ * Form bổ sung thông tin. Họ tên bắt buộc; SĐT có nhập thì phải đúng định dạng, bỏ trống thì giữ giá trị đang có.
  * @param session  phiên đăng nhập hiện tại (lấy email và họ tên đang có: Admin đã nhập, tự tạo thì trống)
  * @returns        giao diện màn hình
  */
@@ -47,10 +47,10 @@ function OnboardingForm({ session }: { session: Session }) {
     formState: { errors },
   } = useForm<OnboardingRequest>({
     resolver: zodResolver(OnboardingRequestSchema),
-    defaultValues: { name: user.name, cccd: '', phone: '' },
+    defaultValues: { name: user.name, phone: '' },
   });
 
-  // Ô CCCD và SĐT chỉ nhận chữ số: bỏ ký tự khác ngay khi gõ hoặc dán
+  // Ô SĐT chỉ nhận chữ số: bỏ ký tự khác ngay khi gõ hoặc dán
   const digitsOnly = (event: { target: { value: string } }) => {
     event.target.value = event.target.value.replace(/\D/g, '');
   };
@@ -82,38 +82,26 @@ function OnboardingForm({ session }: { session: Session }) {
 
         <section className={styles.card}>
           <h2>Bổ sung thông tin</h2>
-          <p className={styles.muted}>Lần đầu đăng nhập, bạn cần xác nhận họ và tên. CCCD và số điện thoại có thể bổ sung sau ở trang Tôi.</p>
+          <p className={styles.muted}>Lần đầu đăng nhập, bạn cần xác nhận họ và tên. Số điện thoại có thể bổ sung sau ở trang Tôi.</p>
 
           <Field label="Email" required hint="Lấy từ tài khoản Google, không sửa được">
             <input value={user.email} readOnly aria-required="true" />
           </Field>
 
-          <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu, đúng như trên CCCD" error={errors.name?.message}>
+          <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu" error={errors.name?.message}>
             <input autoComplete="name" aria-required="true" aria-invalid={!!errors.name} {...register('name')} />
           </Field>
 
-          <div className={styles.grid2}>
-            <Field label="Số CCCD" error={errors.cccd?.message}>
-              <input
-                inputMode="numeric"
-                maxLength={12}
-                autoComplete="off"
-                placeholder="VD: 079206001234"
-                aria-invalid={!!errors.cccd}
-                {...register('cccd', { onChange: digitsOnly })}
-              />
-            </Field>
-            <Field label="Số điện thoại" error={errors.phone?.message}>
-              <input
-                inputMode="tel"
-                maxLength={11}
-                autoComplete="tel"
-                placeholder="VD: 0901234567"
-                aria-invalid={!!errors.phone}
-                {...register('phone', { onChange: digitsOnly })}
-              />
-            </Field>
-          </div>
+          <Field label="Số điện thoại" error={errors.phone?.message}>
+            <input
+              inputMode="tel"
+              maxLength={11}
+              autoComplete="tel"
+              placeholder="VD: 0901234567"
+              aria-invalid={!!errors.phone}
+              {...register('phone', { onChange: digitsOnly })}
+            />
+          </Field>
 
           <div className={styles.actions}>
             <Button variant="ghost" disabled={logout.isPending} onClick={logout.logOut}>

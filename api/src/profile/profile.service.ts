@@ -10,14 +10,12 @@ import {
   PROFILE_MESSAGES,
   infoFileError,
   isSameProfileFieldName,
-  maskCccd,
   normalizeProfileValue,
   profileValueError,
   type CreateProfileFieldRequest,
   type FixedProfileFieldKey,
   type MyProfile,
   type OnboardingRequest,
-  type ProfileCccdsResponse,
   type ProfileValueRequest,
   type UpdateProfileFieldRequest,
 } from '@qlcv/shared';
@@ -62,7 +60,7 @@ export class ProfileService {
   ) {}
 
   /**
-   * Hồ sơ của một người: các trường theo thứ tự, CCCD che.
+   * Hồ sơ của một người: các trường theo thứ tự.
    * @param userId  id người dùng
    * @returns       theo MyProfileSchema
    */
@@ -74,29 +72,15 @@ export class ProfileService {
         fixedKey: field.fixedKey as FixedProfileFieldKey | null,
         label: field.label,
         kind: field.kind,
-        values: field.values.map((value) => {
-          const masked = field.fixedKey === 'cccd';
-          return {
-            id: value.id,
-            value: masked ? maskCccd(value.value)! : value.value,
-            note: value.note,
-            masked,
-            file: value.file ? sourceFileOf(value.file) : null,
-            usedBy: value.memberInfos.map((use) => ({ teamId: use.team.id, teamName: use.team.name, fieldLabel: use.field.label })),
-          };
-        }),
+        values: field.values.map((value) => ({
+          id: value.id,
+          value: value.value,
+          note: value.note,
+          file: value.file ? sourceFileOf(value.file) : null,
+          usedBy: value.memberInfos.map((use) => ({ teamId: use.team.id, teamName: use.team.name, fieldLabel: use.field.label })),
+        })),
       })),
     };
-  }
-
-  /**
-   * CCCD đầy đủ của mình.
-   * @param userId  id người dùng
-   * @returns       số CCCD theo id giá trị
-   */
-  async findCccds(userId: string): Promise<ProfileCccdsResponse> {
-    const values = await this.prisma.profileValue.findMany({ where: { field: { userId, fixedKey: 'cccd' } } });
-    return { values: Object.fromEntries(values.map((value) => [value.id, value.value])) };
   }
 
   /**
@@ -110,16 +94,15 @@ export class ProfileService {
   }
 
   /**
-   * Lưu màn Bổ sung thông tin (docs 10): họ tên; CCCD, SĐT có nhập thì thành giá trị chính của trường cố định,
+   * Lưu màn Bổ sung thông tin (docs 10): họ tên; SĐT có nhập thì thành giá trị chính của trường cố định,
    * bỏ trống thì giữ giá trị đang có (Admin đã nhập); đánh dấu đã bổ sung thông tin.
    * @param userId           id người dùng
-   * @param onboardingInput  họ tên, CCCD, SĐT đã kiểm tra, chuẩn hóa ('' = không nhập)
+   * @param onboardingInput  họ tên, SĐT đã kiểm tra, chuẩn hóa ('' = không nhập)
    * @returns                người dùng sau khi lưu
    */
   completeOnboarding(userId: string, onboardingInput: OnboardingRequest): Promise<User> {
     return this.prisma.$transaction(async (transaction) => {
       if (onboardingInput.phone) await setMainFixedValue(transaction, userId, 'phone', onboardingInput.phone);
-      if (onboardingInput.cccd) await setMainFixedValue(transaction, userId, 'cccd', onboardingInput.cccd);
       return transaction.user.update({ where: { id: userId }, data: { name: onboardingInput.name, completed: true } });
     });
   }
@@ -138,7 +121,7 @@ export class ProfileService {
     this.assertLabelFree(fields, fieldInput.label);
     const isFile = fieldInput.kind === 'file';
     const firstValue = isFile ? '' : normalizeProfileValue(fieldInput.kind, fieldInput.firstValue ?? '');
-    if (firstValue) this.assertValueValid({ kind: fieldInput.kind, fixedKey: null }, firstValue);
+    if (firstValue) this.assertValueValid(fieldInput.kind, firstValue);
     const firstUpload = isFile ? upload : null;
     this.assertFileFits(firstUpload);
 
@@ -298,16 +281,16 @@ export class ProfileService {
 
   /**
    * Nội dung một giá trị sắp ghi: kiểu gõ chữ thì giá trị đã chuẩn hóa, đã kiểm theo kiểu; trường Tệp thì tệp (value là tên tệp).
-   * @param field       kiểu, trường cố định
+   * @param field       kiểu trường
    * @param valueInput  giá trị
    * @param file        trường Tệp: tệp vừa lưu, hoặc tệp đang có của giá trị (sửa mà không gửi tệp mới); chưa có: null
    * @returns           value, fileId để ghi
    * @throws            422 giá trị sai theo kiểu, chưa chọn tệp
    */
-  private valueContentOf(field: Pick<ProfileField, 'kind' | 'fixedKey'>, valueInput: ProfileValueRequest, file: FileObject | null): { value: string; fileId: string | null } {
+  private valueContentOf(field: Pick<ProfileField, 'kind'>, valueInput: ProfileValueRequest, file: FileObject | null): { value: string; fileId: string | null } {
     if (field.kind !== 'file') {
       const value = normalizeProfileValue(field.kind, valueInput.value);
-      this.assertValueValid(field, value);
+      this.assertValueValid(field.kind, value);
       return { value, fileId: null };
     }
     if (!file) throw new ApiException(422, PROFILE_FIELD_MESSAGES.fileRequired);
@@ -349,12 +332,12 @@ export class ProfileService {
 
   /**
    * Giá trị (đã chuẩn hóa) đúng theo kiểu của trường.
-   * @param field  kiểu, trường cố định
+   * @param kind   kiểu trường
    * @param value  giá trị
    * @throws       422 kèm câu lỗi theo kiểu
    */
-  private assertValueValid(field: Pick<ProfileField, 'kind' | 'fixedKey'>, value: string): void {
-    const error = profileValueError({ kind: field.kind, fixedKey: field.fixedKey as FixedProfileFieldKey | null }, value);
+  private assertValueValid(kind: ProfileField['kind'], value: string): void {
+    const error = profileValueError(kind, value);
     if (error) throw new ApiException(422, error);
   }
 }

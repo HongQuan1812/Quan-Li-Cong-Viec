@@ -1,6 +1,6 @@
 /* Nhận biết lỗi của Prisma mà service cần đổi thành mã HTTP riêng. */
 
-/** Mã lỗi của Prisma khi vi phạm ràng buộc duy nhất (vd email, CCCD, mã đơn đã có). */
+/** Mã lỗi của Prisma khi vi phạm ràng buộc duy nhất (vd email đã có). */
 const PRISMA_UNIQUE_VIOLATION = 'P2002';
 
 /**

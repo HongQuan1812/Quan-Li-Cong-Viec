@@ -92,12 +92,12 @@ enum ProfileFieldKind {
   file
 }
 
-// Trường trong hồ sơ Tôi: mỗi người các trường riêng (mỗi trường một dòng). Hai trường cố định Số điện thoại, CCCD tạo cùng tài khoản
+// Trường trong hồ sơ Tôi: mỗi người các trường riêng (mỗi trường một dòng). Trường cố định Số điện thoại tạo cùng tài khoản
 model ProfileField {
   id       String           @id
   userId   String
   user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // 'phone' | 'cccd' cho hai trường cố định (không xóa được); null = trường người dùng tự thêm
+  // 'phone' cho trường cố định (không xóa được); null = trường người dùng tự thêm
   fixedKey String?
   label    String
   kind     ProfileFieldKind

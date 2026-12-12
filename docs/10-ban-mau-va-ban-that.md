@@ -29,17 +29,17 @@ Chép Cổng xử lí đơn. Màn hiện một lần, ngay sau khi đăng nhập
 ```
 (✓) Đăng nhập   (2) Bổ sung thông tin   (3) Bắt đầu sử dụng
 ┌ Bổ sung thông tin ───────────────────────────────────────┐
-│ Lần đầu đăng nhập, bạn cần xác nhận họ và tên. CCCD và    │
-│ số điện thoại có thể bổ sung sau ở trang Tôi.             │
+│ Lần đầu đăng nhập, bạn cần xác nhận họ và tên. Số điện    │
+│ thoại có thể bổ sung sau ở trang Tôi.                     │
 │ Email *            (khóa: lấy từ tài khoản Google)        │
-│ Họ và tên *        Ghi đầy đủ, có dấu, đúng như trên CCCD │
-│ Số CCCD            │ Số điện thoại                        │
+│ Họ và tên *        Ghi đầy đủ, có dấu                     │
+│ Số điện thoại                                             │
 │                          [Đăng xuất] [Lưu và tiếp tục]    │
 └───────────────────────────────────────────────────────────┘
 ```
 
 - **Họ và tên** bắt buộc (ít nhất 2 chữ, như trang Tôi); điền sẵn họ tên đang có (Admin đã nhập; tự tạo thì trống).
-- **Số CCCD** (12 chữ số), **Số điện thoại**: không bắt buộc, có nhập thì đúng định dạng như Quản lí tài khoản; lưu thành giá trị chính của trường Số điện thoại, CCCD ở trang Tôi. Bỏ trống thì giữ giá trị đang có (Admin đã nhập), không xóa.
+- **Số điện thoại**: không bắt buộc, có nhập thì đúng định dạng như Quản lí tài khoản; lưu thành giá trị chính của trường Số điện thoại ở trang Tôi. Bỏ trống thì giữ giá trị đang có (Admin đã nhập), không xóa.
 - Lưu ngay (không chờ 10 giây hoàn tác: chưa vào app thì chưa có gì để hoàn tác), xong vào trang định mở.
 
 ## Máy chủ phải kiểm lại
@@ -54,7 +54,7 @@ Giao diện chỉ ẩn / khóa nút. API phải tự kiểm:
 | Đăng kí ca | Còn hạn, là thành viên; chốt không quá số người cần; chỉ chốt ca đã hết hạn |
 | Nguồn | Sửa / xóa / chia sẻ chỉ ở nhóm sở hữu; chặn xóa khi còn việc gắn (đếm mọi nhóm) |
 | Giữ nhóm dùng được | Còn chủ nhóm, còn người quản lí, còn vai trò, còn Admin ([03](03-quyen.md)) |
-| Thông tin thành viên | Chỉ người có `viewInfo` / `manage` đọc thông tin người khác; không ai sửa thông tin người khác. CCCD nên che mặc định như cổng |
+| Thông tin thành viên | Chỉ người có `viewInfo` / `manage` đọc thông tin người khác; không ai sửa thông tin người khác |
 | Tệp | Định dạng, dung lượng theo trường của nhóm; quyền tải tệp theo quyền xem nguồn / việc / thông tin / tin tức |
 | Nhóm riêng tư | Chỉ thành viên, người được mời thấy (tìm nhóm, danh sách chia sẻ, trang nhóm); người ngoài nhận 404 |
 | Quản lí tài khoản | Chỉ Admin; email không trùng, không đổi; vai trò của chính mình không đổi; còn ít nhất một Admin |
@@ -103,7 +103,6 @@ Kẻ xấu (tài khoản app hợp lệ) gửi: "Thêm nguồn, Drive = hanh@gma
 | 6 | **Lộ database** | Refresh token mã hóa, khóa giải mã để ngoài database. Nhờ `drive.file`, lộ token cũng chỉ thấy các tệp đã chọn. Google Calendar cũng vậy: token mã hóa, quyền `calendar.app.created` chỉ đụng tới lịch Công việc do app tạo, không đọc lịch khác. Nơi lưu Google Drive của trang Sao lưu cũng vậy ([13](13-sao-luu.md)) |
 | 7 | **Lấy phiên đăng nhập** | Cookie httpOnly, `Secure`, `SameSite` (như cổng) |
 | 8 | **Dò nhóm riêng tư** (gọi thẳng API tìm nhóm, đoán mã nhóm) | API tìm nhóm chỉ trả nhóm **công khai**. Mọi API trả nhóm (chi tiết, danh sách chia sẻ, tên nhóm trên tin / nguồn) chỉ trả nhóm riêng tư cho thành viên hoặc người được mời. Người ngoài mở nhóm riêng tư thì trả **404** (như không có), không trả 403, để không lộ là nhóm có tồn tại. Mã nhóm ngẫu nhiên dài, không đánh số tăng dần |
-| 9 | **Lộ CCCD** | API danh sách tài khoản trả CCCD dạng che; chỉ trả số đủ khi Admin bấm Hiện CCCD (như cổng) |
 
 App không chặn được:
 

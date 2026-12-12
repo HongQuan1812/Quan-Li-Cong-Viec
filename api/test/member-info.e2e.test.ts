@@ -90,8 +90,7 @@ describe('member-info', () => {
     const cookie = await loginAs(app, 'u1');
     const sheet = await readMine(cookie, 't2');
     expect(sheet.answers['t2-tf1']).toMatchObject({ value: '0911234567', source: 'profile', profileFieldLabel: 'Số điện thoại', note: 'Cá nhân' });
-    // CCCD từ hồ sơ: che như trang Tôi
-    expect(sheet.answers['t2-tf2']).toMatchObject({ masked: true, source: 'profile' });
+    expect(sheet.answers['t2-tf2']).toMatchObject({ value: '079204010137', source: 'profile', profileFieldLabel: 'CCCD' });
     expect(sheet.answers['t2-tf4']).toBeUndefined();
     expect((await readTeam(cookie, 't2')).myAnsweredFieldIds).toEqual(['t2-tf1', 't2-tf2', 't2-tf3']);
 

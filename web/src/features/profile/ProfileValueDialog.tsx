@@ -1,6 +1,6 @@
 /* Hộp "Thêm giá trị" / "Sửa giá trị" của một trường ở trang Tôi (như openInfoValueForm của bản mẫu):
    giá trị (bắt buộc, kiểm theo kiểu), nhãn ngắn (vd Cá nhân, Công việc; không bắt buộc); sửa giá trị nhóm đang dùng thì ghi các nhóm đó. Lưu ngay.
-   Sửa giá trị CCCD: tải số đầy đủ trước để điền sẵn (hồ sơ chỉ có số đã che). Trường Tệp: chọn tệp (chỉ ở trình duyệt, bấm lưu mới gửi cùng giá trị), sửa thì thay tệp.
+   Trường Tệp: chọn tệp (chỉ ở trình duyệt, bấm lưu mới gửi cùng giá trị), sửa thì thay tệp.
    Mở từ hộp điền thông tin cho nhóm (+ Thêm giá trị mới): nhập như câu hỏi của nhóm (câu chọn hiện các lựa chọn), lưu xong báo hồ sơ mới. */
 import { useState, type FormEvent } from 'react';
 import {
@@ -17,10 +17,9 @@ import {
   type ProfileValue,
   type TeamInfoField,
 } from '@qlcv/shared';
-import { useAddProfileValue, useMyCccds, useUpdateProfileValue } from '../../api/profile';
+import { useAddProfileValue, useUpdateProfileValue } from '../../api/profile';
 import { Button } from '../../components/Button';
 import { Field } from '../../components/Field';
-import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { Modal } from '../../components/Modal';
 import { useToast } from '../../components/Toast';
 import { InfoAnswerInput } from '../teams/InfoAnswerInput';
@@ -49,47 +48,29 @@ interface ProfileValueDialogProps {
  * @returns      hộp thoại
  */
 export function ProfileValueDialog({ open, field, value, teamField = null, onSaved, onClose }: ProfileValueDialogProps) {
-  // CCCD đang che: tải số đầy đủ rồi mới vẽ form
-  const cccdsQuery = useMyCccds(open && !!value?.masked);
-  const fullValue = value?.masked ? cccdsQuery.data?.[value.id] : value?.value;
-  const loadError = loadErrorMessage(cccdsQuery);
-
   return (
     <Modal open={open} onClose={onClose} title={`${value ? 'Sửa' : 'Thêm'} giá trị · ${field?.label ?? ''}`}>
-      {open && field && (fullValue !== undefined || !value) ? (
-        <ValueForm key={value?.id ?? 'new'} field={field} value={value} initialValue={fullValue ?? ''} teamField={teamField} onSaved={onSaved} onClose={onClose} />
-      ) : loadError ? (
-        <>
-          <LoadError message={`${loadError} Đóng hộp này rồi mở lại để tải lại.`} />
-          <div className={styles.actions}>
-            <Button onClick={onClose}>Đóng</Button>
-          </div>
-        </>
-      ) : (
-        <p className={styles.muted}>Đang tải…</p>
-      )}
+      {open && field && <ValueForm key={value?.id ?? 'new'} field={field} value={value} teamField={teamField} onSaved={onSaved} onClose={onClose} />}
     </Modal>
   );
 }
 
 /**
  * Form trong hộp thêm / sửa giá trị.
- * @param props         xem ProfileValueDialogProps (field có giá trị)
- * @param initialValue  giá trị điền sẵn (CCCD: số đầy đủ)
- * @returns             form
+ * @param props  xem ProfileValueDialogProps (field có giá trị)
+ * @returns      form
  */
 function ValueForm({
   field,
   value,
-  initialValue,
   teamField,
   onSaved,
   onClose,
-}: Omit<ProfileValueDialogProps, 'open' | 'field'> & { field: ProfileField; initialValue: string }) {
+}: Omit<ProfileValueDialogProps, 'open' | 'field'> & { field: ProfileField }) {
   const toast = useToast();
   const addValue = useAddProfileValue();
   const updateValue = useUpdateProfileValue();
-  const [text, setText] = useState(initialValue);
+  const [text, setText] = useState(value?.value ?? '');
   const [file, setFile] = useState<InfoFileChoice | null>(value?.file ?? null);
   const isFile = field.kind === 'file';
   const [note, setNote] = useState(value?.note ?? '');
@@ -108,7 +89,7 @@ function ValueForm({
       ? file
         ? teamField && infoFileError({ accept: teamField.accept, maxMB: teamField.maxMB }, file)
         : PROFILE_FIELD_MESSAGES.fileRequired
-      : (teamField && infoAnswerError(teamField, valueText)) || profileValueError(field, normalizeProfileValue(field.kind, valueText));
+      : (teamField && infoAnswerError(teamField, valueText)) || profileValueError(field.kind, normalizeProfileValue(field.kind, valueText));
     setError(found || null);
     if (found) return;
     try {

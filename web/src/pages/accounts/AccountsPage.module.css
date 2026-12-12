@@ -1,6 +1,6 @@
 /* Trang Quản lí tài khoản (chép từ Cổng): thẻ không đệm, bảng sát mép; tiêu đề nằm trong thẻ. */
 .tableCard{padding:0}
-/* SĐT, CCCD: chữ số thẳng cột */
+/* SĐT: chữ số thẳng cột */
 .numberText{font-variant-numeric:tabular-nums;letter-spacing:.02em}
 /* nhãn "Bạn" cạnh họ tên của chính mình, màu xanh lá (--ok) để dễ nhận ra dòng của mình */
 .you{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:500;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);vertical-align:1px;white-space:nowrap}

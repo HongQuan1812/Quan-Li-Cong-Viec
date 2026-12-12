@@ -134,7 +134,7 @@ Không dùng `pnpm prod:wipe` (xóa volume) trên máy chủ thật.
 4. Bật **Google Drive API**, **Google Picker API**, **Google Calendar API** cho project; tạo API key (giới hạn cho Picker API, tên miền của app).
 5. Điền `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_PICKER_API_KEY` vào `.env.dev` / `.env.prod`.
 
-Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản Người dùng, họ tên để trống; lần đầu vào app người dùng tự nhập họ tên (CCCD, số điện thoại không bắt buộc) ở màn Bổ sung thông tin (docs 10). Quyền xin Google khi đăng nhập: `openid email`.
+Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản Người dùng, họ tên để trống; lần đầu vào app người dùng tự nhập họ tên (số điện thoại không bắt buộc) ở màn Bổ sung thông tin (docs 10). Quyền xin Google khi đăng nhập: `openid email`.
 
 Google Drive dùng cùng OAuth client, quyền `drive.file` (ứng dụng chỉ đọc tệp người dùng chọn bằng Picker). Refresh token mã hóa bằng khóa băm từ `GOOGLE_CLIENT_SECRET`: đổi bí mật thì mọi người phải kết nối lại Drive. Dev muốn thử Drive thật: thêm `dev-google-drive` vào `ALWAYS_REAL_APIS`.
 

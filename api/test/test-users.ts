@@ -17,16 +17,16 @@ export async function loginAs(app: INestApplication, userId: string): Promise<st
 }
 
 /**
- * Tạo một tài khoản mới (hai trường cố định của hồ sơ, nhóm cá nhân) như Quản lí tài khoản tạo, rồi đăng nhập thử.
+ * Tạo một tài khoản mới (trường cố định của hồ sơ, nhóm cá nhân) như Quản lí tài khoản tạo, rồi đăng nhập thử.
  * @param app          ứng dụng test
  * @param emailPrefix  đầu email của các tài khoản test trong tệp test (để xóa khi xong)
- * @param fixedValues  SĐT, CCCD ban đầu; không có = chưa có giá trị
+ * @param fixedValues  SĐT ban đầu; không có = chưa có giá trị
  * @returns            cookie và id tài khoản
  */
 export async function createTestUser(
   app: INestApplication,
   emailPrefix: string,
-  fixedValues: { phone?: string; cccd?: string } = {},
+  fixedValues: { phone?: string } = {},
 ): Promise<{ cookie: string; userId: string }> {
   const userId = `thu-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   await app.get(PrismaService).$transaction(async (transaction) => {

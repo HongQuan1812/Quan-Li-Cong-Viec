@@ -150,7 +150,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `multi` | Chọn nhiều | `options`, lưu nối bằng dấu phẩy |
 
 **Hồ sơ Tôi** (`db.profiles[người]`): `{fields: [{id, label, kind, fixed, values: [{id, v, file, note}]}]}`.
-- Luôn có hai trường cố định Số điện thoại, CCCD (không xóa được, giá trị không bắt buộc).
+- Luôn có một trường cố định Số điện thoại (không xóa được, giá trị không bắt buộc). Thông tin khác (CCCD, MSSV…) là trường thường: nhóm nào cần thì nhóm tự đặt trường, ai muốn lưu sẵn thì tự thêm vào hồ sơ.
 - Mỗi trường nhiều giá trị; **giá trị đầu tiên là giá trị chính** (★).
 - Kiểu của hồ sơ không có Chọn một / Chọn nhiều (lưu vào hồ sơ thì thành Trả lời ngắn).
 
@@ -202,4 +202,4 @@ Mỗi người một mục `db.notify[<người dùng>]`, tạo theo mặc đị
 
 ## Tài khoản (`db.accounts`)
 
-Tài khoản Admin đã tạo / sửa ở Quản lí tài khoản: `{<mã người dùng>: {name, email}}`, nạp vào danh sách người dùng khi mở app (tài khoản mẫu: sửa họ tên; tài khoản mới: thêm vào, kèm nhóm cá nhân). Email không đổi sau khi tạo; tài khoản mẫu giữ email ghép từ họ tên ban đầu. SĐT, CCCD của tài khoản là giá trị đầu tiên của trường Số điện thoại, CCCD ở hồ sơ Tôi (`db.profiles`).
+Tài khoản Admin đã tạo / sửa ở Quản lí tài khoản: `{<mã người dùng>: {name, email}}`, nạp vào danh sách người dùng khi mở app (tài khoản mẫu: sửa họ tên; tài khoản mới: thêm vào, kèm nhóm cá nhân). Email không đổi sau khi tạo; tài khoản mẫu giữ email ghép từ họ tên ban đầu. SĐT của tài khoản là giá trị đầu tiên của trường Số điện thoại ở hồ sơ Tôi (`db.profiles`).

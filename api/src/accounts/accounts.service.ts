@@ -1,5 +1,5 @@
-/* Quản lí tài khoản: danh sách phân trang (không có tài khoản đã xóa), CCCD đầy đủ, tạo, sửa. Xóa: AccountDeletionService. Chỉ làm việc với database; kiểm tra Admin nằm ở controller.
-   SĐT, CCCD = giá trị đầu tiên (giá trị chính ★) của trường cố định ở hồ sơ Tôi. */
+/* Quản lí tài khoản: danh sách phân trang (không có tài khoản đã xóa), tạo, sửa. Xóa: AccountDeletionService. Chỉ làm việc với database; kiểm tra Admin nằm ở controller.
+   SĐT = giá trị đầu tiên (giá trị chính ★) của trường cố định ở hồ sơ Tôi. */
 import { Injectable } from '@nestjs/common';
 import {
   ACCOUNT_LIST_DEFAULT_SORTING,
@@ -7,9 +7,7 @@ import {
   APP_ROLE_IDS,
   APP_ROLE_LABEL,
   accountRoleLockReason,
-  maskCccd,
   type Account,
-  type AccountCccdsResponse,
   type AccountsResponse,
   type CreateAccountRequest,
   type FixedProfileFieldKey,
@@ -26,7 +24,7 @@ import { Prisma, type User } from '../generated/prisma/client';
 import { createUser } from '../users/create-user';
 import { setMainFixedValue } from '../users/fixed-profile-fields';
 
-/** Đọc người dùng kèm giá trị chính của hai trường cố định. */
+/** Đọc người dùng kèm giá trị chính của trường cố định. */
 const WITH_FIXED_VALUES = {
   profileFields: {
     where: { fixedKey: { not: null } },
@@ -37,17 +35,16 @@ type UserWithFixedValues = Prisma.UserGetPayload<{ include: typeof WITH_FIXED_VA
 
 /**
  * Giá trị chính của một trường cố định, đọc trong SQL (như WITH_FIXED_VALUES).
- * @param fixedKey  'phone' | 'cccd'
+ * @param fixedKey  'phone'
  * @returns         biểu thức chữ; chưa có: NULL
  */
 const fixedValueSql = (fixedKey: FixedProfileFieldKey) => Prisma.sql`(
   SELECT v.value FROM "ProfileField" f JOIN "ProfileValue" v ON v."fieldId" = f.id
   WHERE f."userId" = u.id AND f."fixedKey" = ${fixedKey} ORDER BY v.position LIMIT 1)`;
 
-/** Bảng tài khoản (cột theo ACCOUNT_LIST_FIELDS của shared): SĐT hiện như formatPhone, CCCD che như maskCccd nhưng tìm được theo số đầy đủ. */
+/** Bảng tài khoản (cột theo ACCOUNT_LIST_FIELDS của shared): SĐT hiện như formatPhone. */
 const ACCOUNT_LIST_SOURCE: ListSource = (() => {
   const phone = fixedValueSql('phone');
-  const cccd = fixedValueSql('cccd');
   return {
     from: Prisma.sql`"User" u`,
     where: Prisma.sql`u."deletedAt" IS NULL`,
@@ -67,10 +64,8 @@ const ACCOUNT_LIST_SOURCE: ListSource = (() => {
         type: 'text',
         value: Prisma.sql`regexp_replace(regexp_replace(${phone}, ${String.raw`^(\d{4})(\d{3})(\d{3})$`}, ${String.raw`\1 \2 \3`}), ${String.raw`^(\d{3})(\d{4})(\d{4})$`}, ${String.raw`\1 \2 \3`})`,
       },
-      { key: 'cccd', type: 'text', value: Prisma.sql`(SELECT CASE WHEN c = '' THEN NULL ELSE repeat('•', greatest(0, length(c) - 4)) || right(c, 4) END FROM (SELECT ${cccd} AS c) AS cccd)` },
       { key: 'joinedAt', type: 'datetime', value: vietnamTimeSql(Prisma.sql`u."createdAt"`), searchable: false },
     ],
-    extraSearch: [cccd],
     defaultSorting: ACCOUNT_LIST_DEFAULT_SORTING,
     tieBreak: Prisma.sql`u.id`,
   };
@@ -84,7 +79,7 @@ export class AccountsService {
   /**
    * Giá trị chính của một trường cố định.
    * @param user      người dùng kèm trường cố định
-   * @param fixedKey  'phone' | 'cccd'
+   * @param fixedKey  'phone'
    * @returns         giá trị; chưa có thì null
    */
   private fixedValueOf(user: UserWithFixedValues, fixedKey: FixedProfileFieldKey): string | null {
@@ -94,7 +89,7 @@ export class AccountsService {
   /**
    * Dựng một dòng của bảng tài khoản.
    * @param user  người dùng kèm trường cố định
-   * @returns     dòng bảng (CCCD che)
+   * @returns     dòng bảng
    */
   private toAccount(user: UserWithFixedValues): Account {
     return {
@@ -103,14 +98,13 @@ export class AccountsService {
       email: user.email,
       role: user.role,
       phone: this.fixedValueOf(user, 'phone'),
-      maskedCccd: maskCccd(this.fixedValueOf(user, 'cccd')),
       joinedAt: toVietnamTime(user.createdAt),
       signedIn: user.completed,
     };
   }
 
   /**
-   * Lấy một trang tài khoản. Tìm được theo số CCCD đầy đủ dù bảng chỉ hiện CCCD che.
+   * Lấy một trang tài khoản.
    * @param listQuery  trang, số dòng, chữ tìm, sắp xếp, lọc
    * @returns          theo AccountsResponseSchema
    */
@@ -120,25 +114,10 @@ export class AccountsService {
     return { accounts: sortByIds(ids, users, (user) => user.id).map((user) => this.toAccount(user)), ...pageMeta };
   }
 
-
   /**
-   * CCCD đầy đủ của các tài khoản được hỏi.
-   * @param userIds  id các tài khoản
-   * @returns        CCCD theo id; tài khoản chưa có CCCD thì không có mặt
-   */
-  async findCccds(userIds: readonly string[]): Promise<AccountCccdsResponse> {
-    const users = await this.prisma.user.findMany({ where: { id: { in: [...userIds] } }, include: WITH_FIXED_VALUES });
-    const cccds = users.flatMap((user) => {
-      const cccd = this.fixedValueOf(user, 'cccd');
-      return cccd ? [[user.id, cccd] as const] : [];
-    });
-    return { cccds: Object.fromEntries(cccds) };
-  }
-
-  /**
-   * Tạo tài khoản mới, kèm hai trường cố định của hồ sơ (SĐT, CCCD nếu có nhập) và nhóm cá nhân.
+   * Tạo tài khoản mới, kèm trường cố định của hồ sơ (SĐT nếu có nhập) và nhóm cá nhân.
    * Chưa bổ sung thông tin: lần đầu đăng nhập, người được tạo xác nhận ở màn Bổ sung thông tin (như Cổng xử lí đơn, docs 10).
-   * @param accountInput  dữ liệu đã kiểm tra (email chữ thường); cccd, phone rỗng = chưa có
+   * @param accountInput  dữ liệu đã kiểm tra (email chữ thường); phone rỗng = chưa có
    * @returns             tài khoản vừa tạo
    * @throws              409 email đã có tài khoản
    */
@@ -161,7 +140,7 @@ export class AccountsService {
   }
 
   /**
-   * Sửa họ tên, CCCD, SĐT, vai trò của một tài khoản. Email giữ nguyên.
+   * Sửa họ tên, SĐT, vai trò của một tài khoản. Email giữ nguyên.
    * @param userId        id tài khoản cần sửa
    * @param accountInput  dữ liệu đã kiểm tra
    * @param editor        người đang sửa: không đổi được vai trò của chính mình (nên luôn còn ít nhất một Admin)
@@ -176,10 +155,9 @@ export class AccountsService {
       const lockReason = accountInput.role !== current.role ? accountRoleLockReason(editor.id, userId) : null;
       if (lockReason) throw new ApiException(422, lockReason);
 
-      // Họ tên, vai trò; SĐT, CCCD là giá trị chính của trường cố định
+      // Họ tên, vai trò; SĐT là giá trị chính của trường cố định
       await transaction.user.update({ where: { id: userId }, data: { name: accountInput.name, role: accountInput.role } });
       await setMainFixedValue(transaction, userId, 'phone', accountInput.phone);
-      await setMainFixedValue(transaction, userId, 'cccd', accountInput.cccd);
 
       const updated = await transaction.user.findUniqueOrThrow({ where: { id: userId }, include: WITH_FIXED_VALUES });
       return this.toAccount(updated);

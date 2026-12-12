@@ -33,15 +33,14 @@ export function useMyMemberInfo(teamId: string, enabled: boolean) {
 
 /**
  * Thông tin một thành viên (hoặc người đang xin vào).
- * @param teamId    id nhóm
- * @param userId    người cần xem; null = không tải
- * @param showCccd  true = lấy CCCD đủ
- * @returns         kết quả useQuery
+ * @param teamId  id nhóm
+ * @param userId  người cần xem; null = không tải
+ * @returns       kết quả useQuery
  */
-export function useMemberInfo(teamId: string, userId: string | null, showCccd: boolean) {
+export function useMemberInfo(teamId: string, userId: string | null) {
   return useQuery({
-    queryKey: [...TEAMS_KEY, 'team', teamId, 'member-info', userId, showCccd],
-    queryFn: () => apiFetch<MemberInfoSheet>(`${memberInfoPath('member', { teamId, userId: userId ?? '' })}${showCccd ? '?showCccd=true' : ''}`),
+    queryKey: [...TEAMS_KEY, 'team', teamId, 'member-info', userId],
+    queryFn: () => apiFetch<MemberInfoSheet>(memberInfoPath('member', { teamId, userId: userId ?? '' })),
     enabled: userId !== null,
   });
 }

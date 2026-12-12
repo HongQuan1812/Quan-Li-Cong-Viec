@@ -10,14 +10,12 @@ import {
   PROFILE_FILE_RULE,
   PROFILE_FORM_PARTS,
   PROFILE_MESSAGES,
-  ProfileCccdsResponseSchema,
   ProfileValueRequestSchema,
   SessionSchema,
   UpdateNameRequestSchema,
   UpdateProfileFieldRequestSchema,
   type MyProfile,
   type OnboardingRequest,
-  type ProfileCccdsResponse,
   type Session,
   type UpdateNameRequest,
   type UpdateProfileFieldRequest,
@@ -67,18 +65,11 @@ export class ProfileController {
     private readonly authService: AuthService,
   ) {}
 
-  /** @returns hồ sơ của mình, CCCD che */
+  /** @returns hồ sơ của mình */
   @Get(PROFILE_ENDPOINTS.me)
   @ApiOkResponse({ schema: openApiSchemaOf(MyProfileSchema) })
   me(@CurrentUser() user: User): Promise<MyProfile> {
     return this.profileService.findProfile(user.id);
-  }
-
-  /** @returns CCCD đầy đủ của mình theo id giá trị */
-  @Get(PROFILE_ENDPOINTS.cccds)
-  @ApiOkResponse({ schema: openApiSchemaOf(ProfileCccdsResponseSchema) })
-  cccds(@CurrentUser() user: User): Promise<ProfileCccdsResponse> {
-    return this.profileService.findCccds(user.id);
   }
 
   /**
@@ -93,9 +84,9 @@ export class ProfileController {
   }
 
   /**
-   * Lưu màn Bổ sung thông tin (lần đầu đăng nhập, docs 10): họ tên, CCCD, SĐT; đánh dấu đã bổ sung.
+   * Lưu màn Bổ sung thông tin (lần đầu đăng nhập, docs 10): họ tên, SĐT; đánh dấu đã bổ sung.
    * @returns  phiên mới (họ tên mới, đã bổ sung thông tin)
-   * @throws   422 họ tên chưa đủ, CCCD / SĐT sai định dạng
+   * @throws   422 họ tên chưa đủ, SĐT sai định dạng
    */
   @Put(PROFILE_ENDPOINTS.onboarding)
   @ApiOkResponse({ schema: openApiSchemaOf(SessionSchema) })

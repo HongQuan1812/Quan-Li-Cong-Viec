@@ -56,7 +56,7 @@ function NameForm({ currentName, onClose }: { currentName: string; onClose: () =
 
   return (
     <Form className={styles.form} onSubmit={submit}>
-      <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu, đúng như trên CCCD" error={error ?? undefined}>
+      <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu" error={error ?? undefined}>
         <input autoComplete="name" value={name} aria-invalid={!!error} autoFocus onChange={(event) => setName(event.target.value)} />
       </Field>
       <div className={styles.actions}>

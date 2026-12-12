@@ -10,7 +10,6 @@ import {
   type CreateProfileFieldRequest,
   type MyProfile,
   type OnboardingRequest,
-  type ProfileCccdsResponse,
   type ProfileValueRequest,
   type Session,
   type UpdateNameRequest,
@@ -25,7 +24,7 @@ import { apiFetch, multipartBody } from './client';
 export const PROFILE_KEY = ['profile'] as const;
 
 /**
- * Hồ sơ của mình: các trường, giá trị (CCCD che).
+ * Hồ sơ của mình: các trường, giá trị.
  * @returns  kết quả useQuery
  */
 export function useMyProfile() {
@@ -33,22 +32,7 @@ export function useMyProfile() {
 }
 
 /**
- * CCCD đầy đủ của mình; chỉ tải khi cần (bấm Hiện, mở hộp Sửa giá trị CCCD), không giữ lại sau khi thôi dùng.
- * @param enabled  true = tải
- * @returns        kết quả useQuery; data = số CCCD theo id giá trị
- */
-export function useMyCccds(enabled: boolean) {
-  return useQuery({
-    queryKey: [...PROFILE_KEY, 'cccds'],
-    queryFn: () => apiFetch<ProfileCccdsResponse>(ENDPOINTS.profile.cccds),
-    select: (response) => response.values,
-    enabled,
-    gcTime: 0,
-  });
-}
-
-/**
- * Lệnh sửa hồ sơ: gửi lên, lưu hồ sơ mới vào bộ nhớ tạm; bảng Quản lí tài khoản (SĐT, CCCD) tải lại khi mở;
+ * Lệnh sửa hồ sơ: gửi lên, lưu hồ sơ mới vào bộ nhớ tạm; bảng Quản lí tài khoản (SĐT) tải lại khi mở;
  * dữ liệu nhóm (thông tin đã cung cấp cho nhóm lấy từ hồ sơ) tải lại.
  * @param request  hàm gửi lên, nhận biến của lệnh, trả hồ sơ mới
  * @returns        kết quả useMutation
@@ -59,7 +43,6 @@ function useProfileMutation<Variables>(request: (variables: Variables) => Promis
     mutationFn: request,
     onSuccess: (profile) => {
       queryClient.setQueryData(PROFILE_KEY, profile);
-      queryClient.removeQueries({ queryKey: [...PROFILE_KEY, 'cccds'] });
       void queryClient.invalidateQueries({ queryKey: ACCOUNTS_KEY });
       void queryClient.invalidateQueries({ queryKey: TEAMS_KEY });
     },
@@ -137,7 +120,7 @@ export function useUpdateMyName() {
 
 /**
  * Lưu màn Bổ sung thông tin (lần đầu đăng nhập): lưu phiên mới (đã bổ sung, AppLayout cho vào app), hồ sơ và bảng tài khoản tải lại khi mở.
- * @returns  kết quả useMutation; gọi mutateAsync({ name, cccd, phone })
+ * @returns  kết quả useMutation; gọi mutateAsync({ name, phone })
  */
 export function useCompleteOnboarding() {
   const queryClient = useQueryClient();

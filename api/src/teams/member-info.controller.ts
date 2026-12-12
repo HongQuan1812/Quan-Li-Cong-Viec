@@ -1,5 +1,5 @@
 /* Nhóm API member-info: điền thông tin của mình cho nhóm (multipart, tệp tự điền gửi cùng lúc lưu), xem thông tin một thành viên. */
-import { Body, Controller, Get, Param, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, Param, Put, UploadedFiles, UseInterceptors } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   MEMBER_INFO_ENDPOINTS,
@@ -53,8 +53,7 @@ export class MemberInfoController {
     @CurrentUser() user: User,
     @CurrentTeam() { team, access }: TeamContext,
     @Param('userId') userId: string,
-    @Query('showCccd') showCccd?: string,
   ): Promise<MemberInfoSheet> {
-    return this.memberInfoService.findMemberSheet(team, access, user.id, userId, showCccd === 'true');
+    return this.memberInfoService.findMemberSheet(team, access, user.id, userId);
   }
 }

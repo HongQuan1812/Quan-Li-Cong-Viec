@@ -1,6 +1,6 @@
 /* Luật của hồ sơ Tôi (docs 08): kiểu nào dùng được, kiểm tra giá trị theo kiểu, tên trường không trùng, sửa / xóa trường cố định. */
-import type { FixedProfileFieldKey, ProfileFieldKind } from '../aux-schema/profile--fields';
-import { CCCD_PATTERN, PHONE_PATTERN, VALIDATION_MESSAGES, normalizePhone } from '../validators/profile';
+import type { ProfileFieldKind } from '../aux-schema/profile--fields';
+import { PHONE_PATTERN, VALIDATION_MESSAGES, normalizePhone } from '../validators/profile';
 import { normalizeText } from './lists--display-text';
 
 /** Câu báo lỗi của hồ sơ (hiện dưới ô nhập, và là câu báo lỗi của API). */
@@ -13,7 +13,7 @@ export const PROFILE_FIELD_MESSAGES = {
   duplicateLabel: 'Trang Tôi đã có trường này. Thêm giá trị vào trường đó.',
   kindLocked: 'Trường đã có giá trị, không đổi kiểu được.',
   fileRequired: 'Chọn tệp.',
-  fixedField: 'Không đổi tên, kiểu hay xóa được trường Số điện thoại, CCCD.',
+  fixedField: 'Không đổi tên, kiểu hay xóa được trường Số điện thoại.',
 } as const;
 
 /**
@@ -29,15 +29,14 @@ export function normalizeProfileValue(kind: ProfileFieldKind, value: string): st
 }
 
 /**
- * Kiểm tra một giá trị (đã chuẩn hóa) theo kiểu của trường. Trường cố định CCCD theo luật CCCD (12 số, bắt đầu bằng 0).
- * @param field  kiểu và trường cố định (nếu có) của trường
+ * Kiểm tra một giá trị (đã chuẩn hóa) theo kiểu của trường.
+ * @param kind   kiểu trường
  * @param value  giá trị đã chuẩn hóa
  * @returns      câu lỗi; đúng thì null
  */
-export function profileValueError(field: { kind: ProfileFieldKind; fixedKey: FixedProfileFieldKey | null }, value: string): string | null {
+export function profileValueError(kind: ProfileFieldKind, value: string): string | null {
   if (!value) return PROFILE_FIELD_MESSAGES.emptyValue;
-  if (field.fixedKey === 'cccd') return CCCD_PATTERN.test(value) ? null : VALIDATION_MESSAGES.cccd;
-  switch (field.kind) {
+  switch (kind) {
     case 'phone':
       return PHONE_PATTERN.test(value) ? null : VALIDATION_MESSAGES.phone;
     case 'number':

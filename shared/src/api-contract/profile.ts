@@ -4,19 +4,17 @@ import { z } from 'zod';
 import { FIXED_PROFILE_FIELD_KEYS, PROFILE_FIELD_KINDS } from '../aux-schema/profile--fields';
 import { PROFILE_FIELD_MESSAGES } from '../business-rules/profile--fields';
 import { SourceFileSchema } from './files';
-import { FullNameInputSchema, OptionalCccdInputSchema, OptionalPhoneInputSchema } from '../validators/profile';
+import { FullNameInputSchema, OptionalPhoneInputSchema } from '../validators/profile';
 
 /* ---------- Đường dẫn (phần sau /api) ---------- */
 
 export const PROFILE_ENDPOINTS = {
-  /** GET → MyProfile: các trường, giá trị của mình (CCCD che) */
+  /** GET → MyProfile: các trường, giá trị của mình */
   me: '/profile/me',
   /** PUT UpdateNameRequest → Session: đổi họ tên của mình */
   name: '/profile/me/name',
-  /** PUT OnboardingRequest → Session: lưu màn Bổ sung thông tin (họ tên, CCCD, SĐT), đánh dấu đã bổ sung */
+  /** PUT OnboardingRequest → Session: lưu màn Bổ sung thông tin (họ tên, SĐT), đánh dấu đã bổ sung */
   onboarding: '/profile/me/onboarding',
-  /** GET → ProfileCccdsResponse: CCCD đầy đủ của mình (bấm "Hiện", hoặc mở hộp Sửa giá trị CCCD) */
-  cccds: '/profile/me/cccds',
   /** POST multipart (PROFILE_FORM_PARTS: CreateProfileFieldRequest, tệp của giá trị đầu tiên nếu trường Tệp) → MyProfile: thêm trường (kèm giá trị đầu tiên nếu có) */
   fields: '/profile/me/fields',
   /** PUT UpdateProfileFieldRequest → MyProfile: đổi tên, kiểu (chưa có giá trị mới đổi kiểu được) · DELETE → MyProfile: xóa trường */
@@ -70,12 +68,10 @@ export function profileMainValuePath(valueId: string): string {
 /** Một giá trị của trường. */
 export const ProfileValueSchema = z.object({
   id: z.string(),
-  /** Giá trị dạng chữ (SĐT, chuỗi số chỉ chữ số; ngày 'YYYY-MM-DD'); CCCD thì đã che, vd "••••••••0137" */
+  /** Giá trị dạng chữ (SĐT, chuỗi số chỉ chữ số; ngày 'YYYY-MM-DD') */
   value: z.string(),
   /** Nhãn, vd 'Cá nhân'; '' = không có */
   note: z.string(),
-  /** true: value là CCCD đã che (xem số đầy đủ qua PROFILE_ENDPOINTS.cccds) */
-  masked: z.boolean(),
   /** trường Tệp: tệp (value là tên tệp); kiểu khác: null */
   file: SourceFileSchema.nullable(),
   /** các nhóm mình đang ở đang dùng giá trị này, cho trường nào (xóa thì nhóm đó thiếu trường này) */
@@ -86,7 +82,7 @@ export type ProfileValue = z.infer<typeof ProfileValueSchema>;
 /** Một trường của hồ sơ, giá trị theo thứ tự (đầu tiên là giá trị chính ★). */
 export const ProfileFieldSchema = z.object({
   id: z.string(),
-  /** 'phone' | 'cccd': trường cố định, không đổi tên / kiểu, không xóa được; null = trường tự thêm */
+  /** 'phone': trường cố định, không đổi tên / kiểu, không xóa được; null = trường tự thêm */
   fixedKey: z.enum(FIXED_PROFILE_FIELD_KEYS).nullable(),
   label: z.string(),
   kind: z.enum(PROFILE_FIELD_KINDS),
@@ -94,23 +90,19 @@ export const ProfileFieldSchema = z.object({
 });
 export type ProfileField = z.infer<typeof ProfileFieldSchema>;
 
-/** Hồ sơ của mình: các trường theo thứ tự (hai trường cố định đứng đầu). */
+/** Hồ sơ của mình: các trường theo thứ tự (trường cố định đứng đầu). */
 export const MyProfileSchema = z.object({ fields: z.array(ProfileFieldSchema) });
 export type MyProfile = z.infer<typeof MyProfileSchema>;
-
-/** Trả về từ GET /profile/me/cccds: CCCD đầy đủ theo id giá trị. */
-export const ProfileCccdsResponseSchema = z.object({ values: z.record(z.string(), z.string()) });
-export type ProfileCccdsResponse = z.infer<typeof ProfileCccdsResponseSchema>;
 
 /** Body của PUT /profile/me/name: họ tên ít nhất 2 chữ, gộp khoảng trắng thừa. */
 export const UpdateNameRequestSchema = z.object({ name: FullNameInputSchema });
 export type UpdateNameRequest = z.input<typeof UpdateNameRequestSchema>;
 
 /**
- * Body của PUT /profile/me/onboarding (màn Bổ sung thông tin, docs 10): họ tên bắt buộc; CCCD, SĐT không bắt buộc,
+ * Body của PUT /profile/me/onboarding (màn Bổ sung thông tin, docs 10): họ tên bắt buộc; SĐT không bắt buộc,
  * có nhập thì đúng định dạng như Quản lí tài khoản, "" = giữ giá trị đang có.
  */
-export const OnboardingRequestSchema = z.object({ name: FullNameInputSchema, cccd: OptionalCccdInputSchema, phone: OptionalPhoneInputSchema });
+export const OnboardingRequestSchema = z.object({ name: FullNameInputSchema, phone: OptionalPhoneInputSchema });
 export type OnboardingRequest = z.input<typeof OnboardingRequestSchema>;
 
 /** Tên trường: bắt buộc, cắt khoảng trắng. */

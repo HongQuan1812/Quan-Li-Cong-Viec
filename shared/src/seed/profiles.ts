@@ -17,7 +17,7 @@ export interface SeedProfileValue {
 
 export interface SeedProfileField {
   id: string;
-  /** trường cố định (Số điện thoại, CCCD); null = trường người dùng tự thêm */
+  /** trường cố định (Số điện thoại); null = trường người dùng tự thêm */
   fixedKey: FixedProfileFieldKey | null;
   label: string;
   kind: ProfileFieldKind;
@@ -25,7 +25,7 @@ export interface SeedProfileField {
   values: SeedProfileValue[];
 }
 
-/** Người không có CCCD trong dữ liệu mẫu (để thử ô trống, lọc "Trống"). */
+/** Người chưa thêm trường CCCD vào hồ sơ. */
 const USERS_WITHOUT_CCCD = new Set(['u5', 'u8']);
 
 /**
@@ -35,25 +35,28 @@ const USERS_WITHOUT_CCCD = new Set(['u5', 'u8']);
  * @returns       các trường, theo thứ tự hiện
  */
 function seedProfileOf(userId: string, order: number): SeedProfileField[] {
-  // Trường cố định: SĐT cá nhân 09xxxxxxxx, CCCD 0792040xxxxx
+  // Trường cố định: SĐT cá nhân 09xxxxxxxx
   const phone: SeedProfileField = {
     id: `f-${userId}-phone`,
     fixedKey: 'phone',
     ...FIXED_PROFILE_FIELDS.phone,
     values: [{ id: `v-${userId}-p1`, value: `09${String(10000000 + order * 1234567).slice(-8)}`, note: 'Cá nhân' }],
   };
+
+  // CCCD 0792040xxxxx: trường thường, người dùng tự thêm
   const cccd: SeedProfileField = {
     id: `f-${userId}-cccd`,
-    fixedKey: 'cccd',
-    ...FIXED_PROFILE_FIELDS.cccd,
-    values: USERS_WITHOUT_CCCD.has(userId) ? [] : [{ id: `v-${userId}-c`, value: `0792040${String(10000 + order * 137).slice(-5)}`, note: '' }],
+    fixedKey: null,
+    label: 'CCCD',
+    kind: 'number',
+    values: [{ id: `v-${userId}-c`, value: `0792040${String(10000 + order * 137).slice(-5)}`, note: '' }],
   };
 
   // Ngày sinh
   const birthday = `${1985 + (order % 15)}-${String(1 + (order % 12)).padStart(2, '0')}-${String(1 + ((order * 3) % 28)).padStart(2, '0')}`;
   const fields: SeedProfileField[] = [
     phone,
-    cccd,
+    ...(USERS_WITHOUT_CCCD.has(userId) ? [] : [cccd]),
     { id: `f-${userId}-dob`, fixedKey: null, label: 'Ngày sinh', kind: 'date', values: [{ id: `v-${userId}-d`, value: birthday, note: '' }] },
   ];
 

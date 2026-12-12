@@ -1,6 +1,6 @@
 /* Trang Tôi (#/toi, docs 08): hồ sơ của mình, nhóm lấy thông tin thành viên từ đây.
    Bên trái khung Hồ sơ: Họ tên (sửa được, như Cổng), Email (khóa, lấy từ tài khoản), rồi các trường; mỗi trường nhiều giá trị,
-   ★ chọn giá trị chính, nhãn, sửa / xóa. Hai trường Số điện thoại, CCCD luôn có, không đổi tên, không xóa được; CCCD che, bấm Hiện để xem.
+   ★ chọn giá trị chính, nhãn, sửa / xóa. Trường Số điện thoại luôn có, không đổi tên, không xóa được.
    Mỗi giá trị ghi các nhóm đang dùng (bấm để mở thẻ Thiết lập của nhóm); xóa giá trị / trường nhóm đang dùng thì báo nhóm nào sẽ thiếu trường nào.
    Bên phải khung Tóm tắt (InfoPanel như Cổng): mục Tài khoản, mục Nhóm (các nhóm mình ở, vai trò của mình, thông tin đã cung cấp: Đủ / Thiếu),
    mục Google Drive (tài khoản Drive đã kết nối).
@@ -14,7 +14,7 @@ import {
   type ProfileFieldKind,
   type ProfileValue,
 } from '@qlcv/shared';
-import { useDeleteProfileField, useDeleteProfileValue, useMyCccds, useMyProfile, useSetMainProfileValue } from '../../api/profile';
+import { useDeleteProfileField, useDeleteProfileValue, useMyProfile, useSetMainProfileValue } from '../../api/profile';
 import { TeamIcon } from '../../app/pageIcons';
 import { teamPagePath } from '../../app/paths';
 import { Avatar } from '../../components/Avatar';
@@ -217,10 +217,6 @@ function FieldBlock({
   const deleteField = useDeleteProfileField();
   const flashing = useFlashing(fieldKey(field.id));
   const pendingDelete = undoable.isPending(fieldKey(field.id));
-  // CCCD: bấm Hiện thì tải số đầy đủ
-  const [showCccd, setShowCccd] = useState(false);
-  const cccdsQuery = useMyCccds(showCccd);
-  const isCccd = field.fixedKey === 'cccd';
 
   /** Bấm xóa trường: chờ 10 giây hoàn tác rồi mới xóa. */
   function scheduleDeleteField() {
@@ -253,11 +249,6 @@ function FieldBlock({
       }
       side={
         <>
-          {isCccd && field.values.length > 0 && (
-            <Button className={styles.smallButton} aria-pressed={showCccd} disabled={showCccd && cccdsQuery.isFetching} onClick={() => setShowCccd(!showCccd)}>
-              {showCccd ? 'Ẩn' : 'Hiện'}
-            </Button>
-          )}
           {/* màn hình hẹp: chỉ còn dấu +, nút tròn, để nút nằm cùng hàng tên trường */}
           <Button className={`${styles.smallButton} ${styles.addValue}`} aria-label={`Thêm giá trị vào ${field.label}`} title="Thêm giá trị" onClick={onAddValue} disabled={pendingDelete}>
             <span className={styles.addValueText}>+ Giá trị</span>
@@ -287,7 +278,6 @@ function FieldBlock({
               value={value}
               isMain={index === 0}
               showStar={field.values.length > 1}
-              revealedValue={showCccd ? cccdsQuery.data?.[value.id] : undefined}
               disabled={pendingDelete}
               onEdit={() => onEditValue(value)}
             />
@@ -300,21 +290,19 @@ function FieldBlock({
 
 /**
  * Một giá trị: ★ (khi có từ 2 giá trị), giá trị + nhãn, nút sửa / xóa.
- * @param field          trường của giá trị
- * @param value          giá trị
- * @param isMain         là giá trị chính
- * @param showStar       hiện ★ (trường có từ 2 giá trị)
- * @param revealedValue  CCCD đầy đủ khi đang Hiện; không có thì hiện như máy chủ trả (che)
- * @param disabled       trường đang chờ xóa
- * @param onEdit         bấm sửa
- * @returns              thẻ <li>
+ * @param field     trường của giá trị
+ * @param value     giá trị
+ * @param isMain    là giá trị chính
+ * @param showStar  hiện ★ (trường có từ 2 giá trị)
+ * @param disabled  trường đang chờ xóa
+ * @param onEdit    bấm sửa
+ * @returns         thẻ <li>
  */
 function ValueRow({
   field,
   value,
   isMain,
   showStar,
-  revealedValue,
   disabled,
   onEdit,
 }: {
@@ -322,7 +310,6 @@ function ValueRow({
   value: ProfileValue;
   isMain: boolean;
   showStar: boolean;
-  revealedValue: string | undefined;
   disabled: boolean;
   onEdit: () => void;
 }) {
@@ -376,7 +363,7 @@ function ValueRow({
       )}
       <div className={styles.valueMain}>
         <span className={styles.valueText}>
-          {value.file ? <InfoFileName file={value.file} /> : formatInfoValue(field.kind, revealedValue ?? value.value, value.masked && !revealedValue)}
+          {value.file ? <InfoFileName file={value.file} /> : formatInfoValue(field.kind, value.value)}
         </span>
         {value.note && <span className={styles.chip}>{value.note}</span>}
         {pendingDelete && <span className={styles.pendingLabel}>Đang chờ xóa</span>}

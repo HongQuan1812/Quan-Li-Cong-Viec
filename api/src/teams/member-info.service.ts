@@ -4,20 +4,16 @@
    Từ trang Tôi chỉ nhận tệp hợp định dạng, dung lượng của trường. */
 import { Injectable } from '@nestjs/common';
 import {
-  FIXED_PROFILE_FIELDS,
   MEMBER_INFO_MESSAGES,
   MEMBER_INFO_RULE_MESSAGES,
   fitsInfoField,
   infoAnswerError,
   infoFileError,
-  isSameProfileFieldName,
   memberInfoFilePart,
-  maskCccd,
   missingRequiredInfoFields,
   normalizeInfoAnswer,
   profileKindOfInfoField,
   suggestInfoValue,
-  type FixedProfileFieldKey,
   type InfoFileRule,
   type MemberInfoAnswer,
   type MemberInfoSheet,
@@ -49,12 +45,6 @@ const fileRuleOf = (field: { accept: readonly string[] } & ({ maxMb: number } | 
   maxMB: 'maxMb' in field ? field.maxMb : field.maxMB,
 });
 
-/** Cách dựng thông tin: của mình (ghi nguồn, gợi ý) hay người khác; có hiện CCCD đủ không. */
-interface SheetMode {
-  own: boolean;
-  showCccd: boolean;
-}
-
 @Injectable()
 export class MemberInfoService {
   /**
@@ -81,7 +71,7 @@ export class MemberInfoService {
       this.prisma.membershipRequest.findUnique({ where: { teamId_userId: { teamId, userId: me.id } } }),
     ]);
     if (!membership && !request && team.visibility !== 'public') throw new ApiException(404, MEMBER_INFO_MESSAGES[404]);
-    return this.buildSheet(team, me, { own: true, showCccd: false });
+    return this.buildSheet(team, me, true);
   }
 
   /**
@@ -97,7 +87,7 @@ export class MemberInfoService {
     await this.withAnswerFiles(infoInput, uploads, (transaction, newFiles) => this.writeAnswers(transaction, teamId, me.id, infoInput, newFiles));
     await this.filesService.removeUnused();
     const team = await this.prisma.team.findUniqueOrThrow({ where: { id: teamId } });
-    return this.buildSheet(team, me, { own: true, showCccd: false });
+    return this.buildSheet(team, me, true);
   }
 
   /**
@@ -106,17 +96,16 @@ export class MemberInfoService {
    * @param access    quyền của mình ở nhóm
    * @param viewerId  id của mình
    * @param userId    người cần xem
-   * @param showCccd  true = trả CCCD đủ
    * @returns         theo MemberInfoSheetSchema
    * @throws          404 người đó không ở nhóm, không xin vào · 403 thiếu quyền
    */
-  async findMemberSheet(team: { id: string; name: string }, access: TeamAccess, viewerId: string, userId: string, showCccd: boolean): Promise<MemberInfoSheet> {
+  async findMemberSheet(team: { id: string; name: string }, access: TeamAccess, viewerId: string, userId: string): Promise<MemberInfoSheet> {
     // Quyền: thành viên cần Xem thông tin thành viên (trừ chính mình), người xin vào cần Duyệt thành viên
     const target = await this.prisma.user.findUnique({ where: { id: userId }, select: { id: true, name: true, email: true } });
     const infoAccess = target ? await memberInfoAccessOf(this.prisma, team.id, access, viewerId, userId) : 'notFound';
     if (infoAccess === 'notFound') throw new ApiException(404, MEMBER_INFO_MESSAGES.memberNotFound);
     if (infoAccess === 'forbidden') throw new ApiException(403, MEMBER_INFO_MESSAGES.forbidden);
-    return this.buildSheet(team, target!, { own: userId === viewerId, showCccd });
+    return this.buildSheet(team, target!, userId === viewerId);
   }
 
   /**
@@ -214,10 +203,10 @@ export class MemberInfoService {
    * Dựng thông tin một người cho một nhóm: các trường, câu trả lời còn dùng được; của mình thì kèm nguồn, gợi ý cho trường chưa điền.
    * @param team    nhóm
    * @param person  người có thông tin
-   * @param mode    của mình hay người khác, hiện CCCD đủ không
+   * @param own     của mình (ghi nguồn, gợi ý) hay người khác
    * @returns       theo MemberInfoSheetSchema
    */
-  private async buildSheet(team: { id: string; name: string }, person: Person, mode: SheetMode): Promise<MemberInfoSheet> {
+  private async buildSheet(team: { id: string; name: string }, person: Person, own: boolean): Promise<MemberInfoSheet> {
     const [fieldRows, answerRows] = await Promise.all([
       this.prisma.teamInfoField.findMany({ where: { teamId: team.id }, orderBy: { position: 'asc' }, select: TEAM_INFO_FIELD_SELECT }),
       this.prisma.memberInfo.findMany({ where: { teamId: team.id, userId: person.id }, include: MEMBER_INFO_INCLUDE }),
@@ -227,34 +216,28 @@ export class MemberInfoService {
 
     // Câu trả lời theo id trường
     const answers: Record<string, MemberInfoAnswer> = {};
-    for (const [fieldId, row] of usable) answers[fieldId] = this.toAnswer(fields.find((field) => field.id === fieldId)!, row, mode);
+    for (const [fieldId, row] of usable) answers[fieldId] = this.toAnswer(row, own);
 
     // Gợi ý (chỉ của mình) cho các trường chưa điền
-    const suggestions = mode.own ? await this.suggestionsFor(team.id, person.id, fields.filter((field) => !usable.has(field.id))) : {};
+    const suggestions = own ? await this.suggestionsFor(team.id, person.id, fields.filter((field) => !usable.has(field.id))) : {};
     return { team: { id: team.id, name: team.name }, user: { id: person.id, name: person.name, email: person.email }, fields, answers, suggestions };
   }
 
   /**
-   * Một câu trả lời theo hợp đồng. CCCD che: người khác thì che giá trị trường CCCD (từ hồ sơ hay tự điền) trừ khi bấm Hiện;
-   * của mình chỉ che giá trị lấy từ trường CCCD của hồ sơ (như trang Tôi), giá trị tự điền để nguyên để sửa.
-   * @param field  trường của nhóm
+   * Một câu trả lời theo hợp đồng; của mình thì ghi nguồn giá trị.
    * @param row    câu trả lời
-   * @param mode   của mình hay người khác, hiện CCCD đủ không
+   * @param own    của mình hay người khác
    * @returns      theo MemberInfoAnswerSchema
    */
-  private toAnswer(field: TeamInfoField, row: MemberInfoRow, mode: SheetMode): MemberInfoAnswer {
-    const fromCccdField = (row.profileValue?.field.fixedKey as FixedProfileFieldKey | null | undefined) === 'cccd';
-    const masked = !mode.showCccd && (fromCccdField || (!mode.own && isSameProfileFieldName(field.label, FIXED_PROFILE_FIELDS.cccd.label)));
-    const value = answerTextOf(row);
+  private toAnswer(row: MemberInfoRow, own: boolean): MemberInfoAnswer {
     return {
-      value: masked ? maskCccd(value)! : value,
+      value: answerTextOf(row),
       note: row.profileValue?.note ?? '',
-      masked,
       file: row.ownFile || row.profileValue?.file ? sourceFileOf((row.ownFile ?? row.profileValue?.file)!) : null,
-      source: mode.own ? (row.profileValue ? 'profile' : 'own') : null,
-      profileFieldId: mode.own ? (row.profileValue?.field.id ?? null) : null,
-      profileValueId: mode.own ? (row.profileValue?.id ?? null) : null,
-      profileFieldLabel: mode.own ? (row.profileValue?.field.label ?? null) : null,
+      source: own ? (row.profileValue ? 'profile' : 'own') : null,
+      profileFieldId: own ? (row.profileValue?.field.id ?? null) : null,
+      profileValueId: own ? (row.profileValue?.id ?? null) : null,
+      profileFieldLabel: own ? (row.profileValue?.field.label ?? null) : null,
     };
   }
 

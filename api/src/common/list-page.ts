@@ -52,7 +52,7 @@ export interface ListSource {
   /** id của dòng, vd Prisma.sql`u.id` */
   id: Prisma.Sql;
   fields: readonly ListSourceField[];
-  /** Chữ tìm được dù không hiện trong ô, vd số CCCD đầy đủ */
+  /** Chữ tìm được dù không hiện trong ô, vd nội dung việc */
   extraSearch?: readonly Prisma.Sql[];
   /** Cách tìm riêng thay cho tìm trên các cột, vd "tên #mã" của ô tìm nhóm; nhận chữ gõ chưa chuẩn hóa */
   searchWhere?: (search: string) => Prisma.Sql;

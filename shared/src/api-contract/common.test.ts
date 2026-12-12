@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ListQuery } from '../aux-schema/lists';
-import { LIST_PAGE_SIZE_MAX, USER_IDS_MAX, listQueryParams, parseListQuery, parseUserIdsParam } from './common';
+import { LIST_PAGE_SIZE_MAX, listQueryParams, parseListQuery } from './common';
 
 /** Các cột của một bảng thử: chữ, lựa chọn, ngày. */
 const FIELDS = [
@@ -58,14 +58,5 @@ describe('listQueryParams / parseListQuery', () => {
     expect(parseListQuery({ filters: JSON.stringify({ join: 'xor', children: [rule] }) }, FIELDS)).toBeNull();
     expect(parseListQuery({ filters: JSON.stringify(groupOf(groupOf(groupOf(rule)))) }, FIELDS)).not.toBeNull();
     expect(parseListQuery({ filters: JSON.stringify(groupOf(groupOf(groupOf(groupOf(rule))))) }, FIELDS)).toBeNull();
-  });
-});
-
-describe('parseUserIdsParam', () => {
-  it('đọc các id, bỏ trùng; trống hoặc quá nhiều người thì từ chối', () => {
-    expect(parseUserIdsParam('sv-1,sv-2,sv-1')).toEqual(['sv-1', 'sv-2']);
-    expect(parseUserIdsParam('')).toBeNull();
-    expect(parseUserIdsParam(undefined)).toBeNull();
-    expect(parseUserIdsParam(Array.from({ length: USER_IDS_MAX + 1 }, (_, i) => `sv-${i}`).join(','))).toBeNull();
   });
 });

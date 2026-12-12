@@ -1,5 +1,5 @@
 /* Hộp thoại "Tạo tài khoản mới" / "Sửa thông tin tài khoản" của trang Quản lí tài khoản (chép từ Cổng, theo docs 08):
-   Họ và tên, Email, Số CCCD, Số điện thoại, Vai trò. Email không đổi được sau khi tạo; vai trò của chính mình bị khóa.
+   Họ và tên, Email, Số điện thoại, Vai trò. Email không đổi được sau khi tạo; vai trò của chính mình bị khóa.
    Bấm Lưu thì hộp đóng ngay, việc lưu chờ 10 giây hoàn tác (trang Quản lí tài khoản hẹn giờ qua onSubmit). */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
@@ -14,10 +14,8 @@ import {
   type Account,
   type CreateAccountRequest,
 } from '@qlcv/shared';
-import { useAccountCccds } from '../../api/accounts';
 import { Button } from '../../components/Button';
 import { Field, RequiredMark } from '../../components/Field';
-import { LoadError, loadErrorMessage } from '../../components/LoadError';
 import { Modal } from '../../components/Modal';
 import { useAuth } from '../auth/useAuth';
 import styles from './AccountDialog.module.css';
@@ -40,58 +38,31 @@ interface AccountDialogProps {
 }
 
 /**
- * Hộp thoại tạo / sửa tài khoản. Sửa tài khoản có CCCD thì tải số đầy đủ trước để điền sẵn (bảng chỉ có số đã che).
+ * Hộp thoại tạo / sửa tài khoản.
  * @param props  xem AccountDialogProps
  * @returns      hộp thoại
  */
 export function AccountDialog({ open, account, onClose, onSubmit }: AccountDialogProps) {
-  const hasCccd = account?.maskedCccd != null;
-  const fullCccdQuery = useAccountCccds(open && hasCccd, account ? [account.id] : []);
-  const fullCccdError = loadErrorMessage(fullCccdQuery);
-
-  // Chờ số CCCD đầy đủ (nếu có CCCD) rồi mới vẽ form, để ô CCCD có sẵn giá trị đúng
-  const cccdReady = !hasCccd || fullCccdQuery.isSuccess;
-
   return (
     <Modal open={open} onClose={onClose} title={account ? 'Sửa thông tin tài khoản' : 'Tạo tài khoản mới'}>
-      {cccdReady ? (
-        <AccountForm
-          key={account?.id ?? 'new'}
-          account={account}
-          fullCccd={account ? (fullCccdQuery.data?.[account.id] ?? '') : ''}
-          onClose={onClose}
-          onSubmit={onSubmit}
-        />
-      ) : fullCccdError ? (
-        <>
-          <LoadError message={`${fullCccdError} Đóng hộp này rồi mở lại để tải lại.`} />
-          <div className={styles.actions}>
-            <Button onClick={onClose}>Đóng</Button>
-          </div>
-        </>
-      ) : (
-        <p className={styles.muted}>Đang tải…</p>
-      )}
+      <AccountForm key={account?.id ?? 'new'} account={account} onClose={onClose} onSubmit={onSubmit} />
     </Modal>
   );
 }
 
 /**
- * Form tạo / sửa tài khoản: Họ và tên · Email · Số CCCD, Số điện thoại · Vai trò.
+ * Form tạo / sửa tài khoản: Họ và tên · Email · Số điện thoại · Vai trò.
  * @param account   tài khoản cần sửa; null = tạo mới
- * @param fullCccd  số CCCD đầy đủ hiện tại; "" nếu chưa có hoặc tạo mới
  * @param onClose   gọi khi bấm Đóng
  * @param onSubmit  gọi với dữ liệu đã kiểm tra khi bấm Tạo tài khoản / Lưu thay đổi
  * @returns         form
  */
 function AccountForm({
   account,
-  fullCccd,
   onClose,
   onSubmit,
 }: {
   account: Account | null;
-  fullCccd: string;
   onClose: () => void;
   onSubmit: (accountInput: CreateAccountRequest) => void;
 }) {
@@ -113,18 +84,12 @@ function AccountForm({
       name: account?.name ?? '',
       email: account?.email ?? '',
       role: account?.role ?? 'user',
-      cccd: fullCccd,
       phone: account?.phone ?? '',
     },
   });
 
-  // Form hiện ra (có thể sau lúc chờ tải số CCCD) thì đưa con trỏ vào ô Họ và tên
+  // Form hiện ra thì đưa con trỏ vào ô Họ và tên
   useEffect(() => setFocus('name'), [setFocus]);
-
-  // Ô CCCD chỉ nhận chữ số: bỏ kí tự khác ngay khi gõ hoặc dán
-  const digitsOnly = (event: { target: { value: string } }) => {
-    event.target.value = event.target.value.replace(/\D/g, '');
-  };
 
   /** Bỏ thay đổi: các ô về như lúc mở hộp (bỏ cả câu báo lỗi), con trỏ về ô Họ và tên. */
   const discardChanges = () => {
@@ -134,7 +99,7 @@ function AccountForm({
 
   return (
     <Form className={styles.form} onSubmit={handleSubmit((accountInput) => onSubmit(accountInput))}>
-      <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu, đúng như trên CCCD" error={errors.name?.message}>
+      <Field label="Họ và tên" required hint="Ghi đầy đủ, có dấu" error={errors.name?.message}>
         <input autoComplete="off" aria-required="true" aria-invalid={!!errors.name} {...register('name')} />
       </Field>
 
@@ -155,21 +120,9 @@ function AccountForm({
         />
       </Field>
 
-      <div className={styles.grid2}>
-        <Field label="Số CCCD" error={errors.cccd?.message}>
-          <input
-            inputMode="numeric"
-            maxLength={12}
-            autoComplete="off"
-            placeholder="VD: 079206001234"
-            aria-invalid={!!errors.cccd}
-            {...register('cccd', { onChange: digitsOnly })}
-          />
-        </Field>
-        <Field label="Số điện thoại" error={errors.phone?.message}>
-          <input inputMode="tel" autoComplete="off" placeholder="VD: 0901234567" aria-invalid={!!errors.phone} {...register('phone')} />
-        </Field>
-      </div>
+      <Field label="Số điện thoại" error={errors.phone?.message}>
+        <input inputMode="tel" autoComplete="off" placeholder="VD: 0901234567" aria-invalid={!!errors.phone} {...register('phone')} />
+      </Field>
 
       {/* Vai trò: chọn một; vai trò của chính mình bị khóa, lí do ghi dưới ô */}
       <fieldset className={styles.rolePick} disabled={roleLockReason !== null} title={roleLockReason ?? undefined}>

@@ -23,8 +23,6 @@ export type Person = z.infer<typeof PersonSchema>;
 export const COMMON_MESSAGES = {
   /** Danh sách: trang, số dòng mỗi trang, sắp xếp hoặc lọc sai (cột không có, khoảng ở cột chữ…) (422) */
   listQuery: 'Điều kiện tìm, lọc hoặc sắp xếp không hợp lệ.',
-  /** Hiện CCCD: thiếu danh sách người, hoặc quá nhiều người một lần (422) */
-  userIds: 'Danh sách người cần hiện CCCD không hợp lệ.',
   /** Lỗi bất ngờ ở máy chủ (mất kết nối CSDL, lỗi chưa lường trước…) */
   500: 'Máy chủ đang gặp sự cố, chưa làm được việc này. Hãy thử lại sau ít phút.',
   /** Gọi bản thật của một API giả (ENABLE_DEMO_APIS=false hoặc nằm trong ALWAYS_REAL_APIS) mà bản thật chưa được phát triển (501) */
@@ -159,29 +157,4 @@ export function parseListQuery(
   if (page === null || pageSize === null || sort === null || filters === null) return null;
 
   return { page, pageSize, search: params.search ?? '', sort, filters };
-}
-
-/* ---------- Hiện CCCD của các dòng đang xem ----------
-   GET <…>/cccds?userIds=sv-1,sv-2: chỉ trả CCCD của những người đang có trên trang bảng, không phải của mọi người. */
-
-/** Số người nhiều nhất một lần hỏi CCCD (bằng số dòng lớn nhất của một trang). */
-export const USER_IDS_MAX = LIST_PAGE_SIZE_MAX;
-
-/**
- * Ghi danh sách người cần hiện CCCD thành tham số trên đường dẫn (trình duyệt gọi).
- * @param userIds  id những người đang có trên trang bảng
- * @returns        tham số, vd { userIds: 'sv-1,sv-2' }
- */
-export function userIdsParams(userIds: readonly string[]): Record<string, string> {
-  return { userIds: userIds.join(',') };
-}
-
-/**
- * Đọc danh sách người cần hiện CCCD (máy chủ gọi).
- * @param text  tham số userIds trên đường dẫn
- * @returns     các id, bỏ trùng; trống hoặc quá USER_IDS_MAX người thì null (máy chủ trả 422 COMMON_MESSAGES.userIds)
- */
-export function parseUserIdsParam(text: string | undefined): string[] | null {
-  const userIds = [...new Set((text ?? '').split(',').filter(Boolean))];
-  return userIds.length && userIds.length <= USER_IDS_MAX ? userIds : null;
 }

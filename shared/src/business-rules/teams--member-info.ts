@@ -134,7 +134,7 @@ export function normalizeInfoAnswer(field: InfoFieldShape, answer: string): stri
 export function infoAnswerError(field: InfoFieldShape, answer: string): string | null {
   if (isChoiceInfoKind(field.kind)) return answer && fitsInfoField(field, answer) ? null : MEMBER_INFO_RULE_MESSAGES.chooseOption;
   if (!answer) return PROFILE_FIELD_MESSAGES.emptyValue;
-  return profileValueError({ kind: profileKindOfInfoField(field.kind), fixedKey: null }, answer);
+  return profileValueError(profileKindOfInfoField(field.kind), answer);
 }
 
 /** Một trường trong hồ sơ, đủ để gợi ý: id, tên, kiểu, các giá trị theo thứ tự (đầu tiên là giá trị chính). */

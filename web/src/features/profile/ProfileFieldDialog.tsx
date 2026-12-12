@@ -106,7 +106,7 @@ function FieldForm({ field, allFields, teamField, onSaved, onClose }: Omit<Profi
       return found;
     }
     if (teamField) found.firstValue = infoAnswerError(teamField, normalizeInfoAnswer(teamField, firstValue)) ?? undefined;
-    else if (normalizeProfileValue(kind, firstValue)) found.firstValue = profileValueError({ kind, fixedKey: null }, normalizeProfileValue(kind, firstValue)) ?? undefined;
+    else if (normalizeProfileValue(kind, firstValue)) found.firstValue = profileValueError(kind, normalizeProfileValue(kind, firstValue)) ?? undefined;
     return found;
   }
 

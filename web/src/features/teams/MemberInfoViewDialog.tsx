@@ -1,7 +1,6 @@
 /* Hộp xem thông tin một thành viên (openMemberFillForm của bản mẫu, chế độ xem; docs 08): như xem lá đơn.
    Họ tên, Email, rồi từng trường: câu trả lời trong khung xám, câu chọn hiện các lựa chọn (khóa), tệp là dòng tệp (bấm để xem), trường bắt buộc chưa điền ghi "Thiếu".
-   Thông tin người khác không ai sửa được. CCCD che, bấm Hiện để xem đủ. Mở từ bảng thành viên (Xem thông tin) và khung Chờ xử lí (người xin vào). */
-import { useState } from 'react';
+   Thông tin người khác không ai sửa được. Mở từ bảng thành viên (Xem thông tin) và khung Chờ xử lí (người xin vào). */
 import { isChoiceInfoKind, type MemberInfoAnswer, type TeamInfoField } from '@qlcv/shared';
 import { useMemberInfo } from '../../api/memberInfo';
 import { InfoRowList } from '../../components/InfoPanel';
@@ -32,20 +31,12 @@ export function MemberInfoViewDialog({
   person: { id: string; name: string } | null;
   onClose: () => void;
 }) {
-  const [showCccd, setShowCccd] = useState(false);
-  const sheetQuery = useMemberInfo(teamId, person?.id ?? null, showCccd);
+  const sheetQuery = useMemberInfo(teamId, person?.id ?? null);
   const sheet = sheetQuery.data;
   const loadError = loadErrorMessage(sheetQuery);
-  const hasCccd = !!sheet && Object.values(sheet.answers).some((answer) => answer.masked);
-
-  /** Đóng hộp, lần sau mở lại thì CCCD che như cũ. */
-  function close() {
-    setShowCccd(false);
-    onClose();
-  }
 
   return (
-    <Modal open={person !== null} onClose={close} title={`Thông tin của ${person?.name ?? ''} · ${teamName}`}>
+    <Modal open={person !== null} onClose={onClose} title={`Thông tin của ${person?.name ?? ''} · ${teamName}`}>
       {loadError ? (
         <LoadError message={loadError} />
       ) : !sheet ? (
@@ -63,14 +54,7 @@ export function MemberInfoViewDialog({
           ) : (
             sheet.fields.map((field) => <ViewQuestion key={field.id} field={field} answer={sheet.answers[field.id]} />)
           )}
-          <div className={styles.viewFoot}>
-            <p className={styles.lead}>Chỉ chính chủ sửa được.</p>
-            {(hasCccd || showCccd) && (
-              <button type="button" className={styles.linkButton} aria-pressed={showCccd} disabled={sheetQuery.isFetching} onClick={() => setShowCccd(!showCccd)}>
-                {showCccd ? 'Ẩn CCCD' : 'Hiện CCCD'}
-              </button>
-            )}
-          </div>
+          <p className={styles.lead}>Chỉ chính chủ sửa được.</p>
         </div>
       )}
     </Modal>
@@ -94,7 +78,7 @@ function ViewQuestion({ field, answer }: { field: TeamInfoField; answer: MemberI
         <InfoFileRow file={answer.file} />
       ) : answer ? (
         <p className={styles.readBox}>
-          {formatInfoValue(field.kind, answer.value, answer.masked)}
+          {formatInfoValue(field.kind, answer.value)}
           {answer.note && <span className={styles.chip}>{answer.note}</span>}
         </p>
       ) : (

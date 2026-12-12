@@ -1,11 +1,9 @@
 /* Hook gọi API Quản lí tài khoản (chỉ Admin). */
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
   accountPath,
-  userIdsParams,
   type Account,
-  type AccountCccdsResponse,
   type AccountsResponse,
   type CreateAccountRequest,
   type UpdateAccountRequest,
@@ -18,7 +16,7 @@ import { listPath, toListPage, type ListSource } from './lists';
 /** Khóa lưu tạm danh sách tài khoản trong TanStack Query. */
 export const ACCOUNTS_KEY = ['accounts'] as const;
 
-/** Bảng Quản lí tài khoản: từng trang trong mọi tài khoản, CCCD đã che. */
+/** Bảng Quản lí tài khoản: từng trang trong mọi tài khoản. */
 export const ACCOUNTS_SOURCE: ListSource<Account> = {
   queryKey: ACCOUNTS_KEY,
   fetchPage: async (listQuery) => {
@@ -26,23 +24,6 @@ export const ACCOUNTS_SOURCE: ListSource<Account> = {
     return toListPage(accounts, pageMeta);
   },
 };
-
-/**
- * CCCD đầy đủ của các tài khoản (đang có trên trang bảng khi bấm "Hiện CCCD", hoặc tài khoản đang sửa); không giữ lại sau khi thôi dùng.
- * @param enabled     true = tải
- * @param accountIds  id các tài khoản
- * @returns           kết quả useQuery; data = CCCD theo id tài khoản
- */
-export function useAccountCccds(enabled: boolean, accountIds: readonly string[]) {
-  const sortedIds = [...new Set(accountIds)].sort();
-  return useQuery({
-    queryKey: [...ACCOUNTS_KEY, 'cccds', sortedIds],
-    queryFn: () => apiFetch<AccountCccdsResponse>(`${ENDPOINTS.accounts.cccds}?${new URLSearchParams(userIdsParams(sortedIds))}`),
-    select: (response) => response.cccds,
-    enabled: enabled && sortedIds.length > 0,
-    gcTime: 0,
-  });
-}
 
 /**
  * Tải lại những gì có thể đổi theo tài khoản: bảng tài khoản, phiên (sửa tài khoản của mình), hồ sơ.
@@ -58,7 +39,7 @@ function refreshAfterAccountChange(queryClient: ReturnType<typeof useQueryClient
 
 /**
  * Tạo tài khoản mới.
- * @returns  kết quả useMutation; gọi mutateAsync({ name, email, role, cccd, phone }) → tài khoản vừa tạo
+ * @returns  kết quả useMutation; gọi mutateAsync({ name, email, role, phone }) → tài khoản vừa tạo
  */
 export function useCreateAccount() {
   const queryClient = useQueryClient();
@@ -69,7 +50,7 @@ export function useCreateAccount() {
 }
 
 /**
- * Sửa họ tên, CCCD, SĐT, vai trò của một tài khoản.
+ * Sửa họ tên, SĐT, vai trò của một tài khoản.
  * @returns  kết quả useMutation; gọi mutateAsync({ userId, accountInput }) → tài khoản sau khi sửa
  */
 export function useUpdateAccount() {

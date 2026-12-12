@@ -1,25 +1,20 @@
-/* Nhóm API accounts: Quản lí tài khoản (danh sách, CCCD đầy đủ, tạo, sửa, xóa). Chỉ Admin. */
+/* Nhóm API accounts: Quản lí tài khoản (danh sách, tạo, sửa, xóa). Chỉ Admin. */
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiCreatedResponse, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import {
   ACCOUNT_ENDPOINTS,
   ACCOUNT_LIST_FIELDS,
   ACCOUNT_MESSAGES,
-  AccountCccdsResponseSchema,
   AccountSchema,
   AccountsResponseSchema,
-  COMMON_MESSAGES,
   CreateAccountRequestSchema,
   UpdateAccountRequestSchema,
-  parseUserIdsParam,
   type Account,
-  type AccountCccdsResponse,
   type AccountsResponse,
   type CreateAccountRequest,
   type UpdateAccountRequest,
 } from '@qlcv/shared';
 import { CurrentUser, RequireAdmin } from '../auth/require-permission.decorator';
-import { ApiException } from '../common/api-exception';
 import { readListQuery } from '../common/list-page';
 import { openApiSchemaOf } from '../common/swagger';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
@@ -41,26 +36,13 @@ export class AccountsController {
   ) {}
 
   /**
-   * @returns  một trang tài khoản, CCCD che nhưng tìm được theo số đầy đủ
+   * @returns  một trang tài khoản
    * @throws   422 tham số trang sai
    */
   @Get(ACCOUNT_ENDPOINTS.list)
   @ApiOkResponse({ schema: openApiSchemaOf(AccountsResponseSchema) })
   list(@Query() queryParams: Record<string, string | undefined>): Promise<AccountsResponse> {
     return this.accountsService.findPage(readListQuery(queryParams, ACCOUNT_LIST_FIELDS));
-  }
-
-  /**
-   * Đặt trước /accounts/:userId để 'cccds' không bị hiểu là id.
-   * @returns  CCCD đầy đủ của các tài khoản được hỏi
-   * @throws   422 danh sách userIds sai
-   */
-  @Get(ACCOUNT_ENDPOINTS.cccds)
-  @ApiOkResponse({ schema: openApiSchemaOf(AccountCccdsResponseSchema) })
-  cccds(@Query('userIds') userIdsParam: string | undefined): Promise<AccountCccdsResponse> {
-    const userIds = parseUserIdsParam(userIdsParam);
-    if (!userIds) throw new ApiException(422, COMMON_MESSAGES.userIds);
-    return this.accountsService.findCccds(userIds);
   }
 
   /**
@@ -75,7 +57,7 @@ export class AccountsController {
   }
 
   /**
-   * Sửa họ tên, CCCD, SĐT, vai trò.
+   * Sửa họ tên, SĐT, vai trò.
    * @param editor        người đang sửa
    * @param userId        id tài khoản cần sửa
    * @param accountInput  dữ liệu đã kiểm tra

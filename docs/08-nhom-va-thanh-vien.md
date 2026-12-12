@@ -99,7 +99,7 @@ Nhóm công khai         │                                         │
 - **Xuất Excel**: đúng các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang. Không có dòng nào khớp thì nút khóa.
   - Đầu sheet: Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi.
   - Cột: STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong.
-  - Có `viewInfo`: thêm cột Thông tin và mỗi trường thông tin một cột (ngày dd/mm/yyyy, tệp ghi tên tệp, nhãn trong ngoặc; CCCD ghi đủ số).
+  - Có `viewInfo`: thêm cột Thông tin và mỗi trường thông tin một cột (ngày dd/mm/yyyy, tệp ghi tên tệp, nhãn trong ngoặc).
   - Tên tệp `thanh-vien-<tên nhóm bỏ dấu, nối gạch ngang>.xlsx`, vd `thanh-vien-phong-dao-tao.xlsx`. Máy chủ dựng file; bấm là mở trình xem tệp (xem trước gần đúng, chỉ hiện chữ trong ô), nút **Tải về** ở trình xem.
 
 **Chờ xử lí** (chỉ hiện khi có việc chờ): xin vào, xin rời (Duyệt / Từ chối), lời mời chưa nhận (Hủy lời mời). Cũ trước; cuộn tới đâu tải tới đó. Người chỉ mời / duyệt được mà không xem được danh sách thì thẻ chỉ có khung này.
@@ -147,7 +147,7 @@ Bỏ trường: giá trị trong hồ sơ của thành viên giữ nguyên, ch�
 
 **Trang Tôi**:
 - Họ tên sửa được (ít nhất 2 chữ, như Cổng xử lí đơn); Email lấy từ tài khoản Google, không sửa được.
-- Các trường, mỗi trường nhiều giá trị (vd 2 số điện thoại), có **nhãn** (Cá nhân, Công việc). ★ chọn **giá trị chính**.
+- Các trường, mỗi trường nhiều giá trị (vd 2 số điện thoại), có **nhãn** (Cá nhân, Công việc). ★ chọn **giá trị chính**. Chỉ **Số điện thoại** có sẵn (không đổi tên, không xóa được); trường khác tự thêm, sửa, xóa được. CCCD không có sẵn, không có luật riêng: nhóm nào cần thì tự đặt trường ở thẻ Thiết lập.
 - Mỗi giá trị ghi nhóm nào đang dùng.
 - Xóa giá trị / trường đang được nhóm dùng thì báo trường nào ở nhóm nào sẽ thiếu.
 - Khung bên phải, mục **Nhóm**: các nhóm mình đang ở (không có nhóm cá nhân), mỗi nhóm một mục: tên nhóm (bấm để mở trang nhóm), vai trò của mình, thông tin đã cung cấp cho nhóm. Các mục cách nhau bằng đường kẻ ngang, **không viền khung**; không có thanh tiến độ, không ghi số x/y. Vai trò ở từng nhóm chỉ hiện ở đây, không hiện ở menu tài khoản (ở nhiều nhóm thì menu dài).
@@ -194,7 +194,7 @@ Câu Chọn một / Chọn nhiều: giá trị trong hồ sơ chỉ dùng đư�
 - Chọn tệp thì tệp chỉ nằm ở trình duyệt (xem trước được); bấm lưu thì gửi một lần cùng giá trị / câu trả lời, như mọi chỗ có tệp trong ứng dụng (nguồn, tổ hợp, báo cáo tiến độ). Tệp không còn dùng ở đâu (thay tệp, xóa giá trị, rời nhóm, bỏ trường…) thì máy chủ xóa.
 - **Ai xem được tệp**: chính chủ; người xem được thông tin của người đó ở nhóm đang dùng tệp (xem dưới). Người khác: 404 như tệp không có.
 
-**Xem thông tin một thành viên**: như xem lá đơn. Câu trả lời trong khung xám; câu chọn hiện các lựa chọn (khóa). Thông tin của mình ghi nguồn giá trị và có nút Sửa. Thông tin người khác **không ai sửa được**. CCCD che mặc định (chỉ 4 số cuối), bấm **Hiện CCCD** để xem đủ ([10](10-ban-mau-va-ban-that.md)). Người duyệt xem được thông tin người xin vào (link Xem thông tin ở khung Chờ xử lí).
+**Xem thông tin một thành viên**: như xem lá đơn. Câu trả lời trong khung xám; câu chọn hiện các lựa chọn (khóa). Thông tin của mình ghi nguồn giá trị và có nút Sửa. Thông tin người khác **không ai sửa được**. Người duyệt xem được thông tin người xin vào (link Xem thông tin ở khung Chờ xử lí).
 
 Rời nhóm, bị bỏ khỏi nhóm, yêu cầu vào bị từ chối / hủy: thông tin đã cung cấp cho nhóm bị xóa (giá trị trong hồ sơ Tôi giữ nguyên).
 
@@ -205,22 +205,21 @@ Trang **Cấu hình › Quản lí tài khoản** (`#cauhinh/tai-khoan`; đườ
 ```
 ‹ Quay lại Cấu hình
 ┌ Quản lí tài khoản ↻ ─────────────────────────────── [+ Tạo tài khoản] ┐
-│ [🔍 Tìm theo họ tên, email, vai trò, số điện thoại, CCCD] [Sắp xếp] [Lọc] [Hiện CCCD] │
-│ HỌ TÊN           EMAIL                 VAI TRÒ      SỐ ĐIỆN THOẠI  CCCD          THAM GIA          │
-│ Lê Minh Anh Bạn  leminhanh@gmail.com   (Admin)      0911234567     ••••••••0137  02/03/2026  [Sửa] [Xóa] │
-│ Bùi Gia Bảo      buigiabao@gmail.com   (Người dùng) 0918641969     ••••••••0959  Chưa đăng nhập [Sửa] [Xóa] │
+│ [🔍 Tìm theo họ tên, email, vai trò, số điện thoại] [Sắp xếp] [Lọc]                   │
+│ HỌ TÊN           EMAIL                 VAI TRÒ      SỐ ĐIỆN THOẠI  THAM GIA          │
+│ Lê Minh Anh Bạn  leminhanh@gmail.com   (Admin)      0911234567     02/03/2026  [Sửa] [Xóa] │
+│ Bùi Gia Bảo      buigiabao@gmail.com   (Người dùng) 0918641969     Chưa đăng nhập [Sửa] [Xóa] │
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
 | Phần | Luật |
 |---|---|
-| Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, CCCD, **Tham gia**; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo Tham gia mới nhất lên đầu, cùng lúc thì họ tên A → Z |
-| SĐT, CCCD | Giá trị đầu tiên của trường Số điện thoại, CCCD ở hồ sơ Tôi |
+| Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, **Tham gia**; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo Tham gia mới nhất lên đầu, cùng lúc thì họ tên A → Z |
+| SĐT | Giá trị đầu tiên của trường Số điện thoại ở hồ sơ Tôi |
 | **Tham gia** | Giờ, ngày tạo tài khoản (`hh:mm · dd/mm/yyyy`): tự đăng nhập Google lần đầu thì là ngày vào app, Admin tạo thì là ngày tạo. Admin tạo mà người đó chưa đăng nhập lần nào: "Chưa đăng nhập". Sắp xếp theo ngày được |
-| **Hiện CCCD** | CCCD mặc định che, chỉ hiện 4 số cuối; bấm để hiện đủ (tìm được theo CCCD khi đang hiện), bấm lại **Ẩn CCCD** |
-| **+ Tạo tài khoản** | Hộp **Tạo tài khoản mới**: Họ và tên (bắt buộc, "Ghi đầy đủ, có dấu, đúng như trên CCCD"), Email (bắt buộc, không trùng tài khoản khác, không đổi được sau khi tạo), Số CCCD (12 chữ số), Số điện thoại (không bắt buộc), Vai trò (mặc định Người dùng). Lần đầu đăng nhập, người được tạo vẫn qua màn Bổ sung thông tin để xác nhận ([10](10-ban-mau-va-ban-that.md)) |
+| **+ Tạo tài khoản** | Hộp **Tạo tài khoản mới**: Họ và tên (bắt buộc, "Ghi đầy đủ, có dấu"), Email (bắt buộc, không trùng tài khoản khác, không đổi được sau khi tạo), Số điện thoại (không bắt buộc), Vai trò (mặc định Người dùng). Lần đầu đăng nhập, người được tạo vẫn qua màn Bổ sung thông tin để xác nhận ([10](10-ban-mau-va-ban-that.md)) |
 | Nút **Sửa** cuối dòng | Hộp **Sửa thông tin tài khoản**: như trên; email khóa ("Lấy từ tài khoản Google, không sửa được"). Vai trò khóa khi là tài khoản của mình, hoặc là Admin cuối cùng (ghi lí do dưới ô) |
-| Lưu | 10 giây hoàn tác. Xóa SĐT / CCCD: bỏ giá trị đầu ở hồ sơ, trừ khi giá trị đó đang cung cấp cho nhóm |
+| Lưu | 10 giây hoàn tác. Xóa SĐT: bỏ giá trị đầu ở hồ sơ, trừ khi giá trị đó đang cung cấp cho nhóm |
 | Nút **Xóa** cuối dòng | Không hỏi lại, 10 giây hoàn tác (mục Xóa tài khoản dưới). Khóa ở tài khoản của mình: "Không xóa được tài khoản của chính mình" |
 | Không phải Admin | Không thấy thẻ ở Cấu hình; mở thẳng đường dẫn thì báo "Chỉ Admin xem được trang này." |
 

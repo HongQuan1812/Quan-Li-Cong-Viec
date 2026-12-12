@@ -1,7 +1,7 @@
 /* Test các điểm Bảo mật của docs 10 (mục Các điểm phải chặn), nhìn từ phía kẻ xấu có tài khoản app hợp lệ.
    Điểm đã có test sâu ở bộ test khác chỉ ghi chỗ test:
    4 Link giả: drive-files.e2e (bản thật, đường dẫn lạ không nhận) · 5 CSRF lúc kết nối Google: drive.e2e, auth-google.e2e (state, PKCE, cookie state) và google-oauth.test (kiểm ID token)
-   · 6 Lộ database: drive.e2e (refresh token mã hóa, khóa ngoài database) · 9 Lộ CCCD: accounts.e2e (danh sách che CCCD, chỉ Admin xem số đủ).
+   · 6 Lộ database: drive.e2e (refresh token mã hóa, khóa ngoài database).
    Cần database đã migrate và seed (t1 Phòng Đào tạo riêng tư: nguồn s1, tổ hợp g4 có tệp riêng tf1, việc 5 có tệp báo cáo rf1). */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
