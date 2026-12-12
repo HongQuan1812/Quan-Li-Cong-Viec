@@ -18,8 +18,8 @@
 .link{justify-self:start;color:var(--accent);font-size:13px;text-decoration:none}
 .link:hover{text-decoration:underline}
 
-/* JUST FOR DEMO: START · ô đổi người dùng (kiểu xếp dọc, xem DemoUserSwitch stacked) */
-.demo{padding-top:12px;border-top:1px solid var(--line)}
+/* JUST FOR DEMO: START · ô đổi người dùng (kiểu xếp dọc, xem DemoUserSwitch stacked), nút Khôi phục dữ liệu mẫu */
+.demo{display:flex;flex-direction:column;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
 /* JUST FOR DEMO: END */
 
 /* nút đăng xuất */

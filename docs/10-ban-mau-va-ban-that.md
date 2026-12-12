@@ -8,7 +8,7 @@
 | Ô **đổi người dùng** trong menu (`js/core/demo-user-switch.js`) | Đăng nhập Google (như Cổng xử lí đơn) |
 | 16 người dùng cố định (`USERS`), email ghép từ họ tên | Tài khoản Google nào cũng đăng nhập được. Lần đầu đăng nhập thì tạo tài khoản: email Google, họ tên để trống (không lấy từ Google), vai trò Người dùng, kèm nhóm cá nhân. Email đã có tài khoản (Admin tạo sẵn) thì vào đúng tài khoản đó. Tài khoản chưa **bổ sung thông tin** (tự tạo, hoặc Admin tạo sẵn) thì vào màn **Bổ sung thông tin** trước (như Cổng xử lí đơn, mục Bổ sung thông tin dưới đây) |
 | Mời theo email: chỉ người đã có trong danh sách | Mời được cả người chưa đăng nhập lần nào (lời mời chờ theo email) |
-| Nút **Khôi phục dữ liệu mẫu** (menu tài khoản, trang Phân công) | Bỏ |
+| Nút **Khôi phục dữ liệu mẫu** (menu tài khoản, trang Phân công) | Bỏ. Bản dev giữ nút ở menu tài khoản, dưới ô đổi người dùng (bản giả `dev-reseed`, chỉ khi `APP_ENV=dev`): chờ 10 giây hoàn tác rồi máy chủ nạp lại dữ liệu mẫu như restart api, đăng nhập thử lại đúng người đang dùng (không có trong dữ liệu mẫu thì về trang Đăng nhập) |
 | Chuyển dữ liệu cũ khi mở (`load()` trong `js/core/storage.js`) | Migration của database |
 | Tệp tải lên chỉ giữ tên, cỡ; nội dung tệp mẫu dựng sẵn (`FILE_MOCK`) | Lưu tệp ở máy chủ, xem PDF / Word / Excel thật (pdf.js, docx-preview…) |
 | Chọn đoạn trích trên bản dựng mô phỏng của tệp | Chọn trên bản xem thật; vị trí lưu như bản mẫu (trang, ô, giờ, khung %) |

@@ -1,11 +1,12 @@
 /* Menu tài khoản: bấm vào hình tròn có chữ cái đại diện thì thả xuống tên, email, vai trò,
-   lối vào Cài đặt thông báo, đổi người dùng (JUST FOR DEMO) và nút đăng xuất. Nằm cuối menu ngang, hoặc trên thanh trên cùng khi dùng menu trượt.
+   lối vào Cài đặt thông báo, đổi người dùng và Khôi phục dữ liệu mẫu (JUST FOR DEMO) và nút đăng xuất. Nằm cuối menu ngang, hoặc trên thanh trên cùng khi dùng menu trượt.
    Mở / đóng do AppLayout giữ, nên đổi kiểu menu (ngang ↔ trượt) thì menu đang mở vẫn mở.
    Không ghi vai trò ở từng nhóm (ở nhiều nhóm thì menu dài); vai trò ở nhóm xem trên thẻ nhóm ở Nhóm của tôi. */
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router';
 import { APP_ROLE_LABEL, type Session } from '@qlcv/shared';
 import { Avatar } from '../components/Avatar';
+import { DemoReseedButton } from '../features/auth/DemoReseedButton';
 import { DemoUserSwitch } from '../features/auth/DemoUserSwitch';
 import { SHOW_DEMO } from '../lib/env';
 import { useCloseOnEscape } from '../lib/useCloseOnEscape';
@@ -86,10 +87,11 @@ export function AccountMenu({
             Cài đặt thông báo ›
           </Link>
 
-          {/* JUST FOR DEMO: START · đổi người dùng để thử, chỉ hiện khi VITE_APP_ENV = "dev" */}
+          {/* JUST FOR DEMO: START · đổi người dùng để thử, Khôi phục dữ liệu mẫu; chỉ hiện khi VITE_APP_ENV = "dev" */}
           {SHOW_DEMO && (
             <div className={styles.demo}>
               <DemoUserSwitch stacked onSwitched={() => setOpen(false)} />
+              <DemoReseedButton onScheduled={() => setOpen(false)} />
             </div>
           )}
           {/* JUST FOR DEMO: END */}

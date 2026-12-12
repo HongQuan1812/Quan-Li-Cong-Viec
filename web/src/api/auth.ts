@@ -106,6 +106,29 @@ export function useDemoUsers() {
     staleTime: 60_000,
   });
 }
+
+/**
+ * Khôi phục dữ liệu mẫu (menu tài khoản, chỉ bản dev): máy chủ chạy lại seed, mọi phiên bị xóa, nên đăng nhập thử lại đúng người đang dùng
+ * và tải lại mọi dữ liệu; người đó không có trong dữ liệu mẫu (vd tài khoản tạo sau) thì về trang Đăng nhập.
+ * @returns  kết quả useMutation; mutateAsync(userId) với userId là người đang dùng
+ */
+export function useReseedDemo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: string) => {
+      await apiFetch<void>(ENDPOINTS.demoSeed.reseed, { method: 'POST' });
+      void queryClient.invalidateQueries({ queryKey: ['demo-users'] });
+      try {
+        const loginResponse = await apiFetch<LoginResponse>(ENDPOINTS.auth.login, { method: 'POST', body: JSON.stringify({ userId } satisfies LoginRequest) });
+        if (loginResponse.kind === 'session') queryClient.setQueryData(SESSION_KEY, loginResponse.session);
+        resetUserData(queryClient);
+      } catch {
+        removeUserData(queryClient);
+        queryClient.setQueryData(SESSION_KEY, null);
+      }
+    },
+  });
+}
 /* JUST FOR DEMO: END */
 
 /**

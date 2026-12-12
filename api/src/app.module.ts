@@ -18,6 +18,7 @@ import { DriveModule } from './drive/drive.module';
 import { NotifyModule } from './notify/notify.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { BackupsModule } from './backups/backups.module';
+import { DemoSeedModule } from './demo-seed/demo-seed.module';
 
-@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, TagsModule, FilesModule, SourcesModule, SourceGroupsModule, CitesModule, DriveModule, PostsModule, NotifyModule, CalendarModule, BackupsModule, HealthModule] })
+@Module({ imports: [ConfigModule, PrismaModule, AuthModule, AccountsModule, ProfileModule, TeamsModule, TasksModule, TagsModule, FilesModule, SourcesModule, SourceGroupsModule, CitesModule, DriveModule, PostsModule, NotifyModule, CalendarModule, BackupsModule, DemoSeedModule, HealthModule] })
 export class AppModule {}

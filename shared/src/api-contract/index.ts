@@ -4,6 +4,7 @@ import { AUTH_ENDPOINTS } from './auth';
 import { BACKUP_ENDPOINTS } from './backups';
 import { CALENDAR_ENDPOINTS } from './calendar';
 import { CITE_ENDPOINTS } from './cites';
+import { DEMO_SEED_ENDPOINTS } from './demo-seed';
 import { DRIVE_ENDPOINTS } from './drive';
 import { FILE_ENDPOINTS } from './files';
 import { HEALTH_ENDPOINTS } from './health';
@@ -27,6 +28,7 @@ export * from './backups';
 export * from './calendar';
 export * from './cites';
 export * from './common';
+export * from './demo-seed';
 export * from './drive';
 export * from './files';
 export * from './google-connect';
@@ -53,6 +55,7 @@ export const ENDPOINTS = {
   backups: BACKUP_ENDPOINTS,
   calendar: CALENDAR_ENDPOINTS,
   cites: CITE_ENDPOINTS,
+  demoSeed: DEMO_SEED_ENDPOINTS,
   drive: DRIVE_ENDPOINTS,
   files: FILE_ENDPOINTS,
   health: HEALTH_ENDPOINTS,
