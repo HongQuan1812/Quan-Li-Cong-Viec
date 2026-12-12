@@ -1,5 +1,5 @@
 /* Hook gọi API Nguồn (docs 06): Nguồn của tôi, Kho nguồn của nhóm, thẻ Dung lượng nguồn, trang nguồn, thêm, sửa nguồn (multipart), chia sẻ, các nhóm chia sẻ được,
-   chủ thể ban hành gợi ý, transcript của ghi âm, nguồn chọn được ở ô Nguồn của form việc. */
+   chủ thể ban hành gợi ý, transcript của ghi âm, video, nguồn chọn được ở ô Nguồn của form việc. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ENDPOINTS,
@@ -148,13 +148,13 @@ export const useShareSource = () =>
     apiFetch<SourceDetail>(sourceSharesPath(sourceId), { method: 'PUT', body: JSON.stringify({ teamIds }) }),
   );
 
-/** Thêm / sửa transcript của ghi âm (trình xem tệp; lưu ngay). */
+/** Thêm / sửa transcript của ghi âm, video (trình xem tệp; lưu ngay). */
 export const useSaveTranscript = () =>
   useSourceMutation(({ sourceId, transcript }: { sourceId: string; transcript: string }) =>
     apiFetch<SourceDetail>(sourceTranscriptPath(sourceId), { method: 'PUT', body: JSON.stringify({ transcript }) }),
   );
 
-/** Xóa transcript của ghi âm (trình xem tệp; xóa ngay, dòng báo có Hoàn tác). */
+/** Xóa transcript của ghi âm, video (trình xem tệp; xóa ngay, dòng báo có Hoàn tác). */
 /**
  * Xóa nguồn: mutateAsync(sourceId). Tải lại mọi thứ của nguồn; trang của nguồn vừa xóa giữ dữ liệu cũ tới khi rời trang (như xóa việc).
  * @returns  kết quả useMutation

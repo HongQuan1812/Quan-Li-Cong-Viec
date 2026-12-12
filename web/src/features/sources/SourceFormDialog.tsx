@@ -3,7 +3,7 @@
    Chia sẻ cho (khi có Chia sẻ nguồn ở nhóm sở hữu; Cá nhân: luôn có; sửa mà không có quyền: khóa, đổi thì lưu chia sẻ sau bản sửa) ·
    Tệp gốc: mỗi nguồn một tệp, Từ máy (kéo thả, chọn tệp) / Google Drive (chọn tệp trên Drive của mình; sửa nguồn có tệp Drive thì mở sẵn thẻ Google Drive),
    đổi qua lại thì tệp đã chọn giữ nguyên, chọn tệp mới ở bên nào cũng thay tệp cũ; bấm tên tệp để xem;
-   Transcript (tệp ghi âm); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
+   Transcript (tệp ghi âm, video); Chủ thể ban hành (gợi ý, danh sách tự vẽ), Ngày ban hành · Nội dung tóm tắt (không bắt buộc).
    Các ô tag (sau Chia sẻ cho; docs 06, mục Tag nguồn): thêm: Tag nhóm <Thuộc nhóm> (Cá nhân: không có), Tag cá nhân; đổi Thuộc nhóm thì bỏ các tag nhóm đã chọn ·
    sửa: mỗi nhóm của mình có nguồn trong Kho nguồn một ô (không gắn được thì khóa), Tag cá nhân. Ô của nhóm sở hữu gửi cùng nguồn, các ô khác lưu sau.
    Ai xem được nguồn cũng mở được hộp Sửa: không có Thêm, sửa nguồn thì các ô của nguồn khóa, chỉ đổi được tag.
@@ -23,6 +23,7 @@ import {
   type EditSourceRequest,
   sourceFileError,
   sourceFormErrors,
+  hasTranscript,
   sourceTypeOf,
   teamAccessOf,
   vietnamNow,
@@ -139,9 +140,9 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
   const [previewing, setPreviewing] = useState(false);
   const [transcript, setTranscript] = useState(editing?.transcript ?? '');
   const [errors, setErrors] = useState<SourceFormErrors>({});
-  // Tệp đang hiện ở Tệp gốc (tệp vừa chọn xem từ trình duyệt); ghi âm thì có ô Transcript
+  // Tệp đang hiện ở Tệp gốc (tệp vừa chọn xem từ trình duyệt); ghi âm, video thì có ô Transcript
   const shownFile = file ? newFilePreview(file) : keptFile;
-  const isAudio = !!shownFile && sourceTypeOf(shownFile.name) === 'audio';
+  const canTranscribe = !!shownFile && hasTranscript(sourceTypeOf(shownFile.name));
 
   /**
    * Bỏ lỗi của một ô khi người dùng sửa ô đó.
@@ -169,7 +170,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
     event.preventDefault();
     const drive = file?.kind === 'drive' ? file.picked.choice : null;
     const tags: TagInput[] = tagValues[ownerKey] ?? [];
-    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: isAudio ? transcript : '', drive, tags };
+    const sourceInput = { title, issuer, date: dateTimeOf(date), summary: summary ?? EMPTY_RICH_TEXT_DOC, transcript: canTranscribe ? transcript : '', drive, tags };
     const found = sourceFormErrors(sourceInput, file && newFileInfo(file), !keptFile);
     setErrors(found);
     if (Object.values(found).some(Boolean)) return;
@@ -262,7 +263,7 @@ function SourceForm({ target, onClose, onSubmit }: SourceFormDialogProps & { tar
             </FileList>
           )}
         </Field>
-        {isAudio && <TranscriptField value={transcript} onChange={setTranscript} />}
+        {canTranscribe && <TranscriptField value={transcript} onChange={setTranscript} />}
         <Field label="Chủ thể ban hành" required hint="Đơn vị hoặc người ban hành nguồn này." error={errors.issuer}>
           <SuggestInput
             autoComplete="off"

@@ -17,6 +17,7 @@ import {
   sourceTypeOf,
   taskStatusOf,
   transcriptFor,
+  hasTranscript,
   type CreateSourceRequest,
   type EditSourceRequest,
   type SetItemTagsRequest,
@@ -478,7 +479,7 @@ export class SourcesService {
   }
 
   /**
-   * Thêm / sửa hoặc xóa transcript của ghi âm (trình xem tệp); lưu ngay, không chờ 10 giây (docs 09).
+   * Thêm / sửa hoặc xóa transcript của ghi âm, video (trình xem tệp); lưu ngay, không chờ 10 giây (docs 09).
    * @param sourceId    id nguồn
    * @param transcript  transcript mới; xóa: null
    * @param userId      người lưu
@@ -488,7 +489,7 @@ export class SourcesService {
   async setTranscript(sourceId: string, transcript: string | null, userId: string): Promise<SourceDetail> {
     const { row, view } = await this.findVisible(sourceId, userId);
     if (!view.ownerAccess || !canEditSources(view.ownerAccess)) throw new ApiException(403, SOURCE_MESSAGES[403]);
-    if (row.type !== 'audio') throw new ApiException(422, SOURCE_MESSAGES.transcriptNotAudio);
+    if (!hasTranscript(row.type)) throw new ApiException(422, SOURCE_MESSAGES.transcriptNotAllowed);
     await this.prisma.source.update({ where: { id: sourceId }, data: { transcript: transcript?.trim() ?? null } });
     return this.get(sourceId, userId);
   }

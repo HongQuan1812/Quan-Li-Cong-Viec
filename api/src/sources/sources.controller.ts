@@ -239,9 +239,9 @@ export class SourcesController {
   }
 
   /**
-   * Thêm / sửa transcript của ghi âm.
+   * Thêm / sửa transcript của ghi âm, video.
    * @returns  nguồn sau khi lưu
-   * @throws   404 không xem được · 403 không có Thêm, sửa nguồn · 422 transcript trống hoặc tệp không phải ghi âm
+   * @throws   404 không xem được · 403 không có Thêm, sửa nguồn · 422 transcript trống hoặc tệp không phải ghi âm, video
    */
   @Put(SOURCE_ENDPOINTS.transcript)
   @ApiOkResponse({ schema: openApiSchemaOf(SourceDetailSchema) })
@@ -254,7 +254,7 @@ export class SourcesController {
   }
 
   /**
-   * Xóa transcript của ghi âm.
+   * Xóa transcript của ghi âm, video.
    * @returns  nguồn sau khi xóa
    * @throws   404 không xem được · 403 không có Thêm, sửa nguồn · 422 tệp không phải ghi âm
    */

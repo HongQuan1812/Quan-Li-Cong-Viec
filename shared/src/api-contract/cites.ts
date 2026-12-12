@@ -148,6 +148,10 @@ export const CITE_MESSAGES = {
   fileLost: 'Mất tệp, không chọn được đoạn trích.',
   /** Ghi âm chưa có transcript: bước 1 */
   noTranscript: 'Ghi âm chưa có transcript, chưa chọn được đoạn trích.',
+  /** Video chưa có transcript: vẫn trích phần hình được (bước 1) */
+  videoNoTranscript: 'Dừng ở khung hình cần trích rồi kéo khung trên video. Muốn trích lời nói thì dán transcript trước.',
+  /** Video: đang có khung chưa thêm nên khóa phát, tua (title) */
+  frameLocked: 'Đang chọn khung trên hình. Bỏ khung để phát tiếp.',
   /** Vùng chọn trên Excel không có chữ */
   emptyRange: 'Vùng đang chọn không có chữ.',
   /**

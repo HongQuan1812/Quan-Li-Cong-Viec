@@ -48,6 +48,7 @@ describe('transcriptFor', () => {
   it('chỉ ghi âm, bỏ khoảng trắng; trống thì null', () => {
     expect(transcriptFor('a.m4a', '  [00:00:01] Chào.\n')).toBe('[00:00:01] Chào.');
     expect(transcriptFor('a.m4a', '   ')).toBeNull();
+    expect(transcriptFor('a.mp4', '[00:00:01] Chào.')).toBe('[00:00:01] Chào.');
     expect(transcriptFor('a.pdf', '[00:00:01] Chào.')).toBeNull();
   });
 });

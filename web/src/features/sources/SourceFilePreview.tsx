@@ -1,4 +1,4 @@
-/* Trình xem tệp gốc của một nguồn (Trình Preview, docs 06): kèm bảng Đoạn trích của mọi việc mình xem được; transcript nếu là ghi âm
+/* Trình xem tệp gốc của một nguồn (Trình Preview, docs 06): kèm bảng Đoạn trích của mọi việc mình xem được; transcript nếu là ghi âm, video
    (người sửa được nguồn thì dán, sửa, xóa; lưu ngay). Mọi lối mở tệp gốc đều qua đây: trang nguồn, trang việc (bấm đoạn trích, + Thêm đoạn trích),
    form việc (đoạn trích nháp), dòng việc ở trang nguồn. Transcript đọc từ nguồn (không xem được trang nguồn: không có transcript). */
 import type { SourceFile } from '@qlcv/shared';

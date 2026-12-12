@@ -89,7 +89,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | Trường | Ghi chú |
 |---|---|
 | `file` | Tệp chứa đoạn trích (tệp của nguồn, hoặc tệp riêng của tổ hợp) |
-| vị trí | Một trong: `page` (PDF, Word; có thể `pageEnd`) · `sheet` + `range` (Excel, vd `B2:D2`) · `start` + `end` (ghi âm, `HH:mm:ss`) · `box` `[x, y, rộng, cao]` theo % (ảnh) |
+| vị trí | Một trong: `page` (PDF, Word; có thể `pageEnd`) · `sheet` + `range` (Excel, vd `B2:D2`) · `start` + `end` (ghi âm, lời nói của video, `HH:mm:ss`) · `box` `[x, y, rộng, cao]` theo % (ảnh) · `at` + `box` (khung hình của video: giây thứ mấy, lẻ tới phần nghìn) |
 | `text` | Nguyên văn đoạn trích (sửa được nếu máy đọc sai) |
 | `by` | Người thêm; AI trích thì không có ("AI trích") |
 | `at` | Lúc thêm (bản thật; giữ thứ tự đoạn trích trong việc) |
@@ -104,7 +104,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `title`, `issuer` (chủ thể ban hành), `date` (ngày ban hành) | Bắt buộc |
 | `files` | `[{id, name, size, missing?, changedAt?, drive?}]`, **mỗi nguồn một tệp**. `missing`: tệp tải lên không còn trên máy chủ (bản mẫu đặt sẵn; Mất tệp, [06](06-nguon.md)). `changedAt`: tệp tải lên đã sửa trên máy chủ sau khi thêm (lúc sửa; Tệp đã sửa). Tệp từ Google Drive có `drive: {account, fileId, by, modifiedAt, stopped?}` (email tài khoản, id tệp trên Drive, người chọn tệp, lần sửa cuối trên Drive lúc chọn hoặc lúc bấm Đã kiểm tra, đã ngừng chia sẻ với nhóm), không lưu ở máy chủ |
 | `html`, `text` | Nội dung tóm tắt (HTML và chữ thường) |
-| `transcript` | Transcript người dùng tạo / dán (ghi âm) |
+| `transcript` | Transcript người dùng tạo / dán (ghi âm, video) |
 | `noTranscript` | Đã xóa transcript mẫu |
 | `by`, `createdAt` | |
 | `tags` | `{nhóm: [mã]}` | Tag của từng nhóm có nguồn trong Kho nguồn (mã trong `sourceTags` của nhóm đó; nhóm cá nhân: tag cá nhân của người đó), mỗi nhóm tối đa 10. Bản thật: bảng `SourceTag` (nguồn, tag) |

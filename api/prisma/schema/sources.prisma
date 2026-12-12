@@ -20,7 +20,7 @@ model Source {
   date        DateTime          @db.Timestamptz(3)
   // Nội dung tóm tắt: văn bản có định dạng, JSON của Tiptap (RichTextDocSchema của shared); không bắt buộc
   summary     Json
-  // Transcript của ghi âm (docs 06, 07): mỗi dòng một câu có mốc giờ [HH:mm:ss]; chưa có hoặc không phải ghi âm: null
+  // Transcript của ghi âm, video (docs 06, 07): mỗi dòng một câu có mốc giờ [HH:mm:ss]; chưa có hoặc loại khác: null
   transcript  String?
   fileId      String            @unique
   file        FileObject        @relation(fields: [fileId], references: [id])

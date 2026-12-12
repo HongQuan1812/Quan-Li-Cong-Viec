@@ -41,7 +41,7 @@ export const SOURCE_ENDPOINTS = {
   source: '/sources/:sourceId',
   /** PUT ShareSourceRequest → SourceDetail: lưu danh sách nhóm được chia sẻ, cần Chia sẻ nguồn ở nhóm sở hữu; nhóm riêng tư mình không thấy đã được chia sẻ thì giữ */
   shares: '/sources/:sourceId/shares',
-  /** PUT TranscriptRequest → SourceDetail: thêm / sửa transcript của ghi âm · DELETE → SourceDetail: xóa transcript. Cần Thêm, sửa nguồn ở nhóm sở hữu; tệp gốc không phải ghi âm: 422 */
+  /** PUT TranscriptRequest → SourceDetail: thêm / sửa transcript của ghi âm, video · DELETE → SourceDetail: xóa transcript. Cần Thêm, sửa nguồn ở nhóm sở hữu; tệp gốc loại khác: 422 */
   transcript: '/sources/:sourceId/transcript',
   /** PUT SetItemTagsRequest → SourceDetail: thay các tag của một nhóm (Thêm, sửa nguồn ở nhóm đó, nguồn ở Kho nguồn của nhóm) hoặc của tôi (teamId null; ai xem được cũng được) */
   tags: '/sources/:sourceId/tags',
@@ -149,7 +149,7 @@ export const SourceEventSchema = z.object({
 });
 export type SourceEvent = z.infer<typeof SourceEventSchema>;
 
-/** Trang nguồn: thêm nội dung tóm tắt, transcript của ghi âm (mỗi dòng một câu có mốc giờ; chưa có hoặc không phải ghi âm: null), số việc, Lịch sử. */
+/** Trang nguồn: thêm nội dung tóm tắt, transcript của ghi âm, video (mỗi dòng một câu có mốc giờ; chưa có hoặc loại khác: null), số việc, Lịch sử. */
 export const SourceDetailSchema = SourceSummarySchema.extend({
   summary: RichTextDocSchema,
   transcript: z.string().nullable(),
@@ -224,7 +224,7 @@ const sourceFields = {
   /** ngày ban hành 'YYYY-MM-DDTHH:mm'; '' = chưa nhập */
   date: z.string(),
   summary: RichTextDocSchema,
-  /** transcript của ghi âm (ô Transcript); '' = không có. Tệp gốc không phải ghi âm thì máy chủ bỏ qua */
+  /** transcript của ghi âm, video (ô Transcript); '' = không có. Tệp gốc loại khác thì máy chủ bỏ qua */
   transcript: z.string().max(TRANSCRIPT_MAX_LENGTH).default(''),
   /** tệp gốc chọn trên Google Drive (thay tệp); tệp từ máy hoặc giữ tệp cũ: null */
   drive: DriveFileChoiceSchema.nullable().default(null),
@@ -459,15 +459,15 @@ export const SOURCE_MESSAGES = {
   shareForbidden: 'Bạn không có quyền chia sẻ nguồn của nhóm này.',
   /** Lưu transcript ở trình xem (như bản mẫu): đã có thì Đã lưu, chưa có thì Đã thêm */
   transcriptSaved: 'Đã lưu transcript.',
-  transcriptAdded: 'Đã thêm transcript cho ghi âm.',
+  transcriptAdded: 'Đã thêm transcript.',
   /** Xóa transcript ở trình xem: dòng báo kèm Hoàn tác; bấm Hoàn tác */
   transcriptRemoved: 'Đã xóa transcript.',
   transcriptRestored: 'Đã hoàn tác, transcript vẫn còn.',
   transcriptEmpty: 'Transcript đang trống.',
-  /** PUT / DELETE transcript khi tệp gốc không phải ghi âm (422) */
-  transcriptNotAudio: 'Chỉ tệp ghi âm mới có transcript.',
+  /** PUT / DELETE transcript khi tệp gốc không phải ghi âm, video (422) */
+  transcriptNotAllowed: 'Chỉ ghi âm, video mới có transcript.',
   /** Ô Transcript (form nguồn, trình xem) */
-  transcriptHint: 'Chuyển ghi âm thành chữ để AI trích việc và chọn đoạn trích. Không có AI thì tạo bằng công cụ khác rồi dán vào.',
+  transcriptHint: 'Chuyển lời nói thành chữ để AI trích việc và chọn đoạn trích. Không có AI thì tạo bằng công cụ khác rồi dán vào.',
   transcriptPlaceholder: 'Dán transcript lấy từ công cụ khác (phần mềm ghi âm, Word, Google Docs…). Mỗi dòng nên có mốc thời gian, vd [00:12:40].',
   /** DELETE xóa nguồn (như bản mẫu) */
   deleted: 'Đã xóa nguồn.',

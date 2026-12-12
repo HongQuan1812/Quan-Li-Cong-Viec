@@ -1,6 +1,6 @@
 /* Dữ liệu mẫu: nguồn (theo seed-sources.js của bản mẫu, cùng mã nguồn, mã tệp). Loại nguồn tính theo tệp gốc.
    Tệp gốc: tệp thật dựng theo nội dung mô phỏng của bản mẫu (FILE_MOCK), để ở api/prisma/seed-files/<mã tệp>.<đuôi>; seed dev chép lên ổ đĩa máy chủ, cỡ tệp đo từ tệp.
-   Ghi âm s2, s5, s7 có transcript (lời thoại của bản mẫu); s12, s13 chưa có. Video s14.
+   Ghi âm s2, s5, s7 có transcript (lời thoại của bản mẫu); s12, s13 chưa có. Video s14 có transcript.
    s10: tệp đã mất trên máy chủ (Mất tệp) · s11: tệp trên máy chủ đã sửa sau khi thêm (Tệp đã sửa).
    s4 chia sẻ cho Cộng tác viên (như bản mẫu).
    sd1, sd2: tệp gốc trên Google Drive mẫu (bản giả dev-google-drive): sd1 tệp đã sửa trên Drive sau khi thêm, sd2 tệp đã bị xóa khỏi Drive (Mất tệp).
@@ -213,6 +213,8 @@ export const SEED_SOURCES: SeedSource[] = [
     title: 'Video hội nghị tư vấn tuyển sinh 2027',
     date: '2026-11-25T14:00',
     file: { id: 'df15', name: 'hoi-nghi-tu-van-tuyen-sinh-2027.mp4' },
+    transcript:
+      '[00:00:00] Hội nghị tư vấn tuyển sinh năm 2027 xin được bắt đầu.\n[00:00:03] Tổ tuyển sinh hoàn thành tài liệu tư vấn trước ngày 20/12.\n[00:00:07] Các khoa cử người tham gia trả lời câu hỏi của thí sinh.\n[00:00:10] Cảm ơn mọi người.',
     summary: 'Video ngắn tổng hợp hội nghị tư vấn tuyển sinh năm 2027.',
   }),
   {

@@ -1,4 +1,4 @@
-/* Ô Transcript ở form Thêm / sửa nguồn (trBox của bản mẫu): chỉ hiện khi tệp gốc là ghi âm.
+/* Ô Transcript ở form Thêm / sửa nguồn (trBox của bản mẫu): chỉ hiện khi tệp gốc là ghi âm, video.
    Bấm Dán transcript thì hiện ô chữ để dán transcript làm ở công cụ khác; sửa nguồn đã có transcript thì ô hiện sẵn.
    Chưa có ở đây: Tạo transcript bằng AI (bước 11). */
 import { useState } from 'react';

@@ -219,4 +219,19 @@ describe('cites', () => {
     expect(FileCitesResponseSchema.parse((await call(owner, 'get', `${fileCitesPath(s3File)}?teamId=t1`).expect(200)).body).targets.other.map((target) => target.id)).not.toContain(7);
     expect((await call(owner, 'post', taskCitesPath(7)).send({ fileId: s3File, place: { page: 1 }, text: 'Thử' }).expect(422)).body.message).toBe(CITE_MESSAGES.fileNotAllowed);
   });
+
+  it('trích từ video: khung hình (thời điểm + khung), lời nói (mốc giờ); thiếu thời điểm 422', async () => {
+    const owner = await loginAs(app, 'u2');
+    // Việc 7 về chưa gắn nguồn, tổ hợp (mỗi việc một nguồn)
+    await app.get(PrismaService).task.update({ where: { id: 7 }, data: { groupId: null } });
+    await app.get(PrismaService).taskSource.deleteMany({ where: { taskId: 7 } });
+    const add = (place: object, status: number) => call(owner, 'post', taskCitesPath(7)).send({ fileId: 'df15', place, text: 'Câu trích video' }).expect(status);
+    const frame = CiteSchema.parse((await add({ at: 3.48, box: [10, 10, 40, 20] }, 201)).body);
+    const speech = CiteSchema.parse((await add({ start: '00:00:02', end: '00:00:06' }, 201)).body);
+    expect((await add({ box: [10, 10, 40, 20] }, 422)).body.message).toBe(CITE_MESSAGES.placeNotFit);
+    const response = FileCitesResponseSchema.parse((await call(owner, 'get', fileCitesPath('df15')).expect(200)).body);
+    expect(response.groups.flatMap((group) => group.cites.map((cite) => cite.place))).toEqual([frame.place, speech.place]);
+    await Promise.all([frame, speech].map((cite) => call(owner, 'delete', citePath(cite.id)).expect(204)));
+    await app.get(PrismaService).taskSource.deleteMany({ where: { taskId: 7, sourceId: 's14' } });
+  });
 });

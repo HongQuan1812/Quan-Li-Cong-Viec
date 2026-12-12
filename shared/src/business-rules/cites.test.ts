@@ -13,12 +13,13 @@ describe('citePlaceText', () => {
     expect(citePlaceText({ sheet: 'Phân công', range: 'B4:D4' })).toBe('Sheet Phân công, ô B4:D4');
     expect(citePlaceText({ start: '00:14:05', end: '00:14:32' })).toBe('00:14:05 → 00:14:32');
     expect(citePlaceText({ box: [2.5, 23, 83, 17] })).toBe('Vùng khoanh trên ảnh');
+    expect(citePlaceText({ at: 12.48, box: [2.5, 23, 83, 17] })).toBe('Khung hình 00:00:12');
   });
 });
 
 describe('CitePlaceSchema', () => {
-  it('nhận bốn dạng vị trí', () => {
-    for (const place of [{ page: 1 }, { page: 1, pageEnd: 4 }, { sheet: 'Sheet1', range: 'A1' }, { start: '00:00:00', end: '00:00:00' }, { box: [0, 0, 100, 100] }]) {
+  it('nhận năm dạng vị trí', () => {
+    for (const place of [{ page: 1 }, { page: 1, pageEnd: 4 }, { sheet: 'Sheet1', range: 'A1' }, { start: '00:00:00', end: '00:00:00' }, { box: [0, 0, 100, 100] }, { at: 12.48, box: [0, 0, 100, 100] }]) {
       expect(CitePlaceSchema.safeParse(place).success).toBe(true);
     }
   });
@@ -33,6 +34,9 @@ describe('CitePlaceSchema', () => {
       { start: '0:01:00', end: '00:02:00' },
       { box: [50, 0, 60, 10] },
       { box: [0, 0, 0, 10] },
+      { at: -1, box: [0, 0, 10, 10] },
+      { at: 1, box: [50, 0, 60, 10] },
+      { at: 1 },
       { page: 1, sheet: 'Sheet1', range: 'A1' },
     ]) {
       expect(CitePlaceSchema.safeParse(place).success).toBe(false);
@@ -52,7 +56,10 @@ describe('citePlaceFits, citePickHint', () => {
     expect(citePlaceFits('excel', { page: 1 })).toBe(false);
     expect(citePlaceFits('excel', { sheet: 'A', range: 'A1' })).toBe(true);
     expect(citePlaceFits('audio', { start: '00:00:01', end: '00:00:02' })).toBe(true);
-    expect(citePlaceFits('video', { start: '00:00:01', end: '00:00:02' })).toBe(false);
+    expect(citePlaceFits('video', { start: '00:00:01', end: '00:00:02' })).toBe(true);
+    expect(citePlaceFits('video', { at: 1.5, box: [0, 0, 10, 10] })).toBe(true);
+    expect(citePlaceFits('video', { box: [0, 0, 10, 10] })).toBe(false);
+    expect(citePlaceFits('image', { at: 1.5, box: [0, 0, 10, 10] })).toBe(false);
     expect(citePlaceFits('image', { box: [0, 0, 10, 10] })).toBe(true);
     expect(citePlaceFits(null, { page: 1 })).toBe(false);
   });

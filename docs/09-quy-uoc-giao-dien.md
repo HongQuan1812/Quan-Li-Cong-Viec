@@ -85,7 +85,7 @@ Không tô đỏ: × bỏ điều kiện lọc / sắp xếp, × gỡ tệp đan
 - **Giao diện**: Theo máy / Nền sáng / Nền tối, áp dụng ngay, nhớ trên trình duyệt.
 - Menu thu gọn theo bề ngang: đủ chữ → chỉ biểu tượng → menu trượt (☰).
 - Menu tài khoản: tên, số nhóm, vai trò trong từng nhóm.
-- Trình xem tệp toàn màn hình: PDF, Word, Excel, ảnh, ghi âm (phát, tua, lời thoại chạy theo), video; nút Tải về.
+- Trình xem tệp toàn màn hình: PDF, Word, Excel, ảnh, ghi âm và video (phát, tua, lời thoại chạy theo); nút Tải về.
 - Menu tài khoản có lối tắt **Cài đặt thông báo ›** ([12](12-thong-bao.md)).
 
 ## Điện thoại

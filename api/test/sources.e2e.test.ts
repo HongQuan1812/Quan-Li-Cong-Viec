@@ -252,7 +252,7 @@ describe('sources', () => {
     expect((await call(viewer, 'put', sourceSharesPath('s1')).send({ teamIds: [] }).expect(403)).body.message).toBe(SOURCE_MESSAGES.shareForbidden);
   });
 
-  it('transcript: thêm kèm transcript (chỉ ghi âm); sửa, xóa ở trình xem cần Thêm, sửa nguồn; tệp không phải ghi âm 422', async () => {
+  it('transcript: thêm kèm transcript (chỉ ghi âm, video); sửa, xóa ở trình xem cần Thêm, sửa nguồn; tệp loại khác 422', async () => {
     const editor = await loginAs(app, 'u3');
     const viewer = await loginAs(app, 'u4');
 
@@ -260,17 +260,18 @@ describe('sources', () => {
     expect(SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s2')).expect(200)).body).transcript).toMatch(/^\[00:00:00\] /);
     expect(SourceDetailSchema.parse((await call(viewer, 'get', sourcePath('s12')).expect(200)).body).transcript).toBeNull();
 
-    // Thêm: ghi âm giữ transcript (bỏ khoảng trắng hai đầu), tệp khác bỏ transcript
+    // Thêm: ghi âm, video giữ transcript (bỏ khoảng trắng hai đầu), tệp khác bỏ transcript
     const sourceInput: CreateSourceRequest = { teamId: 't1', sharedTeamIds: [], title: TEST_TITLE, issuer: 'Phòng Đào tạo', date: '2026-12-05T09:00', summary: EMPTY_RICH_TEXT_DOC, transcript: ' [00:00:01] Chào. ', drive: null, tags: [] };
     const audio = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['hop.m4a', 'x']).expect(201)).body);
     const text = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['a.pdf', 'x']).expect(201)).body);
-    expect([audio.transcript, text.transcript]).toEqual(['[00:00:01] Chào.', null]);
+    const video = SourceDetailSchema.parse((await sendSource(editor, 'post', '/sources', sourceInput, ['hop.mp4', 'x']).expect(201)).body);
+    expect([audio.transcript, video.transcript, text.transcript]).toEqual(['[00:00:01] Chào.', '[00:00:01] Chào.', null]);
 
-    // Trình xem: Chuyên viên 403, trống 422, không phải ghi âm 422; sửa rồi xóa
+    // Trình xem: Chuyên viên 403, trống 422, tệp loại khác 422; sửa rồi xóa
     const path = sourceTranscriptPath(audio.id);
     expect((await call(viewer, 'put', path).send({ transcript: '[00:00:02] Mới.' }).expect(403)).body.message).toBe(SOURCE_MESSAGES[403]);
     expect((await call(editor, 'put', path).send({ transcript: '  ' }).expect(422)).body.message).toBe(SOURCE_MESSAGES.transcriptEmpty);
-    expect((await call(editor, 'put', sourceTranscriptPath(text.id)).send({ transcript: '[00:00:02] Mới.' }).expect(422)).body.message).toBe(SOURCE_MESSAGES.transcriptNotAudio);
+    expect((await call(editor, 'put', sourceTranscriptPath(text.id)).send({ transcript: '[00:00:02] Mới.' }).expect(422)).body.message).toBe(SOURCE_MESSAGES.transcriptNotAllowed);
     expect(SourceDetailSchema.parse((await call(editor, 'put', path).send({ transcript: '[00:00:02] Mới.' }).expect(200)).body).transcript).toBe('[00:00:02] Mới.');
     expect(SourceDetailSchema.parse((await call(editor, 'delete', path).expect(200)).body).transcript).toBeNull();
   });

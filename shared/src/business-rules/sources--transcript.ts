@@ -1,4 +1,5 @@
 /* Luật của trình xem tệp và transcript (docs 06, 07): cách xem theo đuôi tệp, mốc giờ, đọc transcript thành các câu. */
+import type { SourceType } from '../aux-schema/sources';
 import { fileExtension, sourceTypeOf } from './sources';
 
 /** Cách xem một tệp trong trình xem. */
@@ -96,11 +97,18 @@ export function transcriptFileName(fileName: string): string {
 }
 
 /**
- * Transcript lưu cho nguồn: chỉ ghi âm mới có (ô Transcript chỉ hiện khi tệp gốc là ghi âm).
+ * Loại nguồn có transcript được không: có lời nói (ghi âm, video).
+ * @param type  loại nguồn; chưa có tệp: null
+ * @returns     true nếu có ô Transcript
+ */
+export const hasTranscript = (type: SourceType | null): boolean => type === 'audio' || type === 'video';
+
+/**
+ * Transcript lưu cho nguồn: chỉ ghi âm, video mới có (ô Transcript chỉ hiện khi tệp gốc là hai loại đó).
  * @param fileName    tên tệp gốc
  * @param transcript  chữ ở ô Transcript
- * @returns           transcript đã bỏ khoảng trắng hai đầu; không phải ghi âm hoặc trống: null
+ * @returns           transcript đã bỏ khoảng trắng hai đầu; loại khác hoặc trống: null
  */
 export function transcriptFor(fileName: string, transcript: string): string | null {
-  return sourceTypeOf(fileName) === 'audio' && transcript.trim() ? transcript.trim() : null;
+  return hasTranscript(sourceTypeOf(fileName)) && transcript.trim() ? transcript.trim() : null;
 }

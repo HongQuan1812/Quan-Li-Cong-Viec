@@ -1,5 +1,6 @@
-/* Vị trí của đoạn trích trong tệp (docs 02, 06), lưu JSONB: một trong bốn dạng theo loại tệp.
-   PDF, Word: trang đầu (trang cuối nếu khác) · Excel: sheet + vùng ô · ghi âm: mốc giờ bắt đầu, kết thúc · ảnh: khung [x, y, rộng, cao] theo %. */
+/* Vị trí của đoạn trích trong tệp (docs 02, 06), lưu JSONB: một trong năm dạng theo loại tệp.
+   PDF, Word: trang đầu (trang cuối nếu khác) · Excel: sheet + vùng ô · ghi âm: mốc giờ bắt đầu, kết thúc · ảnh: khung [x, y, rộng, cao] theo %.
+   Video: phần tiếng như ghi âm, phần hình là thời điểm + khung như ảnh. */
 import { z } from 'zod';
 
 /** Số trang. */
@@ -29,12 +30,17 @@ export const CiteClockPlaceSchema = z
   .strict()
   .refine((place) => place.end >= place.start, { message: 'Giờ kết thúc phải sau giờ bắt đầu' });
 
-/** Ảnh: khung [x, y, rộng, cao] theo % của ảnh, nằm trong ảnh. */
-export const CiteBoxPlaceSchema = z
-  .object({ box: z.tuple([PercentSchema, PercentSchema, PercentSchema, PercentSchema]) })
-  .strict()
-  .refine(({ box: [x, y, width, height] }) => width > 0 && height > 0 && x + width <= 100 && y + height <= 100, { message: 'Khung phải nằm trong ảnh' });
+/** Khung [x, y, rộng, cao] theo % của hình, nằm trong hình. */
+const BoxSchema = z
+  .tuple([PercentSchema, PercentSchema, PercentSchema, PercentSchema])
+  .refine(([x, y, width, height]) => width > 0 && height > 0 && x + width <= 100 && y + height <= 100, { message: 'Khung phải nằm trong ảnh' });
+
+/** Ảnh: khung trên ảnh. */
+export const CiteBoxPlaceSchema = z.object({ box: BoxSchema }).strict();
+
+/** Video, phần hình: giây của khung hình (lẻ được), khung trên hình. */
+export const CiteFramePlaceSchema = z.object({ at: z.number().min(0).max(360_000), box: BoxSchema }).strict();
 
 /** Vị trí của đoạn trích. */
-export const CitePlaceSchema = z.union([CitePagePlaceSchema, CiteSheetPlaceSchema, CiteClockPlaceSchema, CiteBoxPlaceSchema]);
+export const CitePlaceSchema = z.union([CitePagePlaceSchema, CiteSheetPlaceSchema, CiteClockPlaceSchema, CiteBoxPlaceSchema, CiteFramePlaceSchema]);
 export type CitePlace = z.infer<typeof CitePlaceSchema>;

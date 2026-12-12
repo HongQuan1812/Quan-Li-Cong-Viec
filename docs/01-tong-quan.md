@@ -23,8 +23,8 @@ Ngoài giao việc cho người, nhóm còn **mở đăng kí** cho việc theo 
 | **Việc** (công việc) | Thuộc một nhóm. Có người **theo dõi** (một người), người **thực hiện** (một hoặc nhiều), thời gian (hạn chót hoặc khung thời gian). |
 | **Nguồn** | Một tệp gốc kèm thông tin (tên, chủ thể ban hành, ngày ban hành, tóm tắt). Loại: Văn bản, Ghi âm, Video, Hình ảnh. Thuộc một nhóm, chia sẻ được cho nhóm khác. |
 | **Tổ hợp** (tổ hợp nguồn) | Gom nhiều nguồn cùng một việc (vd các tệp của một buổi họp). Có thể có **tệp riêng** không nằm trong Kho nguồn. |
-| **Đoạn trích** | Một chỗ cụ thể trong tệp gốc (trang PDF, ô Excel, câu ghi âm, khung ảnh) gắn vào việc, làm bằng chứng việc đó từ đâu ra. |
-| **Transcript** | Lời nói của ghi âm chép thành chữ, có mốc giờ. AI chỉ đọc được ghi âm qua transcript. |
+| **Đoạn trích** | Một chỗ cụ thể trong tệp gốc (trang PDF, ô Excel, câu ghi âm, khung ảnh, khung hình hoặc lời nói trong video) gắn vào việc, làm bằng chứng việc đó từ đâu ra. |
+| **Transcript** | Lời nói của ghi âm, video chép thành chữ, có mốc giờ. AI chỉ đọc được ghi âm qua transcript. |
 | **Đầu việc** (`series`) | Tên chung của một chuỗi ca (vd "Trực bàn tư vấn"), để đếm mỗi người đã làm bao nhiêu buổi. |
 | **Thông tin thành viên** | Những gì nhóm yêu cầu thành viên cung cấp (SĐT, CCCD, cỡ áo, tệp…). Lấy từ **hồ sơ Tôi** hoặc tự điền riêng cho nhóm. |
 

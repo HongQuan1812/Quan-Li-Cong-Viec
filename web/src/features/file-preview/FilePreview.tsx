@@ -1,6 +1,6 @@
 /* Trình xem tệp toàn màn hình (FilePreview của Cổng xử lí đơn, openFilePreview của bản mẫu): PDF, Word, Excel, ảnh, ghi âm, video.
-   Thanh trên: tên tệp, cỡ (PDF: số trang), ngay cạnh tên là nút − 100% + (PDF, Word, ảnh, Excel; đổi cỡ thì giữ chỗ đang xem ở giữa), Sửa / Xóa transcript (ghi âm có transcript, người sửa được nguồn), Tải về
-   (ghi âm có transcript: menu chọn tệp ghi âm hay transcript .txt), nút ×. Esc hoặc × để đóng.
+   Thanh trên: tên tệp, cỡ (PDF: số trang), ngay cạnh tên là nút − 100% + (PDF, Word, ảnh, Excel; đổi cỡ thì giữ chỗ đang xem ở giữa), Sửa / Xóa transcript (ghi âm, video có transcript, người sửa được nguồn), Tải về
+   (ghi âm, video có transcript: menu chọn tệp gốc hay transcript .txt), nút ×. Esc hoặc × để đóng.
    Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo (tệp Drive: lí do), không có Tải về.
    Tệp đã sửa sau khi thêm: dải vàng đầu phần xem, nút Đã kiểm tra (EditedFileNote).
    Tệp trên Google Drive: thanh trên ghi "Google Drive <email>", nút Mở trên Drive cạnh Tải về (tệp đã xóa trên Drive: không có).
@@ -81,7 +81,7 @@ export interface PreviewFile {
  */
 export const localFilePreview = (file: File): PreviewFile => ({ name: file.name, size: file.size, content: file });
 
-/** Transcript của ghi âm đang xem (tệp gốc của nguồn). */
+/** Transcript của ghi âm, video đang xem (tệp gốc của nguồn). */
 export interface PreviewTranscript {
   /** chưa có: null */
   text: string | null;
@@ -96,7 +96,7 @@ export interface PreviewTranscript {
 interface FilePreviewProps {
   /** tệp đang xem; đóng: null */
   file: PreviewFile | null;
-  /** chỉ tệp gốc ghi âm của nguồn */
+  /** chỉ tệp gốc ghi âm, video của nguồn */
   transcript?: PreviewTranscript;
   /** tệp của nguồn: mở thành Trình Preview (bảng Đoạn trích); giới hạn nhóm, đoạn chọn sẵn */
   cites?: CitePreviewOptions;
@@ -225,12 +225,13 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
     setHitTip({ entry, left: Math.min(event.clientX - box.left + 14, box.width - 312), top: event.clientY - box.top + 18 });
   };
   const kind = previewKindOf(file.name);
-  const transcriptText = kind === 'audio' ? (transcript?.text ?? null) : null;
-  const canEditTranscript = kind === 'audio' && !!transcript?.canEdit && !file.missing;
+  const spoken = kind === 'audio' || kind === 'video';
+  const transcriptText = spoken ? (transcript?.text ?? null) : null;
+  const canEditTranscript = spoken && !!transcript?.canEdit && !file.missing;
 
-  // Chế độ Thêm: tệp chọn được không (Mất tệp, chưa xem trước được, video, ghi âm chưa có transcript: không); đang chọn thì trình xem nhận pick
-  const pickBlocked = file.missing ? CITE_MESSAGES.fileLost : !kind || kind === 'video' ? citePickHint(kind) : kind === 'audio' && !transcriptText ? CITE_MESSAGES.noTranscript : null;
-  const pickState: CitePickState = { canPick: !pickBlocked, hint: pickBlocked ?? citePickHint(kind), addBlocked: file.missing ? CITE_MESSAGES.fileLost : null };
+  // Chế độ Thêm: tệp chọn được không (Mất tệp, chưa xem trước được, ghi âm chưa có transcript: không); đang chọn thì trình xem nhận pick
+  const pickBlocked = file.missing ? CITE_MESSAGES.fileLost : !kind ? citePickHint(kind) : kind === 'audio' && !transcriptText ? CITE_MESSAGES.noTranscript : null;
+  const pickState: CitePickState = { canPick: !pickBlocked, hint: pickBlocked ?? (kind === 'video' && !transcriptText ? CITE_MESSAGES.videoNoTranscript : citePickHint(kind)), addBlocked: file.missing ? CITE_MESSAGES.fileLost : null };
   const viewing = withCites && citePreview.mode === 'view';
   const picking = withCites && citePreview.mode === 'add' && citePreview.panelOpen && !pickBlocked && editingText === null;
   const pick: PickProps | undefined = picking ? { picked: citePreview.picked?.place ?? null, onPick: citePreview.pick } : undefined;
@@ -326,7 +327,7 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
     toast(SOURCE_MESSAGES.transcriptRestored);
   }
 
-  /** Khung dưới thanh phát khi ghi âm chưa có transcript: dòng báo vừa xóa, Chưa có transcript, Dán transcript (người sửa được nguồn). */
+  /** Khung dưới thanh phát khi ghi âm, video chưa có transcript: dòng báo vừa xóa, Chưa có transcript, Dán transcript (người sửa được nguồn). */
   const transcriptAsk = canEditTranscript && (
     <div className={styles.ask}>
       {removedText && (
@@ -338,7 +339,7 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
         </p>
       )}
       <p className={styles.askTitle}>Chưa có transcript</p>
-      <p className={styles.askHint}>Chuyển ghi âm thành chữ để đọc lại, chọn đoạn trích và để AI trích việc.</p>
+      <p className={styles.askHint}>Chuyển lời nói thành chữ để đọc lại, chọn đoạn trích và để AI trích việc.</p>
       <div className={styles.buttons}>
         <button type="button" className={styles.barButton} onClick={() => setEditingText('')}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -377,7 +378,16 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
     if (kind === 'pdf') return <PdfView blob={content} zoom={zoom} onMeta={showExtraMeta} citeHits={citeHits} pick={pick} />;
     if (kind === 'word') return <WordView blob={content} zoom={zoom} citeHits={citeHits} pick={pick} />;
     if (kind === 'excel') return <ExcelView blob={content} citeHits={citeHits} pick={pick} />;
-    if (kind === 'video') return <VideoView blob={content} fileName={file.name} autoPlay />;
+    if (kind === 'video') {
+      return (
+        <VideoView
+          blob={content}
+          fileName={file.name}
+          autoPlay
+          citing={citeHits && { lines: transcriptText ? parseTranscript(transcriptText) : [], ask: transcriptAsk || null, citeHits, pick }}
+        />
+      );
+    }
     if (kind === 'audio') {
       return (
         <AudioView
@@ -533,7 +543,7 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
 }
 
 /**
- * Nút Tải về: ghi âm có transcript thì mở menu chọn tải tệp ghi âm hay transcript (.txt); tệp khác tải luôn.
+ * Nút Tải về: ghi âm, video có transcript thì mở menu chọn tải tệp gốc hay transcript (.txt); tệp khác tải luôn.
  * @param fileName        tên tệp
  * @param size            cỡ tệp
  * @param content         nội dung tệp
@@ -601,7 +611,7 @@ function DownloadButton({ fileName, size, content, transcriptText }: { fileName:
           <button type="button" role="menuitem" onClick={() => pick(() => saveToDevice(content, fileName))}>
             <span className={styles.downloadTag}>{fileExtLabel(fileName)}</span>
             <span>
-              <b>Tệp ghi âm</b>
+              <b>{previewKindOf(fileName) === 'video' ? 'Tệp video' : 'Tệp ghi âm'}</b>
               <small>
                 {fileName} · {formatFileSize(size)}
               </small>

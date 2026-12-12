@@ -33,7 +33,7 @@ Ba mục: **Thông tin nguồn** (Tên nguồn, Thuộc nhóm, Chia sẻ cho) ·
 | Chủ thể ban hành | Bắt buộc, gõ tự do. Gợi ý chỉ gồm các chủ thể đã nhập ở những nguồn mình xem được (không có danh sách có sẵn; bản mẫu có sẵn Ban giám hiệu, Trưởng phòng Đào tạo, Phòng Đào tạo) |
 | Ngày ban hành | Bắt buộc, ngày và giờ |
 | Tệp gốc | Bắt buộc, **mỗi nguồn một tệp**. Lấy **Từ máy** (kéo thả, chọn tệp) hoặc từ **Google Drive** (mục dưới). Loại nguồn tính theo tệp: ghi âm → Ghi âm, video → Video (MP4, MOV, WEBM; bản mẫu không có), ảnh → Hình ảnh, còn lại → Văn bản. Tệp giữ nguyên như lúc chọn, không chuyển đổi |
-| Transcript | Chỉ hiện khi tệp là ghi âm: **Tạo transcript bằng AI** hoặc **Dán transcript** (mỗi dòng nên có mốc giờ `[00:12:40]`) |
+| Transcript | Chỉ hiện khi tệp là ghi âm, video: **Tạo transcript bằng AI** hoặc **Dán transcript** (mỗi dòng nên có mốc giờ `[00:12:40]`) |
 | Nội dung tóm tắt | Không bắt buộc, soạn có định dạng. Có nút **Tóm tắt bằng AI** dưới ô (hiện khi đã chọn tệp) |
 
 Thêm xong mở trang nguồn (sau 10 giây hoàn tác). Thêm từ form việc thì gắn luôn vào việc: nguồn lưu cùng lúc với việc (thêm việc: khi bấm Thêm; sửa việc: hết 10 giây hoàn tác), hủy form việc thì không thêm nguồn (bản mẫu lưu nguồn ngay khi bấm Lưu nguồn).
@@ -201,7 +201,7 @@ Các tệp soạn ngay trên Drive không có bản tệp thật. Máy chủ g�
 ## Trang nguồn
 
 - **Nội dung tóm tắt**, nút Tóm tắt bằng AI (người sửa được nguồn).
-- **Tệp gốc**: bấm để mở Trình Preview (tệp + đoạn trích của các việc trong nhóm, xem mục Đoạn trích, Trình Preview). Ghi âm: nghe, xem lời thoại theo mốc giờ, tạo / sửa / xóa transcript (cần `editSources`). Video: phát, tua, toàn màn hình; máy không phát được định dạng đó (vd MOV của iPhone trên một số máy Windows) thì báo "Máy này không phát được video", tải về để mở.
+- **Tệp gốc**: bấm để mở Trình Preview (tệp + đoạn trích của các việc trong nhóm, xem mục Đoạn trích, Trình Preview). Ghi âm: nghe, xem lời thoại theo mốc giờ, tạo / sửa / xóa transcript (cần `editSources`). Video: phát, tua, tắt tiếng, toàn màn hình; lời thoại, transcript như ghi âm; máy không phát được định dạng đó (vd MOV của iPhone trên một số máy Windows) thì báo "Máy này không phát được video", tải về để mở.
 - **Công việc gắn nguồn này**: cùng khung với **Danh sách công việc** của Phân công, Việc của tôi (tìm, sắp xếp, lọc, các nhóm Trạng thái việc / Riêng bạn), thêm nút đoạn trích dưới dòng việc. Chỉ việc mình xem được ([03](03-quyen.md)); nút Trích việc bằng AI, **+ Thêm việc** (luôn hiện, xem được nguồn là thêm được việc từ nguồn; khác bản mẫu: bản mẫu theo quyền Thêm việc): mở form Thêm việc chọn sẵn nguồn này, ô Thuộc nhóm chọn sẵn nhóm sở hữu nguồn, không có quyền Thêm việc ở đó thì báo lỗi, đổi sang Cá nhân ([04](04-cong-viec.md)). Trang tổ hợp (Công việc của tổ hợp) cũng vậy. Tìm, lọc ở đây riêng, không lẫn với Phân công; sang nguồn / tổ hợp khác thì bỏ.
 - Khung bên phải: trạng thái trích việc, loại, chủ thể, ngày, số việc; nhóm sở hữu và **Chia sẻ cho** (tên nhóm bấm được, [09](09-quy-uoc-giao-dien.md)); lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
 
@@ -308,7 +308,7 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
 
 ### Bố cục
 
-- Thanh trên: loại tệp, tên, cỡ (Google Drive: tài khoản), ngay cạnh tên là nút **− 100% +** (PDF, Word, ảnh, Excel): mỗi lần 25%, từ 50% đến 300%, bấm số % thì về vừa khung; PDF vẽ lại cho nét, khung tô và chọn đoạn trích theo cỡ mới, to quá khung thì cuộn ngang; đổi tệp, mở lại thì về 100% (khác bản mẫu). Sửa / Xóa transcript (ghi âm), Tải về, nút **Đoạn trích** kèm tổng số đoạn (ẩn / hiện bảng; nhớ lựa chọn trên máy này), ×.
+- Thanh trên: loại tệp, tên, cỡ (Google Drive: tài khoản), ngay cạnh tên là nút **− 100% +** (PDF, Word, ảnh, Excel): mỗi lần 25%, từ 50% đến 300%, bấm số % thì về vừa khung; PDF vẽ lại cho nét, khung tô và chọn đoạn trích theo cỡ mới, to quá khung thì cuộn ngang; đổi tệp, mở lại thì về 100% (khác bản mẫu). Sửa / Xóa transcript (ghi âm, video), Tải về, nút **Đoạn trích** kèm tổng số đoạn (ẩn / hiện bảng; nhớ lựa chọn trên máy này), ×.
 - **Tệp** và **bảng Đoạn trích**. Màn hình rộng: bảng bên trái tệp, rộng 380 px (≤ 900 px: 330 px). ≤ 720 px: tệp ở trên, bảng thành tấm dưới, cao tối đa 52% màn hình; nút Đoạn trích chỉ còn biểu tượng và số.
 - Bảng mở sẵn theo lựa chọn đã nhớ; mở từ một đoạn trích hoặc từ + Thêm đoạn trích thì luôn mở.
 - **Trình Preview của tổ hợp**: mở từ trang tổ hợp (tệp riêng, nút **Xem tệp** ở mục **Nguồn và tệp riêng**: một khung gồm phần Nguồn, phần Tệp riêng), từ việc thuộc tổ hợp (trang việc, form việc: nguồn, tệp riêng) và từ tệp riêng ở bất kì đâu. Các tệp của tổ hợp là tệp gốc của mọi nguồn (theo thứ tự nguồn), rồi tệp riêng. Bảng gom đoạn trích của mọi tệp đó, chỉ tô đoạn của tệp đang xem; chọn đoạn ở tệp khác thì chuyển sang tệp đó. Tổ hợp từ 2 tệp: dải tab tệp trên tệp, mỗi tab ghi số đoạn trích trong tệp đó; tệp Mất tệp vẫn có tab. Chuyển tệp: bấm tab, bấm mũi tên ‹ › ở giữa hai cạnh tệp (máy tính; tệp đầu không có ‹, tệp cuối không có ›), hoặc vuốt ngang trên tệp (điện thoại; tệp đang cuộn ngang thì cuộn hết mới chuyển; chế độ Thêm không vuốt). Dải tab tự cuộn tới tệp đang mở (khác bản mẫu). Tổ hợp biết được nhờ chỗ mở (tổ hợp đang xem, tổ hợp của việc), không theo đường dẫn. Mở tệp gốc từ trang nguồn, việc gắn nguồn riêng lẻ: chỉ tệp đó (một nguồn có thể ở nhiều tổ hợp) (khác bản mẫu: bản mẫu chỉ có tệp riêng).
@@ -323,6 +323,10 @@ Nhóm A (sở hữu nguồn X) ──chia sẻ──▶ Nhóm B
 ### Chế độ Xem
 
 - Trên tệp: tô mọi đoạn trích đang hiện theo màu của việc. Di chuột lên khung tô: hiện tên việc và vị trí. Bấm: chọn đoạn đó.
+- Video (bản mẫu không có): thanh phát dưới video như ghi âm có transcript (lùi / tới 5 giây, phát, thanh tua, giờ), thêm tắt tiếng, toàn màn hình; bấm vào hình để phát / dừng. **Mốc của mọi đoạn trích đang hiện nằm cố định trên thanh tua**, màu theo việc, không mất khi phát: trích tiếng là một đoạn, trích hình là một vạch.
+  - Chọn đoạn trích hình (bấm mốc, bấm ở bảng): nhảy tới đúng khung hình, dừng lại, hiện khung. Đang phát ngang qua: khung hiện 2 giây rồi ẩn (hình đã đổi, giữ lại sẽ chỉ nhầm chỗ).
+  - Chọn đoạn trích tiếng: phát đoạn đó rồi dừng ở cuối đoạn, lời thoại trong đoạn tô như ghi âm.
+  - Chế độ Thêm, đang có khung chưa thêm: khóa phát, tua để không trôi khỏi khung hình; nút × ở góc khung (hoặc bấm vào hình) để bỏ khung.
 - Bảng, đầu: **Đoạn trích**, dòng phụ "N đoạn trích · M công việc · Nhóm A" (chưa có: "Chưa có đoạn trích nào"). Ô **Tìm đoạn trích** (luôn có khi có đoạn trích; tìm trong chữ, tên việc, vị trí; khác bản mẫu: bản mẫu chỉ hiện khi hơn 2 đoạn). Nút **Lọc theo việc** (cũng luôn có khi có đoạn trích; khác bản mẫu: bản mẫu chỉ hiện khi hơn 1 việc): danh sách việc để tích chọn nhiều, mỗi việc ghi số đoạn, **Bỏ chọn**; không tích việc nào là xem tất cả; Esc hoặc bấm ra ngoài thì đóng danh sách. Trình Preview của tổ hợp: danh sách chia hai mục **luôn hiện**, **Công việc của tổ hợp** (mọi việc mình xem được thuộc tổ hợp, kể cả việc chưa có đoạn trích: ghi 0, để biết việc của tổ hợp chưa trích; không có việc nào: "Chưa có việc nào") và **Việc khác** (việc gắn riêng nguồn trong tổ hợp; không có: "Không có"); tích ở tiêu đề mục là chọn cả mục.
 - Mỗi việc: chấm màu, tên việc (bấm sang trang việc), nhãn trạng thái, số đoạn. Mỗi đoạn: vị trí (tổ hợp nhiều tệp: thêm tên tệp), chữ.
 - Chọn một đoạn: tô đậm trên tệp (các đoạn khác mờ đi), cuộn tới; đoạn ở tệp khác thì đổi tệp. Bấm lại đoạn đang chọn: bỏ chọn. Dưới đoạn đang chọn: "Trích bởi <người>" hoặc "AI trích"; **Sửa** (ô chữ, Hủy / Lưu), **Xóa** khi sửa được đoạn trích của việc đó (`canEditCites`, [03](03-quyen.md)). Sửa lưu ngay, không chờ 10 giây; xóa thì đoạn ẩn ngay, chờ 10 giây ở thanh Hoàn tác của hệ thống (nổi trên Trình Preview) rồi mới gửi ([09](09-quy-uoc-giao-dien.md); khác bản mẫu: bản mẫu xóa ngay, dòng báo Hoàn tác riêng trong Trình Preview).
@@ -341,13 +345,15 @@ Bảng đổi thành **Thêm đoạn trích** (nút ‹ Đoạn trích để qua
 | Excel | Nhấn giữ một ô rồi kéo (điện thoại: kéo trên ô là chọn, cuộn bảng bằng cột số dòng / hàng tên cột) | Sheet + vùng ô | Sheet Phân công, ô B4:D4 |
 | Ghi âm | Bôi đen lời thoại; lấy trọn các câu bị bôi | Giờ bắt đầu – kết thúc | 00:14:05 → 00:14:32 |
 | Ảnh | Kéo khung; chữ lấy từ các dòng có tâm trong khung | Khung theo % | Vùng khoanh trên ảnh |
+| Video, phần tiếng | Như ghi âm: bôi đen lời thoại (cần transcript) | Giờ bắt đầu – kết thúc | 00:14:05 → 00:14:32 |
+| Video, phần hình | Như ảnh: dừng ở khung hình cần trích, kéo khung (đang phát mà kéo thì video tự dừng), gõ câu trích | Thời điểm + khung theo % | Khung hình 00:00:12 |
 
 2. **Kiểm tra nội dung**: ô chữ hiện chữ trong vùng chọn, **sửa được** nếu máy đọc sai; vùng không có chữ thì gõ câu trích.
 3. **Cho công việc**: chọn việc nhận đoạn trích, chỉ việc mình sửa được đoạn trích (`canEditCites`), cùng nhóm: nhóm **Đang gắn nguồn này** (việc thuộc tổ hợp chứa nguồn cũng tính) và **Việc khác trong nhóm (sẽ gắn nguồn này)** (chỉ việc chưa có nguồn, tổ hợp, tệp riêng nào: mỗi việc một nguồn). Tệp riêng của tổ hợp: chỉ việc thuộc tổ hợp; tệp riêng của việc: chỉ việc có tệp đó; tệp gốc của nguồn trong Trình Preview của tổ hợp: như mở từ nguồn đó. Mặc định: việc đang mở. Mở từ form việc: chỉ việc đang soạn, không chọn.
    Mở từ trang nguồn, hoặc Trình Preview của tổ hợp ở trang tổ hợp: dưới ô chọn việc thêm nút **＋ Việc mới từ đoạn trích này** (khác bản mẫu: bản mẫu không có), bấm được khi đã chọn và có chữ. Bấm: form Thêm việc nổi lên trên Trình Preview (Trình Preview vẫn mở bên dưới), chọn sẵn nguồn này / tổ hợp này (Thuộc nhóm như + Thêm việc ở trang nguồn / trang tổ hợp, [04](04-cong-viec.md)), đoạn vừa chọn thành đoạn trích nháp của việc đang soạn, lưu cùng việc khi bấm Thêm. Thêm xong: về Trình Preview ở chế độ Thêm, bỏ chỗ đã chọn để trích tiếp, chỉ có toast thêm việc của form; đóng form: về như trước khi bấm (giữ chỗ đã chọn).
 
 - Bấm **+ Thêm đoạn trích**: lưu vào việc; việc chưa gắn nguồn này thì gắn luôn. Vẫn ở chế độ Thêm, toast "Đã thêm vào <việc>. Chọn tiếp nếu cần trích thêm." (khác bản mẫu: bản mẫu báo bằng dòng xanh trong bảng; lỗi vẫn là dòng đỏ trong bảng). **Xong**: về chế độ Xem.
-- Mất tệp, tệp chưa xem trước được, ghi âm chưa có transcript, video (chưa làm trích dẫn từ video): không chọn được, bước 1 ghi lí do.
+- Mất tệp, tệp chưa xem trước được, ghi âm chưa có transcript: không chọn được, bước 1 ghi lí do. Video chưa có transcript: vẫn trích phần hình được, bước 1 nhắc dán transcript để trích lời nói.
 - Việc đang soạn ở form việc: đoạn trích chỉ ghi vào form, lưu cùng việc khi bấm Thêm / Lưu.
 
 ## Xóa
