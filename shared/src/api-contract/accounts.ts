@@ -74,10 +74,10 @@ export const ACCOUNT_LIST_FIELDS: TableField<Account>[] = [
   },
   { key: 'phone', label: 'Số điện thoại', type: 'text', getValue: (account) => (account.phone ? formatPhone(account.phone) : null) },
   { key: 'cccd', label: 'CCCD', type: 'text', getValue: (account) => account.maskedCccd },
-  { key: 'joinedAt', label: 'Tham gia', type: 'date', getValue: (account) => account.joinedAt },
+  { key: 'joinedAt', label: 'Tham gia', type: 'datetime', getValue: (account) => account.joinedAt },
 ];
 
-/** Cột Tham gia: ngày tạo, hoặc "Chưa đăng nhập". */
+/** Cột Tham gia: giờ, ngày tạo, hoặc "Chưa đăng nhập". */
 export const NOT_SIGNED_IN_LABEL = 'Chưa đăng nhập';
 
 /** Thứ tự bảng tài khoản khi chưa chọn sắp xếp: họ tên A → Z. */

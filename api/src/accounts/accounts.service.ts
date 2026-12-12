@@ -68,7 +68,7 @@ const ACCOUNT_LIST_SOURCE: ListSource = (() => {
         value: Prisma.sql`regexp_replace(regexp_replace(${phone}, ${String.raw`^(\d{4})(\d{3})(\d{3})$`}, ${String.raw`\1 \2 \3`}), ${String.raw`^(\d{3})(\d{4})(\d{4})$`}, ${String.raw`\1 \2 \3`})`,
       },
       { key: 'cccd', type: 'text', value: Prisma.sql`(SELECT CASE WHEN c = '' THEN NULL ELSE repeat('•', greatest(0, length(c) - 4)) || right(c, 4) END FROM (SELECT ${cccd} AS c) AS cccd)` },
-      { key: 'joinedAt', type: 'date', value: vietnamTimeSql(Prisma.sql`u."createdAt"`), searchable: false },
+      { key: 'joinedAt', type: 'datetime', value: vietnamTimeSql(Prisma.sql`u."createdAt"`), searchable: false },
     ],
     extraSearch: [cccd],
     defaultSorting: ACCOUNT_LIST_DEFAULT_SORTING,
