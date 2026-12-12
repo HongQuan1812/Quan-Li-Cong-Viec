@@ -18,7 +18,7 @@ export const TASK_LIST_MODES = [
 ] as const;
 export type TaskListMode = (typeof TASK_LIST_MODES)[number][0];
 
-/** Cách xem, kì, kiểu ngày (dương / âm) của Lịch đã chọn ở từng danh sách (nhớ tới khi tải lại trang); chưa chọn: Danh sách, lịch tháng này, ngày dương. */
+/** Cách xem, kì, có ghi thêm ngày âm không của Lịch đã chọn ở từng danh sách (nhớ tới khi tải lại trang); chưa chọn: Danh sách, lịch tháng này, không ghi ngày âm. */
 const savedModes = new Map<string, { mode: TaskListMode; period: Period; lunar: boolean }>();
 
 /**
@@ -82,7 +82,7 @@ export function useTaskListView(tableId: string) {
     /** kì đang xem của Lịch */
     period,
     setPeriod,
-    /** Lịch ghi ngày âm */
+    /** Lịch ghi thêm ngày âm */
     lunar,
     setLunar,
     /** Giá trị đang lọc bằng ô thống kê ở một cột (quickFilterValue) */

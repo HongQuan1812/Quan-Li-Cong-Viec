@@ -60,7 +60,7 @@ export type CalendarAddTime = { start: string; end: string };
 interface CalendarContext {
   now: string;
   showTeam: boolean;
-  /** ghi ngày âm, ngày dương nhỏ bên cạnh */
+  /** ghi thêm ngày âm (chữ phụ) cạnh ngày dương */
   lunar: boolean;
   backTo: BackTarget;
   /** bấm + ở một ngày / ô giờ; không được thêm việc: không có */
@@ -283,8 +283,8 @@ function CalendarWeek({ monday, items, context }: { monday: string; items: Item[
               {/* thứ, ngày bám mép khung trượt khi cột rộng hơn màn hình */}
               <span className={styles.dayLabel}>
                 <span>{name}</span>
-                <b>{context.lunar ? lunarDayMonth(toLunarDay(day)) : dayMonth(day)}</b>
-                {context.lunar && <small className={styles.solarDay}>{dayMonth(day)}</small>}
+                <b>{dayMonth(day)}</b>
+                {context.lunar && <small className={styles.lunarDay}>Âm {lunarDayMonth(toLunarDay(day))}</small>}
               </span>
             </div>
           ))}
@@ -385,16 +385,15 @@ function CalendarMonth({ range, month, items, context }: { range: { from: string
                 {/* ô ngày: nền, số ngày (sang lịch tuần), nút + */}
                 {days.map((day, index) => {
                   const out = day.slice(0, 7) !== month;
-                  const solarNumber = Number(day.slice(8, 10));
                   const lunarDay = context.lunar ? toLunarDay(day) : null;
                   return (
                     <div key={day} className={`${styles.day} ${out ? styles.out : ''} ${day === today ? styles.today : ''}`} style={{ gridColumn: index + 1 }}>
                       <DayFlash day={day} />
                       <div className={styles.dayTop}>
                         <button type="button" className={styles.dayNumber} aria-label={`Xem tuần có ngày ${dayMonth(day)}/${day.slice(0, 4)}${lunarDay ? ` (âm lịch ${lunarDayMonth(lunarDay)})` : ''}`} onClick={() => context.goTo('week', day)}>
-                          {!lunarDay ? solarNumber : lunarDay.day === 1 ? lunarDayMonth(lunarDay) : lunarDay.day}
+                          {Number(day.slice(8, 10))}
                         </button>
-                        {lunarDay && <small className={styles.solarDay}>{solarNumber}</small>}
+                        {lunarDay && <small className={styles.lunarDay}>{lunarDay.day === 1 ? lunarDayMonth(lunarDay) : lunarDay.day}</small>}
                         {context.onAdd && !out && (
                           <button type="button" className={styles.dayAdd} aria-label={`Thêm vào ${dayMonth(day)}/${day.slice(0, 4)}`} onClick={() => context.onAdd!(addTimeOf(day))}>
                             +
