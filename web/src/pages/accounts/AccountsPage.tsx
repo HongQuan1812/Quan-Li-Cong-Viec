@@ -1,6 +1,6 @@
 /* Trang Quản lí tài khoản (#/cau-hinh/tai-khoan, chỉ Admin; chép từ Cổng, theo docs 08).
    Bảng mọi tài khoản: họ tên (tài khoản của mình có nhãn "Bạn"), email, vai trò, SĐT, CCCD (che, nút Hiện CCCD), Tham gia (chưa đăng nhập lần nào: "Chưa đăng nhập");
-   tìm / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định xếp theo họ tên A → Z. Không bấm dòng để mở (app chưa có trang thông tin người khác).
+   tìm / Sắp xếp / Lọc / phân trang ở máy chủ, mặc định xếp theo Tham gia mới nhất lên đầu. Không bấm dòng để mở (app chưa có trang thông tin người khác).
    + Tạo tài khoản, nút Sửa cuối dòng: lưu chờ 10 giây hoàn tác; xong hoặc hoàn tác thì dòng đó chớp sáng (như bản mẫu).
    Nút Xóa cuối dòng (khóa ở tài khoản của mình): không hỏi lại, chờ 10 giây hoàn tác (dòng mờ, "Đang chờ xóa"). */
 import { useMemo, useState } from 'react';
@@ -166,7 +166,7 @@ function AccountsCard() {
         searchLabel="Tìm tài khoản"
         sorting={sorting}
         onSortingChange={accountsTable.setSorting}
-        defaultSortNote="Bảng đang xếp theo họ tên A → Z."
+        defaultSortNote="Bảng đang xếp theo Tham gia mới nhất trước."
         filters={filters}
         onFiltersChange={accountsTable.setFilters}
         defaultFilterKey="role"

@@ -214,7 +214,7 @@ Trang **Cấu hình › Quản lí tài khoản** (`#cauhinh/tai-khoan`; đườ
 
 | Phần | Luật |
 |---|---|
-| Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, CCCD, **Tham gia**; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo họ tên A → Z |
+| Bảng | Họ tên (tài khoản của mình có nhãn **Bạn**), Email, Vai trò (nhãn: Người dùng xám, Admin xanh đậm), Số điện thoại, CCCD, **Tham gia**; ô trống ghi "—". Tìm, sắp xếp, lọc (chọn sẵn cột Vai trò), phân trang như các bảng khác; mặc định xếp theo Tham gia mới nhất lên đầu, cùng lúc thì họ tên A → Z |
 | SĐT, CCCD | Giá trị đầu tiên của trường Số điện thoại, CCCD ở hồ sơ Tôi |
 | **Tham gia** | Giờ, ngày tạo tài khoản (`hh:mm · dd/mm/yyyy`): tự đăng nhập Google lần đầu thì là ngày vào app, Admin tạo thì là ngày tạo. Admin tạo mà người đó chưa đăng nhập lần nào: "Chưa đăng nhập". Sắp xếp theo ngày được |
 | **Hiện CCCD** | CCCD mặc định che, chỉ hiện 4 số cuối; bấm để hiện đủ (tìm được theo CCCD khi đang hiện), bấm lại **Ẩn CCCD** |

@@ -86,11 +86,17 @@ describe('accounts', () => {
     }
   });
 
-  it('danh sách: đủ tài khoản, xếp họ tên A → Z, SĐT / CCCD là giá trị chính của hồ sơ, CCCD che', async () => {
-    const { accounts, total } = await listAccounts();
+  it('danh sách: đủ tài khoản, mặc định Tham gia mới nhất lên đầu (cùng lúc thì họ tên A → Z), SĐT / CCCD là giá trị chính của hồ sơ, CCCD che', async () => {
+    // Tài khoản mẫu tạo cùng lúc: lùi ngày của u3, đẩy ngày của u7 để thấy thứ tự theo Tham gia, đọc xong trả lại
+    const { user } = app.get(PrismaService);
+    const before = await user.findMany({ where: { id: { in: ['u3', 'u7'] } }, select: { id: true, createdAt: true } });
+    await user.update({ where: { id: 'u3' }, data: { createdAt: new Date('2020-01-01T00:00:00Z') } });
+    await user.update({ where: { id: 'u7' }, data: { createdAt: new Date('2100-01-01T00:00:00Z') } });
+    const { accounts, total } = await listAccounts().finally(() => Promise.all(before.map(({ id, createdAt }) => user.update({ where: { id }, data: { createdAt } }))));
     expect(total).toBeGreaterThanOrEqual(SEED_USERS.length);
-    const names = accounts.map((account) => account.name);
-    expect(names).toEqual([...names].sort((first, second) => first.localeCompare(second, 'vi')));
+    expect(accounts.at(0)?.id).toBe('u7');
+    expect(accounts.at(-1)?.id).toBe('u3');
+    expect(accounts).toEqual([...accounts].sort((first, second) => second.joinedAt.localeCompare(first.joinedAt) || first.name.localeCompare(second.name, 'vi')));
     expect(accounts.find((account) => account.id === 'u7')).toMatchObject({ phone: '0918641969', maskedCccd: '••••••••0959' });
     expect(accounts.find((account) => account.id === ADMIN_ID)).toMatchObject({ phone: '0911234567', maskedCccd: '••••••••0137' });
   });

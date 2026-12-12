@@ -80,8 +80,11 @@ export const ACCOUNT_LIST_FIELDS: TableField<Account>[] = [
 /** Cột Tham gia: giờ, ngày tạo, hoặc "Chưa đăng nhập". */
 export const NOT_SIGNED_IN_LABEL = 'Chưa đăng nhập';
 
-/** Thứ tự bảng tài khoản khi chưa chọn sắp xếp: họ tên A → Z. */
-export const ACCOUNT_LIST_DEFAULT_SORTING: ListSortRule[] = [{ id: 'name', desc: false }];
+/** Thứ tự bảng tài khoản khi chưa chọn sắp xếp: Tham gia mới nhất lên đầu, cùng lúc thì họ tên A → Z. */
+export const ACCOUNT_LIST_DEFAULT_SORTING: ListSortRule[] = [
+  { id: 'joinedAt', desc: true },
+  { id: 'name', desc: false },
+];
 
 /* Các ô dùng chung cho tạo và sửa: họ tên bắt buộc (ít nhất 2 chữ, gộp khoảng trắng thừa); CCCD và SĐT không bắt buộc
    (gửi "" nếu không có), có nhập thì phải đúng định dạng; SĐT bỏ khoảng trắng, dấu chấm trước khi kiểm tra. */
