@@ -57,17 +57,20 @@
 .toneExcel{--file-tone:#217346}
 .tonePdf{--file-tone:#D93025}
 .toneAudio{--file-tone:#7E57C2}
+.toneVideo{--file-tone:#C2417F}
 :global([data-theme=dark]) .toneWord{--file-tone:#6C9BE0}
 :global([data-theme=dark]) .toneExcel{--file-tone:#4CAF7D}
 :global([data-theme=dark]) .tonePdf{--file-tone:#F0695F}
 :global([data-theme=dark]) .toneAudio{--file-tone:#B39DEB}
-:is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileHead{background:color-mix(in srgb,var(--file-tone) 12%,var(--surface));border-bottom-color:color-mix(in srgb,var(--file-tone) 30%,var(--line))}
-:is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileType{background:var(--file-tone);color:#fff}
-:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileHead{background:color-mix(in srgb,var(--file-tone) 18%,var(--surface))}
-:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf,.toneAudio) .fileType{color:#10151C}
+:global([data-theme=dark]) .toneVideo{--file-tone:#F0A3CC}
+:is(.toneWord,.toneExcel,.tonePdf,.toneAudio,.toneVideo) .fileHead{background:color-mix(in srgb,var(--file-tone) 12%,var(--surface));border-bottom-color:color-mix(in srgb,var(--file-tone) 30%,var(--line))}
+:is(.toneWord,.toneExcel,.tonePdf,.toneAudio,.toneVideo) .fileType{background:var(--file-tone);color:#fff}
+:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf,.toneAudio,.toneVideo) .fileHead{background:color-mix(in srgb,var(--file-tone) 18%,var(--surface))}
+:global([data-theme=dark]) :is(.toneWord,.toneExcel,.tonePdf,.toneAudio,.toneVideo) .fileType{color:#10151C}
 /* khung xem trước: dùng khung của trình xem tệp, cao cố định, nền xám như bản mẫu */
 .post .fileBody{flex:none;height:400px;padding:14px 16px;background:#E4E6EA;gap:10px}
 .post .fileSheet{padding:0;background:#fff}
+.post .fileVideo{padding:0;background:#000}
 .post .fileSheet>*{box-shadow:none;height:100%}
 
 /* cảm xúc */

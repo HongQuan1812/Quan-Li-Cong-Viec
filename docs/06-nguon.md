@@ -32,7 +32,7 @@ Ba mục: **Thông tin nguồn** (Tên nguồn, Thuộc nhóm, Chia sẻ cho) ·
 | Chia sẻ cho | Không bắt buộc. Hiện khi có `shareSources` ở nhóm sở hữu (Cá nhân: luôn có). Tích các nhóm khác (trừ nhóm cá nhân, trừ chính nhóm sở hữu). Form Sửa: tích sẵn các nhóm đang được chia sẻ, đổi được như hộp **Chia sẻ** ở trang nguồn (mục Chia sẻ); hết 10 giây hoàn tác thì lưu bản sửa rồi lưu chia sẻ. Không có `shareSources`: hiện các nhóm đang được chia sẻ, khóa ("Cần quyền Chia sẻ nguồn để đổi."; chưa chia sẻ: "Chưa chia sẻ cho nhóm nào.") |
 | Chủ thể ban hành | Bắt buộc, gõ tự do. Gợi ý chỉ gồm các chủ thể đã nhập ở những nguồn mình xem được (không có danh sách có sẵn; bản mẫu có sẵn Ban giám hiệu, Trưởng phòng Đào tạo, Phòng Đào tạo) |
 | Ngày ban hành | Bắt buộc, ngày và giờ |
-| Tệp gốc | Bắt buộc, **mỗi nguồn một tệp**. Lấy **Từ máy** (kéo thả, chọn tệp) hoặc từ **Google Drive** (mục dưới). Loại nguồn tính theo tệp: ghi âm → Ghi âm, ảnh → Hình ảnh, còn lại → Văn bản |
+| Tệp gốc | Bắt buộc, **mỗi nguồn một tệp**. Lấy **Từ máy** (kéo thả, chọn tệp) hoặc từ **Google Drive** (mục dưới). Loại nguồn tính theo tệp: ghi âm → Ghi âm, video → Video (MP4, MOV, WEBM; bản mẫu không có), ảnh → Hình ảnh, còn lại → Văn bản. Tệp giữ nguyên như lúc chọn, không chuyển đổi |
 | Transcript | Chỉ hiện khi tệp là ghi âm: **Tạo transcript bằng AI** hoặc **Dán transcript** (mỗi dòng nên có mốc giờ `[00:12:40]`) |
 | Nội dung tóm tắt | Không bắt buộc, soạn có định dạng. Có nút **Tóm tắt bằng AI** dưới ô (hiện khi đã chọn tệp) |
 
@@ -182,7 +182,7 @@ Người xem ──▶ máy chủ app ──(token của người chọn tệp)�
 | Đoạn trích | Không đọc lại | Vị trí (trang, ô, mốc giờ) và đoạn chữ đã trích |
 
 - Ổ đĩa máy chủ gần như không tốn, chỉ tốn đường truyền. Sau này thấy chậm thì có thể giữ tạm vài phút tệp vừa mở (chưa cần làm).
-- **Xem bằng trình xem của app** (pdf.js, docx-preview, Excel, ghi âm, ảnh), giống tệp tải từ máy, nên chọn đoạn trích, transcript, AI chạy như nhau. **Không** nhúng khung xem trước của Google: đó là trang của Google, app không biết người dùng chọn chữ, trang, ô nào và không đánh dấu đoạn trích được.
+- **Xem bằng trình xem của app** (pdf.js, docx-preview, Excel, ghi âm, video, ảnh), giống tệp tải từ máy, nên chọn đoạn trích, transcript, AI chạy như nhau. **Không** nhúng khung xem trước của Google: đó là trang của Google, app không biết người dùng chọn chữ, trang, ô nào và không đánh dấu đoạn trích được.
 - **Google Picker thật** là cửa sổ do Google vẽ (Drive của tôi, Được chia sẻ, Gần đây, tìm kiếm, đi vào thư mục). App báo trước các định dạng nhận, Picker trả về id, tên, cỡ của tệp được chọn. Cổng xử lí đơn đã dùng Picker ở trang Sao lưu (chọn thư mục); ở đây đổi sang chọn tệp. Bản mẫu chỉ có khung giả lập rút gọn.
 
 #### Google Docs, Sheets, Slides
@@ -201,7 +201,7 @@ Các tệp soạn ngay trên Drive không có bản tệp thật. Máy chủ g�
 ## Trang nguồn
 
 - **Nội dung tóm tắt**, nút Tóm tắt bằng AI (người sửa được nguồn).
-- **Tệp gốc**: bấm để mở Trình Preview (tệp + đoạn trích của các việc trong nhóm, xem mục Đoạn trích, Trình Preview). Ghi âm: nghe, xem lời thoại theo mốc giờ, tạo / sửa / xóa transcript (cần `editSources`).
+- **Tệp gốc**: bấm để mở Trình Preview (tệp + đoạn trích của các việc trong nhóm, xem mục Đoạn trích, Trình Preview). Ghi âm: nghe, xem lời thoại theo mốc giờ, tạo / sửa / xóa transcript (cần `editSources`). Video: phát, tua, toàn màn hình; máy không phát được định dạng đó (vd MOV của iPhone trên một số máy Windows) thì báo "Máy này không phát được video", tải về để mở.
 - **Công việc gắn nguồn này**: cùng khung với **Danh sách công việc** của Phân công, Việc của tôi (tìm, sắp xếp, lọc, các nhóm Trạng thái việc / Riêng bạn), thêm nút đoạn trích dưới dòng việc. Chỉ việc mình xem được ([03](03-quyen.md)); nút Trích việc bằng AI, **+ Thêm việc** (luôn hiện, xem được nguồn là thêm được việc từ nguồn; khác bản mẫu: bản mẫu theo quyền Thêm việc): mở form Thêm việc chọn sẵn nguồn này, ô Thuộc nhóm chọn sẵn nhóm sở hữu nguồn, không có quyền Thêm việc ở đó thì báo lỗi, đổi sang Cá nhân ([04](04-cong-viec.md)). Trang tổ hợp (Công việc của tổ hợp) cũng vậy. Tìm, lọc ở đây riêng, không lẫn với Phân công; sang nguồn / tổ hợp khác thì bỏ.
 - Khung bên phải: trạng thái trích việc, loại, chủ thể, ngày, số việc; nhóm sở hữu và **Chia sẻ cho** (tên nhóm bấm được, [09](09-quy-uoc-giao-dien.md)); lịch sử (tạo nguồn, đưa vào tổ hợp, gắn vào việc).
 
@@ -283,7 +283,7 @@ Nguồn X của nhóm A, chia sẻ cho nhóm B:
 
 ## Danh sách nguồn
 
-Cột **Loại**: nhãn loại nguồn (Văn bản / Ghi âm / Hình ảnh), dòng dưới ghi **đuôi tệp** của tệp gốc, in hoa, giữ nguyên đuôi (PDF, DOCX, DOC, XLSX, MP3, M4A, PNG, JPG…), như nhãn đuôi trên dòng tệp. Tìm được theo đuôi tệp.
+Cột **Loại**: nhãn loại nguồn (Văn bản / Ghi âm / Video / Hình ảnh), dòng dưới ghi **đuôi tệp** của tệp gốc, in hoa, giữ nguyên đuôi (PDF, DOCX, DOC, XLSX, MP3, M4A, MP4, PNG, JPG…), như nhãn đuôi trên dòng tệp. Tìm được theo đuôi tệp.
 
 ## Chia sẻ
 
@@ -347,7 +347,7 @@ Bảng đổi thành **Thêm đoạn trích** (nút ‹ Đoạn trích để qua
    Mở từ trang nguồn, hoặc Trình Preview của tổ hợp ở trang tổ hợp: dưới ô chọn việc thêm nút **＋ Việc mới từ đoạn trích này** (khác bản mẫu: bản mẫu không có), bấm được khi đã chọn và có chữ. Bấm: form Thêm việc nổi lên trên Trình Preview (Trình Preview vẫn mở bên dưới), chọn sẵn nguồn này / tổ hợp này (Thuộc nhóm như + Thêm việc ở trang nguồn / trang tổ hợp, [04](04-cong-viec.md)), đoạn vừa chọn thành đoạn trích nháp của việc đang soạn, lưu cùng việc khi bấm Thêm. Thêm xong: về Trình Preview ở chế độ Thêm, bỏ chỗ đã chọn để trích tiếp, chỉ có toast thêm việc của form; đóng form: về như trước khi bấm (giữ chỗ đã chọn).
 
 - Bấm **+ Thêm đoạn trích**: lưu vào việc; việc chưa gắn nguồn này thì gắn luôn. Vẫn ở chế độ Thêm, toast "Đã thêm vào <việc>. Chọn tiếp nếu cần trích thêm." (khác bản mẫu: bản mẫu báo bằng dòng xanh trong bảng; lỗi vẫn là dòng đỏ trong bảng). **Xong**: về chế độ Xem.
-- Mất tệp, tệp chưa xem trước được, ghi âm chưa có transcript: không chọn được, bước 1 ghi lí do.
+- Mất tệp, tệp chưa xem trước được, ghi âm chưa có transcript, video (chưa làm trích dẫn từ video): không chọn được, bước 1 ghi lí do.
 - Việc đang soạn ở form việc: đoạn trích chỉ ghi vào form, lưu cùng việc khi bấm Thêm / Lưu.
 
 ## Xóa
@@ -376,7 +376,7 @@ Xóa nhóm (chỉ chủ nhóm):
 
 - **Kho nguồn** (thẻ của nhóm): nguồn, tổ hợp của nhóm và nhóm khác chia sẻ cho.
 - **Nguồn của tôi**: gom mọi nhóm mình xem được nguồn; dòng phụ ghi nhóm sở hữu, nhóm được chia sẻ.
-- Thẻ **Dung lượng**: tổng, chia theo Văn bản / Ghi âm / Hình ảnh / **Tệp riêng** (của tổ hợp và của việc mình xem được, ở các nhóm của trang) / **Google Drive**. Các loại chỉ tính tệp tải lên; tệp trên Drive gom vào phần Google Drive (cỡ tệp theo Drive), để thấy người dùng tải lên hay dùng Drive. Bấm một phần để lọc (Google Drive lọc theo cột Tệp gốc; Tệp riêng lọc thẻ tổ hợp Có tệp riêng). Góc phải ghi số to là dung lượng tải lên (chiếm máy chủ), sau đó số nhỏ "/ tổng" gồm cả Drive, vd **7.5 MB** / 7.7 MB.
+- Thẻ **Dung lượng**: tổng, chia theo Văn bản / Ghi âm / Video / Hình ảnh / **Tệp riêng** (của tổ hợp và của việc mình xem được, ở các nhóm của trang) / **Google Drive**. Các loại chỉ tính tệp tải lên; tệp trên Drive gom vào phần Google Drive (cỡ tệp theo Drive), để thấy người dùng tải lên hay dùng Drive. Bấm một phần để lọc (Google Drive lọc theo cột Tệp gốc; Tệp riêng lọc thẻ tổ hợp Có tệp riêng). Góc phải ghi số to là dung lượng tải lên (chiếm máy chủ), sau đó số nhỏ "/ tổng" gồm cả Drive, vd **7.5 MB** / 7.7 MB.
 - Bảng nguồn tìm, lọc, sắp xếp, phân trang. Tổ hợp hiện dạng thẻ.
 - **Dòng nguồn hai tầng**: tầng trên là các cột; tầng dưới là thông tin phụ, trải hết bề ngang dòng, không chia cột, **mỗi thông tin một dòng**: nhóm (Kho nguồn: "Nhóm A chia sẻ" ở nguồn nhóm khác chia sẻ; Nguồn của tôi: "Nhóm A", dòng dưới "Chia sẻ cho B, C") · **Tag:** · bảng Nguồn trong tổ hợp: tên tệp gốc. Không có thông tin phụ thì không có tầng dưới. Hai tầng là một dòng: di chuột sáng cả hai, bấm chỗ nào cũng mở trang nguồn.
 - Cột **Tệp gốc** (cả bảng nguồn trong tổ hợp): **nơi lưu luôn hiện** (nhãn **Drive**, hoặc "Tải lên"; bản chép từ Drive là Tải lên, di chuột thấy nguồn gốc); trạng thái **Mất tệp** / **Tệp đã sửa** là nhãn phụ đứng sau, không thay chữ nơi lưu. Sắp xếp theo nơi lưu. Lọc: Tải lên · Google Drive · Mất tệp · Tệp đã sửa (Tải lên / Google Drive tính cả nguồn đã mất tệp theo cách lưu).

@@ -1,7 +1,7 @@
-/* Dữ liệu mẫu: tin tức. p1–p5 theo seed-news.js của bản mẫu (cùng mã tin, mã tệp); p6–p10 không có ở bản mẫu, thêm cho đủ các cách hiện tệp trên tin
-   (PDF nhiều trang, ghi âm, ba ảnh, một ảnh, .doc / .xls cũ, Mất tệp). Lúc đăng tính theo ngày seed như việc.
+/* Dữ liệu mẫu: tin tức. p1–p5 theo seed-news.js của bản mẫu (cùng mã tin, mã tệp); p6–p10, p14 không có ở bản mẫu, thêm cho đủ các cách hiện tệp trên tin
+   (PDF nhiều trang, ghi âm, video, ba ảnh, một ảnh, .doc / .xls cũ, Mất tệp). Lúc đăng tính theo ngày seed như việc.
    Tệp đính kèm chép từ api/prisma/seed-files/<mã tệp>.<đuôi>: pf1 biên bản họp (Word, 2 trang), pf2–pf3, pf7–pf10 ảnh, pf4 mẫu báo cáo (Excel, 2 sheet),
-   pf5 lịch thi (PDF, 3 trang), pf6 ghi âm, pf11 .doc, pf12 .xls; pf13 đã mất trên máy chủ (không chép, ghi cỡ).
+   pf5 lịch thi (PDF, 3 trang), pf6 ghi âm, pf26 video, pf11 .doc, pf12 .xls; pf13 đã mất trên máy chủ (không chép, ghi cỡ).
    p13: tệp từ Google Drive mẫu của Lê Minh Anh (pf24 ảnh gd5, pf25 Word gd6 đã sửa trên Drive sau khi chọn: Tệp đã sửa). */
 import type { PostReactionKind } from '../api-contract/posts';
 import type { SeedDriveFileRef } from './sources';
@@ -205,5 +205,15 @@ export const SEED_POSTS: readonly SeedPost[] = [
       { id: 'pf25', name: 'Kế hoạch đào tạo năm học 2027.docx', drive: { userId: 'u1', email: 'leminhanh@gmail.com', fileId: 'gd6', modifiedAt: '2026-12-01T10:00' } },
     ],
     reactions: [['u2', 'like']],
+  },
+  {
+    id: 'p14',
+    teamId: 't1',
+    shared: [],
+    by: 'u4',
+    at: { day: -5, time: '17:00' },
+    text: 'Video ngắn hội nghị tư vấn tuyển sinh 2027, mọi người xem lại nhé.',
+    files: [{ id: 'pf26', name: 'hoi-nghi-tu-van-tuyen-sinh-2027.mp4' }],
+    reactions: [['u2', 'love']],
   },
 ];

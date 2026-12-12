@@ -3,14 +3,14 @@ import { SOURCE_FILE_EXTENSIONS, SOURCE_TYPES, type SourceType } from '../aux-sc
 import type { SourceStorageResponse, SourceSummary } from '../api-contract/sources';
 import { can, type TeamAccess } from './teams--permissions';
 
-/** Tệp gốc lớn nhất (MB): ghi âm cuộc họp có thể dài. */
+/** Tệp gốc lớn nhất (MB): ghi âm cuộc họp, video có thể dài. */
 export const SOURCE_FILE_MAX_MB = 50;
 
 /** Thuộc tính accept của ô chọn tệp gốc, vd '.pdf,.doc,…'. */
 export const SOURCE_FILE_ACCEPT = SOURCE_TYPES.flatMap((type) => SOURCE_FILE_EXTENSIONS[type].map((extension) => `.${extension}`)).join(',');
 
 /** Câu gợi ý dưới khung chọn tệp gốc (FILE_HINT của bản mẫu). */
-export const SOURCE_FILE_HINT = 'PDF, Word, Excel, ghi âm (MP3, M4A, WAV), hình ảnh (PNG, JPG)';
+export const SOURCE_FILE_HINT = 'PDF, Word, Excel, ghi âm (MP3, M4A, WAV), video (MP4, MOV, WEBM), hình ảnh (PNG, JPG)';
 
 /**
  * Đuôi tệp, chữ thường.
@@ -32,7 +32,7 @@ export function fileExtLabel(fileName: string): string {
 }
 
 /**
- * Loại nguồn theo tệp gốc: ghi âm → Ghi âm, ảnh → Hình ảnh, còn lại → Văn bản.
+ * Loại nguồn theo tệp gốc: ghi âm → Ghi âm, video → Video, ảnh → Hình ảnh, còn lại → Văn bản.
  * @param fileName  tên tệp gốc
  * @returns         loại nguồn; đuôi tệp không nhận: null
  */

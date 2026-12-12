@@ -46,6 +46,9 @@ export async function createTestUser(
 export async function deleteTestUsers(app: INestApplication, emailPrefix: string): Promise<void> {
   const prisma = app.get(PrismaService);
   const where = { email: { startsWith: emailPrefix } };
-  await prisma.team.deleteMany({ where: { OR: [{ createdBy: where }, { owner: where }] } });
+  // Xóa việc trước nhóm, như app: nguồn còn gắn với việc thì không xóa được
+  const testTeams = { OR: [{ createdBy: where }, { owner: where }] };
+  await prisma.task.deleteMany({ where: { team: testTeams } });
+  await prisma.team.deleteMany({ where: testTeams });
   await prisma.user.deleteMany({ where });
 }

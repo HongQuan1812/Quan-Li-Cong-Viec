@@ -4,6 +4,7 @@
 enum SourceType {
   text
   audio
+  video
   image
 }
 

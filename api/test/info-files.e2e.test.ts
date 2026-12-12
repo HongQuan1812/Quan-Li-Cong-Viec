@@ -83,7 +83,7 @@ describe('info-files', () => {
     // Thêm trường kèm tệp sai định dạng: 422, không lưu tệp nào
     const before = await testFileCount();
     const wrong = await sendProfile(me.cookie, 'post', '/profile/me/fields', { label: 'Giấy tờ', kind: 'file' }, ['thu-6i.exe', 1]).expect(422);
-    expect(wrong.body.message).toBe(MEMBER_INFO_RULE_MESSAGES.fileType('PDF, Ảnh PNG, JPG, Word, Excel, Ghi âm'));
+    expect(wrong.body.message).toBe(MEMBER_INFO_RULE_MESSAGES.fileType('PDF, Ảnh PNG, JPG, Word, Excel, Ghi âm, Video'));
     expect(await testFileCount()).toBe(before);
 
     // Thêm trường kèm tệp đầu tiên; chính chủ xem được, người khác 404

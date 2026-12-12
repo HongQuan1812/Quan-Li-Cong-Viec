@@ -10,6 +10,7 @@ describe('previewKindOf', () => {
     expect(previewKindOf('a.xls')).toBeNull();
     expect(previewKindOf('a.jpeg')).toBe('image');
     expect(previewKindOf('a.m4a')).toBe('audio');
+    expect(previewKindOf('IMG_01.MOV')).toBe('video');
   });
 });
 

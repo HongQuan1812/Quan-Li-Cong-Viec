@@ -21,7 +21,7 @@ Ngoài giao việc cho người, nhóm còn **mở đăng kí** cho việc theo 
 | **Nhóm cá nhân** | Mỗi người có sẵn một nhóm chỉ mình mình, đủ mọi quyền, giữ việc và nguồn riêng. Không hiện ở Nhóm của tôi. |
 | **Vai trò** | Nhóm tự đặt (vd Trưởng phòng, Người phê duyệt, Chuyên viên). Mỗi vai trò chọn một số trong 14 **quyền**. Mỗi thành viên có đúng một vai trò. |
 | **Việc** (công việc) | Thuộc một nhóm. Có người **theo dõi** (một người), người **thực hiện** (một hoặc nhiều), thời gian (hạn chót hoặc khung thời gian). |
-| **Nguồn** | Một tệp gốc kèm thông tin (tên, chủ thể ban hành, ngày ban hành, tóm tắt). Loại: Văn bản, Ghi âm, Hình ảnh. Thuộc một nhóm, chia sẻ được cho nhóm khác. |
+| **Nguồn** | Một tệp gốc kèm thông tin (tên, chủ thể ban hành, ngày ban hành, tóm tắt). Loại: Văn bản, Ghi âm, Video, Hình ảnh. Thuộc một nhóm, chia sẻ được cho nhóm khác. |
 | **Tổ hợp** (tổ hợp nguồn) | Gom nhiều nguồn cùng một việc (vd các tệp của một buổi họp). Có thể có **tệp riêng** không nằm trong Kho nguồn. |
 | **Đoạn trích** | Một chỗ cụ thể trong tệp gốc (trang PDF, ô Excel, câu ghi âm, khung ảnh) gắn vào việc, làm bằng chứng việc đó từ đâu ra. |
 | **Transcript** | Lời nói của ghi âm chép thành chữ, có mốc giờ. AI chỉ đọc được ghi âm qua transcript. |

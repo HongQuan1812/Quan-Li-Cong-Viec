@@ -8,6 +8,7 @@ describe('sourceTypeOf, fileExtLabel', () => {
   it('loại nguồn theo đuôi tệp, không phân biệt hoa thường', () => {
     expect(sourceTypeOf('Kết luận.PDF')).toBe('text');
     expect(sourceTypeOf('hop.m4a')).toBe('audio');
+    expect(['a.mp4', 'IMG_01.MOV', 'a.webm'].map(sourceTypeOf)).toEqual(['video', 'video', 'video']);
     expect(sourceTypeOf('anh.JPEG')).toBe('image');
     expect(sourceTypeOf('ghi-chu.txt')).toBeNull();
     expect(sourceTypeOf('khong-duoi')).toBeNull();
@@ -57,7 +58,7 @@ describe('sourceStorageOf, formatStorageSize', () => {
       { type: 'text', size: 500, missing: true, drive: false },
       { type: 'audio', size: 2000, missing: false, drive: false },
     ], { groupCount: 0, files: [] });
-    expect(storage.types).toEqual({ text: { sources: 2, size: 1000 }, audio: { sources: 1, size: 2000 }, image: { sources: 0, size: 0 } });
+    expect(storage.types).toEqual({ text: { sources: 2, size: 1000 }, audio: { sources: 1, size: 2000 }, video: { sources: 0, size: 0 }, image: { sources: 0, size: 0 } });
     expect(storage).toMatchObject({ size: 3000, sourceCount: 3, groupCount: 0, fileCount: 3, lostCount: 1, privateFiles: { files: 0, size: 0 } });
   });
 

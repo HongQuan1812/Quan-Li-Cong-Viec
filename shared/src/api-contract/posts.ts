@@ -384,7 +384,7 @@ export const POST_MESSAGES = {
   /** Ô Chia sẻ cho của hộp Đăng tin */
   shareHint: 'Tin hiện thêm ở Tin tức của các nhóm này. Chỉ gồm nhóm bạn có quyền Đăng tin.',
   /** Ô Tệp đính kèm của hộp Đăng tin */
-  filesHint: 'Ảnh, PDF, Word, Excel, ghi âm hiện ngay trên tin. Một tin có thể vừa có tệp từ máy vừa có tệp Drive.',
+  filesHint: 'Ảnh, PDF, Word, Excel, ghi âm, video hiện ngay trên tin. Một tin có thể vừa có tệp từ máy vừa có tệp Drive.',
   /** Ô Gắn việc, nguồn của hộp Đăng tin */
   linksHint: 'Ai xem tin chỉ thấy việc, nguồn, tổ hợp họ vốn xem được.',
   linksCount: (tasks: number, sources: number, groups: number) => `Đã gắn ${tasks} việc, ${sources} nguồn, ${groups} tổ hợp.`,

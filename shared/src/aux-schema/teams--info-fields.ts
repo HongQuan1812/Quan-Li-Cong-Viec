@@ -40,8 +40,9 @@ export const INFO_FILE_FORMATS = [
   { key: 'word', label: 'Word', extensions: ['doc', 'docx'] },
   { key: 'excel', label: 'Excel', extensions: ['xls', 'xlsx'] },
   { key: 'audio', label: 'Ghi âm', extensions: ['mp3', 'm4a', 'wav'] },
+  { key: 'video', label: 'Video', extensions: ['mp4', 'mov', 'webm'] },
 ] as const;
-export const INFO_FILE_FORMAT_KEYS = ['pdf', 'image', 'word', 'excel', 'audio'] as const;
+export const INFO_FILE_FORMAT_KEYS = ['pdf', 'image', 'word', 'excel', 'audio', 'video'] as const;
 export type InfoFileFormat = (typeof INFO_FILE_FORMAT_KEYS)[number];
 
 /** Trường Tệp: định dạng mặc định, dung lượng mỗi tệp (MB) mặc định và tối đa. */

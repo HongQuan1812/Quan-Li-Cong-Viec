@@ -1,4 +1,4 @@
-/* Kiểu tệp (Content-Type) theo đuôi tên tệp, để trình duyệt xem trước đúng (PDF, ảnh, Word, ghi âm). Chép từ Cổng xử lí đơn, thêm ghi âm. */
+/* Kiểu tệp (Content-Type) theo đuôi tên tệp, để trình duyệt xem trước đúng (PDF, ảnh, Word, ghi âm, video). Chép từ Cổng xử lí đơn, thêm ghi âm, video. */
 import { extname } from 'node:path';
 
 const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
@@ -15,6 +15,9 @@ const CONTENT_TYPE_BY_EXTENSION: Record<string, string> = {
   '.mp3': 'audio/mpeg',
   '.m4a': 'audio/mp4',
   '.wav': 'audio/wav',
+  '.mp4': 'video/mp4',
+  '.mov': 'video/quicktime',
+  '.webm': 'video/webm',
   '.txt': 'text/plain; charset=utf-8',
 };
 

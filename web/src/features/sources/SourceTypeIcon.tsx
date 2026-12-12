@@ -1,4 +1,4 @@
-/* Biểu tượng loại nguồn (SRC_TYPE_ICON của bản mẫu; một bộ dùng chung mọi chỗ hiện loại nguồn): văn bản là trang giấy có dòng chữ, ghi âm là micro, hình ảnh là khung ảnh. */
+/* Biểu tượng loại nguồn (SRC_TYPE_ICON của bản mẫu; một bộ dùng chung mọi chỗ hiện loại nguồn): văn bản là trang giấy có dòng chữ, ghi âm là micro, video là máy quay, hình ảnh là khung ảnh. */
 import type { ReactElement } from 'react';
 import type { SourceType } from '@qlcv/shared';
 
@@ -23,6 +23,12 @@ const TYPE_PATHS: Record<SourceType, ReactElement> = {
       <rect x="9" y="2" width="6" height="12" rx="3" />
       <path d="M19 10v1a7 7 0 0 1-14 0v-1" />
       <path d="M12 18v4" />
+    </>
+  ),
+  video: (
+    <>
+      <rect x="2" y="5" width="14" height="14" rx="2" />
+      <path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11" />
     </>
   ),
 };

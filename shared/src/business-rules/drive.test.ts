@@ -12,6 +12,7 @@ describe('driveFileNameOf', () => {
   it('Picker nhận định dạng của nguồn và Google Docs, không có thư mục', () => {
     expect(DRIVE_PICKER_MIME_TYPES).toContain('application/pdf');
     expect(DRIVE_PICKER_MIME_TYPES).toContain('audio/mp4');
+    expect(DRIVE_PICKER_MIME_TYPES).toEqual(expect.arrayContaining(['video/mp4', 'video/quicktime', 'video/webm']));
     expect(DRIVE_PICKER_MIME_TYPES).toContain('application/vnd.google-apps.document');
     expect(DRIVE_PICKER_MIME_TYPES).not.toContain('application/vnd.google-apps.folder');
   });

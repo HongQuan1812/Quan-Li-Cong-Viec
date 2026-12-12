@@ -77,7 +77,10 @@ describe('xóa tài khoản', () => {
   });
 
   afterAll(async () => {
-    await prisma.team.deleteMany({ where: { OR: [{ createdById: { in: userIds } }, { ownerId: { in: userIds } }] } });
+    // Xóa việc trước nhóm, như app: nguồn còn gắn với việc thì không xóa được
+    const testTeams = { OR: [{ createdById: { in: userIds } }, { ownerId: { in: userIds } }] };
+    await prisma.task.deleteMany({ where: { team: testTeams } });
+    await prisma.team.deleteMany({ where: testTeams });
     await prisma.user.deleteMany({ where: { id: { in: userIds } } });
     await deleteTestUsers(app, EMAIL_PREFIX);
     await app.close();

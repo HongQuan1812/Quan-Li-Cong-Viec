@@ -1,4 +1,4 @@
-/* Đường dẫn tạm (blob:) cho nội dung tệp trong trình duyệt: ảnh, ghi âm. */
+/* Đường dẫn tạm (blob:) cho nội dung tệp trong trình duyệt: ảnh, ghi âm, video. */
 import { useEffect, useState } from 'react';
 
 /**

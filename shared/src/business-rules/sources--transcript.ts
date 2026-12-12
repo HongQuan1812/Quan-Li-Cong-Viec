@@ -2,7 +2,7 @@
 import { fileExtension, sourceTypeOf } from './sources';
 
 /** Cách xem một tệp trong trình xem. */
-export type PreviewKind = 'pdf' | 'word' | 'excel' | 'image' | 'audio';
+export type PreviewKind = 'pdf' | 'word' | 'excel' | 'image' | 'audio' | 'video';
 
 /** Đuôi tệp xem được, theo cách xem (.doc, .xls cũ không xem được: tải về để mở). */
 export const PREVIEW_EXTENSIONS: Record<PreviewKind, readonly string[]> = {
@@ -11,6 +11,7 @@ export const PREVIEW_EXTENSIONS: Record<PreviewKind, readonly string[]> = {
   excel: ['xlsx'],
   image: ['png', 'jpg', 'jpeg'],
   audio: ['mp3', 'm4a', 'wav'],
+  video: ['mp4', 'mov', 'webm'],
 };
 
 /**

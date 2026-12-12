@@ -100,7 +100,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 |---|---|
 | `id`, `team` | Nhóm sở hữu |
 | `shared` | [nhóm] được chia sẻ |
-| `type` | `Văn bản` (PDF, Word, Excel) · `Ghi âm` (mp3, m4a, wav) · `Hình ảnh` (png, jpg); **tính theo tệp gốc**, người dùng không chọn |
+| `type` | `Văn bản` (PDF, Word, Excel) · `Ghi âm` (mp3, m4a, wav) · `Video` (mp4, mov, webm) · `Hình ảnh` (png, jpg); **tính theo tệp gốc**, người dùng không chọn |
 | `title`, `issuer` (chủ thể ban hành), `date` (ngày ban hành) | Bắt buộc |
 | `files` | `[{id, name, size, missing?, changedAt?, drive?}]`, **mỗi nguồn một tệp**. `missing`: tệp tải lên không còn trên máy chủ (bản mẫu đặt sẵn; Mất tệp, [06](06-nguon.md)). `changedAt`: tệp tải lên đã sửa trên máy chủ sau khi thêm (lúc sửa; Tệp đã sửa). Tệp từ Google Drive có `drive: {account, fileId, by, modifiedAt, stopped?}` (email tài khoản, id tệp trên Drive, người chọn tệp, lần sửa cuối trên Drive lúc chọn hoặc lúc bấm Đã kiểm tra, đã ngừng chia sẻ với nhóm), không lưu ở máy chủ |
 | `html`, `text` | Nội dung tóm tắt (HTML và chữ thường) |
@@ -145,7 +145,7 @@ Nhóm mới: vai trò **Trưởng nhóm** (đủ quyền) và **Thành viên** (
 | `date` | Ngày | |
 | `phone` | Số điện thoại | 10–11 chữ số, bắt đầu bằng 0 |
 | `email` | Email | |
-| `file` | Tệp | `accept`: PDF / Ảnh / Word / Excel / Ghi âm; `maxMB` mặc định 10, tối đa 50 |
+| `file` | Tệp | `accept`: PDF / Ảnh / Word / Excel / Ghi âm / Video; `maxMB` mặc định 10, tối đa 50 |
 | `choice` | Chọn một | `options`, chỉ ở trường của nhóm |
 | `multi` | Chọn nhiều | `options`, lưu nối bằng dấu phẩy |
 

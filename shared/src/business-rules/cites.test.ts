@@ -52,6 +52,7 @@ describe('citePlaceFits, citePickHint', () => {
     expect(citePlaceFits('excel', { page: 1 })).toBe(false);
     expect(citePlaceFits('excel', { sheet: 'A', range: 'A1' })).toBe(true);
     expect(citePlaceFits('audio', { start: '00:00:01', end: '00:00:02' })).toBe(true);
+    expect(citePlaceFits('video', { start: '00:00:01', end: '00:00:02' })).toBe(false);
     expect(citePlaceFits('image', { box: [0, 0, 10, 10] })).toBe(true);
     expect(citePlaceFits(null, { page: 1 })).toBe(false);
   });

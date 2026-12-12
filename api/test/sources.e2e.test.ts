@@ -86,7 +86,7 @@ describe('sources', () => {
   it('Kho nguồn: nguồn của nhóm, ngày ban hành mới trước; tìm trong tóm tắt, theo đuôi tệp; lọc theo loại; không có quyền nguồn thì 403', async () => {
     const viewer = await loginAs(app, 'u4');
     const page = await sourcesPage(viewer, teamSourcesPath('t1'));
-    expect(page.total).toBe(15);
+    expect(page.total).toBe(16);
     expect(page.sources[0]!.id).toBe('sd1');
     expect(page.sources.every((source) => source.team.id === 't1' && !source.canEdit)).toBe(true);
     // Mất tệp (s10); Tệp đã sửa (s11) đã ghi từ trước
@@ -97,6 +97,8 @@ describe('sources', () => {
     expect((await sourcesPage(viewer, teamSourcesPath('t1'), { search: 'xlsx' })).sources.map((source) => source.id)).toEqual(['s11']);
     const audio = await sourcesPage(viewer, teamSourcesPath('t1'), { filters: { join: 'and', children: [{ fieldKey: 'type', operator: 'equals', value: 'audio', from: '', to: '' }] } });
     expect(audio.sources.map((source) => source.id).sort()).toEqual(['s12', 's13', 's2', 's5', 's7']);
+    const video = await sourcesPage(viewer, teamSourcesPath('t1'), { filters: { join: 'and', children: [{ fieldKey: 'type', operator: 'equals', value: 'video', from: '', to: '' }] } });
+    expect(video.sources.map((source) => [source.id, source.type])).toEqual([['s14', 'video']]);
 
     // Cột Tệp gốc: Mất tệp, Tệp đã sửa; Tải lên gồm cả nguồn mất tệp; ô tìm không tìm chữ "Tải lên"
     const byStore = async (value: string) =>
@@ -105,16 +107,17 @@ describe('sources', () => {
       );
     expect((await byStore('lost')).sort()).toEqual(['s10', 'sd2']);
     expect((await byStore('edited')).sort()).toEqual(['s11', 'sd1']);
-    expect(await byStore('upload')).toHaveLength(13);
+    expect(await byStore('upload')).toHaveLength(14);
     expect((await byStore('drive')).sort()).toEqual(['sd1', 'sd2']);
     expect((await sourcesPage(viewer, teamSourcesPath('t1'), { search: 'tải lên' })).total).toBe(0);
-    expect((await sourcesPage(viewer, teamSourcesPath('t1'), { sort: [{ id: 'store', desc: false }] })).total).toBe(15);
+    expect((await sourcesPage(viewer, teamSourcesPath('t1'), { sort: [{ id: 'store', desc: false }] })).total).toBe(16);
 
     // Thẻ Dung lượng nguồn: tệp mất không tính dung lượng, chỉ đếm; tính cả tệp riêng của tổ hợp (g4: tf1 đã mất)
     const storage = SourceStorageResponseSchema.parse((await call(viewer, 'get', teamSourcesStoragePath('t1')).expect(200)).body);
-    expect(storage).toMatchObject({ sourceCount: 15, groupCount: 4, fileCount: 17, lostCount: 3 });
+    expect(storage).toMatchObject({ sourceCount: 16, groupCount: 4, fileCount: 18, lostCount: 3 });
     expect(storage.types.audio.sources).toBe(5);
-    expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.image.size + storage.privateFiles.size);
+    expect(storage.types.video.sources).toBe(1);
+    expect(storage.size).toBe(storage.types.text.size + storage.types.audio.size + storage.types.video.size + storage.types.image.size + storage.privateFiles.size);
     await call(await loginAs(app, 'u7'), 'get', teamSourcesStoragePath('t2')).expect(403);
 
     // Cộng tác viên (u7): không có quyền nguồn ở t2; người ngoài nhóm: 404

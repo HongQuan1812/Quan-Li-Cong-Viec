@@ -30,7 +30,7 @@ const FIRST_PAGE: ListQuery = { page: 1, pageSize: 100, search: '', sort: [], fi
 const TEST_EMAIL_PREFIX = 'test-ghim-';
 
 /** Tin mẫu (seed): còn lại sau test. */
-const SEED_POST_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13'];
+const SEED_POST_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13', 'p14'];
 
 describe('ghim tin', () => {
   let app: INestApplication;

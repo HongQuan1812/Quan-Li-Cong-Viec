@@ -1,4 +1,4 @@
-/* Trình xem tệp toàn màn hình (FilePreview của Cổng xử lí đơn, openFilePreview của bản mẫu): PDF, Word, Excel, ảnh, ghi âm.
+/* Trình xem tệp toàn màn hình (FilePreview của Cổng xử lí đơn, openFilePreview của bản mẫu): PDF, Word, Excel, ảnh, ghi âm, video.
    Thanh trên: tên tệp, cỡ (PDF: số trang), ngay cạnh tên là nút − 100% + (PDF, Word, ảnh, Excel; đổi cỡ thì giữ chỗ đang xem ở giữa), Sửa / Xóa transcript (ghi âm có transcript, người sửa được nguồn), Tải về
    (ghi âm có transcript: menu chọn tệp ghi âm hay transcript .txt), nút ×. Esc hoặc × để đóng.
    Có sẵn nội dung (content: tệp vừa chọn ở form, file Excel vừa xuất) thì xem thẳng; còn lại tải từ máy chủ. Mất tệp: báo (tệp Drive: lí do), không có Tải về.
@@ -49,6 +49,7 @@ import { PreviewMessage } from './PreviewMessage';
 import { TranscriptEditor } from './TranscriptEditor';
 import { useCitePreview, type CiteEntry, type CitePreviewOptions } from './useCitePreview';
 import { useSwipeFiles, type FileStep } from './useSwipeFiles';
+import { VideoView } from './VideoView';
 import { WordView } from './WordView';
 import { ZoomButtons } from './ZoomButtons';
 import styles from './FilePreview.module.css';
@@ -227,8 +228,8 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
   const transcriptText = kind === 'audio' ? (transcript?.text ?? null) : null;
   const canEditTranscript = kind === 'audio' && !!transcript?.canEdit && !file.missing;
 
-  // Chế độ Thêm: tệp chọn được không (Mất tệp, chưa xem trước được, ghi âm chưa có transcript: không); đang chọn thì trình xem nhận pick
-  const pickBlocked = file.missing ? CITE_MESSAGES.fileLost : !kind ? citePickHint(null) : kind === 'audio' && !transcriptText ? CITE_MESSAGES.noTranscript : null;
+  // Chế độ Thêm: tệp chọn được không (Mất tệp, chưa xem trước được, video, ghi âm chưa có transcript: không); đang chọn thì trình xem nhận pick
+  const pickBlocked = file.missing ? CITE_MESSAGES.fileLost : !kind || kind === 'video' ? citePickHint(kind) : kind === 'audio' && !transcriptText ? CITE_MESSAGES.noTranscript : null;
   const pickState: CitePickState = { canPick: !pickBlocked, hint: pickBlocked ?? citePickHint(kind), addBlocked: file.missing ? CITE_MESSAGES.fileLost : null };
   const viewing = withCites && citePreview.mode === 'view';
   const picking = withCites && citePreview.mode === 'add' && citePreview.panelOpen && !pickBlocked && editingText === null;
@@ -376,6 +377,7 @@ function OpenFilePreview({ file, transcript, cites, tabs, onClose }: FilePreview
     if (kind === 'pdf') return <PdfView blob={content} zoom={zoom} onMeta={showExtraMeta} citeHits={citeHits} pick={pick} />;
     if (kind === 'word') return <WordView blob={content} zoom={zoom} citeHits={citeHits} pick={pick} />;
     if (kind === 'excel') return <ExcelView blob={content} citeHits={citeHits} pick={pick} />;
+    if (kind === 'video') return <VideoView blob={content} fileName={file.name} autoPlay />;
     if (kind === 'audio') {
       return (
         <AudioView

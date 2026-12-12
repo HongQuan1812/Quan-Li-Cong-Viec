@@ -2,7 +2,7 @@
    Ảnh: một ảnh to giữ tỉ lệ, hai ảnh hai cột, ba ảnh trở lên ảnh đầu trọn hàng; quá 3 ảnh chỉ hiện 3, ảnh thứ ba phủ "+N" (số ảnh còn lại);
    bấm để xem toàn màn hình.
    Tệp khác: thanh tên (nhãn đuôi, tên, cỡ, nhãn Drive / Mất tệp, Phóng to, Tải về) tô màu theo loại tệp, dưới là khung cao cố định:
-   PDF, Word hiện các trang cuộn được; Excel sheet đầu; ghi âm trình phát; .doc, .xls cũ, mất tệp: câu báo.
+   PDF, Word hiện các trang cuộn được; Excel sheet đầu; ghi âm, video trình phát; .doc, .xls cũ, mất tệp: câu báo.
    Nội dung tệp chỉ tải khi khung sắp lọt vào màn hình. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { fileContentPath, fileExtLabel, fileExtension, formatFileSize, PREVIEW_EXTENSIONS, previewKindOf, type SourceFile } from '@qlcv/shared';
@@ -16,12 +16,13 @@ import { ExcelView } from '../file-preview/ExcelView';
 import { PdfView } from '../file-preview/PdfView';
 import { PreviewMessage } from '../file-preview/PreviewMessage';
 import { useObjectUrl } from '../file-preview/useObjectUrl';
+import { VideoView } from '../file-preview/VideoView';
 import { WordView } from '../file-preview/WordView';
 import { FileStateBadge, fileStateReason } from '../files/FileRow';
 import previewStyles from '../file-preview/FilePreview.module.css';
 import styles from './PostCard.module.css';
 
-/** Màu thanh tên theo đuôi tệp: Word xanh dương, Excel xanh lá, PDF đỏ, ghi âm tím; loại khác giữ màu thường. */
+/** Màu thanh tên theo đuôi tệp: Word xanh dương, Excel xanh lá, PDF đỏ, ghi âm tím, video hồng; loại khác giữ màu thường. */
 const FILE_TONE: Record<string, string | undefined> = {
   doc: styles.toneWord,
   docx: styles.toneWord,
@@ -29,6 +30,7 @@ const FILE_TONE: Record<string, string | undefined> = {
   xlsx: styles.toneExcel,
   pdf: styles.tonePdf,
   ...Object.fromEntries(PREVIEW_EXTENSIONS.audio.map((extension) => [extension, styles.toneAudio])),
+  ...Object.fromEntries(PREVIEW_EXTENSIONS.video.map((extension) => [extension, styles.toneVideo])),
 };
 
 /** Số ảnh, số tệp không phải ảnh hiện tối đa trên tin; còn lại gộp vào "+N". */
@@ -157,11 +159,12 @@ export function PostFileBox({ file, query, onOpen, compact = false }: PostFileBo
   else if (failed) body = <PreviewMessage title="Chưa mở được tệp">Bấm Phóng to để thử lại.</PreviewMessage>;
   else if (!blob) body = <PreviewMessage>Đang mở tệp…</PreviewMessage>;
   else if (kind === 'audio') body = <BlobAudio blob={blob} fileName={file.name} />;
+  else if (kind === 'video') body = <VideoView blob={blob} fileName={file.name} />;
   else if (kind === 'pdf') body = <PdfView blob={blob} onMeta={() => undefined} />;
   else if (kind === 'word') body = <WordView blob={blob} />;
   else if (kind === 'excel') body = <ExcelView blob={blob} firstSheetOnly />;
   else body = <PreviewMessage title="Chưa xem trước được loại tệp này">Tải về để mở.</PreviewMessage>;
-  const bodyKind = !kind || file.missing || failed ? styles.fileMessage : kind === 'audio' ? styles.fileAudio : kind === 'excel' ? styles.fileSheet : '';
+  const bodyKind = !kind || file.missing || failed ? styles.fileMessage : kind === 'audio' ? styles.fileAudio : kind === 'video' ? styles.fileVideo : kind === 'excel' ? styles.fileSheet : '';
 
   return (
     <div className={`${styles.file} ${compact ? styles.fileCompact : ''} ${FILE_TONE[fileExtension(file.name)] ?? ''}`}>

@@ -19,7 +19,7 @@ export function citePlaceText(place: CitePlace): string {
 }
 
 /**
- * Vị trí có đúng dạng của loại tệp không: PDF, Word theo trang · Excel theo vùng ô · ghi âm theo mốc giờ · ảnh theo khung.
+ * Vị trí có đúng dạng của loại tệp không: PDF, Word theo trang · Excel theo vùng ô · ghi âm theo mốc giờ · ảnh theo khung · video: chưa trích được.
  * @param kind   cách xem tệp (previewKindOf); chưa xem trước được: null
  * @param place  vị trí
  * @returns      true nếu hợp; tệp chưa xem trước được: false (không chọn được đoạn trích)
@@ -42,5 +42,6 @@ export function citePickHint(kind: PreviewKind | null): string {
   if (kind === 'excel') return 'Nhấn giữ một ô rồi kéo để chọn vùng ô.';
   if (kind === 'audio') return 'Bôi đen lời thoại cần trích.';
   if (kind === 'image') return 'Kéo khung quanh chỗ cần trích trên ảnh.';
+  if (kind === 'video') return 'Chưa chọn được đoạn trích từ video.';
   return 'Chưa xem trước được loại tệp này, chưa chọn được đoạn trích.';
 }

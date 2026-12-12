@@ -106,7 +106,7 @@ export const TEAM_PERMISSION_DESCRIPTION: Record<TeamPermission, readonly string
     'Nhóm được chia sẻ chỉ xem, trích dẫn vào việc; không sửa, xóa, chia sẻ tiếp được',
   ],
   postNews: [
-    'Viết tin ở thẻ Tin tức, kèm ảnh, PDF, Word, Excel, ghi âm; tệp hiện ngay trên tin',
+    'Viết tin ở thẻ Tin tức, kèm ảnh, PDF, Word, Excel, ghi âm, video; tệp hiện ngay trên tin',
     'Sửa, xóa tin của mình',
     'Đọc tin, thả cảm xúc không cần quyền: ai trong nhóm cũng làm được',
   ],

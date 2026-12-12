@@ -54,7 +54,7 @@ Chia sẻ cho   ☐ Cộng tác viên            ← đổi Thuộc nhóm thì d
 | Thuộc nhóm | Bắt buộc. **Cá nhân** và các nhóm mình có quyền Đăng tin. Chọn sẵn theo chỗ đang đăng: thẻ Tin tức → nhóm đó; Tin của tôi → **Cá nhân** (như Nguồn của tôi). **Sửa tin: khóa**, không đổi được |
 | Chia sẻ cho | Không bắt buộc. Các nhóm khác mình có quyền Đăng tin (trừ nhóm đã chọn ở Thuộc nhóm). Tin hiện thêm ở Tin tức của các nhóm này. Sửa tin đổi được; nhóm mình đã mất quyền Đăng tin thì không hiện trong ô và vẫn giữ chia sẻ |
 | Nội dung | Chữ thường, giữ xuống dòng; đường dẫn `http(s)://` bấm được |
-| Tệp đính kèm | Khung chọn tệp dùng chung (kéo thả / bấm chọn), nhiều tệp (tối đa 20); PDF, Word, Excel, ghi âm, ảnh như tệp gốc của nguồn. Sửa tin: bỏ được tệp cũ, thêm tệp mới vào cuối |
+| Tệp đính kèm | Khung chọn tệp dùng chung (kéo thả / bấm chọn), nhiều tệp (tối đa 20); PDF, Word, Excel, ghi âm, video, ảnh như tệp gốc của nguồn. Sửa tin: bỏ được tệp cũ, thêm tệp mới vào cuối |
 | Gắn việc, nguồn, tổ hợp | Không bắt buộc. Bản mẫu chưa có; bản thật thêm (mục Gắn việc, nguồn, tổ hợp) |
 | Kiểm | Phải có nội dung **hoặc** ít nhất một tệp: "Viết nội dung hoặc chọn tệp." |
 
@@ -107,6 +107,7 @@ Bản mẫu chưa có; bản thật thêm. Tin nhắc tới **việc**, **nguồ
 | PDF, Word | Thanh tên (nhãn đuôi, tên, cỡ, **Phóng to**, **Tải về**) + khung cao cố định hiện các trang, cuộn được |
 | Excel | Như trên, hiện sheet đầu; nhiều sheet thì ghi "còn N sheet khác, bấm Phóng to để xem" |
 | Ghi âm | Thanh tên + trình phát |
+| Video | Thanh tên + trình phát trong khung cao cố định, video phóng tới khi chạm cạnh khung, giữ tỉ lệ (phần dư nền đen), bấm mới phát; máy không phát được thì báo, tải về để mở. Lọc Đính kèm tính là tệp |
 | `.doc`, `.xls` cũ | "Chưa xem trước được loại tệp này. Tải về để mở." |
 | Mất tệp | Nhãn Mất tệp, khung báo lí do, không có Tải về ([06](06-nguon.md), mục Mất tệp) |
 | Tệp Drive | Thanh tên thêm nhãn **Drive** và nút ↗ Mở trên Drive; ảnh có nhãn ở góc |
@@ -115,7 +116,7 @@ Bản mẫu chưa có; bản thật thêm. Tin nhắc tới **việc**, **nguồ
 
 Tin có từ 2 tệp trở lên (ảnh cũng tính là tệp): trên các tệp ghi "N tệp đính kèm" và nút **Xem tệp** (mở tệp đầu). Trình xem của tin nhiều tệp có dải tab tệp như Trình Preview của tổ hợp, chuyển tệp như ở đó (bấm tab, mũi tên ‹ ›, vuốt ngang); Phóng to, bấm ảnh cũng mở kèm dải tab này. Khi đó mỗi tệp không phải ảnh chỉ một hàng thanh tên (nhãn đuôi, tên, cỡ, Phóng to, Tải về), không có khung xem trước, tối đa 3 hàng; quá 3 tệp thì dưới cùng có nút **+N tệp khác** (mở trình xem ở tệp thứ tư, có dải tab mọi tệp). Ảnh vẫn hiện lưới.
 
-Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ, **ghi âm** tím (khung trình phát cũng nhuốm tím nhạt). Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác giữ màu thường.
+Thanh tên tô màu đặc trưng của loại tệp: **Word** (`.doc`, `.docx`) xanh dương, **Excel** (`.xls`, `.xlsx`) xanh lá, **PDF** đỏ, **ghi âm** tím (khung trình phát cũng nhuốm tím nhạt), **video** hồng. Nền thanh nhạt, nhãn đuôi nền đậm; nền tối dùng màu sáng hơn. Loại khác giữ màu thường.
 
 ## Cảm xúc
 

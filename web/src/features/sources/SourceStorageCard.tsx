@@ -15,6 +15,7 @@ import styles from './SourceStorageCard.module.css';
 const PART_COLOR: Record<StoragePart, string> = {
   text: 'var(--s-xet-fg)',
   audio: 'var(--s-bsg-fg)',
+  video: 'var(--s-reg-fg)',
   image: 'var(--s-nop-fg)',
   group: 'var(--s-bs-fg)',
   drive: 'var(--s-duyet-fg)',
