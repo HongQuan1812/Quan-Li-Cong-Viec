@@ -95,7 +95,6 @@ Nhóm công khai         │                                         │
   - **Chuyển chủ nhóm**: hộp hỏi lại "Chuyển chủ nhóm?".
   - Cả ba chờ 10 giây hoàn tác; trong lúc chờ dòng mờ đi, xong thì dòng chớp sáng. Tự bỏ mình khỏi nhóm thì xong về Nhóm của tôi.
 - Tìm (theo họ tên, vai trò), lọc, sắp xếp, phân trang ở máy chủ. Mặc định xếp theo vai trò (thứ tự ở thẻ Thiết lập), rồi họ tên A → Z. Nút **Mời thành viên**.
-- Người không có `manage`: dòng ghi chú cuối khung "Chỉ vai trò có quyền Quản lí nhóm mới bỏ người khỏi nhóm, đổi vai trò được."
 - **Xuất Excel**: đúng các dòng đang khớp tìm / lọc, theo thứ tự đang sắp, mọi trang. Không có dòng nào khớp thì nút khóa.
   - Đầu sheet: Nhóm, Tìm kiếm, Bộ lọc, Số thành viên x/y, Xuất bởi.
   - Cột: STT, Họ tên (+ "(Chủ nhóm)"), Email, Vai trò, Việc chưa xong.

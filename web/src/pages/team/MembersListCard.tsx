@@ -201,8 +201,6 @@ export function MembersListCard({
         loading={isPageLoading}
       />
 
-      {!manager && <p className={styles.foot}>Chỉ vai trò có quyền Quản lí nhóm mới bỏ người khỏi nhóm, đổi vai trò được.</p>}
-
       <ChangeRoleDialog
         team={team}
         member={dialog?.kind === 'role' ? dialog.member : null}

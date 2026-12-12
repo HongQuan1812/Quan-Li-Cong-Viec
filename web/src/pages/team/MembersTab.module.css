@@ -19,10 +19,9 @@
 /* nhãn "Bạn" (như bảng Quản lí tài khoản) */
 .you{display:inline-block;margin-left:6px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:500;background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok);vertical-align:1px;white-space:nowrap}
 
-/* bảng thành viên: chữ cái đại diện + họ tên + nhãn; vai trò là nhãn xám; dòng ghi chú cuối khung */
+/* bảng thành viên: chữ cái đại diện + họ tên + nhãn; vai trò là nhãn xám */
 .memberName{display:inline-flex;align-items:center;gap:10px}
 .chip{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px;font-weight:500;background:var(--surface-2);color:var(--muted);white-space:nowrap}
-.foot{margin:0;padding:14px 24px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 /* cột Thông tin: nhãn Đủ (xanh) / Thiếu N (vàng: nhắc, đỏ dành cho xóa / rời), có chấm màu (như .pill của bản mẫu) */
 .pill{display:inline-flex;align-items:center;gap:7px;padding:3px 11px 3px 9px;border-radius:999px;font-size:12.5px;font-weight:500;white-space:nowrap}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -34,7 +33,6 @@
 @media (max-width:640px){
   .list{margin:16px 16px 20px}
   .empty{margin:16px 16px 20px}
-  .foot{padding:14px 16px}
   .item{grid-template-columns:auto minmax(0,1fr)}
   .actions{grid-column:2}
 }
